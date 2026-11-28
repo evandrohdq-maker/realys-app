@@ -747,7 +747,8 @@ function Shell({ inviteTick }) {
           <Image source={require('./assets/logo-mark.png')} style={styles.logoImg} />
         </TouchableOpacity>
         {/* Rádio ou música tocando: o player fica aqui, ao lado da logo, só no espaço livre. */}
-        <RadioHeaderSlot />
+        {/* No computador o player fica no menu da esquerda (DeskRadioPlayer); aqui só o espaço. */}
+        {desk ? <View style={{ flex: 1 }} /> : <RadioHeaderSlot />}
         <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
           {/* Troca de perfil: um símbolo só, pequeno. Mostra o perfil em uso; tocar troca trabalho ⇄ usuário. */}
           {/* A troca de perfil (usuário ⇄ trabalho) agora fica no botão do Perfil: segurar troca. */}

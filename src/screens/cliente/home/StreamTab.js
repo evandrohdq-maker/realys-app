@@ -108,16 +108,21 @@ function RadioList({ navigate }) {
   }, []);
   const term = q.trim().toLowerCase();
   const featured = list.find((r) => r.featured);
-  const featOn = !!(featured && now.radio && now.radio.id === featured.id && now.status !== 'parado');
+  // Player do topo: mostra a rádio que está tocando (a que a pessoa escolheu na lista sobe para cá);
+  // sem nada tocando, mostra a rádio principal (Sky Plus) pronta para dar o play.
+  const tocando = now.radio && !now.radio.track && now.status !== 'parado' ? list.find((r) => r.id === now.radio.id) || now.radio : null;
+  const topo = tocando || featured;
+  const topoOn = !!(topo && tocando && tocando.id === topo.id);
   const match = (r) => !term || `${r.name} ${r.genre} ${r.city} ${stationCat('radio', r).label}`.toLowerCase().includes(term);
   const shown = list.filter((r) => match(r) && (cat === 'todas' || stationCat('radio', r).key === cat) && (!etq || temEtiqueta(stE, 'radio', r.id, etq)));
   const catInfo = cat !== 'todas' ? catsOf('radio').find((c) => c.key === cat) : null;
   // "Todas": separadas por categoria, cada uma com o seu título.
-  const groups = cat === 'todas' && !term && !etq ? catsOf('radio').map((c) => ({ c, items: shown.filter((r) => stationCat('radio', r).key === c.key && !r.featured) })).filter((g) => g.items.length) : null;
+  // A rádio que está no player do topo não se repete na lista (a principal volta para a lista quando outra toca).
+  const groups = cat === 'todas' && !term && !etq ? catsOf('radio').map((c) => ({ c, items: shown.filter((r) => stationCat('radio', r).key === c.key && !(topo && r.id === topo.id)) })).filter((g) => g.items.length) : null;
   return (
     <View>
-      {featured && cat === 'todas' && !term ? (
-        <FeaturedStation s={featured} on={featOn} onPlay={() => (featOn ? stopRadio() : (stopTv(), playRadio(featured)))} />
+      {topo ? (
+        <FeaturedStation s={topo} on={topoOn} tag={tocando ? (now.status === 'carregando' ? '… CONECTANDO' : '🔴 TOCANDO AGORA') : '★ RÁDIO PRINCIPAL'} onPlay={() => (topoOn ? stopRadio() : (stopTv(), playRadio(topo)))} />
       ) : null}
       <SearchBox value={q} onChange={setQ} placeholder="Buscar rádio, estilo ou cidade" />
       {/* Etiquetas da pessoa (Trabalho, Carro…): organiza as rádios do jeito dela. */}

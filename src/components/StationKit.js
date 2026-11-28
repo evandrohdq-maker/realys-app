@@ -78,7 +78,7 @@ export function StationFormExtras({ kind, form, setForm }) {
   );
 }
 
-export function FeaturedStation({ s, kind = 'radio', onPlay, on }) {
+export function FeaturedStation({ s, kind = 'radio', onPlay, on, tag }) {
   if (!s) return null;
   const cat = stationCat(kind, s);
   const cover = logoSource(s.cover);
@@ -87,7 +87,7 @@ export function FeaturedStation({ s, kind = 'radio', onPlay, on }) {
       {cover ? <Image source={cover} style={[StyleSheet.absoluteFill, { opacity: 0.22 }]} resizeMode="cover" /> : null}
       <StationLogo s={s} kind={kind} size={78} radius={20} />
       <View style={{ flex: 1, marginLeft: 14 }}>
-        <Text style={st.heroTag}>★ RÁDIO PRINCIPAL</Text>
+        <Text style={st.heroTag}>{tag || '★ RÁDIO PRINCIPAL'}</Text>
         <Text style={st.heroName} numberOfLines={1}>{s.name}</Text>
         <Text style={st.heroMeta} numberOfLines={1}>{cat.label} · ao vivo 24h</Text>
       </View>

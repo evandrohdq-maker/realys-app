@@ -489,6 +489,55 @@ export function RadioHeaderSlot() {
   );
 }
 
+// Computador (site): playerzinho fixo no menu da esquerda. A rádio continua tocando ao trocar de aba,
+// e aqui dá para ver o que está tocando, curtir, seguir, parar e abrir a rádio. Não fica por cima de nada.
+export function DeskRadioPlayer() {
+  const n = useRadioNow();
+  const [, tick] = useState(0);
+  if (!n.radio || n.status === 'parado') return null;
+  const track = !!n.radio.track;
+  const t = track ? trackById(n.radio.id) : null;
+  const open = () => (track ? n.radio.artist && openArtist(n.radio.artist) : openStation('radio', n.radio.id));
+  const favItem = track ? t || { id: n.radio.id, title: n.radio.name, artist: n.radio.artist, cover: typeof n.radio.logo === 'string' ? n.radio.logo : null } : n.radio;
+  const seguindo = !track && isFollowing(n.radio.id);
+  return (
+    <View style={st.desk}>
+      <TouchableOpacity onPress={open} activeOpacity={0.85} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={track ? `${n.radio.name}, de ${n.radio.artist}. Ver o artista` : `${n.radio.name} tocando. Abrir a rádio`}>
+        <View style={[st.deskLogo, track && { borderRadius: 10 }]}>
+          <StationLogo s={n.radio} size={44} radius={track ? 10 : 22} />
+        </View>
+        <View style={{ flex: 1, marginLeft: 10, minWidth: 0 }}>
+          <Text style={st.deskTag} numberOfLines={1}>{n.status === 'carregando' ? 'CONECTANDO…' : n.status === 'tocando' ? (track ? 'TOCANDO' : '🔴 AO VIVO') : 'SEM SINAL'}</Text>
+          <Text style={st.deskName} numberOfLines={1}>{n.radio.name}</Text>
+          {track && n.radio.artist ? <Text style={st.deskSub} numberOfLines={1}>{n.radio.artist}</Text> : null}
+        </View>
+        {n.status === 'tocando' ? (
+          <View style={{ transform: [{ scale: 0.7 }] }}>
+            <Bars on />
+          </View>
+        ) : n.status === 'carregando' ? (
+          <ActivityIndicator size="small" color={GOLD} />
+        ) : null}
+      </TouchableOpacity>
+      <View style={st.deskRow}>
+        <FavHeart kind={track ? 'music' : 'radio'} item={favItem} size={16} color={GOLD} style={st.deskBtn} hitSlop={6} />
+        {!track ? (
+          <TouchableOpacity onPress={() => (toggleFollow(n.radio.id), tick((x) => x + 1))} style={[st.deskBtn, seguindo && { backgroundColor: GOLD }]} accessibilityLabel={seguindo ? `Deixar de seguir ${n.radio.name}` : `Seguir ${n.radio.name}`}>
+            <Ionicons name={seguindo ? 'checkmark' : 'person-add'} size={14} color={seguindo ? '#0E0E10' : GOLD} />
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity onPress={radioEnded} style={st.deskBtn} accessibilityLabel="Próxima música">
+            <Ionicons name="play-skip-forward" size={15} color={GOLD} />
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity onPress={stopRadio} style={[st.deskBtn, st.deskStop]} accessibilityLabel={track ? 'Parar a música' : `Parar ${n.radio.name}`}>
+          <Ionicons name="stop" size={15} color="#fff" />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
 // Dentro da janelinha (app minimizado): só a logo grande, o nome e o AO VIVO, como no YouTube.
 export function RadioPipView() {
   const n = useRadioNow();
@@ -512,6 +561,14 @@ const GOLD = '#F5C331';
 // Respiro do chip em volta do conteúdo: paddingLeft 3 + paddingRight 4 + borda 1,5 dos dois lados.
 const CHIP_PAD = 10;
 const st = StyleSheet.create({
+  desk: { backgroundColor: '#0E0E10', borderRadius: 16, padding: 12, marginTop: 10, borderWidth: 1.5, borderColor: GOLD },
+  deskLogo: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(245,195,49,0.6)' },
+  deskTag: { color: GOLD, fontWeight: '800', fontSize: 10.5, letterSpacing: 0.5 },
+  deskName: { color: '#fff', fontWeight: '800', fontSize: 14, marginTop: 1 },
+  deskSub: { color: 'rgba(255,255,255,0.65)', fontSize: 12 },
+  deskRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 10 },
+  deskBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(245,195,49,0.5)', marginLeft: 8 },
+  deskStop: { backgroundColor: '#E5484D', borderColor: '#E5484D' },
   chip: { flexDirection: 'row', alignItems: 'center', height: 32, paddingLeft: 3, paddingRight: 4, borderRadius: 16, backgroundColor: '#0E0E10', borderWidth: 1.5, borderColor: GOLD, elevation: 6 },
   chipLogo: { width: 24, height: 24, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(245,195,49,0.6)' },
   chipBuy: { flexDirection: 'row', alignItems: 'center', height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: GOLD, marginLeft: 3 },

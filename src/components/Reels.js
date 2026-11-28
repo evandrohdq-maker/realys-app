@@ -289,8 +289,8 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
         </TouchableOpacity>
       </View>
 
-      {/* Embaixo: loja, título e produto */}
-      <View style={styles.bottom}>
+      {/* Embaixo: loja, título e produto. Fica acima da barra de botões do Android (não fica por baixo dela). */}
+      <View style={[styles.bottom, { bottom: insets.bottom + 22 }]}>
         {/* Quem postou: foto com o anel dourado, nome, selo de verificado e Seguir. */}
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <TouchableOpacity style={styles.ring} onPress={reel.user ? openUser : openOwner} accessibilityLabel={`Abrir ${owner}`}>
@@ -339,12 +339,13 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
           </View>
         ) : null}
         {prov || ad ? (
-          <View style={styles.prodBox}>
-            <View style={{ flex: 1 }}>
+          // Serviço/anúncio: o botão fica embaixo do nome e do preço (lado a lado, um cobria o outro).
+          <View style={[styles.prodBox, styles.prodBoxCol]}>
+            <View>
               <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700' }}>{prov ? (prov.functions || [])[0] || 'Prestador de serviço' : ad.title}</Text>
               <Text numberOfLines={1} style={{ color: colors.primary, fontWeight: '800', marginTop: 2 }}>{prov ? priceText(prov) : ad.price}</Text>
             </View>
-            <TouchableOpacity style={styles.buy} onPress={callOwner} accessibilityLabel={prov ? `Chamar ${prov.name} pelo Realyz` : `Tenho interesse no anúncio de ${ad.who}`}>
+            <TouchableOpacity style={[styles.buy, styles.buyFull]} onPress={callOwner} accessibilityLabel={prov ? `Chamar ${prov.name} pelo Realyz` : `Tenho interesse no anúncio de ${ad.who}`}>
               <Ionicons name={prov ? 'call' : 'pricetag'} size={15} color="#fff" />
               <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{prov ? 'Chamar pelo Realyz' : (state.negRequests || {})[ad.id] ? 'Aguardando' : 'Tenho interesse'}</Text>
             </TouchableOpacity>
@@ -353,7 +354,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
       </View>
 
       {/* Barrinha de progresso do vídeo */}
-      <View style={styles.progBg}>
+      <View style={[styles.progBg, { bottom: insets.bottom }]}>
         <Animated.View style={[styles.progFill, { width: prog.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'], extrapolate: 'clamp' }) }]} />
       </View>
 
@@ -482,6 +483,8 @@ const styles = StyleSheet.create({
   sponsor: { color: 'rgba(255,255,255,0.8)', fontSize: 11, marginTop: 1 },
   title: { color: '#fff', fontSize: 14, marginTop: 6, fontWeight: '600' },
   prodBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 14, padding: 8, marginTop: 10 },
+  prodBoxCol: { flexDirection: 'column', alignItems: 'stretch', padding: 10 },
+  buyFull: { justifyContent: 'center', marginTop: 8 },
   buy: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
   progBg: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.25)' },
   progFill: { height: 3, backgroundColor: '#fff' },
