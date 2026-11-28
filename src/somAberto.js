@@ -27,3 +27,16 @@ export function useTemSomAberto() {
   }, []);
   return on;
 }
+
+// Fora de um componente (ex.: transcrever um áudio): para o ouvinte da Lotus e devolve a função que solta.
+export function pausarOuvinte() {
+  abertos += 1;
+  avisar();
+  let solto = false;
+  return () => {
+    if (solto) return;
+    solto = true;
+    abertos = Math.max(0, abertos - 1);
+    avisar();
+  };
+}

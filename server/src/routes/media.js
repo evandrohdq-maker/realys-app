@@ -1,12 +1,25 @@
 // Fotos, vídeos e músicas. O app envia o arquivo direto no corpo (PUT /media, com Content-Type)
 // e recebe o endereço para usar em posts, produtos, perfil, artistas etc.
-import { mkdirSync, writeFileSync, createReadStream, existsSync, rmSync, linkSync } from 'node:fs';
+import { mkdirSync, writeFileSync, createReadStream, existsSync, rmSync, linkSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fail, newId, now } from '../http.js';
 import { makeImageModerator } from '../moderacaoImagem.js';
 import { makeFfmpeg } from '../ffmpeg.js';
 
+// Arquivos (PDF, Word, Excel, PowerPoint, texto, planilha, ZIP): só em conversa (uso=privado).
+export const DOCS = {
+  'application/pdf': '.pdf',
+  'application/msword': '.doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+  'application/vnd.ms-excel': '.xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+  'application/vnd.ms-powerpoint': '.ppt',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+  'text/plain': '.txt',
+  'text/csv': '.csv',
+  'application/zip': '.zip',
+};
 const TYPES = {
   'image/jpeg': 'imagem', 'image/png': 'imagem', 'image/webp': 'imagem', 'image/heic': 'imagem',
   'video/mp4': 'video', 'video/quicktime': 'video', 'audio/mpeg': 'audio', 'audio/mp4': 'audio', 'audio/aac': 'audio',
@@ -51,9 +64,20 @@ export default function mediaRoutes(r, { db, cfg, hub, ff }) {
   //   liberar  -> aparece normalmente. Biquíni, maiô e sunga podem.
   r.put('/media', async ({ req, raw, user, query }) => {
     const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-    if (!TYPES[mime]) fail(415, 'Tipo de arquivo não aceito. Envie foto (JPG, PNG, WEBP), vídeo (MP4) ou música (MP3).');
-    if (!raw.length) fail(400, 'Arquivo vazio.');
     const uso = query && query.uso === 'privado' ? 'privado' : 'publico';
+    // Arquivo (PDF, Word...): só dentro de conversa. Não passa por conversão nem pela regra de imagem.
+    if (DOCS[mime]) {
+      if (uso !== 'privado') fail(415, 'Arquivos (PDF, Word, planilha) só podem ser enviados nas conversas.');
+      if (!raw.length) fail(400, 'Arquivo vazio.');
+      if (raw.length > 50 * 1024 * 1024) fail(413, 'O arquivo pode ter até 50 MB.');
+      const hashD = createHash('sha256').update(raw).digest('hex');
+      const idD = newId('md');
+      writeFileSync(join(dir, idD), raw);
+      db.prepare('INSERT INTO media (id, owner_id, mime, size, created_at, uso, moderacao, nudez, hash) VALUES (?,?,?,?,?,?,?,?,?)').run(idD, user.id, mime, raw.length, now(), 'privado', 'liberado', null, hashD);
+      return { id: idD, url: `/media/${idD}${DOCS[mime]}`, type: 'arquivo', size: raw.length };
+    }
+    if (!TYPES[mime]) fail(415, 'Tipo de arquivo não aceito. Envie foto (JPG, PNG, WEBP), vídeo (MP4), música (MP3) ou, nas conversas, PDF, Word, Excel ou PowerPoint.');
+    if (!raw.length) fail(400, 'Arquivo vazio.');
     const id = newId('md');
     const file = join(dir, id);
     // Arquivo repetido (a mesma foto ou o mesmo vídeo já está no servidor): não guarda de novo.
@@ -128,11 +152,25 @@ export default function mediaRoutes(r, { db, cfg, hub, ff }) {
     if (params.acao === 'liberar') db.prepare(`UPDATE media SET moderacao = 'liberado' WHERE id = ?`).run(m.id);
     else if (params.acao === 'remover') {
       rmSync(join(dir, m.id), { force: true });
+      rmSync(join(dir, m.id) + '.fala.wav', { force: true });
       db.prepare(`UPDATE media SET moderacao = 'removido' WHERE id = ?`).run(m.id);
       if (hub) hub.send(m.owner_id, 'moderacao', { id: m.id, removido: true });
     } else fail(404, 'Ação inválida.');
     return { id: m.id, moderacao: params.acao === 'liberar' ? 'liberado' : 'removido' };
   }, { auth: 'admin' });
+
+  // Áudio da conversa em WAV 16 kHz mono, para o celular transcrever ("Ver transcrição").
+  r.get('/media/:id/fala', async ({ params, res }) => {
+    const m = db.prepare('SELECT * FROM media WHERE id = ?').get(mediaIdOf(params.id));
+    const file = m && join(dir, m.id);
+    if (!m || !existsSync(file) || !/^audio\//.test(m.mime)) fail(404, 'Áudio não encontrado.');
+    if (m.efemera) fail(403, 'Áudio de visualização limitada não tem transcrição.');
+    if (!(await fx.ok())) fail(503, 'Transcrição indisponível agora.');
+    const wav = await fx.falaWav(file);
+    const size = statSync(wav).size;
+    res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': size, 'Cache-Control': 'private, max-age=86400', 'Access-Control-Allow-Origin': cfg.corsOrigin });
+    createReadStream(wav).pipe(res);
+  });
 
   // Público: as fotos e vídeos aparecem no app sem precisar de token. Vídeo e música aceitam "Range"
   // (o player do celular pede pedaços do arquivo para começar a tocar rápido).
@@ -144,6 +182,8 @@ export default function mediaRoutes(r, { db, cfg, hub, ff }) {
     if (m.moderacao && m.moderacao !== 'liberado') fail(404, 'Arquivo em análise.');
     // Visualização única / duas vezes: o celular e o navegador não guardam cópia do arquivo.
     const headers = { 'Content-Type': m.mime, 'Cache-Control': m.efemera ? 'private, no-store' : 'public, max-age=31536000, immutable', 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': cfg.corsOrigin };
+    // Arquivo de conversa (PDF, Word...): sempre baixa, nunca abre como página dentro do site.
+    if (DOCS[m.mime]) Object.assign(headers, { 'Content-Disposition': 'attachment', 'X-Content-Type-Options': 'nosniff' });
     const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
     if (range) {
       const start = range[1] ? Number(range[1]) : 0;

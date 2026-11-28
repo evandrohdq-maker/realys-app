@@ -112,7 +112,7 @@ function RadioList({ navigate }) {
   // sem nada tocando, mostra a rádio principal (Sky Plus) pronta para dar o play.
   const tocando = now.radio && !now.radio.track && now.status !== 'parado' ? list.find((r) => r.id === now.radio.id) || now.radio : null;
   const topo = tocando || featured;
-  const topoOn = !!(topo && tocando && tocando.id === topo.id);
+  const topoOn = !!(topo && tocando && tocando.id === topo.id && now.status !== 'pausado');
   const match = (r) => !term || `${r.name} ${r.genre} ${r.city} ${stationCat('radio', r).label}`.toLowerCase().includes(term);
   const shown = list.filter((r) => match(r) && (cat === 'todas' || stationCat('radio', r).key === cat) && (!etq || temEtiqueta(stE, 'radio', r.id, etq)));
   const catInfo = cat !== 'todas' ? catsOf('radio').find((c) => c.key === cat) : null;
@@ -122,7 +122,7 @@ function RadioList({ navigate }) {
   return (
     <View>
       {topo ? (
-        <FeaturedStation s={topo} on={topoOn} tag={tocando ? (now.status === 'carregando' ? '… CONECTANDO' : '🔴 TOCANDO AGORA') : '★ RÁDIO PRINCIPAL'} onPlay={() => (topoOn ? stopRadio() : (stopTv(), playRadio(topo)))} />
+        <FeaturedStation s={topo} on={topoOn} tag={tocando ? (now.status === 'carregando' ? '… CONECTANDO' : now.status === 'pausado' ? '⏸ PAUSADA' : '🔴 TOCANDO AGORA') : '★ RÁDIO PRINCIPAL'} onPlay={() => (topoOn && now.status !== 'pausado' ? stopRadio() : (stopTv(), playRadio(topo)))} />
       ) : null}
       <SearchBox value={q} onChange={setQ} placeholder="Buscar rádio, estilo ou cidade" />
       {/* Etiquetas da pessoa (Trabalho, Carro…): organiza as rádios do jeito dela. */}
