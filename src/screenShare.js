@@ -30,7 +30,7 @@ const subs = new Set();
 const emit = () => subs.forEach((fn) => fn());
 
 export const screenShare = () => share;
-export const PAUSE_LABEL = { abrindo: 'Abrindo o jogo', carteira: 'Carteira aberta', pix: 'Pagamento por Pix', chat: 'Conversa privada', chamada: 'Chamada privada', senha: 'Digitando senha', login: 'Entrando na conta', biometria: 'Biometria', dados: 'Dados pessoais' };
+export const PAUSE_LABEL = { manual: 'Pausada por você', abrindo: 'Abrindo o jogo', carteira: 'Carteira aberta', pix: 'Pagamento por Pix', chat: 'Conversa privada', chamada: 'Chamada privada', senha: 'Digitando senha', login: 'Entrando na conta', biometria: 'Biometria', dados: 'Dados pessoais' };
 
 // Enquanto estou transmitindo e há uma tela privada aberta, o Android também deixa o Realyz preto na
 // captura (FLAG_SECURE): mesmo que algo falhe na pausa, a senha não aparece para ninguém.
@@ -155,6 +155,14 @@ export function setOpeningCurtain(on) {
   else pauses.delete('abrindo');
   applyPause();
 }
+
+// Pausar a tela na mão (botão "Pausar" da telinha por cima do jogo): quem assiste vê "já volta".
+export function setManualPause(on) {
+  if (on) pauses.add('manual');
+  else pauses.delete('manual');
+  applyPause();
+}
+export const manualPaused = () => pauses.has('manual');
 
 // A live de tela chama isso ao começar, para já entrar respeitando uma tela privada aberta.
 export const refreshScreenPause = () => applyPause();

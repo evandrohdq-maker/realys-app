@@ -5,6 +5,7 @@ import { temAlgum } from '../trabalho.js';
 import { exigirParceiroDeTeste } from '../teste.js';
 import { fail, newId, now, str, int, toReais } from '../http.js';
 import { tx } from '../db.js';
+import { moderateText, antiDesvio } from '../moderacaoTexto.js';
 
 // Mesmos presentes do app (src/gifts.js), em centavos.
 export const LIVE_GIFTS = { rosa: 100, coracao: 200, aplauso: 500, estrela: 1000, coroa: 5000, foguete: 10000, diamante: 30000, lotus: 50000 };
@@ -19,6 +20,28 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
   const paused = new Map(); // liveId -> motivo
   const view = (l) => ({ paused: paused.get(l.id) || null, id: l.id, hostId: l.host_id, hostType: l.host_type, host: l.host_name, cat: l.cat, title: l.title, source: l.source || 'camera', status: l.status, giftsTotal: toReais(l.gifts_total), startedAt: l.started_at, endedAt: l.ended_at, viewers: viewersOf(l.id) });
   const watching = new Map(); // liveId -> Map<userId, lastSeen>
+  // Feed ao vivo (comentários, presentes e curtidas) de cada live, na memória: o streamer lê pelo
+  // GET /lives/:id/feed, inclusive com o Realyz minimizado e o jogo aberto (a telinha por cima do jogo).
+  // Guarda só os últimos 200 itens de cada live; ao encerrar, some.
+  const feeds = new Map(); // liveId -> { seq, items, likes }
+  const feedOf = (id) => {
+    if (!feeds.has(id)) feeds.set(id, { seq: 0, items: [], likes: 0 });
+    return feeds.get(id);
+  };
+  const pushFeed = (id, item) => {
+    const f = feedOf(id);
+    f.seq += 1;
+    f.items.push({ ...item, seq: f.seq, at: now() });
+    if (f.items.length > 200) f.items.splice(0, f.items.length - 200);
+    return f.seq;
+  };
+  const lastComment = new Map(); // userId -> quando comentou (no máximo 1 comentário por segundo)
+  const marcarAssistindo = (l, userId) => {
+    if (l.status !== 'ao_vivo' || userId === l.host_id) return;
+    if (!watching.has(l.id)) watching.set(l.id, new Map());
+    const m = watching.get(l.id);
+    m.set(userId, now());
+  };
   const viewersOf = (id) => {
     const m = watching.get(id);
     if (!m) return 0;
@@ -51,7 +74,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     );
     const live = view(db.prepare('SELECT * FROM lives WHERE id = ?').get(id));
     // Avisa na hora quem favoritou este streamer e ligou o sininho.
-    for (const f of db.prepare('SELECT user_id FROM streamer_favs WHERE host_id = ? AND notify = 1 AND user_id != ?').all(user.id, user.id)) hub.send(f.user_id, 'live-favorito', live);
+    for (const f of db.prepare('SELECT user_id FROM streamer_favs WHERE host_id = ? AND notify = 1 AND user_id != ?').all(user.id, user.id)) hub.send(f.user_id, 'live-favorito', { ...live, hostName: live.host });
     return live;
   }, { status: 201 });
 
@@ -88,11 +111,52 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
     if (!l) fail(404, 'Live não encontrada.');
     // Quem abre a live conta como espectador (o app chama de novo a cada ~30 s enquanto assiste).
-    if (l.status === 'ao_vivo' && user.id !== l.host_id) {
-      if (!watching.has(l.id)) watching.set(l.id, new Map());
-      watching.get(l.id).set(user.id, now());
-    }
+    marcarAssistindo(l, user.id);
     return view(l);
+  });
+
+  // Feed ao vivo: quem assiste chama a cada ~3 s (e conta como espectador); quem transmite também, para a
+  // telinha por cima do jogo mostrar quantos assistem, os comentários correndo, presentes e curtidas.
+  r.get('/lives/:id/feed', ({ params, query, user }) => {
+    const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
+    if (!l) fail(404, 'Live não encontrada.');
+    marcarAssistindo(l, user.id);
+    const f = feedOf(l.id);
+    const since = Math.max(0, parseInt(query.since, 10) || 0);
+    // Primeira leitura (since=0): só os últimos 20, para não despejar a live inteira.
+    const items = since ? f.items.filter((i) => i.seq > since) : f.items.slice(-20);
+    return { status: l.status, viewers: viewersOf(l.id), likes: f.likes, paused: paused.get(l.id) || null, giftsTotal: toReais(l.gifts_total), seq: f.seq, items };
+  });
+
+  // Comentário na live: chega para todos que estão assistindo e para o streamer.
+  r.post('/lives/:id/comments', ({ params, body, user }) => {
+    const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
+    if (!l || l.status !== 'ao_vivo') fail(404, 'Essa live já terminou.');
+    const text = str(body.text, 'o comentário', { max: 200 });
+    if (!text || !text.trim()) fail(400, 'Escreva o comentário.');
+    const m = moderateText(text, 'publico');
+    if (!m.ok) fail(400, m.why, 'moderacao');
+    const d = antiDesvio(text);
+    if (!d.ok) fail(400, d.why, 'desvio');
+    const t = now();
+    if (t - (lastComment.get(user.id) || 0) < 1000) fail(429, 'Calma: um comentário por segundo.');
+    lastComment.set(user.id, t);
+    marcarAssistindo(l, user.id);
+    const seq = pushFeed(l.id, { kind: 'comment', who: user.name, uid: user.id, text: text.trim(), host: user.id === l.host_id });
+    return { seq };
+  }, { status: 201 });
+
+  // Curtidas (coraçõezinhos): quem assiste manda de uma vez quantas tocou (até 50).
+  r.post('/lives/:id/likes', ({ params, body, user }) => {
+    const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
+    if (!l || l.status !== 'ao_vivo') fail(404, 'Essa live já terminou.');
+    if (l.host_id === user.id) return { likes: feedOf(l.id).likes };
+    const n = int(body.n ?? 1, 'curtidas', { min: 1, max: 50 });
+    const f = feedOf(l.id);
+    f.likes += n;
+    marcarAssistindo(l, user.id);
+    pushFeed(l.id, { kind: 'like', who: user.name, uid: user.id, n });
+    return { likes: f.likes };
   });
 
   r.post('/lives/:id/end', ({ params, user }) => {
@@ -103,6 +167,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     if (gravador) gravador.parar(l.id);
     watching.delete(l.id);
     paused.delete(l.id);
+    feeds.delete(l.id);
     return view(db.prepare('SELECT * FROM lives WHERE id = ?').get(l.id));
   });
 
@@ -145,6 +210,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
       db.prepare('INSERT INTO live_gifts (id, live_id, from_id, host_id, gift, qty, value, fee, created_at) VALUES (?,?,?,?,?,?,?,?,?)').run(id, l.id, user.id, l.host_id, body.gift, qty, value, fee, now());
       db.prepare('UPDATE lives SET gifts_total = gifts_total + ? WHERE id = ?').run(value, l.id);
     });
+    pushFeed(l.id, { kind: 'gift', who: user.name, uid: user.id, gift: body.gift, qty, value: toReais(value) });
     hub.send(l.host_id, 'live_gift', { liveId: l.id, from: user.name, gift: body.gift, qty, value: toReais(value) });
     return { id, value: toReais(value), fee: toReais(fee), total: toReais(value), net: toReais(value - fee), wallet: { balance: toReais(wallet.get(user.id).balance) } };
   }, { status: 201 });

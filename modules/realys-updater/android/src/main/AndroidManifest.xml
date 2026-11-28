@@ -3,6 +3,8 @@
        a atualização do próprio app aconteça sem a tela "Deseja atualizar?". -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+  <!-- Live de jogo: a telinha com comentários e presentes por cima do jogo. -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
   <application>
     <!-- Fechar o app (arrastar para fora dos apps abertos) encerra o som; minimizar não. -->
