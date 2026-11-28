@@ -60,18 +60,6 @@ const ROLE_ICON = { cliente: '🛍️', empresa: '🏪', prestador: '🛵', forn
 // Abre o painel logo abaixo, na largura toda (ou vai para outra tela, com onPress).
 const TILE_TINTS = ['#B8860B', '#6C5CE7', '#0E8BC9', '#1E9E63', '#D9468F', '#E4572E', '#0D9488', '#55607A'];
 const tintFor = (t) => TILE_TINTS[[...String(t)].reduce((a, c) => a + c.charCodeAt(0), 0) % TILE_TINTS.length];
-// Botão da grade de ações do perfil: ícone em cima, nome embaixo, todos do mesmo tamanho.
-function AcaoTile({ icon, label, onPress, on, a11y }) {
-  return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.6} style={styles.acao} accessibilityLabel={a11y || label}>
-      <View style={[styles.acaoIc, on && { backgroundColor: '#E6EFFA' }]}>
-        <Ionicons name={icon} size={25} color={on ? colors.accent : colors.text} />
-      </View>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.acaoT, on && { color: colors.accent }]}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
 function Item({ k, icon, title, sub, onPress, children, danger, open, onToggle }) {
   const isOpen = open === k;
   const tint = danger ? colors.danger : tintFor(title);
@@ -314,90 +302,111 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
       <TouchableOpacity activeOpacity={0.9} onPress={() => setEditing(true)} style={[styles.banner, { backgroundColor: coverTone(prof.coverTone).color }]} accessibilityLabel="Trocar a capa de fundo">
         {!prof.cover && coverTone(prof.coverTone).art ? <ThemeArt theme={coverTone(prof.coverTone).art} /> : null}
         {prof.cover ? <Photo uri={prof.cover} style={styles.bannerImg} /> : null}
-        <View style={styles.verifiedPill}>
-          <Ionicons name="shield-checkmark" size={13} color="#FFFFFF" />
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 11, marginLeft: 4 }}>{hasIdBadge(state) ? 'Identidade verificada' : 'Perfil social · sem biometria'}</Text>
-        </View>
+        {/* Trocar a capa: só um botãozinho de câmera no canto. */}
         <View style={styles.coverEdit}>
-          <Ionicons name="image-outline" size={13} color="#FFFFFF" />
+          <Ionicons name="camera-outline" size={16} color={colors.text} />
         </View>
       </TouchableOpacity>
       <View style={styles.head}>
-        <TouchableOpacity onPress={() => setEditing(true)} activeOpacity={0.85} accessibilityLabel="Trocar foto e editar perfil" style={{ marginTop: -58 }}>
-          <View style={styles.avatarRing}>
-            {prof.photo ? (
-              <Photo uri={prof.photo} style={styles.avatar} fallback="🙂" />
-            ) : (
-              <View style={[styles.avatar, { backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' }]}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.text, fontSize: 34, fontWeight: '800' }}>{u.name[0]}</Text>
-              </View>
-            )}
-          </View>
-        </TouchableOpacity>
-        {/* SOS e Date: dois botõezinhos discretos nos cantos, abaixo da capa.
-            SOS abre a tela de Socorro; Date abre os encontros (saiu da barra de baixo). */}
-        <TouchableOpacity onPress={() => navigate && navigate({ tab: 'encontros' })} accessibilityLabel="Date, encontros" activeOpacity={0.7} hitSlop={10} style={[styles.quiet, { left: 6 }]}>
-          <Ionicons name="heart-outline" size={14} color={colors.muted} />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => navigate && navigate({ tab: 'socorro', seg: 'emergencia' })} accessibilityLabel="SOS, socorro e emergência" activeOpacity={0.7} hitSlop={10} style={[styles.quiet, { right: 6 }]}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.quietSos}>SOS</Text>
-        </TouchableOpacity>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
-          <Text style={styles.name}>{u.name}</Text>
-          {hasIdBadge(state) ? <Ionicons name="checkmark-circle" size={18} color={colors.accent} style={{ marginLeft: 5 }} accessibilityLabel="Identidade verificada por biometria" /> : null}
-        </View>
-        {prof.handle || prof.profession ? (
-          <Text style={styles.handle} numberOfLines={1}>{[prof.handle ? '*' + prof.handle : '', prof.profession].filter(Boolean).join(' · ')}</Text>
-        ) : null}
-        {prof.social ? (
-          <SocialBadge social={prof.social} style={{ marginTop: 8, alignSelf: 'center' }} onPress={() => setQuizOpen(true)} />
-        ) : (
-          <TouchableOpacity onPress={() => setQuizOpen(true)} style={styles.quizCta} activeOpacity={0.85}>
-            <Ionicons name="planet-outline" size={16} color={colors.text} />
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.text, fontWeight: '700', marginLeft: 6, fontSize: 13 }}>Descubra seu perfil social</Text>
+        {/* Foto à esquerda, sobre a capa; Date e SOS discretos à direita. */}
+        <View style={styles.headTop}>
+          <TouchableOpacity onPress={() => setEditing(true)} activeOpacity={0.85} accessibilityLabel="Trocar foto e editar perfil" style={{ marginTop: -46 }}>
+            <View style={styles.avatarRing}>
+              {prof.photo ? (
+                <Photo uri={prof.photo} style={styles.avatar} fallback="🙂" />
+              ) : (
+                <View style={[styles.avatar, { backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' }]}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.text, fontSize: 32, fontWeight: '700' }}>{u.name[0]}</Text>
+                </View>
+              )}
+            </View>
           </TouchableOpacity>
-        )}
+          <View style={styles.quietRow}>
+            <TouchableOpacity onPress={() => navigate && navigate({ tab: 'encontros' })} accessibilityLabel="Date, encontros" activeOpacity={0.7} hitSlop={6} style={styles.quiet}>
+              <Ionicons name="heart-outline" size={17} color={colors.text} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => navigate && navigate({ tab: 'socorro', seg: 'emergencia' })} accessibilityLabel="SOS, socorro e emergência" activeOpacity={0.7} hitSlop={6} style={styles.sos}>
+              <View style={styles.sosDot} />
+              <Text numberOfLines={1} style={styles.sosT}>SOS</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={1}>{u.name}</Text>
+          {hasIdBadge(state) ? (
+            <Ionicons name="checkmark-circle" size={18} color={colors.primary} style={{ marginLeft: 6 }} accessibilityLabel="Identidade verificada por biometria" />
+          ) : (
+            <TouchableOpacity onPress={() => setBioOpen(true)} style={styles.noBio} activeOpacity={0.8} accessibilityLabel="Sem biometria, toque para cadastrar">
+              <Text numberOfLines={1} style={styles.noBioT}>Sem biometria</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+        <Text style={styles.handle} numberOfLines={1}>{[prof.handle ? '*' + prof.handle : '', prof.profession || 'Perfil social'].filter(Boolean).join(' · ')}</Text>
+        {prof.social ? <SocialBadge social={prof.social} style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => setQuizOpen(true)} /> : null}
         {prof.bio ? <Text style={styles.bio}>{prof.bio}</Text> : null}
-        {/* Números em destaque, como nas redes sociais */}
+        {/* Números numa linha só, sem caixa. */}
         <View style={styles.stats}>
           {[
-            [real ? srvFr.friends.length : Object.values(state.friends || {}).filter((v) => v === 'amigo').length, 'Amigos'],
-            [((state.myGallery && state.myGallery.photos) || []).length + ((state.myGallery && state.myGallery.videos) || []).length, 'Fotos e vídeos'],
-            [real ? srvDeps : (state.testimonials || []).filter((t) => t.to === 'me' && t.status === 'aprovado').length, 'Dep'],
-          ].map(([n, label]) => (
+            ['amigos', real ? srvFr.friends.length : Object.values(state.friends || {}).filter((v) => v === 'amigo').length, 'amigo', 'amigos'],
+            ['fotos', ((state.myGallery && state.myGallery.photos) || []).length + ((state.myGallery && state.myGallery.videos) || []).length, 'foto ou vídeo', 'fotos e vídeos'],
+            ['deps', real ? srvDeps : (state.testimonials || []).filter((t) => t.to === 'me' && t.status === 'aprovado').length, 'depoimento', 'depoimentos'],
+          ].map(([k, n, um, varios]) => (
             <TouchableOpacity
-              key={label}
+              key={k}
               style={styles.stat}
               activeOpacity={0.7}
-              accessibilityLabel={`${n} ${label}`}
-              onPress={() => (label === 'Amigos' ? setFriendsOpen(true) : label === 'Dep' ? setDepOpen(true) : goPhotos())}
+              hitSlop={6}
+              accessibilityLabel={`${n} ${n === 1 ? um : varios}`}
+              onPress={() => (k === 'amigos' ? setFriendsOpen(true) : k === 'deps' ? setDepOpen(true) : goPhotos())}
             >
               <Text style={styles.statN}>{n}</Text>
-              <Text style={styles.statL}>{label}</Text>
+              <Text numberOfLines={1} style={styles.statL}>{n === 1 ? um : varios}</Text>
             </TouchableOpacity>
           ))}
         </View>
-        {/* Ações do perfil numa grade (3 por linha, todas do mesmo tamanho): nada de botões soltos um embaixo do outro. */}
+        {/* Ações principais: Editar perfil, Prévia e o olho (perfil exposto ou invisível). */}
         <View style={styles.acoes}>
-          <AcaoTile icon="create-outline" label="Editar" onPress={() => setEditing(true)} a11y="Editar perfil" />
-          <AcaoTile icon={priv.exposed ? 'eye-outline' : 'eye-off-outline'} label={priv.exposed ? 'Exposto' : 'Invisível'} on={!priv.exposed} onPress={() => dispatch({ type: 'SET_PRIVACY', privacy: { exposed: !priv.exposed } })} a11y={priv.exposed ? 'Deixar perfil invisível' : 'Expor meu perfil'} />
-          <AcaoTile icon="scan-outline" label="Prévia" onPress={() => setPreviewing(true)} a11y="Ver como o meu perfil aparece para os outros" />
+          <TouchableOpacity onPress={() => setEditing(true)} style={styles.btnDark} activeOpacity={0.85} accessibilityLabel="Editar perfil">
+            <Text numberOfLines={1} style={styles.btnDarkT}>Editar perfil</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => setPreviewing(true)} style={styles.btnLine} activeOpacity={0.8} accessibilityLabel="Ver como o meu perfil aparece para os outros">
+            <Text numberOfLines={1} style={styles.btnLineT}>Prévia</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => dispatch({ type: 'SET_PRIVACY', privacy: { exposed: !priv.exposed } })}
+            style={[styles.btnIcon, !priv.exposed && { backgroundColor: colors.cardAlt }]}
+            activeOpacity={0.8}
+            accessibilityLabel={priv.exposed ? 'Perfil exposto. Toque para deixar invisível' : 'Perfil invisível. Toque para expor'}
+          >
+            <Ionicons name={priv.exposed ? 'eye-outline' : 'eye-off-outline'} size={19} color={colors.text} />
+          </TouchableOpacity>
         </View>
       </View>
       </>
       )}
 
-      {/* Segunda linha da grade: currículo (conta real), páginas e carteira (sem o saldo à vista). */}
-      <View style={[styles.acoes, { marginHorizontal: 16, marginTop: 10 }]}>
-        {conectado(state) ? <AcaoTile icon="document-text-outline" label="Currículo" onPress={() => setCvOpen(true)} a11y="Meu currículo" /> : null}
-        <AcaoTile
-          icon={myPages(state).length ? 'albums-outline' : 'add-circle-outline'}
-          label={myPages(state).length ? `Páginas · ${myPages(state).length}` : 'Criar página'}
-          onPress={() => nav(myPages(state).length ? { tab: 'paginas', seg: 'minhas' } : { tab: 'paginas', seg: 'minhas', criar: true })}
-          a11y={myPages(state).length ? 'Minhas páginas' : 'Criar página'}
-        />
-        {/* Carteira discreta: só o nome, o saldo aparece só depois de abrir. */}
-        <AcaoTile icon="wallet-outline" label="Carteira" onPress={() => setWalletOpen(true)} a11y="Abrir minha carteira" />
+      {/* Atalhos numa lista limpa: perfil social, currículo, páginas e carteira (saldo escondido). */}
+      <View style={styles.lista}>
+        {[
+          !work && !prof.social ? { k: 'quiz', icon: 'compass-outline', t: 'Descubra seu perfil social', go: () => setQuizOpen(true) } : null,
+          conectado(state) ? { k: 'cv', icon: 'document-text-outline', t: 'Currículo', go: () => setCvOpen(true) } : null,
+          {
+            k: 'pag',
+            icon: myPages(state).length ? 'albums-outline' : 'add-circle-outline',
+            t: myPages(state).length ? `Minhas páginas · ${myPages(state).length}` : 'Criar página',
+            go: () => nav(myPages(state).length ? { tab: 'paginas', seg: 'minhas' } : { tab: 'paginas', seg: 'minhas', criar: true }),
+          },
+          { k: 'wallet', icon: 'wallet-outline', t: 'Carteira', extra: 'R$ ••••', go: () => setWalletOpen(true) },
+        ]
+          .filter(Boolean)
+          .map((it, i, arr) => (
+            <TouchableOpacity key={it.k} onPress={it.go} activeOpacity={0.6} style={[styles.linha, i === arr.length - 1 && { borderBottomWidth: 0 }]} accessibilityLabel={it.t}>
+              <Ionicons name={it.icon} size={20} color={colors.primary} />
+              <Text numberOfLines={1} style={styles.linhaT}>{it.t}</Text>
+              {it.extra ? <Text style={styles.linhaX}>{it.extra}</Text> : null}
+              <Ionicons name="chevron-forward" size={16} color="#B5AFA3" />
+            </TouchableOpacity>
+          ))}
       </View>
       {cvOpen ? <CurriculoEditor onClose={() => setCvOpen(false)} /> : null}
 
@@ -662,28 +671,35 @@ const styles = StyleSheet.create({
   // Capa 3:1: acompanha a largura (celular ou computador) sem distorcer.
   banner: { width: '100%', aspectRatio: 3, minHeight: 110, maxHeight: 260, borderRadius: 22, overflow: 'hidden', marginTop: 4 },
   bannerImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
-  coverEdit: { position: 'absolute', left: 12, top: 12, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(20,18,14,0.45)', alignItems: 'center', justifyContent: 'center' },
+  coverEdit: { position: 'absolute', right: 10, bottom: 10, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.88)', alignItems: 'center', justifyContent: 'center' },
   bannerGlow: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,240,190,0.25)' },
   bannerText: { color: 'rgba(255,255,255,0.92)', fontWeight: '800', fontSize: 13, letterSpacing: 0.3 },
   verifiedPill: { position: 'absolute', right: 12, top: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(20,18,14,0.5)', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
-  head: { alignItems: 'center', paddingBottom: 6 },
-  avatarRing: { padding: 4, borderRadius: 60, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.border, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  avatar: { width: 104, height: 104, borderRadius: 52 },
+  head: { alignItems: 'stretch', paddingHorizontal: 4, paddingBottom: 4 },
+  headTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  quietRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
+  noBio: { marginLeft: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#FBF3E2' },
+  noBioT: { color: '#8A5A00', fontWeight: '600', fontSize: 11 },
+  sos: { flexDirection: 'row', alignItems: 'center', height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: '#F1D5D2', backgroundColor: '#FFFFFF', marginLeft: 8 },
+  sosDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.danger, marginRight: 6 },
+  sosT: { color: '#B42318', fontWeight: '700', fontSize: 12, letterSpacing: 0.4 },
+  avatarRing: { padding: 4, borderRadius: 50, backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  avatar: { width: 88, height: 88, borderRadius: 44 },
   workLogo: { width: 88, height: 88, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   workGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignSelf: 'stretch', marginTop: 14 },
   workBtn: { width: '31.5%', alignItems: 'center', justifyContent: 'center', minHeight: 62, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: '#FFFFFF', marginBottom: 8, paddingHorizontal: 4 },
   workBtnTxt: { color: colors.text, fontWeight: '700', fontSize: 12, marginTop: 4 },
-  quiet: { position: 'absolute', top: 10, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  quietSos: { color: colors.danger, fontWeight: '800', fontSize: 8.5, letterSpacing: 0.3 },
-  name: { color: colors.text, fontWeight: '800', fontSize: 23 },
-  handle: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  bio: { color: colors.text, fontSize: 14, lineHeight: 20, marginTop: 10, textAlign: 'center', paddingHorizontal: 10 },
+  quiet: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  name: { color: colors.text, fontWeight: '700', fontSize: 22, flexShrink: 1 },
+  handle: { color: colors.muted, fontSize: 14, marginTop: 3 },
+  bio: { color: colors.text, fontSize: 14, lineHeight: 20, marginTop: 10 },
   quizCta: { flexDirection: 'row', alignItems: 'center', marginTop: 8, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, backgroundColor: colors.primaryLight },
   editBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 40, borderRadius: 20, backgroundColor: colors.text, marginRight: 8 },
-  stats: { flexDirection: 'row', alignSelf: 'stretch', marginTop: 14, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingVertical: 10 },
-  stat: { flex: 1, alignItems: 'center' },
-  statN: { color: colors.text, fontWeight: '800', fontSize: 19 },
-  statL: { color: colors.muted, fontSize: 11, marginTop: 1 },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 },
+  stat: { flexDirection: 'row', alignItems: 'baseline', marginRight: 18 },
+  statN: { color: colors.text, fontWeight: '700', fontSize: 16, marginRight: 4 },
+  statL: { color: colors.muted, fontSize: 14 },
   // Menu ⋮ do Perfil
   dots: { position: 'absolute', right: 10, top: 10, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(20,18,14,0.45)', alignItems: 'center', justifyContent: 'center' },
   menuHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
@@ -705,11 +721,18 @@ const styles = StyleSheet.create({
   roleChipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   privPill: { flexDirection: 'row', alignItems: 'center', minHeight: 30, paddingHorizontal: 11, borderRadius: 19, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card },
   // Carteira discreta: uma pílula pequena, centralizada, com o saldo à vista.
-  acoes: { flexDirection: 'row', marginTop: 12, alignSelf: 'stretch' },
-  // Ações sem borda: ícone grande num círculo suave e o nome pequeno embaixo.
-  acao: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
-  acaoIc: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardAlt },
-  acaoT: { color: colors.muted, fontWeight: '600', fontSize: 11, marginTop: 5 },
+  // Ações principais do perfil: botões baixos, cantos suaves, sem ícones soltos.
+  acoes: { flexDirection: 'row', alignItems: 'center', marginTop: 16, alignSelf: 'stretch' },
+  btnDark: { flex: 1, height: 44, borderRadius: 12, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
+  btnDarkT: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
+  btnLine: { flex: 1, height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 8 },
+  btnLineT: { color: colors.text, fontWeight: '600', fontSize: 14 },
+  btnIcon: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  // Lista de atalhos: linhas finas, ícone dourado, setinha à direita.
+  lista: { marginTop: 18, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: colors.border },
+  linha: { flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
+  linhaT: { flex: 1, color: colors.text, fontWeight: '500', fontSize: 15, marginLeft: 14 },
+  linhaX: { color: colors.muted, fontSize: 13, marginRight: 6 },
   wallet: {
     flexDirection: 'row',
     alignItems: 'center',
