@@ -11,6 +11,7 @@ import { useStore } from '../store';
 import { colors, brl } from '../theme';
 import WalletScreen from '../screens/WalletScreen';
 import { DESK_MIN, RAIL_MIN, CONTENT_MAX, realWidth } from '../webFrame';
+import { DeskRadioPlayer } from '../components/RadioKit';
 
 // Avisa as janelas abertas (Modal no computador) para fecharem: a pessoa foi para outra área pelo menu.
 const deskNav = (fn) => (...args) => {
@@ -90,6 +91,8 @@ function Side({ tabs, currentKey, onTab, onLotus, onMenu, onProfile, profileOn, 
           <Text numberOfLines={1} style={st.itemText}>Explorar</Text>
         </TouchableOpacity>
       </ScrollView>
+      {/* Rádio ou música tocando: o playerzinho fica aqui e acompanha em todas as abas. */}
+      <DeskRadioPlayer />
       <TouchableOpacity onPress={onLotus} style={st.lotus} accessibilityLabel="Falar com a Lotus">
         <Image source={require('../../assets/lotus/fab_1.webp')} style={{ width: 34, height: 34 }} />
         <View style={{ marginLeft: 10, flex: 1 }}>
