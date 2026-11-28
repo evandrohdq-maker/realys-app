@@ -46,6 +46,7 @@ import { loginTitular } from './src/api';
 import { userFromServer, usarConta } from './src/serverAuth';
 import { AdminSystem, NoteModal, SYSTEM_MAP } from './src/screens/admin/AdminSystem';
 import { WakeWordListener } from './src/wakeWord';
+import { useTemSomAberto } from './src/somAberto';
 import { loadVoicePrint } from './src/voicePrint';
 import { loadPanic, panicConfig } from './src/panic';
 import { RideWatcher } from './src/rideRules';
@@ -369,6 +370,8 @@ function Shell({ inviteTick }) {
   const [noting, setNoting] = useState(false);
   const [wakeCmd, setWakeCmd] = useState(null);
   const [hearing, setHearing] = useState(false);
+  // Vídeo com som aberto: a Lotus para de ouvir enquanto ele toca (senão o vídeo fica sem som).
+  const somAberto = useTemSomAberto();
   const [musicOn, setMusicOn] = useState(false); // música de outro app tocando: fala com a Lotus tocando na flor
   const [searching, setSearching] = useState(false);
   // Sub-aba aberta na Community ('comunidade' = feed, 'noticias' = Feed de Notícias...).
@@ -927,7 +930,7 @@ function Shell({ inviteTick }) {
       <FavLiveAlerts />
       <AccountBlocked />
       <WakeWordListener
-        enabled={state.handsFree && (!voice || wakeCapture) && !menu && !noting && !searching && !state.docsOpen}
+        enabled={state.handsFree && (!voice || wakeCapture) && !menu && !noting && !searching && !state.docsOpen && !somAberto}
         onListening={setHearing}
         onMusic={setMusicOn}
         onWakeStart={() => {
