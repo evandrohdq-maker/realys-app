@@ -3,7 +3,7 @@
 // Stream, Lives), carrinho, pedidos e a Lotus. Tudo claro, sem fundo preto. A carteira fica discreta:
 // só um link, sem mostrar o saldo (quem estiver do lado não vê o seu dinheiro).
 // No celular e no APK não aparece (useDesktop() é falso).
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { View, TouchableOpacity, Image, ScrollView, Platform, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
@@ -38,6 +38,14 @@ function MyStory({ onGo }) {
   const name = (state.user && state.user.name) || 'Você';
   const last = state.myStories && state.myStories.length ? state.myStories[state.myStories.length - 1] : null;
   const photo = (state.myProfile && state.myProfile.photo) || (last && last.image) || null;
+  // O menu de publicar abre colado ao "+", do lado direito (não no meio da tela).
+  const plusRef = useRef(null);
+  const abrirMais = () => {
+    const ir = (anchor) => onGo && onGo({ tab: 'stories', top: 'comunidade', story: 'add', anchor, at: Date.now() });
+    const n = plusRef.current;
+    if (n && n.measureInWindow) n.measureInWindow((x, y, w, h) => ir({ x, y, w, h, side: 'right' }));
+    else ir(null);
+  };
   return (
     <View style={st.myStory}>
       <TouchableOpacity onPress={() => onGo && onGo({ tab: 'stories', top: 'comunidade', story: 'mine' })} activeOpacity={0.85} accessibilityLabel={last ? 'Ver o seu story' : 'Criar o seu story'}>
@@ -51,7 +59,7 @@ function MyStory({ onGo }) {
           )}
         </View>
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => onGo && onGo({ tab: 'stories', top: 'comunidade', story: 'add' })} style={st.myPlus} accessibilityLabel="Publicar: post, Reel, story ou depoimento">
+      <TouchableOpacity ref={plusRef} onPress={abrirMais} style={st.myPlus} accessibilityLabel="Publicar: post, Reel, story ou depoimento">
         <Ionicons name="add" size={18} color="#fff" />
       </TouchableOpacity>
       <Text style={st.myLabel} numberOfLines={1}>Stories</Text>
