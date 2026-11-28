@@ -12,6 +12,34 @@ import { rotuloClasse } from '../../foodClasses';
 import { isFoodBusiness } from '../../companyBusiness';
 import { publicarProduto, carregarCatalogo, conectado } from '../../serverShop';
 
+// Publicar um produto novo (Estoque e vitrine da Página usam o mesmo caminho): vai para o servidor,
+// para a página da loja e para a Loja/Comida, no setor que o Realyz classificou. Devolve o id do produto.
+export function useSalvarProduto() {
+  const { state, dispatch } = useStore();
+  return async (product0) => {
+    let product = { id: 'p' + Date.now(), ...product0 };
+    if (conectado(state)) {
+      try {
+        const srv = await publicarProduto(state, product);
+        if (srv) product = { ...product, serverId: srv.id };
+        carregarCatalogo(dispatch).catch(() => {});
+      } catch (e) {
+        Alert.alert('Produto não publicado', e.message);
+        return null;
+      }
+    }
+    dispatch({ type: 'ADD_PRODUCT', product });
+    if (product.classe) {
+      const onde = rotuloClasse(product.classe, product.subclasse) || 'Cardápio';
+      Alert.alert('Produto publicado ✅', `${product.name} já está no cardápio da sua loja, em ${onde}.`);
+    } else {
+      const sec = SHOP_SECTORS[product.sector];
+      Alert.alert('Produto publicado ✅', `${product.name} já está na sua página e na Loja, em ${sec ? sec.title : 'Loja'}.`);
+    }
+    return product.id;
+  };
+}
+
 export default function InventoryScreen() {
   const { state, dispatch } = useStore();
   const [adding, setAdding] = useState(false);
@@ -22,26 +50,9 @@ export default function InventoryScreen() {
   const food = isFoodBusiness(state);
   const totalValue = products.reduce((s, p) => s + p.cost * p.stock, 0);
 
-  // Produto novo publicado: vai para a página da loja e para o Shop, no setor que o Realyz classificou.
+  const salvar = useSalvarProduto();
   const save = async (product) => {
-    // Conta ligada ao servidor: o produto vai para o servidor e aparece no Shop/Food de todo mundo.
-    if (conectado(state)) {
-      try {
-        const srv = await publicarProduto(state, product);
-        if (srv) product = { ...product, serverId: srv.id };
-        carregarCatalogo(dispatch).catch(() => {});
-      } catch (e) {
-        return Alert.alert('Produto não publicado', e.message);
-      }
-    }
-    dispatch({ type: 'ADD_PRODUCT', product });
-    setAdding(false);
-    if (product.classe) {
-      const onde = rotuloClasse(product.classe, product.subclasse) || 'Cardápio';
-      return Alert.alert('Produto publicado ✅', `${product.name} já está no cardápio da sua loja, em ${onde}.`);
-    }
-    const sec = SHOP_SECTORS[product.sector];
-    Alert.alert('Produto publicado ✅', `${product.name} já está na sua página e na Loja, em ${sec ? sec.title : 'Loja'}.`);
+    if (await salvar(product)) setAdding(false);
   };
 
   return (

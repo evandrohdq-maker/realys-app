@@ -5,7 +5,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore, myProducts } from '../../store';
 import { colors, brl } from '../../theme';
-import { Screen, Title, Card, Row, Input, Button, Badge, Photo } from '../../components/ui';
+import { Screen, Title, Card, Row, Input, Button, Badge, Photo, ProductThumb } from '../../components/ui';
+import ProductForm, { pickPhotos } from './ProductForm';
+import { useSalvarProduto } from './InventoryScreen';
 import { UPLOAD_PLANS, STORAGE_PLAN } from '../../extraData';
 import { MY_COMPANY_ID, isFoodStore } from '../../data';
 import { Switch } from 'react-native';
@@ -14,6 +16,7 @@ import { Stars, reviewer } from '../../components/BusinessPage';
 import { SECTORS, ROLES, SERVE_MODES, GALLERY_TYPES, businessOf, showcaseOf, isFoodBusiness } from '../../companyBusiness';
 import { buscarAtividades, atividadePorId, cnaeTexto } from '../../companyActivities';
 import { editPhoto } from '../../components/PhotoEditor';
+import { serverOn, uploadMedia } from '../../api';
 
 const NIGHT = '#0B1124';
 const MAX_SHOWCASE = 6;
@@ -59,6 +62,7 @@ export default function PageScreen() {
   const [address, setAddress] = useState(biz.address || '');
   const [contact, setContact] = useState(biz.contact || '');
   const [photoType, setPhotoType] = useState('equipe');
+  const [subindo, setSubindo] = useState(0); // fotos subindo para o servidor
   const [caption, setCaption] = useState('');
   const [openSector, setOpenSector] = useState(Object.keys(biz.sectors || {})[0] || null);
   const [custom, setCustom] = useState('');
@@ -143,20 +147,40 @@ export default function PageScreen() {
   const toggleMode = (k) => setBiz({ modes: modes.includes(k) ? modes.filter((x) => x !== k) : [...modes, k] });
 
   // Galeria empresarial: só fotos da empresa (equipe, produtos, estrutura). Não é perfil social.
+  // Uma foto: abre o editor (cortar, luz). Várias de uma vez (até 10): entram direto, todas com o tipo
+  // escolhido e a mesma legenda (se tiver).
   const addPhoto = async () => {
-    let uri = null;
+    let uris = [];
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return Alert.alert('Permissão necessária', 'Autorize o Realyz a ver suas fotos para montar a galeria da empresa.');
-      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.95 });
-      if (res.canceled || !res.assets || !res.assets[0]) return;
-      uri = await editPhoto(res.assets[0].uri, { title: 'Foto da empresa', confirm: 'Pôr na galeria' });
-      if (!uri) return;
+      uris = await pickPhotos(10);
+      if (!uris.length) return;
+      if (uris.length === 1) {
+        const u = await editPhoto(uris[0], { title: 'Foto da empresa', confirm: 'Pôr na galeria' });
+        if (!u) return;
+        uris = [u];
+      }
     } catch (e) {
       return Alert.alert('Não deu para abrir a galeria', 'Tente de novo em instantes.');
     }
+    // Conta no servidor: as fotos sobem agora, para todo mundo ver a página (e passam pela checagem de imagem).
+    if (serverOn()) {
+      setSubindo(uris.length);
+      const prontas = [];
+      for (const u of uris) {
+        try {
+          prontas.push(await uploadMedia(u, /\.png(\?|$)/i.test(u) ? 'image/png' : 'image/jpeg'));
+        } catch (e) {
+          Alert.alert('Uma foto não subiu', (e && e.message) || 'Confira a internet e tente de novo.');
+        }
+      }
+      setSubindo(0);
+      uris = prontas;
+      if (!uris.length) return;
+    }
     const m = state.myBusiness || {};
-    setBiz({ newPhotos: [{ id: 'gp' + Date.now(), type: photoType, photo: uri, caption: caption.trim() }, ...(m.newPhotos || [])] });
+    const agora = Date.now();
+    const novas = uris.map((u, n) => ({ id: 'gp' + agora + '-' + n, type: photoType, photo: u, caption: caption.trim() }));
+    setBiz({ newPhotos: [...novas, ...(m.newPhotos || [])] });
     setCaption('');
   };
   const removePhoto = (ph) => {
@@ -164,6 +188,16 @@ export default function PageScreen() {
     setBiz({ newPhotos: (m.newPhotos || []).filter((x) => x.id !== ph.id), removedPhotos: { ...(m.removedPhotos || {}), [ph.id]: true } });
   };
 
+  // Produto novo direto da vitrine (com foto): publica igual ao Estoque e já entra em destaque.
+  const salvarProduto = useSalvarProduto();
+  const [novoProduto, setNovoProduto] = useState(false);
+  const [filtroGaleria, setFiltroGaleria] = useState('todas');
+  const salvarNaVitrine = async (product) => {
+    const id = await salvarProduto(product);
+    if (!id) return;
+    setNovoProduto(false);
+    if (showcase.length < MAX_SHOWCASE) setBiz({ showcase: [...showcase, id] });
+  };
   // Vitrine: até 6 produtos em destaque, na ordem em que foram escolhidos.
   const toggleShowcase = (id) => {
     if (showcase.includes(id)) return setBiz({ showcase: showcase.filter((x) => x !== id) });
@@ -327,26 +361,69 @@ export default function PageScreen() {
         <Button small title="Salvar apresentação" onPress={savePage} />
       </Card>
 
-      <Head icon="images-outline" title={`Galeria da empresa (${(biz.gallery || []).length})`} sub="Fotos da equipe, dos produtos e da estrutura. A página é um perfil empresarial: nada de fotos pessoais." />
+      <Head icon="sparkles-outline" title={`Vitrine (${showcase.length}/${MAX_SHOWCASE})`} sub="Os produtos em destaque no topo da sua página. Toque na estrela para pôr ou tirar; o primeiro aparece grande." />
       <Card>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
+        {novoProduto ? (
+          <ProductForm onSave={salvarNaVitrine} onCancel={() => setNovoProduto(false)} food={isFoodBusiness(state)} categoria={isFoodBusiness(state) && myStore && isFoodStore(myStore) ? myStore.category : isFoodBusiness(state) ? 'Alimentação' : (myStore && myStore.category) || ''} />
+        ) : (
+          <Button small title="+ Novo produto com foto" onPress={() => setNovoProduto(true)} />
+        )}
+        {products.length === 0 && !novoProduto ? <Text style={[styles.sub, { marginTop: 8 }]}>Cadastre o primeiro produto com foto, preço e descrição: ele já entra na vitrine e na Loja.</Text> : null}
+        {products.map((x) => {
+          const on = showcase.includes(x.id);
+          return (
+            <TouchableOpacity key={x.id} style={styles.prodRow} onPress={() => toggleShowcase(x.id)} activeOpacity={0.8} accessibilityLabel={on ? `Tirar ${x.name} da vitrine` : `Pôr ${x.name} na vitrine`}>
+              <ProductThumb product={x} size={46} />
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={styles.name} numberOfLines={1}>{x.name}</Text>
+                <Text style={styles.sub}>{brl(x.price)} · {x.stock} em estoque</Text>
+              </View>
+              {on ? <Text style={styles.order}>{showcase.indexOf(x.id) + 1}º</Text> : null}
+              <Ionicons name={on ? 'star' : 'star-outline'} size={22} color={on ? colors.gold : colors.muted} />
+            </TouchableOpacity>
+          );
+        })}
+      </Card>
+
+      <Head icon="images-outline" title={`Galeria da empresa (${(biz.gallery || []).length})`} sub="Fotos da equipe, dos produtos e da estrutura. É um perfil empresarial: nada de fotos pessoais." />
+      <Card>
+        <Text style={styles.label}>1. O que aparece nas fotos?</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 4 }}>
           {GALLERY_TYPES.map((t) => (
             <Pick key={t.key} small icon={t.icon} label={t.label} on={photoType === t.key} onPress={() => setPhotoType(t.key)} />
           ))}
         </View>
+        <Text style={styles.label}>2. Legenda (opcional)</Text>
         <Input value={caption} onChangeText={setCaption} placeholder={photoType === 'equipe' ? 'Ex.: Equipe da entrega' : photoType === 'produtos' ? 'Ex.: Linha de cafés especiais' : 'Ex.: Nossa loja na Vila Mariana'} />
-        <Button small title="Escolher foto do celular" onPress={addPhoto} />
-        <View style={[styles.gGrid, { marginTop: 10 }]}>
-          {(biz.gallery || []).map((ph) => (
-            <View key={ph.id} style={styles.gItem}>
-              <Photo uri={ph.photo} style={styles.gImg} fallback="🏢" />
-              <Text style={styles.gTag}>{(GALLERY_TYPES.find((t) => t.key === ph.type) || {}).label}</Text>
-              <TouchableOpacity onPress={() => removePhoto(ph)} style={styles.gDel} accessibilityLabel="Remover foto">
-                <Ionicons name="close" size={14} color="#FFFFFF" />
-              </TouchableOpacity>
+        <Button small title={subindo ? `Enviando ${subindo} foto(s)…` : '3. Escolher fotos do celular (até 10)'} onPress={subindo ? undefined : addPhoto} />
+        {(biz.gallery || []).length ? (
+          <>
+            {/* Filtro: ver todas ou só um tipo. */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 }}>
+              {[{ key: 'todas', label: 'Todas', icon: 'apps-outline' }, ...GALLERY_TYPES].map((t) => {
+                const n = t.key === 'todas' ? (biz.gallery || []).length : (biz.gallery || []).filter((ph) => ph.type === t.key).length;
+                return <Pick key={t.key} small icon={t.icon} label={`${t.label} (${n})`} on={filtroGaleria === t.key} onPress={() => setFiltroGaleria(t.key)} />;
+              })}
             </View>
-          ))}
-        </View>
+            <View style={[styles.gGrid, { marginTop: 6 }]}>
+              {(biz.gallery || [])
+                .filter((ph) => filtroGaleria === 'todas' || ph.type === filtroGaleria)
+                .map((ph) => (
+                  <View key={ph.id} style={styles.gItem}>
+                    <View>
+                      <Photo uri={ph.photo} style={styles.gImg} fallback="🏢" />
+                      <TouchableOpacity onPress={() => removePhoto(ph)} style={styles.gDel} accessibilityLabel="Remover foto" hitSlop={6}>
+                        <Ionicons name="close" size={14} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    </View>
+                    {/* Tipo e legenda embaixo da foto (não por cima dela). */}
+                    <Text style={styles.gTipo} numberOfLines={1}>{(GALLERY_TYPES.find((t) => t.key === ph.type) || {}).label}</Text>
+                    {ph.caption ? <Text style={styles.gCap} numberOfLines={2}>{ph.caption}</Text> : null}
+                  </View>
+                ))}
+            </View>
+          </>
+        ) : null}
       </Card>
 
       <Head icon="git-network-outline" title="Atuação nos negócios" sub="O que a sua empresa faz nos negócios do Realyz. Define quem pode enviar propostas para você." />
@@ -439,25 +516,6 @@ export default function PageScreen() {
           </Card>
         );
       })}
-
-      <Head icon="sparkles-outline" title={`Vitrine (${showcase.length}/${MAX_SHOWCASE})`} sub="Toque na estrela para pôr o produto em destaque. O primeiro aparece grande no topo da página." />
-      <Card>
-        {products.length === 0 ? <Text style={styles.sub}>Cadastre produtos no Estoque para montar a vitrine.</Text> : null}
-        {products.map((x) => {
-          const on = showcase.includes(x.id);
-          return (
-            <TouchableOpacity key={x.id} style={styles.prodRow} onPress={() => toggleShowcase(x.id)} activeOpacity={0.8}>
-              <Text style={{ fontSize: 22, width: 32 }}>{x.emoji}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name} numberOfLines={1}>{x.name}</Text>
-                <Text style={styles.sub}>{brl(x.price)} · {x.stock} em estoque</Text>
-              </View>
-              {on ? <Text style={styles.order}>{showcase.indexOf(x.id) + 1}º</Text> : null}
-              <Ionicons name={on ? 'star' : 'star-outline'} size={22} color={on ? colors.gold : colors.muted} />
-            </TouchableOpacity>
-          );
-        })}
-      </Card>
 
       <Head icon="chatbubbles-outline" title="Depoimentos de quem comprou" sub="Escolha quais depoimentos ficam expostos na sua página. Só clientes com compra verificada podem escrever." />
       {pendingReviews.length ? <Badge label={`${pendingReviews.length} novo(s) para aprovar`} color={colors.accent} /> : null}
@@ -609,9 +667,10 @@ const styles = StyleSheet.create({
   plus: { width: 42, height: 42, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginLeft: 8, marginBottom: 10 },
 
   gGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  gItem: { width: '31.5%', marginBottom: 8, borderRadius: 12, overflow: 'hidden' },
-  gImg: { width: '100%', height: 90 },
-  gTag: { position: 'absolute', left: 4, bottom: 4, backgroundColor: 'rgba(11,17,36,0.75)', color: colors.gold, fontSize: 9, fontWeight: '800', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
+  gItem: { width: '31.5%', marginBottom: 12 },
+  gImg: { width: '100%', aspectRatio: 1, borderRadius: 12 },
+  gTipo: { color: colors.primaryDark, fontSize: 11, fontWeight: '800', marginTop: 4 },
+  gCap: { color: colors.muted, fontSize: 11, marginTop: 1 },
   gDel: { position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(217,83,79,0.9)', alignItems: 'center', justifyContent: 'center' },
   prodRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   order: { color: colors.primary, fontWeight: '800', marginRight: 8 },
