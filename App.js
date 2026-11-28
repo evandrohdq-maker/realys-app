@@ -244,11 +244,20 @@ const TABS = {
     { key: 'paginas', label: 'Páginas', icon: 'albums-outline', Comp: PagesScreen, hidden: true },
     { key: 'salas', label: 'Hub de Negócios', icon: 'headset-outline', Comp: SalasScreen, hidden: true },
   ],
+  // Fornecedor: painel completo de CNPJ, como a empresa (as telas de clientes, estoque, caixa, RH e
+  // página servem para qualquer CNPJ). Propostas é o painel dele (produtos de atacado e pedidos B2B).
   fornecedor: [
-    { key: 'propostas', label: 'Propostas', icon: 'cube-outline', Comp: SupplierScreen },
+    { key: 'propostas', label: 'Painel', icon: 'speedometer-outline', Comp: SupplierScreen },
+    { key: 'clientes', label: 'Clientes', icon: 'chatbubbles-outline', Comp: CrmScreen },
+    { key: 'estoque', label: 'Estoque', icon: 'file-tray-stacked-outline', Comp: InventoryScreen },
+    { key: 'caixa', label: 'Caixa', icon: 'wallet-outline', Comp: FinanceScreen },
+    { key: 'rh', label: 'RH', icon: 'people-outline', Comp: HRScreen },
+    { key: 'pagina', label: 'Página', icon: 'albums-outline', Comp: PageScreen },
     { key: 'stories', label: 'Community', icon: 'people-circle-outline', Comp: StoriesScreen },
     { key: 'perfil', label: 'Perfil', icon: 'person-circle-outline', Comp: ProfileScreen },
     { key: 'paginas', label: 'Páginas', icon: 'albums-outline', Comp: PagesScreen, hidden: true },
+    { key: 'anuncie', label: 'Anuncie', icon: 'megaphone-outline', Comp: AnuncieScreen, hidden: true },
+    { key: 'salas', label: 'Hub de Negócios', icon: 'headset-outline', Comp: SalasScreen, hidden: true },
   ],
 };
 
@@ -570,10 +579,11 @@ function Shell({ inviteTick }) {
   // alto da tela (logo abaixo do cabeçalho) e 4 no rodapé.
   // Perfil não fica na barra: o botão dele está no cabeçalho (no lugar do antigo ⋮).
   const shownTabs = tabs.filter((t) => !t.hidden && t.key !== 'perfil');
-  const splitMenu = verified && state.activeRole === 'empresa' && shownTabs.length > 4;
+  const splitMenu = verified && (state.activeRole === 'empresa' || state.activeRole === 'fornecedor') && shownTabs.length > 4;
   // Empresa: em cima ficam Negócios, RH e Página (só o ícone, sem caixa e sem fundo);
   // embaixo, Painel, Clientes, Estoque e Caixa.
-  const EMPRESA_TOP = ['negocios', 'rh', 'pagina'];
+  // Fornecedor: em cima RH e Página; embaixo Painel, Clientes, Estoque, Caixa e Community.
+  const EMPRESA_TOP = state.activeRole === 'fornecedor' ? ['rh', 'pagina'] : ['negocios', 'rh', 'pagina'];
   const topMenu = splitMenu ? shownTabs.filter((t) => EMPRESA_TOP.includes(t.key)) : [];
   const bottomMenu = splitMenu ? shownTabs.filter((t) => !EMPRESA_TOP.includes(t.key)) : shownTabs;
   const pressTab = (t) => {
