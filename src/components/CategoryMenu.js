@@ -283,7 +283,7 @@ export const CATEGORIES = [
     hint: 'Posts, mensagens, vídeo e lives',
     icon: 'people-outline',
     subs: [
-      { label: 'Community', hint: 'Posts de pessoas reais', icon: 'chatbox-ellipses-outline', go: { tab: 'stories', seg: 'posts' } },
+      { label: 'Início', hint: 'Posts de pessoas reais', icon: 'chatbox-ellipses-outline', go: { tab: 'stories', seg: 'posts' } },
       { label: 'Páginas', hint: 'Páginas de usuários, assinadas ou anônimas', icon: 'albums-outline', go: { tab: 'paginas' } },
       { label: 'Minhas páginas', hint: 'Crie e publique na sua página', icon: 'add-circle-outline', go: { tab: 'paginas', seg: 'minhas' } },
       { label: 'Mensagens', hint: 'Conversas e chamadas de vídeo', icon: 'mail-outline', go: { tab: 'stories', seg: 'msgs' } },

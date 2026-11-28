@@ -174,7 +174,7 @@ const TABS = {
   ],
   cliente: [
     // Community vem primeiro: é a aba que abre quando o app inicia.
-    { key: 'stories', label: 'Community', icon: 'people-circle-outline', Comp: StoriesScreen },
+    { key: 'stories', label: 'Início', icon: 'people-circle-outline', Comp: StoriesScreen },
     { key: 'home', label: 'Loja', icon: 'bag-handle-outline', Comp: HomeScreen },
     // Negócios (no lugar do Date): imóveis, veículos e máquinas, para comprar ou alugar.
     // A chave é 'bens' (e não 'negocios') porque 'negocios' já é a aba de negociações B2B do perfil Empresa.
@@ -230,7 +230,7 @@ const TABS = {
     // Hub de Negócios: recepção ao vivo, atendimento com tela compartilhada e reuniões da equipe (Painel).
     { key: 'salas', label: 'Hub de Negócios', icon: 'headset-outline', Comp: SalasScreen, hidden: true },
     // Community para a empresa ver o feed sem trocar de perfil (quando a conta não tem perfil de usuário).
-    { key: 'stories', label: 'Community', icon: 'people-circle-outline', Comp: StoriesScreen, hidden: true },
+    { key: 'stories', label: 'Início', icon: 'people-circle-outline', Comp: StoriesScreen, hidden: true },
   ],
   // Sem botão "Início": ele repetia a Community. A Community é o feed (o mesmo do usuário).
   prestador: [
@@ -239,7 +239,7 @@ const TABS = {
     { key: 'clientes', label: 'Clientes', icon: 'chatbubbles-outline', Comp: CrmPrestador },
     { key: 'ganhos', label: 'Ganhos', icon: 'wallet-outline', Comp: PrestadorGanhos },
     { key: 'negocio', label: 'Negócio', icon: 'construct-outline', Comp: PrestadorNegocio },
-    { key: 'stories', label: 'Community', icon: 'people-circle-outline', Comp: StoriesScreen },
+    { key: 'stories', label: 'Início', icon: 'people-circle-outline', Comp: StoriesScreen },
     { key: 'perfil', label: 'Perfil', icon: 'person-circle-outline', Comp: ProfileScreen },
     { key: 'vagas', label: 'Empregos', icon: 'briefcase-outline', Comp: JobsScreen, hidden: true },
     { key: 'paginas', label: 'Páginas', icon: 'albums-outline', Comp: PagesScreen, hidden: true },
@@ -254,7 +254,7 @@ const TABS = {
     { key: 'caixa', label: 'Caixa', icon: 'wallet-outline', Comp: FinanceScreen },
     { key: 'rh', label: 'RH', icon: 'people-outline', Comp: HRScreen },
     { key: 'pagina', label: 'Página', icon: 'albums-outline', Comp: PageScreen },
-    { key: 'stories', label: 'Community', icon: 'people-circle-outline', Comp: StoriesScreen },
+    { key: 'stories', label: 'Início', icon: 'people-circle-outline', Comp: StoriesScreen },
     { key: 'perfil', label: 'Perfil', icon: 'person-circle-outline', Comp: ProfileScreen },
     { key: 'paginas', label: 'Páginas', icon: 'albums-outline', Comp: PagesScreen, hidden: true },
     { key: 'anuncie', label: 'Anuncie', icon: 'megaphone-outline', Comp: AnuncieScreen, hidden: true },
@@ -753,9 +753,9 @@ function Shell({ inviteTick }) {
           {/* A troca de perfil (usuário ⇄ trabalho) agora fica no botão do Perfil: segurar troca. */}
           {canSwap ? null : state.activeRole === 'empresa' ? (
             /* Empresa sem perfil de usuário: entra só no feed da Community. */
-            <TouchableOpacity onPress={goCommunity} style={styles.rolePill} accessibilityLabel="Entrar na Community: ver o feed e usar os serviços">
+            <TouchableOpacity onPress={goCommunity} style={styles.rolePill} accessibilityLabel="Entrar no Início: ver o feed e usar os serviços">
               <Ionicons name="people-circle-outline" size={16} color={colors.text} />
-              <Text numberOfLines={1} style={styles.rolePillText}>Community</Text>
+              <Text numberOfLines={1} style={styles.rolePillText}>Início</Text>
             </TouchableOpacity>
           ) : (cameFromEmpresa || state.activeRole === 'prestador') && state.user.roles.includes('empresa') ? (
             /* Empresa que também presta serviço: do painel de prestador volta para a empresa. */

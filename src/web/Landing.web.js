@@ -56,7 +56,7 @@ const AREAS = [
   ['Comida', 'Delivery e reservas de restaurantes, bares e mercados da sua cidade.'],
   ['Serviços', 'Eletricista, diarista, motorista, aulas e atendimento online, com avaliação de quem já contratou.'],
   ['Negócios', 'Imóveis, veículos e máquinas para comprar ou alugar, direto com quem anuncia.'],
-  ['Community', 'Stories, depoimentos, mensagens e chamadas com pessoas confirmadas.'],
+  ['Início', 'Stories, depoimentos, mensagens e chamadas com pessoas confirmadas.'],
   ['Play', 'Rádios, canais de TV e músicas em destaque, tudo num botão só.'],
 ];
 

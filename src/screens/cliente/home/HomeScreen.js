@@ -911,7 +911,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
           {!feed.length ? (
             <View style={styles.emptyFeed}>
               <Ionicons name="sparkles-outline" size={30} color={colors.primary} />
-              <Text style={styles.emptyTitle}>Sua Community começa aqui</Text>
+              <Text style={styles.emptyTitle}>Seu Início começa aqui</Text>
               <Text style={styles.emptyText}>Publique algo ou adicione amigos. As publicações e os stories deles aparecem neste feed.</Text>
               <View style={{ flexDirection: 'row', marginTop: 14 }}>
                 <TouchableOpacity style={styles.emptyBtn} onPress={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'stories', top: 'comunidade', story: 'add' } })} accessibilityLabel="Publicar">

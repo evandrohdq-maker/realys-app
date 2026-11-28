@@ -14,7 +14,7 @@ Ações permitidas:
 Destinos do app:
 - Início → {"tab":"stories"} (fala: inicio, home, pagina inicial, tela inicial)
 - Loja → {"tab":"home","top":"shop","seg":"vitrine"} (fala: shop, shopping, xop, chop)
-- Community → {"tab":"stories"} (fala: community, comunity, comuniti, comiuniti)
+- Início → {"tab":"stories"} (fala: community, comunity, comuniti, comiuniti)
 - Date → {"tab":"encontros"} (fala: date, deite, deit, deiti)
 - Comida → {"tab":"food","cat":"Todos","q":""} (fala: food, fud, fudi, fude)
 - Promoções da Loja → {"tab":"home","seg":"promo"} (fala: promocoes do shop, promocao do shop, ofertas do shop, ofertas relampago)

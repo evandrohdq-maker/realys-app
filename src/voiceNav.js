@@ -12,7 +12,7 @@ export const NAV_TARGETS = [
   // Barra de baixo (Usuário)
   T('Início', { tab: 'stories' }, ['inicio', 'home', 'pagina inicial', 'tela inicial', 'comeco', 'principal']),
   T('Loja', { tab: 'home', top: 'shop', seg: 'vitrine' }, ['shop', 'shopping', 'xop', 'chop', 'shope', 'shopi', 'loja realyz', 'aba loja', 'vitrine']),
-  T('Community', { tab: 'stories' }, ['community', 'comunity', 'comuniti', 'comiuniti', 'kamiuniti', 'stories', 'storys', 'story', 'storis', 'stori', 'historias', 'historia', 'histories', 'history', 'historys', 'estorias', 'estoria', 'estoris', 'istoris', 'istori', 'storie', 'stores', 'status']),
+  T('Início', { tab: 'stories' }, ['community', 'comunity', 'comuniti', 'comiuniti', 'kamiuniti', 'stories', 'storys', 'story', 'storis', 'stori', 'historias', 'historia', 'histories', 'history', 'historys', 'estorias', 'estoria', 'estoris', 'istoris', 'istori', 'storie', 'stores', 'status']),
   T('Páginas', { tab: 'paginas' }, ['paginas', 'minhas paginas', 'paginas de usuarios', 'paginas dos usuarios', 'paginas da comunidade']),
   T('Criar página', { tab: 'paginas', seg: 'minhas', create: true }, ['criar pagina', 'criar uma pagina', 'nova pagina', 'fazer uma pagina']),
   T('Date', { tab: 'encontros' }, ['date', 'deite', 'deit', 'deiti', 'deyt', 'dates', 'encontros', 'encontro', 'namoro', 'namorar', 'match', 'relacionamentos', 'relacionamento', 'paquera']),

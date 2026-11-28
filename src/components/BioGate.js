@@ -135,7 +135,7 @@ export function useVerify() {
 }
 
 const POINTS = [
-  ['chatbubbles-outline', 'Liberado agora', 'Navegar na Loja, Comida e Serviços, ver preços, e usar a Community, News, Stream, Lives, Reels, páginas e o seu perfil.'],
+  ['chatbubbles-outline', 'Liberado agora', 'Navegar na Loja, Comida e Serviços, ver preços, e usar o Início, News, Stream, Lives, Reels, páginas e o seu perfil.'],
   ['lock-closed-outline', 'Liberado com a biometria', 'Comprar, pedir comida, contratar serviços, anunciar, carteira e presentes.'],
 ];
 
