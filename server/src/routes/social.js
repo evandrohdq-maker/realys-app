@@ -117,6 +117,8 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     return {
       ...pub(u),
       friend: f ? (f.status === 'amigos' ? 'amigos' : f.requested_by === user.id ? 'enviado' : 'recebido') : null,
+      // "Online agora" na conversa: só entre amigos.
+      online: !!(f && f.status === 'amigos' && hub && hub.online(u.id)),
       visible,
       posts: visible ? db.prepare(`${POST_SQL} WHERE p.author_id = ? AND p.kind = 'post' AND p.removed = 0 AND p.pagina_id IS NULL ORDER BY p.created_at DESC LIMIT 30`).all(u.id).filter((p) => p.visibility === 'todos' || areFriends(user.id, u.id)).map((p) => contagens(postView(p), user)) : [],
       testimonials: db.prepare(`${DEP_SQL} WHERE t.to_id = ? AND t.to_pagina_id IS NULL AND t.status = 'aceito' ORDER BY t.created_at DESC LIMIT 30`).all(u.id).map(depView),
@@ -479,7 +481,7 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     if (!max) return m;
     return { ...m, media: null, efemera: { max, vistas: vistas || 0, restam: Math.max(0, max - (vistas || 0)) } };
   };
-  const msgView = (m) => ({ id: m.id, clientId: m.client_id || undefined, from: m.from_id, to: m.to_id, text: m.text, media: m.media, mediaType: m.media_type, at: m.created_at, deliveredAt: m.delivered_at || null, readAt: m.read_at || null });
+  const msgView = (m) => ({ id: m.id, clientId: m.client_id || undefined, from: m.from_id, to: m.to_id, text: m.text, media: m.media, mediaType: m.media_type, fileName: m.file_name || undefined, transcricao: m.transcricao || undefined, at: m.created_at, deliveredAt: m.delivered_at || null, readAt: m.read_at || null });
   r.post('/messages', ({ body, user }) => {
     const to = target(body.toId);
     if (to.id === user.id) fail(400, 'Escolha outra pessoa.');
@@ -492,10 +494,12 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     const id = newId('m');
     // Foto, vídeo ou áudio (enviado antes em PUT /media?uso=privado): a mensagem pode ser só a mídia.
     const media = typeof body.media === 'string' && /^\/media\/md_[\w-]+(\.[a-z0-9]{2,4})?$/i.test(body.media) ? body.media : null;
-    const mediaType = media ? (['foto', 'video', 'audio'].includes(body.mediaType) ? body.mediaType : 'foto') : null;
-    const vistasMax = media ? VISTAS[body.visualizacao] || null : null;
+    const mediaType = media ? (['foto', 'video', 'audio', 'arquivo'].includes(body.mediaType) ? body.mediaType : 'foto') : null;
+    // Arquivo (PDF, Word...): vai com o nome e sem visualização limitada.
+    const fileName = mediaType === 'arquivo' ? String(body.fileName || 'Arquivo').replace(/[\\/\u0000-\u001f]/g, '').trim().slice(0, 120) || 'Arquivo' : null;
+    const vistasMax = media && mediaType !== 'arquivo' ? VISTAS[body.visualizacao] || null : null;
     const text = media ? String(body.text || '').trim().slice(0, 2000) : str(body.text, 'a mensagem', { max: 2000 });
-    const msg = { id, from: user.id, to: to.id, text, media, mediaType, at: now() };
+    const msg = { id, from: user.id, to: to.id, text, media, mediaType, fileName: fileName || undefined, at: now() };
     // Conversa privada: o conteúdo é das duas pessoas, mas racismo, ódio e sexual com menores nunca passam.
     const mm = moderateText(msg.text, 'privado');
     if (!mm.ok) fail(422, mm.why, mm.kind);
@@ -536,7 +540,7 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     msg.clientId = clientId || undefined;
     msg.deliveredAt = hub.online(to.id) ? msg.at : null;
     msg.readAt = null;
-    db.prepare('INSERT INTO messages (id, from_id, to_id, text, created_at, media, media_type, client_id, delivered_at, vistas_max, apagar_em) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(id, user.id, to.id, msg.text, msg.at, media, mediaType, clientId, msg.deliveredAt, vistasMax, vistasMax ? msg.at + PRAZO_SEM_ABRIR : null);
+    db.prepare('INSERT INTO messages (id, from_id, to_id, text, created_at, media, media_type, client_id, delivered_at, vistas_max, apagar_em, file_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(id, user.id, to.id, msg.text, msg.at, media, mediaType, clientId, msg.deliveredAt, vistasMax, vistasMax ? msg.at + PRAZO_SEM_ABRIR : null, fileName);
     // Com limite: nem quem manda nem quem recebe recebem o endereço do arquivo.
     if (vistasMax) Object.assign(msg, comLimite(msg, vistasMax, 0));
     hub.send(to.id, 'message', { ...msg, fromName: user.name });
@@ -567,7 +571,7 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     ).all(user.id, user.id, user.id).map((c) => {
       const last = db.prepare('SELECT * FROM messages WHERE (from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?) ORDER BY created_at DESC LIMIT 1').get(user.id, c.other, c.other, user.id);
       const unread = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE from_id = ? AND to_id = ? AND read_at IS NULL').get(c.other, user.id).n;
-      const rotulo = ({ foto: '📷 Foto', video: '🎬 Vídeo', audio: '🎤 Áudio' }[last.media_type] || '') + (last.vistas_max === 1 ? ' · visualização única' : last.vistas_max === 2 ? ' · 2 visualizações' : '') || undefined;
+      const rotulo = ({ foto: '📷 Foto', video: '🎬 Vídeo', audio: '🎤 Áudio', arquivo: '📎 Arquivo' }[last.media_type] || '') + (last.vistas_max === 1 ? ' · visualização única' : last.vistas_max === 2 ? ' · 2 visualizações' : '') || undefined;
       return { with: pub(userById(c.other)), last: { text: last.text || rotulo || '', from: last.from_id, at: last.created_at, deliveredAt: last.delivered_at || null, readAt: last.read_at || null }, unread };
     });
   });
@@ -584,7 +588,7 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
       avisarSinal(novas, 'lida', at);
     }
     limparVencidas();
-    return db.prepare('SELECT id, client_id AS clientId, from_id AS "from", to_id AS "to", text, media, media_type AS mediaType, created_at AS at, delivered_at AS deliveredAt, read_at AS readAt, ia, vistas_max AS vistasMax, vistas FROM messages WHERE ((from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)) AND created_at < ? ORDER BY created_at DESC LIMIT 100')
+    return db.prepare('SELECT id, client_id AS clientId, from_id AS "from", to_id AS "to", text, media, media_type AS mediaType, file_name AS fileName, transcricao, created_at AS at, delivered_at AS deliveredAt, read_at AS readAt, ia, vistas_max AS vistasMax, vistas FROM messages WHERE ((from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)) AND created_at < ? ORDER BY created_at DESC LIMIT 100')
       .all(user.id, other, other, user.id, before)
       .reverse()
       .map(({ vistasMax, vistas, ...m }) => comLimite(m, vistasMax, vistas));
@@ -592,6 +596,18 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
 
   // Abrir foto/vídeo/áudio com visualização limitada (só quem recebeu). Conta uma vista e devolve o
   // endereço do arquivo. Na última vista o arquivo some quando o app fechar a tela (ou em até 10 min).
+  // Transcrição do áudio ("Ver transcrição"): o celular de quem está na conversa transcreve e guarda aqui,
+  // para as duas pessoas lerem depois sem transcrever de novo.
+  r.post('/messages/:id/transcricao', ({ params, body, user }) => {
+    const m = db.prepare('SELECT * FROM messages WHERE id = ?').get(params.id);
+    if (!m || (m.from_id !== user.id && m.to_id !== user.id)) fail(404, 'Mensagem não encontrada.');
+    if (m.media_type !== 'audio' || m.vistas_max) fail(400, 'Só áudio comum tem transcrição.');
+    const text = String(body.text || '').trim().slice(0, 4000);
+    if (!text) fail(400, 'Transcrição vazia.');
+    if (!m.transcricao) db.prepare('UPDATE messages SET transcricao = ? WHERE id = ?').run(text, m.id);
+    return { id: m.id, transcricao: m.transcricao || text };
+  });
+
   r.post('/messages/:id/abrir', ({ params, user }) => {
     const m = db.prepare('SELECT * FROM messages WHERE id = ? AND to_id = ?').get(String(params.id), user.id);
     if (!m || !m.vistas_max) fail(404, 'Mensagem não encontrada.');
