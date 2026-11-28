@@ -123,18 +123,22 @@ function VideoWeb({ source, poster }) {
     const tentar = () => {
       const p = v.play();
       if (p && p.catch)
-        p.catch(() => {
+        p.catch((err) => {
           if (!vivo) return;
+          // Só cai para "sem som" se o navegador bloqueou o som; outro erro (ainda carregando): tenta de novo.
+          if (err && err.name && err.name !== 'NotAllowedError') return v.addEventListener('canplay', () => vivo && v.play().catch(() => {}), { once: true });
           v.muted = true;
           setSemSom(true);
           v.play().catch(() => {});
         });
     };
-    if (v.readyState >= 2) tentar();
-    else v.addEventListener('loadeddata', tentar, { once: true });
+    // Toca na hora, ainda dentro do toque em "Assistir": assim o navegador deixa começar COM som
+    // (esperar o vídeo carregar fazia o Chrome bloquear o som e o vídeo começava mudo).
+    v.muted = false;
+    v.volume = 1;
+    tentar();
     return () => {
       vivo = false;
-      v.removeEventListener('loadeddata', tentar);
       try {
         v.pause();
       } catch (e) {}

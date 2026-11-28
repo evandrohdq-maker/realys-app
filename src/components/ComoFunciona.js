@@ -81,7 +81,7 @@ function Itens({ t, compacto }) {
       {lista.map(([icon, tit, x]) => (
         <View key={tit} style={st.item}>
           <View style={st.itemIcone}>
-            <Ionicons name={icon} size={17} color={colors.gold} />
+            <Ionicons name={icon} size={17} color={colors.primary} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={st.itemT}>{tit}</Text>
@@ -150,18 +150,19 @@ export function ComoFuncionaAbas() {
 }
 
 const st = StyleSheet.create({
-  card: { backgroundColor: colors.dark, borderRadius: 20, padding: 16, marginVertical: 8, borderWidth: 1, borderColor: 'rgba(245,195,49,0.25)' },
+  // Fundo claro (creme com borda dourada suave): o preto deixava a página escura demais.
+  card: { backgroundColor: '#FFFBF1', borderRadius: 20, padding: 16, marginVertical: 8, borderWidth: 1, borderColor: 'rgba(184,134,11,0.25)' },
   topo: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   selo: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  kicker: { color: colors.gold, fontWeight: '800', fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase' },
-  titulo: { color: '#F5F0E4', fontWeight: '800', fontSize: 18, marginBottom: 6 },
+  kicker: { color: colors.primaryDark, fontWeight: '800', fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase' },
+  titulo: { color: colors.text, fontWeight: '800', fontSize: 18, marginBottom: 6 },
   item: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 10 },
-  itemIcone: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.2, borderColor: 'rgba(245,195,49,0.6)', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  itemT: { color: '#F5F0E4', fontWeight: '700', fontSize: 14 },
-  itemX: { color: '#CFC7B6', fontSize: 13, lineHeight: 18, marginTop: 1 },
-  parceiro: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
-  parceiroT: { color: colors.gold, fontWeight: '800', fontSize: 12.5 },
-  parceiroX: { color: '#CFC7B6', fontSize: 12.5, lineHeight: 17, marginTop: 2 },
+  itemIcone: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.2, borderColor: 'rgba(184,134,11,0.55)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  itemT: { color: colors.text, fontWeight: '700', fontSize: 14 },
+  itemX: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 1 },
+  parceiro: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(184,134,11,0.18)' },
+  parceiroT: { color: colors.primaryDark, fontWeight: '800', fontSize: 12.5 },
+  parceiroX: { color: colors.muted, fontSize: 12.5, lineHeight: 17, marginTop: 2 },
   botao: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.gold, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, marginTop: 14 },
   botaoT: { color: colors.dark, fontWeight: '800', marginRight: 6, fontSize: 13.5 },
   abas: { flexDirection: 'row', backgroundColor: colors.cardAlt || '#F3EEE4', borderRadius: 14, padding: 3 },
