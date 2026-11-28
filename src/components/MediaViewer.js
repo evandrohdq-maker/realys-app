@@ -59,7 +59,7 @@ export function MediaViewer({ items, start = 0, onClose }) {
         {desk ? <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel="Fechar" /> : null}
         <View style={[st.frame, { width: frameW, height: frameH }, desk && st.frameDesk]}>
           {it.video && EV ? (
-            <VideoItem key={i} source={srcOf(it.video)} />
+            <VideoItem key={i} source={srcOf(it.video)} poster={it.poster} />
           ) : it.video ? (
             <View style={st.center}><Text style={{ color: '#fff' }}>Vídeo indisponível neste aparelho.</Text></View>
           ) : (
@@ -87,7 +87,7 @@ export function MediaViewer({ items, start = 0, onClose }) {
           ) : null}
 
           {it.title || it.sub ? (
-            <View style={[st.caption, { paddingBottom: desk ? 16 : insets.bottom + (it.video ? 70 : 16) }]} pointerEvents="none">
+            <View style={[st.caption, { paddingBottom: desk ? (it.video ? 64 : 16) : insets.bottom + (it.video ? 70 : 16) }]} pointerEvents="none">
               {it.title ? <Text style={st.title} numberOfLines={2}>{it.title}</Text> : null}
               {it.sub ? <Text style={st.sub} numberOfLines={2}>{it.sub}</Text> : null}
             </View>
@@ -100,7 +100,73 @@ export function MediaViewer({ items, start = 0, onClose }) {
 
 // Player de verdade: começa tocando com som, com os controles do aparelho (play/pausa, barra de
 // tempo, volume e tela cheia).
-function VideoItem({ source }) {
+function VideoItem({ source, poster }) {
+  if (Platform.OS === 'web') return <VideoWeb source={source} poster={poster} />;
+  return <VideoNativo source={source} />;
+}
+
+// No site: o <video> do próprio navegador. O player do expo-video no navegador às vezes ficava parado no
+// primeiro quadro, sem começar e sem controles para tocar. Aqui o navegador mostra os controles dele, e se
+// ele bloquear começar com som (regra de autoplay do Chrome), o vídeo começa sem som e aparece o botão
+// "Ativar o som".
+function VideoWeb({ source, poster }) {
+  const ref = React.useRef(null);
+  const [semSom, setSemSom] = useState(false);
+  const uri = source && source.uri ? source.uri : source;
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return undefined;
+    let vivo = true;
+    const tentar = () => {
+      const p = v.play();
+      if (p && p.catch)
+        p.catch(() => {
+          if (!vivo) return;
+          v.muted = true;
+          setSemSom(true);
+          v.play().catch(() => {});
+        });
+    };
+    if (v.readyState >= 2) tentar();
+    else v.addEventListener('loadeddata', tentar, { once: true });
+    return () => {
+      vivo = false;
+      v.removeEventListener('loadeddata', tentar);
+      try {
+        v.pause();
+      } catch (e) {}
+    };
+  }, [uri]);
+  const ativarSom = () => {
+    const v = ref.current;
+    if (!v) return;
+    v.muted = false;
+    v.play().catch(() => {});
+    setSemSom(false);
+  };
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      {React.createElement('video', {
+        ref,
+        src: typeof uri === 'string' ? uri : undefined,
+        poster: typeof poster === 'string' ? poster : undefined,
+        controls: true,
+        playsInline: true,
+        preload: 'auto',
+        controlsList: 'nodownload',
+        style: { width: '100%', height: '100%', objectFit: 'contain', backgroundColor: '#000', display: 'block' },
+      })}
+      {semSom ? (
+        <TouchableOpacity onPress={ativarSom} style={st.somBtn} accessibilityLabel="Ativar o som">
+          <Ionicons name="volume-high" size={18} color="#fff" />
+          <Text style={st.somT}>Ativar o som</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
+function VideoNativo({ source }) {
   const player = EV.useVideoPlayer(source, (p) => {
     p.loop = false;
     p.muted = false;
@@ -123,4 +189,6 @@ const st = StyleSheet.create({
   caption: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 30, backgroundColor: 'rgba(0,0,0,0.35)' },
   title: { color: '#fff', fontWeight: '800', fontSize: 16 },
   sub: { color: 'rgba(255,255,255,0.8)', fontSize: 12.5, marginTop: 2 },
+  somBtn: { position: 'absolute', top: 70, left: '50%', transform: [{ translateX: -75 }], width: 150, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.7)', borderRadius: 22, paddingVertical: 10, borderWidth: 1, borderColor: 'rgba(245,195,49,0.7)' },
+  somT: { color: '#fff', fontWeight: '800', marginLeft: 6 },
 });
