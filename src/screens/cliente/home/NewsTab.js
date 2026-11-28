@@ -342,7 +342,7 @@ function Article({ n, onClose }) {
           <Text style={styles.meta}>{n.time}{n.reads ? ` · ${fmt(n.reads)} leituras` : ''}</Text>
           <View style={styles.checked}>
             <Ionicons name="shield-checkmark" size={14} color={colors.success} />
-            <Text style={{ color: colors.success, fontWeight: '700', fontSize: 12, marginLeft: 6, flex: 1 }}>Fonte oficial: {n.source}{n.source === 'Agência Brasil' ? ' (EBC), agência pública de notícias' : ''}</Text>
+            <Text style={{ color: colors.success, fontWeight: '700', fontSize: 12, marginLeft: 6, flex: 1 }}>{n.official ? `Fonte oficial: ${n.source}${n.source === 'Agência Brasil' ? ' (EBC), agência pública de notícias' : ''}` : `Fonte: ${n.source} · aqui vai o resumo; a matéria completa está no site deles`}</Text>
           </View>
           <Text style={styles.body}>{n.body || n.summary}</Text>
           {n.link ? (
