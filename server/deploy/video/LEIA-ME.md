@@ -35,3 +35,19 @@ coloca-se outra VPS ou uma rede de entrega (CDN) na frente do HLS.
 - Lives em **720p ou 480p** (`VIDEO_QUALITY`), sem conversão de vídeo: quase não usa processador.
 - Lives **não são gravadas** (não ocupam espaço). Reprise, quando existir, terá prazo para sumir.
 - Quando a live ficar grande: rede de entrega (CDN) com ponto em São Paulo na frente do `/hls/`.
+
+## Imagem da transmissão não chega ao servidor (fica parada)
+
+Desde 28/11/2026 o `mediamtx.yml` recebe o vídeo também por **TCP** na porta 8189 (antes só UDP).
+Em servidor já instalado, aplique uma vez:
+
+```
+grep -q webrtcLocalTCPAddress /etc/realys-video/mediamtx.yml || sed -i '/^webrtcLocalUDPAddress/a webrtcLocalTCPAddress: :8189' /etc/realys-video/mediamtx.yml
+ufw allow 8189/tcp; ufw allow 8189/udp
+systemctl restart mediamtx
+journalctl -u mediamtx -n 40 --no-pager
+```
+
+No log, uma transmissão chegando aparece como `is publishing to path 'live/...'`.
+Se aparecer `deadline exceeded` ou nada, a imagem não está chegando: confira o firewall da Hetzner
+(Cloud Console › Firewalls) liberando 8189 TCP e UDP, e 3478 TCP e UDP.
