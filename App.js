@@ -863,15 +863,15 @@ function Shell({ inviteTick }) {
       {isAdmin ? (
         <View style={[styles.adminTools, { bottom: 90 + insets.bottom }]}>
           <TouchableOpacity style={styles.adminBtn} onPress={() => setNoting(true)} accessibilityLabel="Anotar mudança nesta tela">
-            <Ionicons name="create-outline" size={17} color={colors.accent} />
+            <Ionicons name="create-outline" size={15} color={colors.muted} />
           </TouchableOpacity>
           {state.activeRole !== 'admin' ? (
             <TouchableOpacity
-              style={[styles.adminBtn, { marginTop: 8 }]}
+              style={[styles.adminBtn, { marginTop: 6 }]}
               onPress={() => openArea('admin', 'sistema')}
               accessibilityLabel="Voltar ao mapa do sistema"
             >
-              <Ionicons name="git-network-outline" size={16} color={colors.accent} />
+              <Ionicons name="git-network-outline" size={14} color={colors.muted} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -1193,14 +1193,15 @@ const styles = StyleSheet.create({
   tabIconOn: { backgroundColor: colors.gold },
   tabLabel: { fontSize: 10.5, fontWeight: '600', color: colors.menu, marginTop: 3 },
   // Ferramentas do administrador: pequenas, claras e meio transparentes, para não tapar o conteúdo.
-  adminTools: { position: 'absolute', left: 10, alignItems: 'center', opacity: 0.85 },
+  // Ferramentas do admin: bem discretas, encostadas na borda (só a conta admin vê).
+  adminTools: { position: 'absolute', left: 4, alignItems: 'center', opacity: 0.45 },
   adminBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.94)',
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255,255,255,0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(47,116,208,0.35)',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 2,
