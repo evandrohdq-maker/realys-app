@@ -456,7 +456,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     if (source === 'tela' && overlayOk() && !overlayAllowed()) {
       return Alert.alert(
         'Ver a transmissão por cima do jogo',
-        'Para ver os comentários, os presentes e quantas pessoas estão assistindo enquanto joga, libere "Sobrepor a outros apps" para o Realyz. Depois volte e toque em Iniciar live.',
+        'Para ver os comentários, os presentes e quantas pessoas estão assistindo enquanto joga, libere "Sobrepor a outros apps" para o Realyz. Depois volte e toque em Entrar ao vivo.',
         [
           { text: 'Agora não', style: 'cancel', onPress: () => startNow() },
           { text: 'Liberar', onPress: () => openOverlayPermission() },
@@ -917,7 +917,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
 
         {mine && !onAir ? (
           <View style={styles.goLive}>
-            <Text style={styles.goLiveTitle}>Abrir uma transmissão</Text>
+            <Text style={styles.goLiveTitle}>Entrar ao vivo</Text>
             <Text style={{ color: colors.muted, marginBottom: 12 }}>Sua galera recebe o aviso na hora.</Text>
             <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 6 }}>Sobre o quê?</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
@@ -1029,7 +1029,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
             </TouchableOpacity>
             <TouchableOpacity style={styles.goLiveBtn} onPress={start}>
               <Ionicons name="radio-outline" size={20} color="#fff" />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '700', fontSize: 16, marginLeft: 8 }}>Iniciar transmissão</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '700', fontSize: 16, marginLeft: 8 }}>Entrar ao vivo</Text>
             </TouchableOpacity>
           </View>
         ) : null}

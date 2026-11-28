@@ -58,7 +58,7 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
           <Ionicons name="radio" size={17} color="#fff" />
         </View>
         <View style={{ flex: 1, marginLeft: 10 }}>
-          <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>Abrir minha transmissão</Text>
+          <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>Entrar ao vivo</Text>
           <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 11, marginTop: 1 }}>Quem te segue recebe o aviso na hora</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
