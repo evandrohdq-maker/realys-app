@@ -92,23 +92,29 @@ export default function ConhecaRealyz() {
 
   return (
     <View style={[st.box, soft]}>
+      {/* Bem-vindo centralizado; o X fica no canto. */}
       <View style={st.topo}>
         <Text style={st.kicker}>Bem-vindo ao Realyz</Text>
-        <TouchableOpacity onPress={fechar} hitSlop={10} accessibilityLabel="Fechar a apresentação">
+        <TouchableOpacity onPress={fechar} hitSlop={10} style={st.fechar} accessibilityLabel="Fechar a apresentação">
           <Ionicons name="close" size={20} color={colors.muted} />
         </TouchableOpacity>
       </View>
 
       {/* Vídeo de apresentação */}
       <TouchableOpacity style={st.video} onPress={assistir} activeOpacity={0.9} accessibilityLabel="Assistir o vídeo de apresentação do Realyz">
-        <Image source={{ uri: CAPA }} style={st.capa} resizeMode="cover" />
+        {/* O botão Assistir fica em cima do vídeo. */}
+        <View>
+          <Image source={{ uri: CAPA }} style={st.capa} resizeMode="cover" />
+          <View style={st.capaVeu} pointerEvents="none">
+            <View style={st.play}>
+              <Ionicons name="play" size={16} color={colors.onPrimary} />
+              <Text style={st.playT}>Assistir</Text>
+            </View>
+          </View>
+        </View>
         <View style={{ flex: 1, marginLeft: 14 }}>
           <Text style={st.titulo}>Entenda o Realyz em 2 minutos</Text>
           <Text style={st.texto}>Pessoas reais, negócios reais e uma cidade inteira conectada.</Text>
-          <View style={st.play}>
-            <Ionicons name="play" size={16} color={colors.onPrimary} />
-            <Text style={st.playT}>Assistir</Text>
-          </View>
         </View>
       </TouchableOpacity>
 
@@ -166,15 +172,17 @@ const st = StyleSheet.create({
   miniT: { color: colors.text, fontWeight: '700', fontSize: 14 },
   miniS: { color: colors.muted, fontSize: 12, marginTop: 1 },
   box: { backgroundColor: colors.card, borderRadius: 20, padding: 14, marginTop: 10, marginBottom: 6 },
-  topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  kicker: { color: colors.primaryDark, fontWeight: '800', fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' },
+  topo: { alignItems: 'center', justifyContent: 'center', marginBottom: 10, minHeight: 22 },
+  fechar: { position: 'absolute', right: 0, top: 0 },
+  kicker: { color: colors.primaryDark, fontWeight: '800', fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase', textAlign: 'center' },
   video: { flexDirection: 'row', alignItems: 'center' },
-  capa: { width: 96, height: 170, borderRadius: 14, backgroundColor: colors.dark },
+  capa: { width: 112, height: 199, borderRadius: 14, backgroundColor: colors.dark },
   titulo: { color: colors.text, fontWeight: '800', fontSize: 17 },
   texto: { color: colors.muted, fontSize: 13.5, lineHeight: 19, marginTop: 3 },
-  play: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.primary, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7, marginTop: 10 },
-  playT: { color: colors.onPrimary, fontWeight: '800', marginLeft: 5 },
-  secao: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 16, marginBottom: 8 },
+  capaVeu: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.18)' },
+  play: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
+  playT: { color: colors.onPrimary, fontWeight: '800', marginLeft: 4, fontSize: 13 },
+  secao: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 16, marginBottom: 8, textAlign: 'center' },
   slide: { backgroundColor: colors.dark, borderRadius: 16, padding: 16, marginRight: 10, minHeight: 150 },
   slideTopo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   icone: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
