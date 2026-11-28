@@ -1569,6 +1569,9 @@ const MIGRATIONS = [
   // Botão do Reel: "Compre agora" (produto), "Ver loja" ou "Ver página" (JSON).
   `
   ALTER TABLE reels ADD COLUMN cta TEXT;
+  `,  // Aparelho que monta a notificação da mensagem sozinho (com Responder e Marcar como lida).
+  `
+  ALTER TABLE push_tokens ADD COLUMN responder INTEGER NOT NULL DEFAULT 0;
   `,
 ];
 

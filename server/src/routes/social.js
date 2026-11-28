@@ -480,7 +480,7 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     return { ...m, media: null, efemera: { max, vistas: vistas || 0, restam: Math.max(0, max - (vistas || 0)) } };
   };
   const msgView = (m) => ({ id: m.id, clientId: m.client_id || undefined, from: m.from_id, to: m.to_id, text: m.text, media: m.media, mediaType: m.media_type, at: m.created_at, deliveredAt: m.delivered_at || null, readAt: m.read_at || null });
-  r.post('/messages', ({ body, user }) => {
+  const postarMensagem = ({ body, user }) => {
     const to = target(body.toId);
     if (to.id === user.id) fail(400, 'Escolha outra pessoa.');
     // A mesma mensagem chegando de novo (o celular mandou da fila sem internet e repetiu): devolve a que já existe.
@@ -549,7 +549,27 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     // Atendente IA da empresa/prestador (se estiver ligado): responde em seguida, sem travar esta mensagem.
     if (atendente) setImmediate(() => atendente.aoReceber(msg).catch(() => {}));
     return msg;
-  }, { status: 201 });
+  };
+  r.post('/messages', postarMensagem, { status: 201 });
+
+  // Responder e marcar como lida direto na notificação (com o app fechado). Vale a assinatura r que veio
+  // na notificação daquela mensagem (push.js): só serve para aquela conversa, sem precisar de login.
+  const daNotificacao = (body) => {
+    const m = db.prepare('SELECT * FROM messages WHERE id = ?').get(String(body.m || ''));
+    if (!m || m.to_id !== String(body.u || '') || !push || !push.conferirResposta(m.id, m.to_id, body.r)) fail(403, 'Notificação inválida.');
+    const eu = userById(m.to_id);
+    if (!eu || eu.status !== 'ativo') fail(403, 'Conta indisponível.');
+    return { m, eu };
+  };
+  r.post('/messages/notif/responder', ({ body }) => {
+    const { m, eu } = daNotificacao(body);
+    marcarLidas(m.from_id, eu.id);
+    return postarMensagem({ body: { toId: m.from_id, text: body.text, clientId: body.clientId }, user: eu });
+  }, { auth: false });
+  r.post('/messages/notif/lida', ({ body }) => {
+    const { m, eu } = daNotificacao(body);
+    return { lidas: marcarLidas(m.from_id, eu.id) };
+  }, { auth: false });
 
   // CRM (empresa e prestador): meus atendimentos e mudanças feitas pelo app.
   r.get('/crm/leads', ({ user }) => (crm ? crm.listar(user.id) : []));
@@ -572,17 +592,22 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     });
   });
 
+  // O que `de` mandou para `para` fica lido (e entregue), e `de` fica sabendo na hora.
+  const marcarLidas = (de, para) => {
+    const novas = db.prepare('SELECT id, from_id, to_id FROM messages WHERE from_id = ? AND to_id = ? AND read_at IS NULL LIMIT 500').all(de, para);
+    if (novas.length) {
+      const at = now();
+      db.prepare('UPDATE messages SET read_at = ?, delivered_at = COALESCE(delivered_at, ?) WHERE from_id = ? AND to_id = ? AND read_at IS NULL').run(at, at, de, para);
+      avisarSinal(novas, 'lida', at);
+    }
+    return novas.length;
+  };
   // Histórico com uma pessoa (e marca como lidas).
   r.get('/messages/:userId', ({ params, user, query }) => {
     const other = String(params.userId);
     const before = Number(query.before || now() + 1);
     // Abriu a conversa: o que a outra pessoa mandou fica lido (e entregue), e ela fica sabendo na hora.
-    const novas = db.prepare('SELECT id, from_id, to_id FROM messages WHERE from_id = ? AND to_id = ? AND read_at IS NULL LIMIT 500').all(other, user.id);
-    if (novas.length) {
-      const at = now();
-      db.prepare('UPDATE messages SET read_at = ?, delivered_at = COALESCE(delivered_at, ?) WHERE from_id = ? AND to_id = ? AND read_at IS NULL').run(at, at, other, user.id);
-      avisarSinal(novas, 'lida', at);
-    }
+    marcarLidas(other, user.id);
     limparVencidas();
     return db.prepare('SELECT id, client_id AS clientId, from_id AS "from", to_id AS "to", text, media, media_type AS mediaType, created_at AS at, delivered_at AS deliveredAt, read_at AS readAt, ia, vistas_max AS vistasMax, vistas FROM messages WHERE ((from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)) AND created_at < ? ORDER BY created_at DESC LIMIT 100')
       .all(user.id, other, other, user.id, before)
