@@ -113,7 +113,7 @@ export default function NewsTab({ onWatch, navigate, explore }) {
         </>
       ) : null}
 
-      {list.length ? <Text style={styles.h}>{cat === 'todas' ? 'News' : cat === 'clima' ? 'Notícias do clima' : NEWS_CATS.find((c) => c.key === cat).label}</Text> : null}
+      {list.length ? <Text style={styles.h}>{cat === 'todas' ? 'Notícias' : cat === 'clima' ? 'Notícias do clima' : NEWS_CATS.find((c) => c.key === cat).label}</Text> : null}
       {list.map((n, i) =>
         i === 0 ? (
           <TouchableOpacity key={n.id} style={styles.big} onPress={() => setOpen(n)} activeOpacity={0.9}>

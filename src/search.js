@@ -244,8 +244,8 @@ function buildIndex(state) {
 
   lives.forEach((l) =>
     add(
-      { id: 'lv-' + l.id, section: 'Live', icon: '🔴', title: l.title, subtitle: `${l.host} · ${l.viewers} assistindo`, where: `live de ${l.host}`, photo: l.photo, sponsored: l.sponsored, go: { tab: 'home', top: 'lives', live: l.cat || 'todas' } },
-      l.title, l.host, l.tag, 'live ao vivo', l.aula ? 'aula' : '', LIVE_WORDS[l.cat] || ''
+      { id: 'lv-' + l.id, section: 'Transmissão', icon: '🔴', title: l.title, subtitle: `${l.host} · ${l.viewers} assistindo`, where: `transmissão de ${l.host}`, photo: l.photo, sponsored: l.sponsored, go: { tab: 'home', top: 'lives', live: l.cat || 'todas' } },
+      l.title, l.host, l.tag, 'transmissão ao vivo', l.aula ? 'aula' : '', LIVE_WORDS[l.cat] || ''
     )
   );
 

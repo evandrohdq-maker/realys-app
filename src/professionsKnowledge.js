@@ -136,7 +136,7 @@ export const PROF_INFO = {
   artistavisual: ['Cria obras sob encomenda e faz arte ao vivo em eventos.', ['Pintura ao vivo', 'Grafite e murais', 'Caricatura em eventos', 'Quadros sob encomenda'], ['serviço', 'm²', 'evento'], 'evento', null, null],
 
   // ── Gamers e streamers ──
-  streamer: ['É contratado para publicidade nas lives, reels e stories.', ['Publi na live', 'Reels patrocinado', 'Stories com a marca', 'Lives de jogo'], ['publicidade', 'hora'], 'online', null, null],
+  streamer: ['É contratado para publicidade nas transmissões, reels e registros.', ['Publi na transmissão', 'Reels patrocinado', 'Registros com a marca', 'Transmissões de jogo'], ['publicidade', 'hora'], 'online', null, null],
   coachgame: ['Dá aulas de jogo por hora, online.', ['Aulas de Free Fire', 'Aulas de LoL', 'Análise de partidas', 'Treino de mira'], ['hora', 'pacote'], 'online', null, null],
   proplayer: ['Joga em times e campeonatos; contratado por partida ou evento.', ['Jogar no seu time', 'Campeonatos', 'Partidas em dupla', 'Presença em eventos'], ['partida', 'evento', 'publicidade'], 'online', null, null],
   caster: ['Narra e comenta campeonatos ao vivo.', ['Narração', 'Comentarista', 'Apresentação de evento'], ['evento', 'hora'], 'online', null, null],
@@ -166,7 +166,7 @@ export const PROF_INFO = {
 
   // ── Criativos e marketing ──
   designer: ['Cria identidade visual e artes por projeto.', ['Logo', 'Identidade visual', 'Artes para redes', 'Cardápio'], ['projeto', 'peça'], 'online', null, null],
-  socialmedia: ['Cuida das redes sociais da empresa por mês.', ['Posts', 'Stories', 'Anúncios', 'Relatórios'], ['mês', 'pacote'], 'online', null, null],
+  socialmedia: ['Cuida das redes sociais da empresa por mês.', ['Posts', 'Registros', 'Anúncios', 'Relatórios'], ['mês', 'pacote'], 'online', null, null],
   editorvideo: ['Edita vídeos por projeto ou minuto.', ['Reels', 'YouTube', 'Casamento', 'Institucional'], ['projeto', 'hora'], 'online', null, m('5921-0/99', 'Editor(a) de vídeo')],
   redator: ['Escreve textos para sites, redes e anúncios.', ['Textos para site', 'Legendas', 'Blog', 'Anúncios'], ['projeto', 'peça'], 'online', null, null],
   tradutor: ['Traduz textos e documentos.', ['Tradução simples', 'Documentos', 'Legendas'], ['peça', 'projeto'], 'online', 'Concurso de tradutor juramentado para traduções oficiais', null],

@@ -31,7 +31,7 @@ export function makeGravador({ db, cfg, hub, ff }) {
     const mid = file.split('/').pop();
     db.prepare(`INSERT INTO media (id, owner_id, mime, size, created_at, uso, moderacao) VALUES (?,?,'video/mp4',?,?,'publico','liberado')`).run(mid, userId, statSync(file).size, now());
     db.prepare(`UPDATE live_gravacoes SET status = 'pronta', media_url = ?, duracao = ?, ended_at = ?, expires_at = ? WHERE id = ?`).run(`/media/${mid}.mp4`, duracao, now(), now() + GRAVACAO_DIAS * DIA, gid);
-    if (hub) hub.send(userId, 'gravacao', { id: gid, status: 'pronta', aviso: 'A gravação da sua live está pronta para fazer cortes no editor de vídeo.' });
+    if (hub) hub.send(userId, 'gravacao', { id: gid, status: 'pronta', aviso: 'A gravação da sua transmissão está pronta para fazer cortes no editor de vídeo.' });
   };
 
   // Começa a gravar (url = endereço HLS da live com o passe de leitura).
@@ -40,7 +40,7 @@ export function makeGravador({ db, cfg, hub, ff }) {
     const gid = newId('lg');
     const mid = newId('md');
     const file = join(mediaDir, mid);
-    db.prepare(`INSERT INTO live_gravacoes (id, live_id, user_id, status, titulo, started_at) VALUES (?,?,?,'gravando',?,?)`).run(gid, live.id, live.host_id, live.title || 'Live', now());
+    db.prepare(`INSERT INTO live_gravacoes (id, live_id, user_id, status, titulo, started_at) VALUES (?,?,?,'gravando',?,?)`).run(gid, live.id, live.host_id, live.title || 'Transmissão', now());
     // MP4 fragmentado: mesmo se o processo cair no meio, o que já gravou fica utilizável.
     const proc = spawnFn(ff.bin, ['-y', '-v', 'error', '-i', url, '-c', 'copy', '-t', String(MAX_SEG), '-movflags', '+frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', file], { stdio: ['pipe', 'ignore', 'ignore'] });
     const reg = { proc, gid, file };

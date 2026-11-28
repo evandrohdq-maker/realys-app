@@ -58,14 +58,14 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
           return;
         }
         if (!st.on) {
-          if (!mine) deNovo(st.reason === 'offline' ? 'Sem ligação com o Realyz agora. Tentando de novo…' : 'O vídeo das lives não está ligado neste aparelho.');
+          if (!mine) deNovo(st.reason === 'offline' ? 'Sem ligação com o Realyz agora. Tentando de novo…' : 'O vídeo das transmissões não está ligado neste aparelho.');
           return;
         }
         if (mine) {
           session = await startBroadcast(liveId, {
             screen,
             withCam: !!(screen && withCam),
-            onState: (c) => c === 'failed' && onError && onError('Sua imagem não está chegando ao servidor de vídeo. Confira a internet e abra a live de novo.'),
+            onState: (c) => c === 'failed' && onError && onError('Sua imagem não está chegando ao servidor de vídeo. Confira a internet e abra a transmissão de novo.'),
           });
           flip.current = session.flip;
           if (sessCb.current) sessCb.current(session);
@@ -103,7 +103,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
           if (alive) (screen ? (setScreenOn(true), setCamPrev(session.stream._camPreview || null)) : setStream(session.stream));
         } else {
           // Sem imagem em 20 s depois de ligar: avisa e tenta de novo.
-          const espera = setTimeout(() => alive && !session?.got && (session && session.stop(), (session = null), deNovo('A imagem da live não chegou. Tentando de novo…')), 20000);
+          const espera = setTimeout(() => alive && !session?.got && (session && session.stop(), (session = null), deNovo('A imagem da transmissão não chegou. Tentando de novo…')), 20000);
           session = await watchLive(
             liveId,
             (s) => {
@@ -118,7 +118,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
               if (c === 'failed' || c === 'disconnected') {
                 clearTimeout(espera);
                 setStream(null);
-                deNovo('A ligação com a live caiu. Reconectando…');
+                deNovo('A ligação com a transmissão caiu. Reconectando…');
               }
             }
           );
@@ -128,7 +128,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
         if (!mine) {
           deNovo(
             e.code === 'sem_sinal'
-              ? 'A live abriu, mas a imagem de quem transmite ainda não chegou. Esperando…'
+              ? 'A transmissão abriu, mas a imagem de quem transmite ainda não chegou. Esperando…'
               : e.code === 'sem_resposta'
               ? 'O servidor de vídeo do Realyz não respondeu. Tentando de novo…'
               : `${e.message || 'Não deu para ligar o vídeo.'} Tentando de novo…`
@@ -161,7 +161,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
         <Text style={st.screenTitle}>{screenOn ? (camPrev ? 'Sua tela e sua câmera estão ao vivo' : 'Sua tela está ao vivo') : 'Ligando a transmissão da tela…'}</Text>
         {screenOn ? (
           <Text style={st.screenText}>
-            {Platform.OS === 'web' ? 'Pode ir para o jogo: a live continua. Seus seguidores veem o que você escolheu mostrar e ouvem você pelo microfone.' : 'Pode abrir o jogo: a live continua. Seus seguidores veem a tela do seu celular e ouvem você pelo microfone.'}
+            {Platform.OS === 'web' ? 'Pode ir para o jogo: a transmissão continua. Seus seguidores veem o que você escolheu mostrar e ouvem você pelo microfone.' : 'Pode abrir o jogo: a transmissão continua. Seus seguidores veem a tela do seu celular e ouvem você pelo microfone.'}
             {liveId ? '' : '\n\n(Demonstração: com o servidor de vídeo contratado, a tela chega para quem assiste.)'}
             {'\n\n'}Volte ao Realyz para ler os comentários e ver os presentes.
           </Text>
@@ -178,7 +178,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
         // Fundo escuro por inteiro: o aviso não fica por cima do ícone da live.
         <View style={[StyleSheet.absoluteFill, st.waitBox]}>
           <ActivityIndicator color="#fff" />
-          <Text style={st.waitText}>{mine ? 'Ligando a transmissão…' : aviso || 'Conectando à live…'}</Text>
+          <Text style={st.waitText}>{mine ? 'Ligando a transmissão…' : aviso || 'Conectando à transmissão…'}</Text>
           {!mine && aviso ? (
             <TouchableOpacity onPress={() => setTentativa((n) => n + 1)} style={st.waitBtn} accessibilityLabel="Tentar agora">
               <Text style={{ color: '#fff', fontWeight: '800' }}>Tentar agora</Text>

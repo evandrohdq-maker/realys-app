@@ -138,7 +138,7 @@ const st = StyleSheet.create({
 export function StoriesSalvos() {
   const { state, dispatch } = useStore();
   const lista = state.storyArchive || [];
-  if (!lista.length) return <Text style={st.small}>Seus stories ficam guardados aqui depois que somem do ar (24 h). Só você vê.</Text>;
+  if (!lista.length) return <Text style={st.small}>Seus registros ficam guardados aqui depois que somem do ar (24 h). Só você vê.</Text>;
   const data = (t) => {
     const d = new Date(t || Date.now());
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -151,7 +151,7 @@ export function StoriesSalvos() {
           <View key={x.id} style={st.cel}>
             <TouchableOpacity
               activeOpacity={0.9}
-              onPress={() => (x.image || x.video ? openMedia([x.video ? { video: x.video, photo: x.image, title: x.text } : { photo: x.image, title: x.text }]) : Alert.alert('Story', x.text || ''))}
+              onPress={() => (x.image || x.video ? openMedia([x.video ? { video: x.video, photo: x.image, title: x.text } : { photo: x.image, title: x.text }]) : Alert.alert('Registro', x.text || ''))}
               onLongPress={() =>
                 Alert.alert('Apagar dos salvos?', 'Some só do seu arquivo. Destaques que apontam para ele continuam.', [
                   { text: 'Manter', style: 'cancel' },
@@ -159,12 +159,12 @@ export function StoriesSalvos() {
                 ])
               }
               style={[st.thumb, { backgroundColor: x.bg || '#1B1B1F' }]}
-              accessibilityLabel={`Story de ${data(x.savedAt)}`}
+              accessibilityLabel={`Registro de ${data(x.savedAt)}`}
             >
               {x.image ? <ImageThumb uri={x.image} /> : x.video ? <Ionicons name="play-circle" size={30} color="#F5C331" /> : <Text numberOfLines={4} style={st.thumbText}>{x.text}</Text>}
               <Text style={st.data}>{data(x.savedAt)}</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => abrirDestacar({ kind: 'story', id: x.id, image: x.image || null, video: x.video || null, text: x.text || '' })} style={st.destBtn} accessibilityLabel="Destacar este story">
+            <TouchableOpacity onPress={() => abrirDestacar({ kind: 'story', id: x.id, image: x.image || null, video: x.video || null, text: x.text || '' })} style={st.destBtn} accessibilityLabel="Destacar este registro">
               <Ionicons name="star-outline" size={13} color={colors.primary} />
               <Text style={st.destText}>Destacar</Text>
             </TouchableOpacity>

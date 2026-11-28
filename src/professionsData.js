@@ -152,7 +152,7 @@ export const PROF_CLASSES = [
     // Gamers: contratados para publicidade em live, coaching, partida em dupla/time e eventos.
     key: 'gamers', label: 'Gamers e streamers', ion: 'game-controller-outline', emoji: '🎮',
     subs: [
-      ['streamer', 'Streamer', '📺', 'videocam-outline', ['streamer', 'live de jogo', 'publi em live', 'divulgar na live']],
+      ['streamer', 'Streamer', '📺', 'videocam-outline', ['streamer', 'transmissão de jogo', 'publi em transmissão', 'divulgar na transmissão']],
       ['coachgame', 'Coach de jogos', '🎯', 'school-outline', ['coach de jogo', 'coaching', 'aula de free fire', 'aula de lol', 'melhorar no jogo', 'treinador de e-sports']],
       ['proplayer', 'Pro player e e-sports', '🏆', 'trophy-outline', ['pro player', 'jogador profissional', 'e-sports', 'esports', 'campeonato']],
       ['caster', 'Narrador e caster', '🎙️', 'mic-outline', ['narrador de jogo', 'caster', 'narrar campeonato', 'comentarista de e-sports']],

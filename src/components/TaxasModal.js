@@ -16,7 +16,7 @@ const NOMES = {
   visita: 'Serviços (taxa de visita)',
   ingresso: 'Ingressos de eventos',
   presente: 'Presentes',
-  live: 'Lives (parte do criador)',
+  live: 'Ao vivo (parte do criador)',
   planoEmpresa: 'Plano da loja',
   anuncioImobiliaria: 'Imobiliárias',
   contatoImovel: 'Contato de imóvel',

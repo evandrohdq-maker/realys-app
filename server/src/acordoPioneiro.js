@@ -29,7 +29,7 @@ function clausulasEmpresa(p, area) {
     ['2. O que o Pacote Pioneiro inclui, todo mês', [
       `Plano ${negocios ? 'de anúncios da sua área (imobiliária ou revenda), com as conversas com interessados liberadas' : 'da loja ou do prestador (vitrine, pedidos, atendimento e página)'}.`,
       `${COTA_MENSAL.buscaDias} dias em primeiro lugar nas buscas da sua área, revezando com os outros pioneiros da mesma área.`,
-      `${COTA_MENSAL.stories} stories patrocinados.`,
+      `${COTA_MENSAL.stories} registros patrocinados.`,
       `${COTA_MENSAL.bannerDias} dias de banner na vitrine do Shop ou do Food.`,
       `Reels sem limite e ${brl(COTA_MENSAL.turbinarReais)} por mês para turbinar os seus Reels (cerca de 2.500 visualizações, pela tabela do Turbinar).`,
       'Comissão de 8% sobre as vendas de produtos feitas pelo Realyz, no lugar dos 10% da tabela.',

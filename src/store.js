@@ -1540,10 +1540,10 @@ function baseReducer(state, a) {
       return {
         ...state,
         wallet: +(state.wallet - total).toFixed(2),
-        walletTx: [{ id: newId('w'), ts: Date.now(), kind: 'gasto', cat: 'Presentes', desc: `Live de ${a.live.host}: ${g.emoji} ${g.name}${qty > 1 ? ` x${qty}` : ''} (${brl(value)}; quem transmite recebe ${brl(value - fee)})`, amount: total }, ...state.walletTx],
-        gifts: [{ id: newId('gf'), dir: 'enviado', to: { name: a.live.host, kind: 'live' }, amount: value, fee, occasion: `${g.emoji} ${g.name}${qty > 1 ? ` x${qty}` : ''} na live`, message: a.live.title, at: Date.now(), status: 'Entregue' }, ...state.gifts],
+        walletTx: [{ id: newId('w'), ts: Date.now(), kind: 'gasto', cat: 'Presentes', desc: `Transmissão de ${a.live.host}: ${g.emoji} ${g.name}${qty > 1 ? ` x${qty}` : ''} (${brl(value)}; quem transmite recebe ${brl(value - fee)})`, amount: total }, ...state.walletTx],
+        gifts: [{ id: newId('gf'), dir: 'enviado', to: { name: a.live.host, kind: 'live' }, amount: value, fee, occasion: `${g.emoji} ${g.name}${qty > 1 ? ` x${qty}` : ''} na transmissão`, message: a.live.title, at: Date.now(), status: 'Entregue' }, ...state.gifts],
         giftFees: +(state.giftFees + fee).toFixed(2),
-        ...giftPointsPatch(state, value, `Presente na live de ${a.live.host}`),
+        ...giftPointsPatch(state, value, `Presente na transmissão de ${a.live.host}`),
       };
     }
     // Alguém mandou presente na MINHA live: entra na hora como crédito de live.
@@ -1555,7 +1555,7 @@ function baseReducer(state, a) {
       return {
         ...state,
         liveCredits: +(state.liveCredits + value).toFixed(2),
-        liveGifts: [{ id: newId('lg'), from: a.from, gift: g.key, qty, value, live: (state.myLive && state.myLive.title) || 'Minha live', at: Date.now() }, ...state.liveGifts].slice(0, 60),
+        liveGifts: [{ id: newId('lg'), from: a.from, gift: g.key, qty, value, live: (state.myLive && state.myLive.title) || 'Minha transmissão', at: Date.now() }, ...state.liveGifts].slice(0, 60),
       };
     }
     // Converter créditos de live em moeda Realyz: 1 crédito = 1 RLS, direto no saldo da carteira.

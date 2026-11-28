@@ -194,7 +194,7 @@ export function LiveFloat({ bottom = 150 }) {
     <>
       {l ? (
         <Floating full={inPip} place={{ left: 12, bottom }} style={st.live}>
-          <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={0.9} onPress={() => dispatch({ type: 'LIVE_REOPEN' })} accessibilityLabel={`Abrir a live de ${l.host}`}>
+          <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={0.9} onPress={() => dispatch({ type: 'LIVE_REOPEN' })} accessibilityLabel={`Abrir a transmissão de ${l.host}`}>
             <Photo uri={l.photo} style={StyleSheet.absoluteFill} fallback="🎥" />
             {/* Live de verdade (servidor de vídeo): o vídeo continua na janelinha. */}
             <LiveStage liveId={l.real ? l.id : null} mine={false} onAir viewScreen={l.source === 'tela'} />
@@ -205,7 +205,7 @@ export function LiveFloat({ bottom = 150 }) {
             {inPip ? null : <Text style={st.liveHost} numberOfLines={2}>{l.host}</Text>}
           </TouchableOpacity>
           {inPip ? null : (
-            <TouchableOpacity onPress={() => dispatch({ type: 'LIVE_MINI_CLOSE' })} style={[st.btn, st.liveClose]} hitSlop={8} accessibilityLabel="Fechar a live">
+            <TouchableOpacity onPress={() => dispatch({ type: 'LIVE_MINI_CLOSE' })} style={[st.btn, st.liveClose]} hitSlop={8} accessibilityLabel="Fechar a transmissão">
               <Ionicons name="close" size={15} color="#fff" />
             </TouchableOpacity>
           )}
@@ -215,7 +215,7 @@ export function LiveFloat({ bottom = 150 }) {
             </View>
           )}
           {inPip ? null : (
-            <TouchableOpacity onPress={() => minimizeApp('live')} style={[st.btn, st.liveClose, { top: 34 }]} hitSlop={8} accessibilityLabel="Minimizar: continuar vendo a live com a tela livre">
+            <TouchableOpacity onPress={() => minimizeApp('live')} style={[st.btn, st.liveClose, { top: 34 }]} hitSlop={8} accessibilityLabel="Minimizar: continuar vendo a transmissão com a tela livre">
               <Ionicons name="remove" size={15} color="#fff" />
             </TouchableOpacity>
           )}

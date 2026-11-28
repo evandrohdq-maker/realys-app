@@ -48,7 +48,7 @@ export const jobs = [
     shift: 'Comercial (escala 6x1)',
     city: 'Consolação, São Paulo - SP',
     distanceKm: 2.4,
-    desc: 'Atender clientes na loja e pelo chat do Realyz, organizar a vitrine e as lives de venda.',
+    desc: 'Atender clientes na loja e pelo chat do Realyz, organizar a vitrine e as transmissões de venda.',
     reqs: ['Ensino médio completo', 'Gostar de atender pessoas'],
     sponsored: false,
     posted: 'Ontem',

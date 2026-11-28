@@ -464,11 +464,11 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
         ) : null}
         {/* Editor de vídeo: para todo mundo da rede (criadores, streamers, artistas). 1º mês grátis. */}
         {conectado(state) ? (
-          <Item open={open} onToggle={toggle} k="editorVideo" icon="film-outline" title="Editor de vídeo" sub="Cortes, música, texto e cortes das lives · 1º mês grátis" onPress={() => abrirEditor()} />
+          <Item open={open} onToggle={toggle} k="editorVideo" icon="film-outline" title="Editor de vídeo" sub="Cortes, música, texto e cortes das transmissões · 1º mês grátis" onPress={() => abrirEditor()} />
         ) : null}
         {/* Stories salvos: arquivo dos stories publicados (só o dono vê), para destacar depois. */}
         {state.activeRole !== 'empresa' ? (
-          <Item open={open} onToggle={toggle} k="salvos" icon="archive-outline" title="Stories salvos" sub={`${(state.storyArchive || []).length} guardados · só você vê`}>
+          <Item open={open} onToggle={toggle} k="salvos" icon="archive-outline" title="Registros salvos" sub={`${(state.storyArchive || []).length} guardados · só você vê`}>
             <StoriesSalvos />
           </Item>
         ) : null}

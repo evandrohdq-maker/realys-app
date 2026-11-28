@@ -47,7 +47,7 @@ export function moderateText(text, where = 'publico') {
   if (HATE.some((r) => r.test(t)))
     return { ok: false, kind: 'odio', why: 'Racismo, discriminação e discurso de ódio não são permitidos no Realyz (racismo e injúria racial são crimes). Reescreva a mensagem com respeito.' };
   if (where === 'publico' && /\b(nudes?|pelad[ao]s?|foto sem roupa|pornografi\w*|porno|putaria)\b/.test(t))
-    return { ok: false, kind: 'nudez', why: 'Conteúdo sexual e nudez não são permitidos em publicações, comentários e lives. Biquíni e sunga pode.' };
+    return { ok: false, kind: 'nudez', why: 'Conteúdo sexual e nudez não são permitidos em publicações, comentários e transmissões. Biquíni e sunga pode.' };
   return { ok: true };
 }
 

@@ -110,7 +110,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
   const reply = (g, text) => {
     // Story de conta real: a resposta vai como mensagem de verdade para a pessoa.
     if (g.server) {
-      api('POST', '/messages', { toId: g.authorId, text: `Respondeu ao seu story: ${text}` }).catch((e) => Alert.alert('Resposta não enviada', e.message));
+      api('POST', '/messages', { toId: g.authorId, text: `Respondeu ao seu registro: ${text}` }).catch((e) => Alert.alert('Resposta não enviada', e.message));
       return;
     }
     const contact = contacts.find((c) => c.id === g.contactId) || {
@@ -121,7 +121,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
     };
     const d = new Date();
     const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    const msg = { from: 'me', text: `Respondeu ao seu story: ${text}`, time };
+    const msg = { from: 'me', text: `Respondeu ao seu registro: ${text}`, time };
     dispatch({
       type: 'UPDATE_CONVS',
       fn: (cs) =>
@@ -181,13 +181,13 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
             <TouchableOpacity ref={plusRef} collapsable={false} onPress={abrirMais} style={[styles.mePlus, { width: 28, height: 28, borderRadius: 14, right: Math.max(4, (itemW - avMeu - 18) / 2 - 2), bottom: 22 }]} accessibilityLabel="Adicionar conteúdo">
               <Ionicons name="add" size={18} color="#fff" />
             </TouchableOpacity>
-            <Text numberOfLines={1} style={[styles.name, { color: colors.primary, fontWeight: '800', maxWidth: itemW - 8 }]}>Stories</Text>
+            <Text numberOfLines={1} style={[styles.name, { color: colors.primary, fontWeight: '800', maxWidth: itemW - 8 }]}>Registros</Text>
           </View>
           )}
           {[...fresh, ...old].map((g) => {
             const isSeen = !!seen[g.id];
             return (
-              <TouchableOpacity key={g.id} style={[styles.item, { width: itemW }]} onPress={() => open(g)} activeOpacity={0.85} accessibilityLabel={`Story de ${g.name}`}>
+              <TouchableOpacity key={g.id} style={[styles.item, { width: itemW }]} onPress={() => open(g)} activeOpacity={0.85} accessibilityLabel={`Registro de ${g.name}`}>
                 <View style={[styles.outer, { width: av + 16, height: av + 16, borderRadius: (av + 16) / 2 }, !g.sponsored && newPostBy[g.name] && styles.outerNew]}>
                   <View style={[styles.ring, { width: av + 8, height: av + 8, borderRadius: (av + 8) / 2, borderColor: isSeen ? colors.border : g.sponsored ? colors.sponsored : colors.gold, borderWidth: isSeen ? 1.5 : 2.5 }]}>
                     <Photo uri={g.avatar} style={{ width: av, height: av, borderRadius: av / 2 }} fallback="🙂" />
@@ -306,7 +306,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
 function AddSheet({ visible, onClose, onPick, anchor }) {
   const { width } = useWindowDimensions();
   const opts = [
-    ['story', 'Story', 'aperture-outline'],
+    ['story', 'Registro', 'aperture-outline'],
     ['reel', 'Reel', 'play-circle-outline'],
     ['post', 'Publicação', 'create-outline'],
     ['dep', 'Depoimento', 'chatbox-ellipses-outline'],
@@ -351,9 +351,9 @@ function FotoPerfil({ visible, photo, name, temStory, onClose, onStory, onAdd })
         <Text style={{ color: '#fff', fontWeight: '800', fontSize: 18, marginTop: 14 }}>{name}</Text>
         <View style={{ flexDirection: 'row', marginTop: 16 }}>
           {temStory ? (
-            <TouchableOpacity onPress={onStory} style={styles.fotoBtn} accessibilityLabel="Ver o seu story">
+            <TouchableOpacity onPress={onStory} style={styles.fotoBtn} accessibilityLabel="Ver o seu registro">
               <Ionicons name="aperture-outline" size={16} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '700', marginLeft: 6 }}>Ver meu story</Text>
+              <Text style={{ color: '#fff', fontWeight: '700', marginLeft: 6 }}>Ver meu registro</Text>
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity onPress={onAdd} style={[styles.fotoBtn, { backgroundColor: colors.accent }]} accessibilityLabel="Postar algo">
@@ -669,7 +669,7 @@ function Grid({ title, groups, onOpen, seen }) {
                   {first.caption}
                 </Text>
                 <Text style={styles.cardMeta}>
-                  {g.items.length > 1 ? `${g.items.length} stories · ` : ''}
+                  {g.items.length > 1 ? `${g.items.length} registros · ` : ''}
                   {g.sponsored ? 'empresa' : first.time}
                 </Text>
               </View>

@@ -48,7 +48,7 @@ function MyStory({ onGo }) {
   };
   return (
     <View style={st.myStory}>
-      <TouchableOpacity onPress={() => onGo && onGo({ tab: 'stories', top: 'comunidade', story: 'mine' })} activeOpacity={0.85} accessibilityLabel={last ? 'Ver o seu story' : 'Criar o seu story'}>
+      <TouchableOpacity onPress={() => onGo && onGo({ tab: 'stories', top: 'comunidade', story: 'mine' })} activeOpacity={0.85} accessibilityLabel={last ? 'Ver o seu registro' : 'Criar o seu registro'}>
         <View style={st.myRing}>
           {photo ? (
             <Image source={{ uri: photo }} style={st.myImg} />
@@ -59,10 +59,10 @@ function MyStory({ onGo }) {
           )}
         </View>
       </TouchableOpacity>
-      <TouchableOpacity ref={plusRef} onPress={abrirMais} style={st.myPlus} accessibilityLabel="Publicar: post, Reel, story ou depoimento">
+      <TouchableOpacity ref={plusRef} onPress={abrirMais} style={st.myPlus} accessibilityLabel="Publicar: post, Reel, registro ou depoimento">
         <Ionicons name="add" size={18} color="#fff" />
       </TouchableOpacity>
-      <Text style={st.myLabel} numberOfLines={1}>Stories</Text>
+      <Text style={st.myLabel} numberOfLines={1}>Registros</Text>
     </View>
   );
 }
@@ -104,11 +104,11 @@ function Side({ tabs, currentKey, onTab, onLotus, onMenu, onProfile, profileOn, 
 
 // Atalhos da Community, que no computador saem de baixo dos stories e vêm para cá.
 const SHORTCUTS = [
-  { top: 'noticias', label: 'News', icon: 'newspaper-outline' },
+  { top: 'noticias', label: 'Notícias', icon: 'newspaper-outline' },
   { top: 'eventos', label: 'Eventos', icon: 'sparkles-outline' },
   { top: 'stream', label: 'Play', icon: 'play-circle-outline' },
   { top: 'trends', label: 'Trends', icon: 'flame-outline' },
-  { top: 'lives', label: 'Lives', icon: 'radio-outline', red: true },
+  { top: 'lives', label: 'Ao vivo', icon: 'radio-outline', red: true },
 ];
 
 function Rail({ onOrders, onLotus, onGo, commTop, currentKey }) {

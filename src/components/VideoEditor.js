@@ -190,7 +190,7 @@ function PlanoSheet({ plano, visible, onClose, onMudou }) {
             <Text style={st.precoV}>R$ 19,90</Text>
             <Text style={st.sheetS}> por mês, do saldo Realyz · cancele quando quiser</Text>
           </View>
-          <Text style={st.sheetS}>Cortes, junção de clipes, velocidade, textos, música, filtros, formatos, capa e cortes das suas lives. Vídeos de até 3 minutos (artistas: clipes de até 6).</Text>
+          <Text style={st.sheetS}>Cortes, junção de clipes, velocidade, textos, música, filtros, formatos, capa e cortes das suas transmissões. Vídeos de até 3 minutos (artistas: clipes de até 6).</Text>
           {plano.status === 'assinado' && plano.renova ? (
             <TouchableOpacity onPress={cancelar} style={[st.bigLine, { marginTop: 14 }]} accessibilityLabel="Cancelar a renovação">
               <Text style={st.bigLineT}>Cancelar a renovação</Text>
@@ -221,7 +221,7 @@ function Resultado({ job, setJob, editorProps, onNovo, onTeaser }) {
     try {
       if (onde === 'pagina') await postarNaPagina(paginaId, { text: legenda, uri: job.video, video: true });
       else await api('POST', '/posts', { kind: onde === 'story' ? 'story' : 'post', text: legenda.slice(0, 2200), media: job.video });
-      Alert.alert('Publicado', onde === 'story' ? 'Seu story está no ar.' : 'Seu vídeo está publicado.');
+      Alert.alert('Publicado', onde === 'story' ? 'Seu registro está no ar.' : 'Seu vídeo está publicado.');
       fecharEditor();
     } catch (e) {
       Alert.alert('Não foi publicado', e.message);
@@ -277,14 +277,14 @@ function Resultado({ job, setJob, editorProps, onNovo, onTeaser }) {
         <Text style={st.pubT}>Meu perfil (Início)</Text>
         {env === 'post' ? <ActivityIndicator color={GOLD} /> : <Ionicons name="chevron-forward" size={18} color="#8c8577" />}
       </TouchableOpacity>
-      <TouchableOpacity style={st.pubRow} onPress={() => publicar('story')} disabled={!!env} accessibilityLabel="Publicar no story">
+      <TouchableOpacity style={st.pubRow} onPress={() => publicar('story')} disabled={!!env} accessibilityLabel="Publicar no registro">
         <Ionicons name="aperture-outline" size={32} color="#fff" />
-        <Text style={st.pubT}>Story (24 horas)</Text>
+        <Text style={st.pubT}>Registro (24 horas)</Text>
         {env === 'story' ? <ActivityIndicator color={GOLD} /> : <Ionicons name="chevron-forward" size={18} color="#8c8577" />}
       </TouchableOpacity>
       {job.duracao > 35 ? (
         <TouchableOpacity style={[st.bigLine, { marginTop: 16 }]} onPress={onTeaser} accessibilityLabel="Fazer um teaser de 30 segundos">
-          <Text style={st.bigLineT}>Fazer teaser de 30 s (story e Reels)</Text>
+          <Text style={st.bigLineT}>Fazer teaser de 30 s (registro e Reels)</Text>
         </TouchableOpacity>
       ) : null}
       <TouchableOpacity style={{ marginTop: 16, alignItems: 'center' }} onPress={onNovo} accessibilityLabel="Voltar ao editor">
@@ -528,11 +528,11 @@ export default function VideoEditor() {
                 <>
                   <View style={st.wrapRow}>
                     <Chip label="Da galeria" icon="images-outline" onPress={daGaleria} />
-                    <Chip label="Das minhas lives" icon="radio-outline" onPress={dasLives} />
+                    <Chip label="Das minhas transmissões" icon="radio-outline" onPress={dasLives} />
                   </View>
                   {lives ? (
                     <View style={st.box}>
-                      <Text style={st.boxT}>Gravações das suas lives (ficam 7 dias)</Text>
+                      <Text style={st.boxT}>Gravações das suas transmissões (ficam 7 dias)</Text>
                       {lives.length ? lives.map((g) => (
                         <TouchableOpacity key={g.id} style={st.pubRow} onPress={() => addGravacao(g)} accessibilityLabel={`Usar a gravação ${g.titulo}`}>
                           <Ionicons name="radio-outline" size={22} color={GOLD} />
@@ -544,7 +544,7 @@ export default function VideoEditor() {
                   ) : null}
                   {clip ? (
                     <View style={st.box}>
-                      <Text style={st.boxT}>Clipe {sel + 1}{clip.live ? ` · live ${clip.live}` : ''}</Text>
+                      <Text style={st.boxT}>Clipe {sel + 1}{clip.live ? ` · transmissão ${clip.live}` : ''}</Text>
                       <TrimBar dur={clip.dur} start={clip.start} end={clip.end} onChange={(s, e) => setClip(sel, { start: Math.round(s * 10) / 10, end: Math.round(e * 10) / 10 })} />
                       <Text style={[st.small, { marginTop: 12 }]}>Velocidade</Text>
                       <View style={st.wrapRow}>
@@ -638,7 +638,7 @@ export default function VideoEditor() {
               {aba === 'formato' ? (
                 <>
                   <View style={st.wrapRow}>{FORMATOS.map(([k, l]) => <Chip key={k} on={r.formato === k} label={l} onPress={() => set({ formato: k })} />)}</View>
-                  <Text style={st.small}>Vertical para Reels e story; deitado para clipe completo e vídeo de YouTube.</Text>
+                  <Text style={st.small}>Vertical para Reels e registro; deitado para clipe completo e vídeo de YouTube.</Text>
                   <View style={st.wrapRow}>
                     <Passo label="Capa do vídeo no segundo" valor={Math.min(r.capaEm, total)} fmt={mmss} menos={() => set({ capaEm: Math.max(0, r.capaEm - 0.5) })} mais={() => set({ capaEm: Math.min(total, r.capaEm + 0.5) })} />
                   </View>

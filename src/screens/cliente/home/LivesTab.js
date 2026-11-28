@@ -58,7 +58,7 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
           <Ionicons name="radio" size={17} color="#fff" />
         </View>
         <View style={{ flex: 1, marginLeft: 10 }}>
-          <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>Abrir minha live</Text>
+          <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>Entrar ao vivo</Text>
           <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 11, marginTop: 1 }}>Quem te segue recebe o aviso na hora</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
@@ -141,7 +141,7 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
           const on = c.key === f;
           const n = c.key === 'todas' ? 0 : every.filter((l) => l.cat === c.key).length;
           return (
-            <TouchableOpacity key={c.key} style={[styles.chip, on && styles.chipOn]} onPress={() => setFilter(c.key)} accessibilityLabel={`Lives: ${c.label}`}>
+            <TouchableOpacity key={c.key} style={[styles.chip, on && styles.chipOn]} onPress={() => setFilter(c.key)} accessibilityLabel={`Ao vivo: ${c.label}`}>
               <Ionicons name={c.icon} size={15} color={on ? colors.onPrimary : colors.primary} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.chipText, on && { color: colors.onPrimary }]}>{c.label}</Text>
               {n ? <View style={[styles.chipDot, on && { backgroundColor: '#fff' }]} /> : null}
@@ -158,7 +158,7 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
             activeOpacity={0.85}
             onPress={() => (hero ? onWatch(hero) : onGoLive())}
             style={[styles.classHead, { borderColor: cat.tint + '40', backgroundColor: cat.tint + '10' }]}
-            accessibilityLabel={hero ? `Assistir ${cat.title}: ${hero.title}` : `Abrir a primeira live de ${cat.title}`}
+            accessibilityLabel={hero ? `Assistir ${cat.title}: ${hero.title}` : `Abrir a primeira transmissão de ${cat.title}`}
           >
             <View style={[styles.classIcon, { backgroundColor: cat.tint }]}>
               <Ionicons name={cat.icon.replace('-outline', '')} size={24} color="#fff" />
@@ -211,7 +211,7 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
             Ninguém ao vivo {sub !== 'todas' && cat ? `em ${(subOf(cat.key, sub) || { label: 'este estilo' }).label}` : 'aqui'} agora.
           </Text>
           <TouchableOpacity style={styles.emptyBtn} onPress={onGoLive}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800' }}>Abrir a primeira live</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800' }}>Abrir a primeira transmissão</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -305,7 +305,7 @@ function Mission({ cat, done }) {
       <View style={{ flex: 1, marginLeft: 10 }}>
         <Text style={styles.missionTitle}>{done ? 'Missão do dia concluída' : 'Missão do dia'}</Text>
         <Text style={styles.missionText}>
-          {done ? `Você ganhou ${LIVE_MISSION_POINTS} pontos Realyz. Volte amanhã!` : `Assista ${LIVE_MISSION_SECS / 60} min de lives de ${cat.label} e ganhe ${LIVE_MISSION_POINTS} pontos Realyz`}
+          {done ? `Você ganhou ${LIVE_MISSION_POINTS} pontos Realyz. Volte amanhã!` : `Assista ${LIVE_MISSION_SECS / 60} min de transmissões de ${cat.label} e ganhe ${LIVE_MISSION_POINTS} pontos Realyz`}
         </Text>
       </View>
       <Text style={[styles.missionPts, done && { color: colors.success }]}>+{LIVE_MISSION_POINTS}</Text>

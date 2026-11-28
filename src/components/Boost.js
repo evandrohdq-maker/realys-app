@@ -150,7 +150,7 @@ export function BoostButton({ target, label, hint, style }) {
             <ScrollView style={{ maxHeight: 460 }}>
               <BoostOffers targets={[target, ...(target === 'produto' ? ['anuncio'] : [])]} />
               <MyBoosts />
-              <Text style={styles.rule}>Pontos são ganhos avaliando, comprando e assistindo lives e clipes. Valem só em boosts e anúncios do Realyz: não viram saldo e não podem ser sacados.</Text>
+              <Text style={styles.rule}>Pontos são ganhos avaliando, comprando e assistindo transmissões e clipes. Valem só em boosts e anúncios do Realyz: não viram saldo e não podem ser sacados.</Text>
             </ScrollView>
           </View>
         </View>

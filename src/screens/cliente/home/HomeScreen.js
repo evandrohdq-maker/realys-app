@@ -70,13 +70,13 @@ export default function HomeScreen({ goTo, explore, navigate }) {
 // (aberto pelo botão Community do rodapé), não aparece como botão no topo.
 export const COMMUNITY_TOP = [
   { key: 'comunidade', label: 'Início', icon: 'people-circle-outline' },
-  { key: 'noticias', label: 'News', icon: 'newspaper-outline' },
+  { key: 'noticias', label: 'Notícias', icon: 'newspaper-outline' },
   { key: 'eventos', label: 'Eventos', icon: 'sparkles-outline' },
   // Stream: rádios e TV online (entrou no lugar dos botões Promoções e Anúncios).
   { key: 'stream', label: 'Play', icon: 'play-circle-outline' }, // rádios, canais de TV e músicas
   // Trends: o que está em alta (Reels, publicações, IA e assuntos). Também abre arrastando para o lado.
   { key: 'trends', label: 'Trends', icon: 'flame-outline' },
-  { key: 'lives', label: 'Lives', icon: 'radio-outline', red: true }, // em vermelho, como AO VIVO
+  { key: 'lives', label: 'Ao vivo', icon: 'radio-outline', red: true }, // em vermelho, como AO VIVO
   // Sem botão no topo: continuam abrindo pelo menu ⋮, pela busca e pela Lotus.
   { key: 'promo', label: 'Promoções', icon: 'pricetags-outline', hidden: true },
   { key: 'anuncios', label: 'Anúncios', icon: 'megaphone-outline', hidden: true },
@@ -912,7 +912,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
             <View style={styles.emptyFeed}>
               <Ionicons name="sparkles-outline" size={30} color={colors.primary} />
               <Text style={styles.emptyTitle}>Seu Início começa aqui</Text>
-              <Text style={styles.emptyText}>Publique algo ou adicione amigos. As publicações e os stories deles aparecem neste feed.</Text>
+              <Text style={styles.emptyText}>Publique algo ou adicione amigos. As publicações e os registros deles aparecem neste feed.</Text>
               <View style={{ flexDirection: 'row', marginTop: 14 }}>
                 <TouchableOpacity style={styles.emptyBtn} onPress={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'stories', top: 'comunidade', story: 'add' } })} accessibilityLabel="Publicar">
                   <Ionicons name="add" size={16} color={colors.onPrimary} />

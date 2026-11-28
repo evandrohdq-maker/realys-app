@@ -257,7 +257,7 @@ async function negotiate(pc, url, token) {
   }
   // 404: o servidor de vídeo está no ar, mas a imagem de quem transmite ainda não chegou nele.
   if (res.status === 404) throw videoErr('sem_sinal', 'A imagem de quem transmite ainda não chegou ao servidor de vídeo.');
-  if (!res.ok) throw videoErr(res.status === 401 ? 'sem_permissao' : 'erro_video', res.status === 401 ? 'Sem permissão para essa live.' : `O servidor de vídeo recusou (erro ${res.status}).`);
+  if (!res.ok) throw videoErr(res.status === 401 ? 'sem_permissao' : 'erro_video', res.status === 401 ? 'Sem permissão para essa transmissão.' : `O servidor de vídeo recusou (erro ${res.status}).`);
   const answer = await res.text();
   await pc.setRemoteDescription(new RTC.RTCSessionDescription({ type: 'answer', sdp: answer }));
   const loc = res.headers.get('location');

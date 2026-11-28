@@ -109,7 +109,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
 
   r.get('/lives/:id', ({ params, user }) => {
     const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
-    if (!l) fail(404, 'Live não encontrada.');
+    if (!l) fail(404, 'Transmissão não encontrada.');
     // Quem abre a live conta como espectador (o app chama de novo a cada ~30 s enquanto assiste).
     marcarAssistindo(l, user.id);
     return view(l);
@@ -119,7 +119,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
   // telinha por cima do jogo mostrar quantos assistem, os comentários correndo, presentes e curtidas.
   r.get('/lives/:id/feed', ({ params, query, user }) => {
     const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
-    if (!l) fail(404, 'Live não encontrada.');
+    if (!l) fail(404, 'Transmissão não encontrada.');
     marcarAssistindo(l, user.id);
     const f = feedOf(l.id);
     const since = Math.max(0, parseInt(query.since, 10) || 0);
@@ -131,7 +131,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
   // Comentário na live: chega para todos que estão assistindo e para o streamer.
   r.post('/lives/:id/comments', ({ params, body, user }) => {
     const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
-    if (!l || l.status !== 'ao_vivo') fail(404, 'Essa live já terminou.');
+    if (!l || l.status !== 'ao_vivo') fail(404, 'Essa transmissão já terminou.');
     const text = str(body.text, 'o comentário', { max: 200 });
     if (!text || !text.trim()) fail(400, 'Escreva o comentário.');
     const m = moderateText(text, 'publico');
@@ -149,7 +149,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
   // Curtidas (coraçõezinhos): quem assiste manda de uma vez quantas tocou (até 50).
   r.post('/lives/:id/likes', ({ params, body, user }) => {
     const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
-    if (!l || l.status !== 'ao_vivo') fail(404, 'Essa live já terminou.');
+    if (!l || l.status !== 'ao_vivo') fail(404, 'Essa transmissão já terminou.');
     if (l.host_id === user.id) return { likes: feedOf(l.id).likes };
     const n = int(body.n ?? 1, 'curtidas', { min: 1, max: 50 });
     const f = feedOf(l.id);
@@ -161,7 +161,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
 
   r.post('/lives/:id/end', ({ params, user }) => {
     const l = db.prepare(`SELECT * FROM lives WHERE id = ? AND host_id = ?`).get(params.id, user.id);
-    if (!l) fail(404, 'Live não encontrada.');
+    if (!l) fail(404, 'Transmissão não encontrada.');
     db.prepare(`UPDATE lives SET status = 'encerrada', ended_at = ? WHERE id = ?`).run(now(), l.id);
     // Estava gravando para cortes: fecha a gravação (vai para o editor de vídeo).
     if (gravador) gravador.parar(l.id);
@@ -174,7 +174,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
   // Quem transmite a tela avisa a pausa (abrindo o jogo / segurança) e quem está assistindo recebe na hora.
   r.post('/lives/:id/pause', ({ params, body, user }) => {
     const l = db.prepare(`SELECT * FROM lives WHERE id = ? AND host_id = ? AND status = 'ao_vivo'`).get(params.id, user.id);
-    if (!l) fail(404, 'Live não encontrada.');
+    if (!l) fail(404, 'Transmissão não encontrada.');
     const motivo = body.paused ? (PAUSE_MOTIVOS.includes(body.motivo) ? body.motivo : 'seguranca') : null;
     if (motivo) paused.set(l.id, motivo);
     else paused.delete(l.id);
@@ -186,8 +186,8 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
   // Presente na live: sai do saldo de quem assiste (valor + taxa) e vira crédito de live de quem transmite.
   r.post('/lives/:id/gifts', ({ params, body, user }) => {
     const l = db.prepare(`SELECT * FROM lives WHERE id = ?`).get(params.id);
-    if (!l || l.status !== 'ao_vivo') fail(404, 'Essa live já terminou.');
-    if (l.host_id === user.id) fail(400, 'Você não pode presentear a sua própria live.');
+    if (!l || l.status !== 'ao_vivo') fail(404, 'Essa transmissão já terminou.');
+    if (l.host_id === user.id) fail(400, 'Você não pode presentear a sua própria transmissão.');
     exigirParceiroDeTeste(db, l.host_id);
     // Live é livre para todos; receber presente (dinheiro) é trabalho: só criador de conteúdo ou artista
     // com o perfil de trabalho com CNPJ.
@@ -203,9 +203,9 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     const id = newId('lg');
     tx(db, () => {
       // Igual ao app: quem envia paga só o valor; os 10% do Realyz saem do presente.
-      wallet.move(user.id, 'saldo', -value, 'Presentes', `Live de ${l.host_name}: ${body.gift}${qty > 1 ? ` x${qty}` : ''}`, id);
-      wallet.move(l.host_id, 'live', value - fee, 'Lives', `${user.name} enviou ${body.gift}${qty > 1 ? ` x${qty}` : ''} na live "${l.title}"`, id);
-      if (fee) wallet.move('realys', 'saldo', fee, 'Taxa de presente', `Taxa do presente de live ${id}`, id);
+      wallet.move(user.id, 'saldo', -value, 'Presentes', `Transmissão de ${l.host_name}: ${body.gift}${qty > 1 ? ` x${qty}` : ''}`, id);
+      wallet.move(l.host_id, 'live', value - fee, 'Ao vivo', `${user.name} enviou ${body.gift}${qty > 1 ? ` x${qty}` : ''} na live "${l.title}"`, id);
+      if (fee) wallet.move('realys', 'saldo', fee, 'Taxa de presente', `Taxa do presente de transmissão ${id}`, id);
       if (fee) fiscal.registrar({ origem: 'taxa_live', ref: id, tomadorId: user.id, valorCents: fee });
       db.prepare('INSERT INTO live_gifts (id, live_id, from_id, host_id, gift, qty, value, fee, created_at) VALUES (?,?,?,?,?,?,?,?,?)').run(id, l.id, user.id, l.host_id, body.gift, qty, value, fee, now());
       db.prepare('UPDATE lives SET gifts_total = gifts_total + ? WHERE id = ?').run(value, l.id);

@@ -21,7 +21,7 @@ export function makeWallet(db, cfg) {
     ensure(userId);
     const col = COLUMN[bucket];
     const r = db.prepare(`UPDATE wallets SET ${col} = ${col} + ? WHERE user_id = ? AND ${col} + ? >= 0`).run(amount, userId, amount);
-    if (!r.changes) fail(402, bucket === 'saldo' ? 'Saldo insuficiente.' : bucket === 'presente' ? 'Créditos de presente insuficientes.' : 'Créditos de live insuficientes.', 'saldo_insuficiente');
+    if (!r.changes) fail(402, bucket === 'saldo' ? 'Saldo insuficiente.' : bucket === 'presente' ? 'Créditos de presente insuficientes.' : 'Créditos de transmissão insuficientes.', 'saldo_insuficiente');
     db.prepare('INSERT INTO ledger (id, user_id, bucket, amount, cat, description, ref, created_at) VALUES (?,?,?,?,?,?,?,?)').run(
       newId('lg'), userId, bucket, amount, cat, description, ref, now()
     );

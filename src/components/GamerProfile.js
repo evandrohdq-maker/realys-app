@@ -117,9 +117,9 @@ export function GamerPanel({ navigate }) {
           <Ionicons name="headset-outline" size={16} color={colors.primary} />
           <Text style={st.linkText}>Arena Gamer</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={st.link} onPress={() => navigate && navigate({ tab: 'home', top: 'lives', live: 'gamers' })} accessibilityLabel="Lives de gamers">
+        <TouchableOpacity style={st.link} onPress={() => navigate && navigate({ tab: 'home', top: 'lives', live: 'gamers' })} accessibilityLabel="Transmissões de gamers">
           <Ionicons name="videocam-outline" size={16} color={colors.primary} />
-          <Text style={st.linkText}>Lives de gamers</Text>
+          <Text style={st.linkText}>Transmissões de gamers</Text>
         </TouchableOpacity>
       </View>
     </View>

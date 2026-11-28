@@ -139,7 +139,7 @@ const WEEKEND = {
   ],
   6: [
     'Sábado chegou! O que vamos fazer hoje? Que tal um restaurante, uma festa ou um passeio? Está procurando alguma pessoa ou algum segmento?',
-    'Hoje é sábado! Posso te mostrar festas, restaurantes, lives e promoções. Está procurando alguém ou algum segmento?',
+    'Hoje é sábado! Posso te mostrar festas, restaurantes, transmissões e promoções. Está procurando alguém ou algum segmento?',
   ],
   0: [
     'Domingão! O que vamos fazer hoje? Um almoço num restaurante, um passeio ou uma festa? Está procurando alguma pessoa ou algum segmento?',

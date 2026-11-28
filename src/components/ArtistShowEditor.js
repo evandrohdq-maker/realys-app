@@ -150,7 +150,7 @@ export function ShowsPanel() {
             return (
               <View key={p.id} style={st.pack}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <TextInput style={[st.input, { flex: 1 }]} value={p.nome} onChangeText={(t) => up({ nome: t })} placeholder={{ show: 'Nome do show', hora: 'Ex.: Voz e violão', servico: 'Ex.: Gravação de jingle', publicidade: 'Ex.: 1 reels + 3 stories' }[cobrancaOf(p).key]} placeholderTextColor={colors.muted} />
+                  <TextInput style={[st.input, { flex: 1 }]} value={p.nome} onChangeText={(t) => up({ nome: t })} placeholder={{ show: 'Nome do show', hora: 'Ex.: Voz e violão', servico: 'Ex.: Gravação de jingle', publicidade: 'Ex.: 1 reels + 3 registros' }[cobrancaOf(p).key]} placeholderTextColor={colors.muted} />
                   <TouchableOpacity onPress={() => set({ pacotes: draft.pacotes.filter((_, j) => j !== i) })} style={{ marginLeft: 8 }} accessibilityLabel="Remover show">
                     <Ionicons name="trash-outline" size={18} color={colors.danger} />
                   </TouchableOpacity>
@@ -178,7 +178,7 @@ export function ShowsPanel() {
                     <TextInput style={st.input} value={String(p.valor || '')} onChangeText={(t) => up({ valor: parseFloat(t.replace(',', '.')) || 0 })} keyboardType="decimal-pad" />
                   </View>
                 </View>
-                <TextInput style={[st.input, { marginTop: 6 }]} value={p.desc} onChangeText={(t) => up({ desc: t })} placeholder={cobrancaOf(p).key === 'publicidade' ? 'O que entrega (reels, stories, marca no palco…)' : 'O que inclui (músicos, som, luz…)'} placeholderTextColor={colors.muted} />
+                <TextInput style={[st.input, { marginTop: 6 }]} value={p.desc} onChangeText={(t) => up({ desc: t })} placeholder={cobrancaOf(p).key === 'publicidade' ? 'O que entrega (reels, registros, marca no palco…)' : 'O que inclui (músicos, som, luz…)'} placeholderTextColor={colors.muted} />
                 <Text style={[st.small, { marginTop: 4 }]}>{[cobrancaOf(p).key === 'show' ? durText(p.duracao) : cobrancaOf(p).unit].filter(Boolean).join(' · ')} · você recebe {brl((p.valor || 0) * (1 - SHOW_FEE_PCT / 100))}{cobrancaOf(p).key === 'hora' ? ' por hora' : ''}</Text>
               </View>
             );
@@ -265,20 +265,20 @@ export function ShowsPanel() {
 
       {step === 'divulgar' ? (
         <View>
-          <Text style={st.p}>Sua arte de divulgação, pronta para os stories, com a sua marca e o link para contratar.</Text>
+          <Text style={st.p}>Sua arte de divulgação, pronta para os registros, com a sua marca e o link para contratar.</Text>
           <ShowStoryCard card={storyCard(draft)} style={{ marginTop: 10, width: '78%', alignSelf: 'center' }} />
-          <TouchableOpacity style={[st.gold, { alignSelf: 'stretch', justifyContent: 'center' }]} onPress={() => { dispatch({ type: 'PUBLISH_STORY', item: { id: 'show' + Date.now(), text: '', showCard: storyCard(draft), time: 'agora', views: 0 } }); Alert.alert('Story publicado 📣', 'Sua vitrine de shows está nos seus stories.'); }}>
+          <TouchableOpacity style={[st.gold, { alignSelf: 'stretch', justifyContent: 'center' }]} onPress={() => { dispatch({ type: 'PUBLISH_STORY', item: { id: 'show' + Date.now(), text: '', showCard: storyCard(draft), time: 'agora', views: 0 } }); Alert.alert('Registro publicado 📣', 'Sua vitrine de shows está nos seus registros.'); }}>
             <Ionicons name="add-circle" size={16} color="#120F1A" />
-            <Text style={st.goldText}>Postar no meu story</Text>
+            <Text style={st.goldText}>Postar no meu registro</Text>
           </TouchableOpacity>
-          <BoostButton target="artista" label="Impulsionar minha vitrine de shows" hint="Primeiro em Artistas e nas buscas por show, ou story patrocinado." style={{ marginTop: 10 }} />
+          <BoostButton target="artista" label="Impulsionar minha vitrine de shows" hint="Primeiro em Artistas e nas buscas por show, ou registro patrocinado." style={{ marginTop: 10 }} />
           <Text style={[st.small, { marginTop: 8 }]}>Show fechado: o pedido traz a arte com data e local, e vocês dois se comprometem a divulgar (você: anúncio e "é hoje"; quem contratou: 1 story).</Text>
         </View>
       ) : null}
 
       {step === 'pedidos' ? (
         <View>
-          {recebidos.length ? recebidos.map((p) => <ShowPedidoCard key={p.id} p={p} />) : <Text style={st.p}>Nenhum pedido ainda. Ligue a vitrine e divulgue nos stories.</Text>}
+          {recebidos.length ? recebidos.map((p) => <ShowPedidoCard key={p.id} p={p} />) : <Text style={st.p}>Nenhum pedido ainda. Ligue a vitrine e divulgue nos registros.</Text>}
           {/* Demonstração: um cliente pedindo show para você. */}
           <TouchableOpacity
             style={[st.outline, { marginTop: 8 }]}
