@@ -95,6 +95,8 @@ function waveOf(id) {
   }
   return out;
 }
+// No computador: sem selecionar texto nem "arrastar imagem" enquanto move o trecho.
+const NO_SELECT = { userSelect: 'none', touchAction: 'none', cursor: 'grab' };
 function MusicTrimmer({ trackId, duration, start, len, pos, onMove, onSet }) {
   const [w, setW] = useState(0);
   const wave = useMemo(() => waveOf(trackId), [trackId]);
@@ -102,19 +104,40 @@ function MusicTrimmer({ trackId, duration, start, len, pos, onMove, onSet }) {
   const winW = Math.max(28, (len / dur) * w);
   const left = w ? (Math.min(start, dur - len) / Math.max(1, dur - len)) * (w - winW) : 0;
   const ref = useRef({});
-  ref.current = { w, dur, len, start, winW, onMove, onSet };
+  const box = useRef(null);
+  ref.current = { ...ref.current, w, dur, len, start, winW, onMove, onSet };
+  // Posição da barra na tela: o trecho segue o dedo (ou o mouse) pela posição absoluta, então
+  // funciona arrastando a janela ou clicando em qualquer ponto da música (celular e computador).
+  const medir = () => {
+    const n = box.current;
+    if (n && n.measureInWindow) n.measureInWindow((x) => (ref.current.x0 = x));
+  };
+  const valor = (pageX) => {
+    const c = ref.current;
+    const span = Math.max(1, c.w - c.winW);
+    const px = pageX - (c.x0 || 0) - c.winW / 2;
+    return Math.min(Math.max(0, (px / span) * Math.max(0, c.dur - c.len)), Math.max(0, c.dur - c.len));
+  };
   const pan = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
         onMoveShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponderCapture: () => true,
         onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: () => (ref.current.s0 = ref.current.start),
+        onShouldBlockNativeResponder: () => true,
+        onPanResponderGrant: (e) => {
+          const c = ref.current;
+          if (!c.w) return;
+          const v = valor(e.nativeEvent.pageX);
+          c.last = v;
+          c.onMove(v);
+        },
         onPanResponderMove: (_, g) => {
           const c = ref.current;
           if (!c.w) return;
-          const span = Math.max(1, c.w - c.winW);
-          const v = Math.min(Math.max(0, c.s0 + (g.dx / span) * Math.max(0, c.dur - c.len)), Math.max(0, c.dur - c.len));
+          const v = valor(g.moveX);
           c.last = v;
           c.onMove(v);
         },
@@ -123,9 +146,15 @@ function MusicTrimmer({ trackId, duration, start, len, pos, onMove, onSet }) {
           c.onSet(c.last != null ? c.last : c.start);
           c.last = null;
         },
+        onPanResponderTerminate: () => {
+          const c = ref.current;
+          if (c.last != null) c.onSet(c.last);
+          c.last = null;
+        },
       }),
     []
   );
+  const passo = (d) => onSet(Math.min(Math.max(0, start + d), Math.max(0, dur - len)));
   const barW = w / BARS;
   const inWin = (i) => {
     const x = (i + 0.5) * barW;
@@ -138,7 +167,11 @@ function MusicTrimmer({ trackId, duration, start, len, pos, onMove, onSet }) {
         <Text style={st.partLabel}>Trecho</Text>
         <Text style={st.trimTime}>{mmss(start)} – {mmss(start + len)}</Text>
       </View>
-      <View style={st.trim} onLayout={(e) => setW(e.nativeEvent.layout.width)} {...pan.panHandlers}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <TouchableOpacity onPress={() => passo(-1)} style={st.nudge} hitSlop={6} accessibilityLabel="Voltar 1 segundo">
+        <Ionicons name="chevron-back" size={18} color="#fff" />
+      </TouchableOpacity>
+      <View ref={box} style={[st.trim, { flex: 1 }, NO_SELECT]} onLayout={(e) => (setW(e.nativeEvent.layout.width), medir())} onMouseEnter={medir} onTouchStart={medir} {...pan.panHandlers}>
         {w ? wave.map((h, i) => <View key={i} style={[st.bar, { left: i * barW + barW * 0.2, width: Math.max(1.5, barW * 0.6), height: 8 + h * 38, top: (56 - (8 + h * 38)) / 2, backgroundColor: inWin(i) ? colors.gold : 'rgba(255,255,255,0.28)' }]} />) : null}
         {w ? (
           <View pointerEvents="none" style={[st.win, { left, width: winW }]}>
@@ -146,7 +179,11 @@ function MusicTrimmer({ trackId, duration, start, len, pos, onMove, onSet }) {
           </View>
         ) : null}
       </View>
-      <Text style={st.trimHint}>Arraste a barrinha para escolher o momento exato da música</Text>
+      <TouchableOpacity onPress={() => passo(1)} style={st.nudge} hitSlop={6} accessibilityLabel="Avançar 1 segundo">
+        <Ionicons name="chevron-forward" size={18} color="#fff" />
+      </TouchableOpacity>
+      </View>
+      <Text style={st.trimHint}>Arraste a barrinha ou toque na música para escolher o trecho. As setas ajustam de 1 em 1 segundo.</Text>
     </View>
   );
 }
@@ -177,7 +214,34 @@ export function MusicSticker({ music, onPress, style }) {
 // Escolher a música: busca por nome, artista ou gênero, ouvir antes (toque no play) e escolher o trecho.
 // videoSecs: duração do vídeo do story (o trecho da música tem o mesmo tamanho). Sem vídeo
 // (foto ou texto), a pessoa escolhe 5, 10 ou 15 s.
-export function MusicPicker({ visible, current, onPick, onRemove, onClose, videoSecs }) {
+// Prévia do story por trás da escolha da música: a foto ou o vídeo (mudo, em repetição) aparece
+// em cima, e o vídeo recomeça junto com o trecho, para encaixar a música no ponto certo.
+function PreviaVideo({ uri, restart }) {
+  const player = EV.useVideoPlayer({ uri }, (p) => {
+    p.loop = true;
+    p.muted = true;
+    p.play();
+  });
+  useEffect(() => {
+    try {
+      player.currentTime = 0;
+      player.play();
+    } catch (e) {}
+  }, [restart]);
+  return <EV.VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />;
+}
+function Previa({ media, bg, restart, music }) {
+  if (!media && !bg) return null;
+  return (
+    <View style={[st.previa, { backgroundColor: bg || '#000' }]} pointerEvents="none">
+      {media && media.kind === 'video' && EV ? <PreviaVideo uri={media.uri} restart={restart} /> : null}
+      {media && media.kind === 'image' ? <Image source={{ uri: media.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+      {music ? <MusicSticker music={music} style={{ position: 'absolute', left: 12, bottom: 12 }} /> : null}
+    </View>
+  );
+}
+
+export function MusicPicker({ visible, current, onPick, onRemove, onClose, videoSecs, media, bg }) {
   const insets = useSafeAreaInsets();
   useMusic();
   const [q, setQ] = useState('');
@@ -219,7 +283,9 @@ export function MusicPicker({ visible, current, onPick, onRemove, onClose, video
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={st.backdrop}>
-        <TouchableOpacity style={{ flex: 1 }} onPress={onClose} activeOpacity={1} />
+        <TouchableOpacity style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 10 }} onPress={onClose} activeOpacity={1}>
+          <Previa media={media} bg={bg} restart={`${sel}-${part}-${len}`} music={chosen ? storyMusicOf(chosen, part, len) : null} />
+        </TouchableOpacity>
         <View style={[st.sheet, { paddingBottom: 14 + insets.bottom }]}>
           <View style={st.grip} />
           <View style={st.head}>
@@ -239,7 +305,7 @@ export function MusicPicker({ visible, current, onPick, onRemove, onClose, video
               returnKeyType="search"
             />
           </View>
-          <ScrollView style={{ maxHeight: 330 }} keyboardShouldPersistTaps="handled">
+          <ScrollView style={{ maxHeight: media || bg ? 210 : 330 }} keyboardShouldPersistTaps="handled">
             {list.map((t) => {
               const on = sel === t.id;
               const playing = listen && listen.id === t.id;
@@ -334,6 +400,8 @@ const st = StyleSheet.create({
   empty: { color: 'rgba(255,255,255,0.6)', textAlign: 'center', paddingVertical: 20 },
   trimHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   trimTime: { color: colors.gold, fontWeight: '800', marginTop: 10, marginBottom: 6, fontVariant: ['tabular-nums'] },
+  nudge: { width: 32, height: 56, alignItems: 'center', justifyContent: 'center' },
+  previa: { width: 150, aspectRatio: 9 / 16, maxHeight: '100%', borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   trim: { height: 56, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)', justifyContent: 'center', overflow: 'hidden' },
   bar: { position: 'absolute', borderRadius: 2 },
   win: { position: 'absolute', top: 0, bottom: 0, borderRadius: 12, borderWidth: 2.5, borderColor: colors.gold, backgroundColor: 'rgba(226,182,73,0.12)' },

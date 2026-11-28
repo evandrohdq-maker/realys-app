@@ -58,7 +58,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
   // Veio do "Seu story" do menu lateral (computador): ver/criar o story ou abrir o "+".
   useEffect(() => {
     if (!explore || explore.tab !== 'stories' || !explore.story) return;
-    if (explore.story === 'add') setAdding(true);
+    if (explore.story === 'add') { setAnchor(explore.anchor || null); setAdding(true); }
     if (explore.story === 'mine') openMine();
   }, [explore]);
   // Avisa o app qual sub-aba está aberta (para o arrastar para os lados saber onde está).
@@ -306,8 +306,11 @@ function AddSheet({ visible, onClose, onPick, anchor }) {
     ['dep', 'Depoimento', 'chatbox-ellipses-outline'],
   ];
   const W = 176;
-  const top = anchor ? anchor.y + anchor.h + 6 : 120;
-  const left = anchor ? Math.max(8, Math.min(width - W - 8, anchor.x + anchor.w / 2 - 24)) : 16;
+  const { height } = useWindowDimensions();
+  // "+" do menu lateral (computador): o menu abre ao lado direito do botão. Nos outros, logo abaixo.
+  const right = anchor && anchor.side === 'right';
+  const top = !anchor ? 120 : right ? Math.max(8, Math.min(height - 220, anchor.y - 8)) : anchor.y + anchor.h + 6;
+  const left = !anchor ? 16 : right ? Math.min(width - W - 8, anchor.x + anchor.w + 10) : Math.max(8, Math.min(width - W - 8, anchor.x + anchor.w / 2 - 24));
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       {/* Sem o "+" na tela (ex.: botão Publicar do meio da Community no computador): o menu abre no centro. */}

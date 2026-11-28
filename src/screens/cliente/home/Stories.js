@@ -526,6 +526,8 @@ export function StoryComposer({ visible, onClose, onPublish }) {
         visible={picking}
         current={music}
         videoSecs={media && media.kind === 'video' ? media.secs : 0}
+        media={media}
+        bg={bg}
         onClose={() => setPicking(false)}
         onPick={(m) => (setMusic(m), setPicking(false))}
         onRemove={() => (setMusic(null), setPicking(false))}

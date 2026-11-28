@@ -36,6 +36,14 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
       return null;
     }
   };
+  // Música do post ou story (galeria do Realyz): guarda título, artista, capa, endereço e o trecho.
+  const musicaSalvar = (m) => {
+    if (!m || typeof m !== 'object') return null;
+    const url = String(m.url || '');
+    if (!/^(https:\/\/|\/media\/)/.test(url)) return null;
+    const t = (v, n) => String(v || '').slice(0, n);
+    return JSON.stringify({ id: t(m.id, 60), title: t(m.title, 120), artist: t(m.artist, 120), cover: m.cover ? t(m.cover, 300) : null, url: t(url, 300), start: Math.max(0, Number(m.start) || 0), len: Math.max(0, Math.min(90, Number(m.len) || 0)) });
+  };
   // Post de página: a autora é a página (página anônima nunca mostra o dono).
   const postView = (p) => ({
     id: p.id, kind: p.kind, text: p.text, media: p.media, mediaType: tipoMidia(p.media), bg: p.bg || null, visibility: p.visibility, flagged: !!p.flagged, createdAt: p.created_at, expiresAt: p.expires_at,
@@ -218,8 +226,9 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     const id = newId('ps');
     const t = now();
     const bg = typeof body.bg === 'string' && /^#[0-9a-f]{6}$/i.test(body.bg) ? body.bg : null;
-    db.prepare('INSERT INTO posts (id, author_id, kind, text, media, visibility, created_at, expires_at, bg) VALUES (?,?,?,?,?,?,?,?,?)').run(
-      id, user.id, kind, text, media, body.visibility === 'amigos' ? 'amigos' : 'todos', t, kind === 'story' ? t + 86400000 : null, bg
+    const musica = musicaSalvar(body.musica);
+    db.prepare('INSERT INTO posts (id, author_id, kind, text, media, visibility, created_at, expires_at, bg, musica) VALUES (?,?,?,?,?,?,?,?,?,?)').run(
+      id, user.id, kind, text, media, body.visibility === 'amigos' ? 'amigos' : 'todos', t, kind === 'story' ? t + 86400000 : null, bg, musica
     );
     if (protecao && text) protecao.post(id, text);
     return postView(db.prepare(`${POST_SQL} WHERE p.id = ?`).get(id));

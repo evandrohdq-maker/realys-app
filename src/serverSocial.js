@@ -106,6 +106,8 @@ const storyItem = (s) => ({
   video: s.media && isVideo(s.media, s.mediaType) ? full(s.media) : null,
   text: s.text || '',
   bg: s.bg || undefined,
+  // Música do story: volta do servidor com o trecho escolhido (figurinha e som no visualizador).
+  music: s.musica ? { ...s.musica, url: full(s.musica.url), cover: full(s.musica.cover) } : undefined,
   time: quando(s.createdAt),
   at: s.createdAt,
   expiresAt: s.expiresAt,
@@ -146,7 +148,10 @@ async function subir(uri, video) {
 export async function publicar(kind, item) {
   const media = await subir(item.video || item.image, !!item.video);
   if (!media && !String(item.text || item.caption || '').trim()) return null;
-  const p = await api('POST', '/posts', { kind, text: String(item.text || item.caption || '').slice(0, 2200), media: media || undefined, bg: !media && item.bg ? item.bg : undefined, visibility: item.visibility === 'amigos' ? 'amigos' : 'todos' });
+  const m = item.music || item.musica;
+  // A música vai junto (endereço do próprio Realyz fica curto, como /media/...).
+  const musica = m && m.url ? { ...m, url: m.url.startsWith(API_URL) ? m.url.slice(API_URL.length) : m.url, cover: m.cover && m.cover.startsWith(API_URL) ? m.cover.slice(API_URL.length) : m.cover || null } : undefined;
+  const p = await api('POST', '/posts', { kind, text: String(item.text || item.caption || '').slice(0, 2200), media: media || undefined, bg: !media && item.bg ? item.bg : undefined, visibility: item.visibility === 'amigos' ? 'amigos' : 'todos', musica });
   refreshFeed();
   return p.id;
 }
