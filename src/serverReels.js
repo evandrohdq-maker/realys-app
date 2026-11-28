@@ -17,18 +17,31 @@ export const reelLocal = (r) => ({
   area: r.area,
   ad: !!r.anuncio,
   turbinado: !!r.turbinado,
+  cta: r.cta || null,
   views: r.views || 0,
   likes: 0,
 });
 
 // Publica: sobe o vídeo e cria o Reel. area: shop | food | mercado | servicos | negocios (empresa).
+// Quem precisa saber que o Reel ficou pronto no servidor (ex.: Turbinar logo depois de publicar).
+const prontos = new Set();
+export const aoPublicarReel = (fn) => (prontos.add(fn), () => prontos.delete(fn));
+const avisar = (localId, r) => prontos.forEach((fn) => fn(localId, r));
+
 export async function publicarReel(reel, area) {
-  if (!serverOn() || !reel || !reel.video) return reel;
+  if (!serverOn() || !reel || !reel.video) return avisar(reel && reel.id, reel), reel;
   const v = typeof reel.video === 'string' ? reel.video : null;
-  if (!v) return reel;
-  const url = /^https?:/.test(v) && v.startsWith(API_URL) ? v : await uploadMedia(v, 'video/mp4');
-  const r = await api('POST', '/reels', { video: url.replace(API_URL, ''), titulo: reel.title || '', area });
-  return { ...reel, ...reelLocal(r) };
+  if (!v) return avisar(reel.id, reel), reel;
+  try {
+    const url = /^https?:/.test(v) && v.startsWith(API_URL) ? v : await uploadMedia(v, 'video/mp4');
+    const r = await api('POST', '/reels', { video: url.replace(API_URL, ''), titulo: reel.title || '', area, cta: reel.cta || undefined });
+    const pronto = { ...reel, ...reelLocal(r) };
+    avisar(reel.id, pronto);
+    return pronto;
+  } catch (e) {
+    avisar(reel.id, null);
+    throw e;
+  }
 }
 
 // Reels do servidor de uma área (ou todas, sem área). Atualiza a cada abertura da tela.

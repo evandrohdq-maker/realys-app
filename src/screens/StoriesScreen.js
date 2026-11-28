@@ -25,7 +25,13 @@ import { realWidth, DESK_MIN, RAIL_MIN } from '../webFrame';
 import { DestaqueOpcoes, DESTAQUE_VAZIO, aplicarDestaque } from '../components/Destacar';
 import { editPhoto } from '../components/PhotoEditor';
 import ConhecaRealyz from '../components/ConhecaRealyz';
-import { publicarReel } from '../serverReels';
+import { publicarReel, aoPublicarReel } from '../serverReels';
+import TurbinarSheet from '../components/Turbinar';
+import { myProducts, storeOf } from '../store';
+import { MY_COMPANY_ID } from '../data';
+import { myPages } from '../userPages';
+import { minhasPaginas } from '../serverPaginas';
+import { isVerified } from '../components/BioGate';
 
 // Página Community (botão "Community" na barra de baixo): stories e comunidade.
 // Em cima, a faixa de bolinhas como no Instagram; embaixo, a Comunidade: feed único de posts e
@@ -445,8 +451,54 @@ function PostComposer({ visible, onClose, onPublish }) {
 // Novo Reel: um vídeo curto da galeria (até 60 s) e uma legenda.
 // escolherArea: empresa escolhe onde o Reel aparece (Shop, Food, Mercado, Serviços ou Negócios).
 const AREAS_REEL = [['shop', 'Shop'], ['food', 'Food'], ['mercado', 'Mercado'], ['servicos', 'Serviços'], ['negocios', 'Negócios']];
+// Botão do Reel (opcional): Compre agora (um produto meu), Ver minha loja ou Ver minha página.
+const CTA_OPCOES = [
+  ['', 'Nenhum', 'remove-circle-outline'],
+  ['comprar', 'Compre agora', 'cart-outline'],
+  ['loja', 'Ver minha loja', 'storefront-outline'],
+  ['pagina', 'Ver minha página', 'albums-outline'],
+];
 export function ReelComposer({ visible, onClose, onPublish, escolherArea = false }) {
   const insets = useSafeAreaInsets();
+  const { state } = useStore();
+  const verificado = isVerified(state);
+  const [ctaTipo, setCtaTipo] = useState('');
+  const [ctaAlvo, setCtaAlvo] = useState(null); // produto ou página escolhida
+  const [impulsionar, setImpulsionar] = useState(false);
+  const [turbo, setTurbo] = useState(null); // { alvo, titulo, temProduto } depois de publicar
+  const esperando = useRef(null);
+  const produtos = myProducts(state);
+  const temLoja = !!(state.user && (state.user.roles || []).some((r) => r === 'empresa' || r === 'fornecedor'));
+  const loja = storeOf(state, MY_COMPANY_ID);
+  const paginas = [...minhasPaginas().map((p) => ({ id: p.id, name: p.name, srv: true })), ...myPages(state).map((p) => ({ id: p.id, name: p.name, srv: false }))];
+  useEffect(
+    () =>
+      aoPublicarReel((localId, r) => {
+        if (!esperando.current || esperando.current.id !== localId) return;
+        const e = esperando.current;
+        esperando.current = null;
+        if (r) setTurbo({ alvo: r.serverId || r.id, titulo: r.title || e.title, temProduto: e.temProduto });
+      }),
+    []
+  );
+  const escolherCta = (k) => {
+    if (k && !verificado) return Alert.alert('Precisa da biometria', 'Para colocar botão de compra, loja ou página no Reel, cadastre a biometria no seu Perfil.');
+    if (k === 'comprar' && !produtos.length) return Alert.alert('Sem produtos', 'Cadastre seus produtos no Estoque para usar o "Compre agora".');
+    if (k === 'loja' && !temLoja) return Alert.alert('Sem loja', 'O "Ver minha loja" é para quem tem perfil de empresa ou fornecedor.');
+    if (k === 'pagina' && !paginas.length) return Alert.alert('Sem página', 'Crie uma página no seu Perfil para usar o "Ver minha página".');
+    setCtaTipo(k);
+    setCtaAlvo(k === 'comprar' ? produtos[0] : k === 'pagina' ? paginas[0] : null);
+  };
+  const montarCta = () => {
+    if (ctaTipo === 'comprar' && ctaAlvo) return { tipo: 'comprar', produtoId: ctaAlvo.id, lojaId: ctaAlvo.storeId, nome: ctaAlvo.name, preco: ctaAlvo.price, foto: typeof ctaAlvo.photo === 'string' ? ctaAlvo.photo : null };
+    if (ctaTipo === 'loja') return { tipo: 'loja', lojaId: MY_COMPANY_ID, nome: (loja && loja.name) || 'Minha loja' };
+    if (ctaTipo === 'pagina' && ctaAlvo) return { tipo: 'pagina', paginaId: ctaAlvo.id, nome: ctaAlvo.name, srv: ctaAlvo.srv };
+    return null;
+  };
+  const ligarImpulso = (on) => {
+    if (on && !verificado) return Alert.alert('Precisa da biometria', 'Turbinar usa o saldo da carteira. Cadastre a biometria no seu Perfil para impulsionar.');
+    setImpulsionar(on);
+  };
   const [title, setTitle] = useState('');
   const [area, setArea] = useState('shop');
   const [video, setVideo] = useState(null); // { uri, secs }
@@ -458,6 +510,9 @@ export function ReelComposer({ visible, onClose, onPublish, escolherArea = false
     setTitle('');
     setVideo(null);
     setDestaque(DESTAQUE_VAZIO);
+    setCtaTipo('');
+    setCtaAlvo(null);
+    setImpulsionar(false);
   }, [visible]);
   const pick = async () => {
     try {
@@ -474,7 +529,15 @@ export function ReelComposer({ visible, onClose, onPublish, escolherArea = false
     }
   };
   const ok = !!video;
+  const publicar = () => {
+    const cta = montarCta();
+    const reel = { id: 'r' + Date.now(), title: title.trim() || 'Meu Reel', video: video.uri, likes: 0, views: 0, kind: 'user', ...(ia ? { ia: true } : {}), ...(cta ? { cta } : {}), ...(cta && cta.tipo === 'comprar' ? { productId: cta.produtoId } : {}) };
+    if (impulsionar) esperando.current = { id: reel.id, title: reel.title, temProduto: !!(cta && cta.tipo === 'comprar') };
+    onPublish(reel, destaque, escolherArea ? area : 'comunidade');
+  };
   return (
+    <>
+    <TurbinarSheet visible={!!turbo} onClose={() => setTurbo(null)} alvo={turbo && turbo.alvo} alvoTipo="reel" titulo={turbo && turbo.titulo} temProduto={!!(turbo && turbo.temProduto)} />
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <KeyboardLift style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[styles.postHead, { paddingTop: insets.top + 10 }]}>
@@ -484,7 +547,7 @@ export function ReelComposer({ visible, onClose, onPublish, escolherArea = false
           <Text style={styles.sheetTitle}>Novo Reel</Text>
           <TouchableOpacity
             disabled={!ok}
-            onPress={() => onPublish({ id: 'r' + Date.now(), title: title.trim() || 'Meu Reel', video: video.uri, likes: 0, views: 0, kind: 'user', ...(ia ? { ia: true } : {}) }, destaque, escolherArea ? area : 'comunidade')}
+            onPress={publicar}
             style={[styles.publishBtn, !ok && { opacity: 0.4 }]}
           >
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '800' }}>Publicar</Text>
@@ -523,11 +586,59 @@ export function ReelComposer({ visible, onClose, onPublish, escolherArea = false
             <Switch value={ia} onValueChange={setIa} />
           </View>
           <DestaqueOpcoes value={destaque} onChange={setDestaque} />
-          <Text style={{ color: colors.muted, fontSize: 11, marginTop: 10 }}>Todo mundo no Realyz pode ver e comentar. Para marcar um produto ou turbinar, precisa da biometria.</Text>
+          {/* Botão no Reel: quem assiste compra, abre a loja ou a página direto do vídeo. */}
+          <Text style={styles.reelSec}>Botão no Reel</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {CTA_OPCOES.map(([k, l, ic]) => {
+              const on = ctaTipo === k;
+              return (
+                <TouchableOpacity key={k || 'nada'} onPress={() => escolherCta(k)} style={[styles.reelChip, on && styles.reelChipOn, k && !verificado && { opacity: 0.55 }]} accessibilityLabel={l}>
+                  <Ionicons name={ic} size={15} color={on ? colors.primaryDark : colors.text} />
+                  <Text numberOfLines={1} style={[styles.reelChipT, on && { color: colors.primaryDark }]}>{l}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          {ctaTipo === 'comprar' ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4 }}>
+              {produtos.map((p) => {
+                const on = ctaAlvo && ctaAlvo.id === p.id;
+                return (
+                  <TouchableOpacity key={p.id} onPress={() => setCtaAlvo(p)} style={[styles.reelItem, on && styles.reelChipOn]} accessibilityLabel={`Produto ${p.name}`}>
+                    <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>{p.name}</Text>
+                    <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 12, marginTop: 2 }}>{'R$ ' + Number(p.price || 0).toFixed(2).replace('.', ',')}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          ) : null}
+          {ctaTipo === 'pagina' && paginas.length > 1 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4 }}>
+              {paginas.map((p) => {
+                const on = ctaAlvo && ctaAlvo.id === p.id;
+                return (
+                  <TouchableOpacity key={p.id} onPress={() => setCtaAlvo(p)} style={[styles.reelItem, on && styles.reelChipOn]} accessibilityLabel={`Página ${p.name}`}>
+                    <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>{p.name}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          ) : null}
+          {/* Impulsionar: depois de publicar, já abre o Turbinar (valores, dias e objetivo). */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
+            <Ionicons name="rocket-outline" size={18} color={colors.primary} />
+            <View style={{ flex: 1, marginLeft: 8 }}>
+              <Text style={{ color: colors.text, fontWeight: '700' }}>Impulsionar depois de publicar</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Aparece para mais gente. Você escolhe o valor e os dias.</Text>
+            </View>
+            <Switch value={impulsionar} onValueChange={ligarImpulso} />
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 11, marginTop: 10 }}>Todo mundo no Realyz pode ver e comentar. Botão de compra, loja, página e impulsionar precisam da biometria.</Text>
           <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6 }}>{PHOTO_RULE}</Text>
         </ScrollView>
       </KeyboardLift>
     </Modal>
+    </>
   );
 }
 
@@ -572,6 +683,11 @@ function Grid({ title, groups, onOpen, seen }) {
 
 const AV = 62;
 const styles = StyleSheet.create({
+  reelSec: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 18, marginBottom: 8 },
+  reelChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, marginRight: 8, marginBottom: 8 },
+  reelChipOn: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
+  reelChipT: { color: colors.text, fontWeight: '600', fontSize: 13, marginLeft: 6 },
+  reelItem: { width: 140, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, marginRight: 8 },
   reelPick: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderRadius: 18, borderWidth: 1.5, borderColor: colors.borderStrong, borderStyle: 'dashed', paddingVertical: 28, paddingHorizontal: 16 },
   reelPickTitle: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 8, textAlign: 'center' },
   reelPickSub: { color: colors.muted, fontSize: 12, marginTop: 3, textAlign: 'center' },

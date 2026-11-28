@@ -1566,6 +1566,10 @@ const MIGRATIONS = [
   ALTER TABLE media ADD COLUMN efemera INTEGER NOT NULL DEFAULT 0;
   CREATE INDEX IF NOT EXISTS messages_apagar ON messages(apagar_em) WHERE apagar_em IS NOT NULL;
   `,
+  // Botão do Reel: "Compre agora" (produto), "Ver loja" ou "Ver página" (JSON).
+  `
+  ALTER TABLE reels ADD COLUMN cta TEXT;
+  `,
 ];
 
 export function openDb(file) {
