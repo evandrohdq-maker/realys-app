@@ -65,7 +65,8 @@ export async function acquireScreen() {
       // e não oferece a própria aba do Realyz (evita o efeito de espelho infinito).
       stream = await RTC.mediaDevices.getDisplayMedia(
         typeof window !== 'undefined' && typeof document !== 'undefined'
-          ? { video: { frameRate: { ideal: 60, max: 60 }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include', preferCurrentTab: false }
+          ? // displaySurface 'window': a escolha já abre na aba "Janela", onde aparecem os jogos abertos (ex.: RubinOT).
+            { video: { displaySurface: 'window', frameRate: { ideal: 60, max: 60 }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include', preferCurrentTab: false }
           : { video: true }
       );
     } catch (e) {

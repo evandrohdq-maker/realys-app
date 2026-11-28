@@ -7,10 +7,30 @@ import { moderateText } from '../moderacaoTexto.js';
 const AREAS = ['comunidade', 'shop', 'food', 'mercado', 'servicos', 'negocios'];
 const MIDIA = /^\/media\/[\w.-]+$/;
 
+// Botão do Reel escolhido por quem publica: comprar um produto, ver a loja ou ver a página.
+const CTA_TIPOS = ['comprar', 'loja', 'pagina'];
+function ctaDe(c) {
+  if (!c || typeof c !== 'object' || !CTA_TIPOS.includes(c.tipo)) return null;
+  const t = (v, n) => (v == null ? null : String(v).slice(0, n));
+  const o = { tipo: c.tipo, nome: t(c.nome, 120) };
+  if (c.tipo === 'comprar') Object.assign(o, { produtoId: t(c.produtoId, 80), lojaId: t(c.lojaId, 80), preco: Number(c.preco) >= 0 ? Math.round(Number(c.preco) * 100) / 100 : null, foto: t(c.foto, 300) });
+  if (c.tipo === 'loja') o.lojaId = t(c.lojaId, 80);
+  if (c.tipo === 'pagina') Object.assign(o, { paginaId: t(c.paginaId, 80), srv: !!c.srv });
+  if (!o.produtoId && !o.lojaId && !o.paginaId) return null;
+  return JSON.stringify(o);
+}
+const lerCta = (s) => {
+  try {
+    return s ? JSON.parse(s) : null;
+  } catch (e) {
+    return null;
+  }
+};
+
 export default function reelsRoutes(r, { db, userById, protecao }) {
   const view = (x) => {
     const a = userById(x.author_id) || {};
-    return { id: x.id, area: x.area, titulo: x.titulo, video: x.video, poster: x.poster, anuncio: !!x.anuncio, views: x.views, criadoEm: x.created_at, autor: { id: a.id, nome: a.name, foto: a.photo || null, empresa: a.kind === 'empresa' } };
+    return { id: x.id, area: x.area, titulo: x.titulo, video: x.video, poster: x.poster, anuncio: !!x.anuncio, views: x.views, criadoEm: x.created_at, cta: lerCta(x.cta), autor: { id: a.id, nome: a.name, foto: a.photo || null, empresa: a.kind === 'empresa' } };
   };
 
   r.post('/reels', ({ body, user }) => {
@@ -27,7 +47,7 @@ export default function reelsRoutes(r, { db, userById, protecao }) {
     // Empresa escolhe a área dela; pessoa publica na Comunidade.
     const area = u && u.kind === 'empresa' ? oneOf(b.area || 'shop', 'a área', AREAS) : 'comunidade';
     const id = newId('rl');
-    db.prepare('INSERT INTO reels (id, author_id, area, titulo, video, poster, anuncio, created_at) VALUES (?,?,?,?,?,?,?,?)').run(id, user.id, area, titulo, video, poster, u && u.kind === 'empresa' ? 1 : 0, now());
+    db.prepare('INSERT INTO reels (id, author_id, area, titulo, video, poster, anuncio, created_at, cta) VALUES (?,?,?,?,?,?,?,?,?)').run(id, user.id, area, titulo, video, poster, u && u.kind === 'empresa' ? 1 : 0, now(), ctaDe(b.cta));
     return view(db.prepare('SELECT * FROM reels WHERE id = ?').get(id));
   }, { status: 201 });
 

@@ -104,7 +104,18 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
   const lastTap = useRef(0);
   const tapTimer = useRef(null);
   const s = storeOf(state, reel.storeId) || {};
-  const p = state.products.find((x) => x.id === reel.productId);
+  const cta = reel.cta || null;
+  const p = state.products.find((x) => x.id === (reel.productId || (cta && cta.tipo === 'comprar' && cta.produtoId)));
+  // Botão escolhido por quem publicou: "Compre agora" (produto), "Ver loja" ou "Ver página".
+  const abrirCta = () => {
+    if (!cta) return;
+    onClose && onClose();
+    if (cta.tipo === 'pagina') {
+      if (cta.srv) return require('../serverPaginas').abrirPagina(cta.paginaId);
+      return dispatch({ type: 'OPEN_USER_PAGE', id: cta.paginaId });
+    }
+    if (cta.lojaId) dispatch({ type: 'OPEN_COMPANY', id: cta.lojaId, product: cta.produtoId || null });
+  };
   const food = reel.kind === 'food';
   // Reel de Serviços (prestador) ou de Negócios (anúncio): quem aparece e para onde o toque leva.
   const prov = reel.providerId ? state.providers.find((x) => x.id === reel.providerId) : null;
@@ -311,7 +322,19 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
             </View>
             <TouchableOpacity style={styles.buy} onPress={add} accessibilityLabel={`${food ? 'Pedir' : 'Comprar'} ${p.name}`}>
               <Ionicons name={food ? 'restaurant' : 'cart'} size={15} color="#fff" />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{food ? 'Pedir' : 'Comprar'}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{food ? 'Pedir' : cta && cta.tipo === 'comprar' ? 'Compre agora' : 'Comprar'}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+        {cta && !p && !prov && !ad ? (
+          <View style={styles.prodBox}>
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700' }}>{cta.nome || (cta.tipo === 'pagina' ? 'Página' : 'Loja')}</Text>
+              {cta.tipo === 'comprar' && cta.preco != null ? <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 2 }}>{brl(cta.preco)}</Text> : null}
+            </View>
+            <TouchableOpacity style={styles.buy} onPress={abrirCta} accessibilityLabel={cta.tipo === 'pagina' ? 'Ver página' : cta.tipo === 'loja' ? 'Ver loja' : 'Compre agora'}>
+              <Ionicons name={cta.tipo === 'pagina' ? 'albums' : cta.tipo === 'loja' ? 'storefront' : 'cart'} size={15} color="#fff" />
+              <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{cta.tipo === 'pagina' ? 'Ver página' : cta.tipo === 'loja' ? 'Ver loja' : 'Compre agora'}</Text>
             </TouchableOpacity>
           </View>
         ) : null}
