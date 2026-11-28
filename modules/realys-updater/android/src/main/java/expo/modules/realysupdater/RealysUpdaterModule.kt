@@ -89,7 +89,7 @@ class RealysUpdaterModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RealysUpdater")
-    Events("onInstallStatus", "onPipChange", "onLiveOverlay")
+    Events("onInstallStatus", "onPipChange", "onLiveOverlay", "onRadioNotif")
 
     OnCreate {
       InstallResultReceiver.listener = { status, message ->
@@ -110,6 +110,7 @@ class RealysUpdaterModule : Module() {
       InstallResultReceiver.listener = null
       LiveOverlay.onAction = null
       LiveOverlay.hide()
+      RadioNotifService.listener = null
     }
     // Avisa o app quando entra e sai da janelinha (picture-in-picture), para ele mostrar só o player.
     OnActivityEntersForeground { hookPip() }
@@ -287,6 +288,25 @@ class RealysUpdaterModule : Module() {
         true
       }
     }
+
+    // ---------- Player da rádio/música na barra de notificações (RadioNotifService.kt) ----------
+    // data: title, subtitle, playing, fav, art (URL da logo/capa).
+    Function("radioNotifShow") { data: Map<String, Any> ->
+      RadioNotifService.listener = { action ->
+        try {
+          sendEvent("onRadioNotif", mapOf("action" to action))
+        } catch (e: Throwable) {}
+      }
+      RadioNotifService.show(
+        context,
+        (data["title"] as? String) ?: "Rádio no Realyz",
+        (data["subtitle"] as? String) ?: "Rádio no Realyz",
+        (data["playing"] as? Boolean) ?: true,
+        (data["fav"] as? Boolean) ?: false,
+        data["art"] as? String
+      )
+    }
+    Function("radioNotifHide") { RadioNotifService.hide(context) }
 
     // ---------- Telinha por cima do jogo (live de tela) ----------
     // Ver LiveOverlay.kt. O app liga ao começar a live de tela e atualiza a cada poucos segundos.

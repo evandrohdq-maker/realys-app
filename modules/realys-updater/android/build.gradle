@@ -21,4 +21,7 @@ dependencies {
   // Para ajustar a ligação de rede do app (RealysUpdaterPackage.kt).
   implementation 'com.facebook.react:react-native:+'
   implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+  // Player da rádio na barra de notificações (MediaStyle + MediaSession): RadioNotifService.kt.
+  implementation 'androidx.media:media:1.7.0'
+  implementation 'androidx.core:core-ktx:1.13.1'
 }

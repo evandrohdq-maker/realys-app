@@ -13,6 +13,8 @@ import { useStore } from '../store';
 import { brl } from '../theme';
 import { isVerified } from './BioGate';
 import { FavHeart, PlaylistPlus } from './FavKit';
+import { mostrarPlayer, esconderPlayer, onPlayerAcao, notifOk } from '../radioNotif';
+import { favList, isFav, toggleFav, onFavs } from '../favorites';
 
 loadRadios(); // rádios indexadas guardadas no celular
 
@@ -96,7 +98,9 @@ function Host() {
   const n = useRadioNow();
   const player = EV.useVideoPlayer(null, (p) => {
     p.staysActiveInBackground = true; // continua tocando com a tela bloqueada
-    p.showNowPlayingNotification = true; // controle na barra de notificações
+    // Controle na barra de notificações: o nosso (com favoritar, próxima e fechar) quando o APK tem;
+    // senão, o do próprio player.
+    p.showNowPlayingNotification = !notifOk();
   });
   const last = useRef(null);
   useEffect(() => {
@@ -143,7 +147,7 @@ function Host() {
       if (!alive) return;
       try {
         player.staysActiveInBackground = true;
-        player.showNowPlayingNotification = true;
+        player.showNowPlayingNotification = !notifOk();
         player.replace({ uri, metadata: { title: n.radio.name, artist: n.radio.track ? n.radio.artist || 'Música no Realyz' : 'Rádio no Realyz', artwork: logoUri(n.radio.logo) } });
         player.play();
       } catch (e) {
@@ -154,7 +158,62 @@ function Host() {
       alive = false;
     };
   }, [n.req]);
+
+  // Player na barra de notificações: acompanha o que está tocando (e se está nos favoritos).
+  const [, favTick] = useState(0);
+  useEffect(() => onFavs(() => favTick((x) => x + 1)), []);
+  const track = !!(n.radio && n.radio.track);
+  const favNow = !!(n.radio && isFav(track ? 'music' : 'radio', n.radio.id));
+  useEffect(() => {
+    if (!n.radio || n.status === 'parado') return esconderPlayer();
+    mostrarPlayer({
+      title: n.radio.name,
+      subtitle: track ? n.radio.artist || 'Música no Realyz' : n.status === 'carregando' ? 'Conectando…' : n.status === 'erro' ? 'Sem sinal agora' : 'Rádio no Realyz · ao vivo',
+      playing: n.status !== 'pausado',
+      fav: favNow,
+      art: logoUri(n.radio.logo) || '',
+    });
+  }, [n.status, n.radio && n.radio.id, favNow]);
+  // Toques no player da notificação.
+  const acaoRef = useRef(null);
+  acaoRef.current = (a) => {
+    const now = radioNow();
+    if (!now.radio) return a === 'close' ? esconderPlayer() : null;
+    if (a === 'close') return stopRadio();
+    if (a === 'pause') {
+      try {
+        player.pause();
+      } catch (e) {}
+      return setRadioNow({ status: 'pausado' });
+    }
+    if (a === 'play') {
+      try {
+        player.play();
+      } catch (e) {}
+      return setRadioNow({ status: 'carregando' });
+    }
+    if (a === 'fav') return toggleFav(now.radio.track ? 'music' : 'radio', now.radio);
+    if (a === 'next') return proximaRadio();
+  };
+  useEffect(() => onPlayerAcao((a) => acaoRef.current && acaoRef.current(a)), []);
+  useEffect(() => () => esconderPlayer(), []);
   return null;
+}
+
+// Próxima: na música, a próxima da fila; na rádio, a próxima dos favoritos (ou da lista, sem favoritos).
+export function proximaRadio() {
+  const now = radioNow();
+  if (!now.radio) return;
+  if (now.radio.track) return radioEnded();
+  const todas = allRadios();
+  const favs = favList('radio')
+    .map((f) => todas.find((r) => r.id === f.id))
+    .filter(Boolean);
+  const lista = favs.length ? favs : todas;
+  if (!lista.length) return;
+  const i = lista.findIndex((r) => r.id === now.radio.id);
+  const prox = lista[(i + 1) % lista.length];
+  if (prox && prox.id !== now.radio.id) playRadio(prox);
 }
 
 // Montado uma vez no App.
@@ -410,7 +469,7 @@ export function RadioHeadChip({ top, left }) {
         ) : n.status === 'carregando' ? (
           <ActivityIndicator size="small" color={GOLD} style={{ marginHorizontal: 4, transform: [{ scale: 0.7 }] }} />
         ) : (
-          <Ionicons name="alert-circle" size={14} color="#E5484D" style={{ marginHorizontal: 4 }} />
+          <Ionicons name={n.status === 'pausado' ? 'pause' : 'alert-circle'} size={14} color={n.status === 'pausado' ? GOLD : '#E5484D'} style={{ marginHorizontal: 4 }} />
         )}
       </TouchableOpacity>
       {forSale ? (
@@ -466,7 +525,7 @@ export function RadioHeaderSlot() {
             ) : n.status === 'carregando' ? (
               <ActivityIndicator size="small" color={GOLD} style={{ marginHorizontal: 2, transform: [{ scale: 0.6 }] }} />
             ) : (
-              <Ionicons name="alert-circle" size={14} color="#E5484D" style={{ marginHorizontal: 3 }} />
+              <Ionicons name={n.status === 'pausado' ? 'pause' : 'alert-circle'} size={14} color={n.status === 'pausado' ? GOLD : '#E5484D'} style={{ marginHorizontal: 3 }} />
             )}
           </TouchableOpacity>
           {cabe(110) ? <FavHeart kind={track ? 'music' : 'radio'} item={favItem} size={13} color={GOLD} style={st.chipX} hitSlop={6} /> : null}
@@ -507,7 +566,7 @@ export function DeskRadioPlayer() {
           <StationLogo s={n.radio} size={44} radius={track ? 10 : 22} />
         </View>
         <View style={{ flex: 1, marginLeft: 10, minWidth: 0 }}>
-          <Text style={st.deskTag} numberOfLines={1}>{n.status === 'carregando' ? 'CONECTANDO…' : n.status === 'tocando' ? (track ? 'TOCANDO' : '🔴 AO VIVO') : 'SEM SINAL'}</Text>
+          <Text style={st.deskTag} numberOfLines={1}>{n.status === 'carregando' ? 'CONECTANDO…' : n.status === 'pausado' ? 'PAUSADO' : n.status === 'tocando' ? (track ? 'TOCANDO' : '🔴 AO VIVO') : 'SEM SINAL'}</Text>
           <Text style={st.deskName} numberOfLines={1}>{n.radio.name}</Text>
           {track && n.radio.artist ? <Text style={st.deskSub} numberOfLines={1}>{n.radio.artist}</Text> : null}
         </View>
