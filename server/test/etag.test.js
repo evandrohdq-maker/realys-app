@@ -14,7 +14,7 @@ before(async () => {
   app = createApp(loadConfig({ dataDir: dir, jwtSecret: 'x' }));
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${app.server.address().port}`;
-  const r = await fetch(base + '/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'pessoa', name: 'Etiqueta', doc: '529.982.247-25', username: 'etiqueta', email: 'etiqueta@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-11-adesao-v21' }) });
+  const r = await fetch(base + '/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'pessoa', name: 'Etiqueta', doc: '529.982.247-25', username: 'etiqueta', email: 'etiqueta@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-11-adesao-v22' }) });
   const d = await r.json();
   assert.ok(r.status < 300, JSON.stringify(d));
   token = d.accessToken;
