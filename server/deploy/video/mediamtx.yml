@@ -24,6 +24,9 @@ srt: no
 webrtc: yes
 webrtcAddress: 127.0.0.1:8889
 webrtcLocalUDPAddress: :8189
+# Também por TCP na mesma porta: redes que bloqueiam UDP (operadora, Wi-Fi de empresa) não deixavam a
+# imagem de quem transmite chegar ao servidor. O firewall já libera 8189/tcp (setup-video.sh).
+webrtcLocalTCPAddress: :8189
 webrtcAdditionalHosts: [__PUBLIC_IP__]
 
 # HLS: fica pronto para quando entrar uma rede de entrega (CDN) com muita gente assistindo.
