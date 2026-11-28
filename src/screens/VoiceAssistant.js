@@ -45,7 +45,7 @@ import { onDeviceOptions, noteVoiceError, isNetError, worksOffline } from '../of
 // Sugestões que aparecem antes da primeira fala.
 const EXAMPLES = [
   'Me leva pro Agro',
-  'Abre o Food',
+  'Abre a Comida',
   'Abre o Community',
   'Festa mais próxima',
   'Abre o perfil da Ana',
@@ -59,7 +59,7 @@ const EXAMPLES = [
 ];
 
 // Palavras que ajudam o reconhecimento de voz a acertar os nomes do app.
-const HINTS = ['Lotus', 'Realyz', 'Community', 'Stories', 'Food', 'Date', 'Shop', 'Agro', 'Lives', 'Tecnologia', 'Pedidos', 'Perfil', 'Serviços'];
+const HINTS = ['Lotus', 'Realyz', 'Community', 'Stories', 'Comida', 'Date', 'Loja', 'Agro', 'Lives', 'Tecnologia', 'Pedidos', 'Perfil', 'Serviços'];
 
 const norm = (s) =>
   s

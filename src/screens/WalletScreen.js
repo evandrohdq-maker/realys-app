@@ -167,7 +167,7 @@ export default function WalletScreen({ visible, onClose }) {
               </View>
             </View>
             <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6, lineHeight: 16 }}>
-              Para usar dentro do Realyz: lojas, Food, Shop, Tecnologia, Agro e contratação de serviços. São usados primeiro, antes do saldo. Para sacar, junte {CASHOUT_MIN_POINTS.toLocaleString('pt-BR')} pontos em presentes recebidos (abaixo).
+              Para usar dentro do Realyz: lojas, Comida, Loja, Tecnologia, Agro e contratação de serviços. São usados primeiro, antes do saldo. Para sacar, junte {CASHOUT_MIN_POINTS.toLocaleString('pt-BR')} pontos em presentes recebidos (abaixo).
             </Text>
             <GiftCashout />
             {state.gifts.slice(0, 6).map((g) => (

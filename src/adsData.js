@@ -139,12 +139,12 @@ export const MERCADO_AISLES = [
 
 // Todos os anúncios pagos, para o Painel da empresa mostrar o desempenho de cada um.
 export const ALL_ADS = [
-  ...SHOP_SPOTLIGHT.map((a) => ({ ...a, format: 'Vitrine do Shop' })),
-  ...FOOD_SPOTLIGHT.map((a) => ({ ...a, format: 'Vitrine do Food' })),
-  ...MERCADO_SPOTLIGHT.map((a) => ({ ...a, format: 'Vitrine do Mercado (Food)' })),
-  ...MERCADO_CLIPS.map((a) => ({ ...a, format: 'Clipe do Mercado (Food)' })),
-  ...SHOP_CLIPS.map((a) => ({ ...a, format: 'Clipe do Shop' })),
-  ...FOOD_CLIPS.map((a) => ({ ...a, format: 'Clipe do Food' })),
+  ...SHOP_SPOTLIGHT.map((a) => ({ ...a, format: 'Vitrine da Loja' })),
+  ...FOOD_SPOTLIGHT.map((a) => ({ ...a, format: 'Vitrine da Comida' })),
+  ...MERCADO_SPOTLIGHT.map((a) => ({ ...a, format: 'Vitrine do Mercado (Comida)' })),
+  ...MERCADO_CLIPS.map((a) => ({ ...a, format: 'Clipe do Mercado (Comida)' })),
+  ...SHOP_CLIPS.map((a) => ({ ...a, format: 'Clipe da Loja' })),
+  ...FOOD_CLIPS.map((a) => ({ ...a, format: 'Clipe da Comida' })),
 ];
 
 // Fim da janela da oferta: próximo múltiplo de `hours` horas no dia (ex.: 2 h → 10h, 12h, 14h...).

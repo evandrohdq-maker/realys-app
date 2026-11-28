@@ -47,11 +47,11 @@ export const POINT_SHOP = [
   { id: 'bp2', target: 'prestador', icon: '🌅', title: 'Boost de prestador 4 h', desc: 'A manhã inteira no topo para pegar mais trabalho', hours: 4, points: 900, money: 14.9 },
   { id: 'bd1', target: 'date', icon: '💘', title: 'Boost no Date 30 min', desc: 'Seu perfil aparece primeiro para quem está perto', hours: 0.5, points: 250, money: 3.9 },
   { id: 'bd2', target: 'date', icon: '✨', title: '+3 charmes hoje', desc: 'A pessoa vê que você curtiu antes de decidir', hours: 0, points: 150, money: 2.9 },
-  { id: 'bv1', target: 'produto', icon: '🛍️', title: 'Boost de produto 24 h', desc: 'Seu produto em destaque no Shop e nas buscas', hours: 24, points: 600, money: 9.9 },
+  { id: 'bv1', target: 'produto', icon: '🛍️', title: 'Boost de produto 24 h', desc: 'Seu produto em destaque na Loja e nas buscas', hours: 24, points: 600, money: 9.9 },
   { id: 'bv2', target: 'produto', icon: '🚀', title: 'Boost de produto 7 dias', desc: 'Destaque contínuo na vitrine da categoria', hours: 168, points: 3000, money: 49.9 },
   { id: 'bc1', target: 'post', icon: '📣', title: 'Boost de publicação 24 h', desc: 'Sua publicação aparece para mais gente na Community', hours: 24, points: 200, money: 2.9 },
   { id: 'bl1', target: 'live', icon: '🔴', title: 'Boost de live 30 min', desc: 'Sua live no "Em destaque" do assunto', hours: 0.5, points: 300, money: 4.9 },
-  { id: 'ba1', target: 'anuncio', icon: '📺', title: 'Anúncio de 30 s · horário padrão', desc: 'Entre os clipes do Shop e do Food, horário comercial', hours: 24, points: 1000, money: 19.9 },
+  { id: 'ba1', target: 'anuncio', icon: '📺', title: 'Anúncio de 30 s · horário padrão', desc: 'Entre os clipes da Loja e da Comida, horário comercial', hours: 24, points: 1000, money: 19.9 },
   { id: 'ba2', target: 'anuncio', icon: '🌟', title: 'Anúncio de 30 s · horário nobre', desc: 'Das 18h às 22h, quando mais gente está no app', hours: 24, points: 2500, money: 49.9 },
   // Vitrine de shows do artista (src/artistShows.js): primeiro em Artistas e nas buscas por show.
   { id: 'bh1', target: 'artista', icon: '🎤', title: 'Vitrine de shows em destaque · 24 h', desc: 'Primeiro em Artistas › Contrate para o seu evento e nas buscas por show', hours: 24, points: 990, money: 9.9 },
@@ -61,8 +61,8 @@ export const POINT_SHOP = [
   { id: 'bs1', target: 'anuncio', icon: '⭕', title: 'Story patrocinado · 24 h', desc: 'Seu story na faixa da Community, com botão de oferta', hours: 24, points: 990, money: 9.9 },
   { id: 'bb1', target: 'anuncio', icon: '🔎', title: 'Patrocinado nas buscas · 24 h', desc: 'Sua loja em primeiro lugar nas buscas e na lista da categoria', hours: 24, points: 1490, money: 14.9 },
   { id: 'bb2', target: 'anuncio', icon: '🔝', title: 'Patrocinado nas buscas · 7 dias', desc: 'A semana inteira em primeiro lugar nas buscas', hours: 168, points: 7990, money: 79.9 },
-  { id: 'bn1', target: 'anuncio', icon: '🖼️', title: 'Banner da vitrine · 24 h', desc: 'Banner grande no topo do Shop ou do Food', hours: 24, points: 3990, money: 39.9 },
-  { id: 'bn2', target: 'anuncio', icon: '🏆', title: 'Banner da vitrine · 7 dias', desc: 'A semana inteira no topo do Shop ou do Food', hours: 168, points: 19990, money: 199.9 },
+  { id: 'bn1', target: 'anuncio', icon: '🖼️', title: 'Banner da vitrine · 24 h', desc: 'Banner grande no topo da Loja ou da Comida', hours: 24, points: 3990, money: 39.9 },
+  { id: 'bn2', target: 'anuncio', icon: '🏆', title: 'Banner da vitrine · 7 dias', desc: 'A semana inteira no topo da Loja ou da Comida', hours: 168, points: 19990, money: 199.9 },
 ];
 // Preço em pontos = preço em reais convertido (sem desconto): 1 anúncio de R$ 19,90 = 1.990 pontos.
 POINT_SHOP.forEach((o) => {

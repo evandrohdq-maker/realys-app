@@ -103,7 +103,7 @@ export default function ServerShopOrders() {
       </Row>
       <BonusIndicacao />
       {list === null ? <Text style={{ color: colors.muted }}>Carregando…</Text> : null}
-      {list && !list.length ? <Text style={{ color: colors.muted }}>Nenhum pedido ainda. Os produtos que você publica aparecem no Shop e no Food para todos.</Text> : null}
+      {list && !list.length ? <Text style={{ color: colors.muted }}>Nenhum pedido ainda. Os produtos que você publica aparecem na Loja e na Comida para todos.</Text> : null}
       {(list || []).slice(0, 20).map((o) => (
         <View key={o.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
           <Row style={{ justifyContent: 'space-between' }}>

@@ -174,11 +174,11 @@ const TABS = {
   cliente: [
     // Community vem primeiro: é a aba que abre quando o app inicia.
     { key: 'stories', label: 'Community', icon: 'people-circle-outline', Comp: StoriesScreen },
-    { key: 'home', label: 'Shop', icon: 'bag-handle-outline', Comp: HomeScreen },
+    { key: 'home', label: 'Loja', icon: 'bag-handle-outline', Comp: HomeScreen },
     // Negócios (no lugar do Date): imóveis, veículos e máquinas, para comprar ou alugar.
     // A chave é 'bens' (e não 'negocios') porque 'negocios' já é a aba de negociações B2B do perfil Empresa.
     { key: 'bens', label: 'Negócios', icon: 'business-outline', Comp: NegociosScreen },
-    { key: 'food', label: 'Food', icon: 'restaurant-outline', Comp: FoodScreen },
+    { key: 'food', label: 'Comida', icon: 'restaurant-outline', Comp: FoodScreen },
     { key: 'servicos', label: 'Serviços', icon: 'construct-outline', Comp: ServicesScreen },
     // Pedidos: sem botão na barra de baixo. Abre pelo carrinho do topo (ao lado de mensagens) e pela Lotus.
     { key: 'pedidos', label: 'Pedidos', icon: 'receipt-outline', Comp: OrdersScreen, hidden: true },

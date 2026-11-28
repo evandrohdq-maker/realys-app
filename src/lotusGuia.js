@@ -13,12 +13,12 @@ Ações permitidas:
 
 Destinos do app:
 - Início → {"tab":"stories"} (fala: inicio, home, pagina inicial, tela inicial)
-- Shop → {"tab":"home","top":"shop","seg":"vitrine"} (fala: shop, shopping, xop, chop)
+- Loja → {"tab":"home","top":"shop","seg":"vitrine"} (fala: shop, shopping, xop, chop)
 - Community → {"tab":"stories"} (fala: community, comunity, comuniti, comiuniti)
 - Date → {"tab":"encontros"} (fala: date, deite, deit, deiti)
-- Food → {"tab":"food","cat":"Todos","q":""} (fala: food, fud, fudi, fude)
-- Promoções do Shop → {"tab":"home","seg":"promo"} (fala: promocoes do shop, promocao do shop, ofertas do shop, ofertas relampago)
-- Promoções do Food → {"tab":"food","cat":"Todos","q":"","seg":"promo"} (fala: promocoes do food, promocao do food, ofertas do food, promocoes de comida)
+- Comida → {"tab":"food","cat":"Todos","q":""} (fala: food, fud, fudi, fude)
+- Promoções da Loja → {"tab":"home","seg":"promo"} (fala: promocoes do shop, promocao do shop, ofertas do shop, ofertas relampago)
+- Promoções da Comida → {"tab":"food","cat":"Todos","q":"","seg":"promo"} (fala: promocoes do food, promocao do food, ofertas do food, promocoes de comida)
 - Serviços → {"tab":"servicos"} (fala: servicos, servico, prestadores, prestador de servico)
 - Pedidos → {"tab":"pedidos"} (fala: pedidos, pedido, meus pedidos, minhas compras)
 - Perfil → {"tab":"perfil"} (fala: perfil, meu perfil, minha conta, conta)

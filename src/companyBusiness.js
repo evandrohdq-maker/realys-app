@@ -34,7 +34,7 @@ export const ROLES = [
   { key: 'fabricante', label: 'Fabricante', icon: 'cog-outline', hint: 'Compra matéria-prima, produz e anuncia' },
   { key: 'fornecedor', label: 'Fornecedor', icon: 'cube-outline', hint: 'Destaca produtos e envia propostas para empresas' },
   { key: 'distribuidor', label: 'Distribuidor e atacado', icon: 'git-network-outline', hint: 'Compra de fabricantes e revende para lojas com a sua margem' },
-  { key: 'varejista', label: 'Varejista', icon: 'storefront-outline', hint: 'Vende ao usuário final no Shop ou no Food' },
+  { key: 'varejista', label: 'Varejista', icon: 'storefront-outline', hint: 'Vende ao usuário final na Loja ou na Comida' },
   { key: 'prestadora', label: 'Prestadora de serviço', icon: 'hand-left-outline', hint: 'Atende pela aba Serviços' },
   { key: 'institucional', label: 'Institucional', icon: 'people-circle-outline', hint: 'Informa e atende a população' },
 ];

@@ -290,7 +290,7 @@ export default function PageScreen() {
               <Switch value={!!myStore.teleGratis} onValueChange={(on) => dispatch({ type: 'STORE_TELE_GRATIS', storeId: MY_COMPANY_ID, on, min: myStore.teleGratisMin || 40 })} trackColor={{ true: colors.gold, false: colors.border }} thumbColor="#fff" />
             </Row>
             <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>
-              Sua loja paga a tele dos pedidos acima do mínimo e ganha o selo "Tele grátis" com destaque no Food. O motoboy recebe o valor cheio.
+              Sua loja paga a tele dos pedidos acima do mínimo e ganha o selo "Tele grátis" com destaque na Comida. O motoboy recebe o valor cheio.
             </Text>
             {myStore.teleGratis ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>

@@ -16,8 +16,8 @@ import { useServerReels, publicarReel } from '../../serverReels';
 
 const TABS = [
   { key: 'todos', label: 'Para você' },
-  { key: 'shop', label: 'Shop' },
-  { key: 'food', label: 'Food' },
+  { key: 'shop', label: 'Loja' },
+  { key: 'food', label: 'Comida' },
   { key: 'servicos', label: 'Serviços' },
   { key: 'negocios', label: 'Negócios' },
 ];

@@ -201,7 +201,7 @@ export function CargasLoja() {
         <Text style={[st.title, { flex: 1 }]}>🚚 Fretes para transportadoras</Text>
         <TouchableOpacity onPress={() => setForm({ coleta: '', destino: '', descricao: '', valor: '', veiculo: 'van' })}><Text style={{ color: colors.primary, fontWeight: '800' }}>+ Publicar</Text></TouchableOpacity>
       </View>
-      <Text style={st.muted}>Volumes grandes do Shop (móveis, eletrodomésticos, atacado): transportadoras perto aceitam ou mandam proposta.</Text>
+      <Text style={st.muted}>Volumes grandes da Loja (móveis, eletrodomésticos, atacado): transportadoras perto aceitam ou mandam proposta.</Text>
       {lista.map((c) => (
         <View key={c.id} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#EFE6CC', paddingTop: 8 }}>
           <Text style={{ color: colors.text, fontWeight: '700' }}>{c.descricao}</Text>

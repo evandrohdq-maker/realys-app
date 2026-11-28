@@ -238,8 +238,8 @@ function ShopTab({ goTo, explore, navigate }) {
         value={q}
         onChangeText={setQ}
         onSubmit={setQ}
-        placeholder="Buscar no Shop: celular, tênis, geladeira…"
-        voicePrompt="O que você procura no Shop?"
+        placeholder="Buscar na Loja: celular, tênis, geladeira…"
+        voicePrompt="O que você procura na Loja?"
         style={{ marginBottom: 12 }}
       />
       {q.trim() ? (
@@ -300,7 +300,7 @@ function ShopSearchResults({ q, notFood, goTo, navigate, onAdd }) {
       {foodHit ? (
         <TouchableOpacity style={styles.foodHint} activeOpacity={0.9} onPress={toFood}>
           <Ionicons name="restaurant" size={18} color="#E8590C" />
-          <Text style={{ color: colors.text, fontWeight: '700', marginLeft: 8, flex: 1, fontSize: 13 }}>Comida e mercado ficam no Food. Ver "{q.trim()}" no Food</Text>
+          <Text style={{ color: colors.text, fontWeight: '700', marginLeft: 8, flex: 1, fontSize: 13 }}>Comida e mercado ficam na Comida. Ver "{q.trim()}" na Comida</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </TouchableOpacity>
       ) : null}
@@ -316,7 +316,7 @@ function ShopSearchResults({ q, notFood, goTo, navigate, onAdd }) {
       ) : null}
       {items.length ? (
         <>
-          <SectionHead title={`Nos setores do Shop (${items.length})`} />
+          <SectionHead title={`Nos setores da Loja (${items.length})`} />
           {items.map((it) => (
             <TouchableOpacity key={it.id} style={styles.sectorHit} activeOpacity={0.85} onPress={() => goTo(it.sector)}>
               <View style={styles.sectorIcon}>
@@ -339,7 +339,7 @@ function ShopSearchResults({ q, notFood, goTo, navigate, onAdd }) {
           ))}
         </>
       ) : null}
-      {none && !foodHit ? <Text style={{ color: colors.muted, textAlign: 'center', marginVertical: 24 }}>Nada encontrado no Shop para "{q.trim()}".</Text> : null}
+      {none && !foodHit ? <Text style={{ color: colors.muted, textAlign: 'center', marginVertical: 24 }}>Nada encontrado na Loja para "{q.trim()}".</Text> : null}
     </View>
   );
 }

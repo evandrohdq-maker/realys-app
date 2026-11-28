@@ -356,7 +356,7 @@ export function PromoSector({ flash, coupons, combos, food, onOpenStore }) {
           <Ionicons name="flash" size={22} color="#0B1124" />
         </View>
         <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.flashHeroTitle}>{food ? 'Promoções do Food' : 'Promoções do Shop'}</Text>
+          <Text style={styles.flashHeroTitle}>{food ? 'Promoções da Comida' : 'Promoções da Loja'}</Text>
           <Text style={styles.flashHeroSub}>Próxima oferta acaba em</Text>
         </View>
         <Text style={styles.flashClock}>{countdown(soonest - now)}</Text>

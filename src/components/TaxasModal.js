@@ -10,8 +10,8 @@ import { comparativo } from '../taxas';
 
 const NOMES = {
   protecao: 'Taxa de proteção do pedido',
-  food: 'Food (restaurantes)',
-  shop: 'Shop (lojas)',
+  food: 'Comida (restaurantes)',
+  shop: 'Loja (lojas)',
   corrida: 'Corridas',
   visita: 'Serviços (taxa de visita)',
   ingresso: 'Ingressos de eventos',

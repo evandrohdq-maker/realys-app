@@ -23,7 +23,7 @@ const PHRASES = [
   { text: 'Abrir Lotus', wake: true, hint: 'Mais uma vez, no mesmo tom.' },
   { text: 'Abrir Lotus', wake: true, hint: 'Agora um pouquinho mais baixo, como no dia a dia.' },
   { text: 'Lotus, mostra o meu carrinho', hint: 'Fale normal, como num pedido do dia a dia.' },
-  { text: 'Lotus, me leva pro Food', hint: 'Fale normal, sem pressa.' },
+  { text: 'Lotus, me leva pra Comida', hint: 'Fale normal, sem pressa.' },
   // extras (opcionais): sons diferentes para ela conhecer melhor a sua voz
   { text: 'Abrir Lotus, preciso de um motorista agora', extra: true, hint: 'Chamando e pedindo na mesma frase.' },
   { text: 'Lotus, quanto custa um eletricista perto de mim?', extra: true, hint: 'Uma pergunta, com a entonação de pergunta.' },

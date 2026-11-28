@@ -15,11 +15,11 @@ const brl = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 export const TOPICOS = [
   {
     id: 'shop',
-    nome: 'Shop',
+    nome: 'Loja',
     icon: 'bag-handle-outline',
     titulo: 'Comprar sem medo de golpe',
     go: { tab: 'home', top: 'shop', seg: 'vitrine' },
-    abrir: 'Abrir o Shop',
+    abrir: 'Abrir a Loja',
     voce: [
       ['shield-checkmark-outline', 'Pagamento protegido', 'O dinheiro fica com o Realyz e só vai para a loja quando você confirma que recebeu.'],
       ['pricetag-outline', `Taxa de proteção de ${brl(0.99)}`, 'Por pedido, sempre o mesmo valor, mostrada antes de você confirmar.'],
@@ -30,18 +30,18 @@ export const TOPICOS = [
   },
   {
     id: 'food',
-    nome: 'Food',
+    nome: 'Comida',
     icon: 'restaurant-outline',
     titulo: 'Comida do restaurante até a sua porta',
     go: { tab: 'food', cat: 'Todos', q: '' },
-    abrir: 'Abrir o Food',
+    abrir: 'Abrir a Comida',
     voce: [
       ['map-outline', 'Acompanhe no mapa', 'Restaurante, motoboy e você ligados: dá para ver o pedido chegando.'],
       ['bicycle-outline', 'Primeira tele grátis', `No seu primeiro pedido de comida a partir de ${brl(PRIMEIRA_TELE.minimoPedido)}, presente do Realyz (enquanto durar a promoção do mês).`],
       ['qr-code-outline', 'Entrega confirmada', 'Na porta, o código de entrega confirma que o pedido chegou a você.'],
       ['time-outline', 'Atrasou?', 'Passou 30 min do prazo, você fala com o restaurante pelo chat. Passou 1 hora, pode pedir o dinheiro de volta.'],
     ],
-    parceiro: ['Para restaurantes', 'Ligue a "Tele grátis" acima de um valor mínimo e ganhe o selo e destaque no Food. Pedidos, cardápio e motoboys num painel só.'],
+    parceiro: ['Para restaurantes', 'Ligue a "Tele grátis" acima de um valor mínimo e ganhe o selo e destaque na Comida. Pedidos, cardápio e motoboys num painel só.'],
   },
   {
     id: 'servicos',

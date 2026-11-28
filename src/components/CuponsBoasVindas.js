@@ -75,7 +75,7 @@ export default function CuponsBoasVindas() {
             <View style={st.dir}>
               <Text style={[st.nome, { color: '#E2470F' }]}>Cupom de produto</Text>
               <Text style={st.peq}>Limite de {brl(BOAS_VINDAS.cap)}</Text>
-              <Text style={st.peq}>Shop e Food, no 1º pedido</Text>
+              <Text style={st.peq}>Loja e Comida, no 1º pedido</Text>
             </View>
           </View>
 
@@ -87,7 +87,7 @@ export default function CuponsBoasVindas() {
             <View style={st.corte} />
             <View style={st.dir}>
               <Text style={[st.nome, { color: '#1E9E3E' }]}>Primeira tele grátis!</Text>
-              <Text style={st.peq}>No seu 1º pedido do Food</Text>
+              <Text style={st.peq}>No seu 1º pedido da Comida</Text>
               <Text style={st.peq}>Presente do Realyz</Text>
             </View>
           </View>

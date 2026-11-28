@@ -57,7 +57,7 @@ export const CATEGORIES = [
       { label: 'Brasileira', hint: 'Em breve', icon: 'flame-outline', soon: true, go: { tab: 'food', cat: 'Alimentação', q: '' } },
       { label: 'Bares e happy hour', hint: 'Chope, petiscos e música ao vivo', icon: 'beer-outline', go: { tab: 'food', cat: 'Bares', q: '' } },
       { label: 'Doces e cafés', hint: 'Cafeterias e docerias', icon: 'cafe-outline', go: { tab: 'food', cat: 'Doces e cafés', q: '' } },
-      { label: 'Ver todos', hint: 'Abrir o Food', icon: 'grid-outline', go: { tab: 'food', cat: 'Todos', q: '' } },
+      { label: 'Ver todos', hint: 'Abrir a Comida', icon: 'grid-outline', go: { tab: 'food', cat: 'Todos', q: '' } },
     ],
   },
   {
@@ -137,7 +137,7 @@ export const CATEGORIES = [
     hint: 'Físicas e com envio para todo o Brasil',
     icon: 'bag-handle-outline',
     subs: [
-      { label: 'Mercado', hint: 'No Food: compras do dia', icon: 'cart-outline', go: { tab: 'food', cat: 'Mercado', q: '', seg: 'mercado' } },
+      { label: 'Mercado', hint: 'Na Comida: compras do dia', icon: 'cart-outline', go: { tab: 'food', cat: 'Mercado', q: '', seg: 'mercado' } },
       { label: 'Vestuário', hint: 'Roupas, calçados e acessórios', icon: 'shirt-outline', go: { tab: 'vestuario', group: 'todos' } },
       { label: 'Eletrônicos', hint: 'Celulares, TV, games e informática', icon: 'phone-portrait-outline', go: { tab: 'eletronicos', group: 'todos' } },
       { label: 'Utensílios domésticos', hint: 'Cozinha, cama e banho, limpeza', icon: 'home-outline', go: { tab: 'casa', group: 'todos' } },
@@ -356,8 +356,8 @@ const megaWithRest = () => {
 // Atalhos de um toque, no topo do menu.
 const SHORTCUTS = [
   { label: 'Serviços', icon: 'construct', tint: TINT.servicos, go: { tab: 'servicos' } },
-  { label: 'Food', icon: 'restaurant', tint: TINT.restaurantes, go: { tab: 'food', cat: 'Todos', q: '' } },
-  { label: 'Shop', icon: 'bag-handle', tint: TINT.lojas, go: { tab: 'loja', cat: 'Todos', q: '' } },
+  { label: 'Comida', icon: 'restaurant', tint: TINT.restaurantes, go: { tab: 'food', cat: 'Todos', q: '' } },
+  { label: 'Loja', icon: 'bag-handle', tint: TINT.lojas, go: { tab: 'loja', cat: 'Todos', q: '' } },
   { label: 'Vagas', icon: 'briefcase', tint: TINT.empregos, go: { tab: 'vagas', area: 'todas', seg: 'vagas' } },
   { label: 'Ônibus', icon: 'bus', tint: TINT.transporte, go: { tab: 'transporte', scope: 'municipal' } },
   { label: 'SOS', icon: 'alert-circle', tint: TINT.socorro, go: { tab: 'socorro', seg: 'emergencia' } },

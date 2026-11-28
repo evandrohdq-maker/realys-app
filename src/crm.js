@@ -15,7 +15,7 @@ export const CRM_STAGES = [
   { key: 'fechado', label: 'Venda fechada', short: 'Fechada', icon: 'checkmark-circle-outline', hint: 'Vendido. Hora de entregar bem.' },
 ];
 export const CRM_LOST = { key: 'perdido', label: 'Não fechou', short: 'Não fechou', icon: 'close-circle-outline' };
-export const CRM_ORIGINS = ['Shop', 'Food', 'Reels', 'Anúncio', 'Página', 'Campanha', 'Chamado', 'Indicação', 'Sala ao vivo'];
+export const CRM_ORIGINS = ['Loja', 'Comida', 'Reels', 'Anúncio', 'Página', 'Campanha', 'Chamado', 'Indicação', 'Sala ao vivo'];
 export const CRM_LOST_REASONS = ['Achou caro', 'Comprou em outro lugar', 'Parou de responder', 'Sem estoque', 'Desistiu'];
 // Quadros: cada tipo de negócio tem o seu CRM, com os nomes das etapas do jeito que ele trabalha.
 // As chaves das etapas são as mesmas; só o nome muda.
@@ -63,7 +63,7 @@ const msg = (from, text, at) => ({ from, text, at, time: hhmm(at) });
 // Atendimentos de exemplo (a empresa de demonstração é um mercadinho).
 const SEED = [
   {
-    board: 'empresa', id: 'l1', client: 'Marina Costa', origin: 'Shop', interest: 'Cesta de café da manhã para 20 pessoas', value: 480, stage: 'novo', unread: 1, note: '', followUp: null,
+    board: 'empresa', id: 'l1', client: 'Marina Costa', origin: 'Loja', interest: 'Cesta de café da manhã para 20 pessoas', value: 480, stage: 'novo', unread: 1, note: '', followUp: null,
     history: [{ stage: 'novo', at: h(1) }],
     messages: [msg('them', 'Oi! Vocês montam cesta de café da manhã para empresa? Preciso de 20 para sexta.', h(1))],
   },
@@ -88,7 +88,7 @@ const SEED = [
     messages: [msg('them', 'Fechado! Pode entregar na terça.', h(240)), msg('me', 'Combinado. Obrigado pela preferência! 🙌', h(239))],
   },
   {
-    board: 'empresa', id: 'l6', client: 'Carla Mendes', origin: 'Food', interest: 'Encomenda de salgados para aniversário', value: 320, stage: 'perdido', lostReason: 'Achou caro', unread: 0, note: '', followUp: null,
+    board: 'empresa', id: 'l6', client: 'Carla Mendes', origin: 'Comida', interest: 'Encomenda de salgados para aniversário', value: 320, stage: 'perdido', lostReason: 'Achou caro', unread: 0, note: '', followUp: null,
     history: [{ stage: 'novo', at: h(400) }, { stage: 'conversa', at: h(398) }, { stage: 'proposta', at: h(390) }, { stage: 'perdido', at: h(350) }],
     messages: [msg('them', 'Obrigada, mas achei outro lugar mais em conta.', h(350))],
   },
@@ -110,7 +110,7 @@ const SEED = [
     messages: [msg('them', 'Fechado, pode vir sábado cedo.', h(72))],
   },
   {
-    board: 'prestador', id: 'p4', client: 'Mateus Rocha', origin: 'Shop', interest: 'Conserto de torneira e sifão', value: 180, stage: 'fechado', unread: 0, note: '', followUp: null,
+    board: 'prestador', id: 'p4', client: 'Mateus Rocha', origin: 'Loja', interest: 'Conserto de torneira e sifão', value: 180, stage: 'fechado', unread: 0, note: '', followUp: null,
     history: [{ stage: 'novo', at: h(200) }, { stage: 'conversa', at: h(199) }, { stage: 'proposta', at: h(198) }, { stage: 'negociacao', at: h(190) }, { stage: 'fechado', at: h(170) }],
     messages: [msg('them', 'Ficou ótimo, obrigado!', h(170))],
   },

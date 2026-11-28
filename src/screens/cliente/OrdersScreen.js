@@ -169,7 +169,7 @@ function CartTab({ onPaid }) {
   const { state, dispatch } = useStore();
   const lines = state.cart.map((c) => ({ ...c, p: state.products.find((x) => x.id === c.productId) })).filter((l) => l.p);
   const songs = (state.musicCart || []).length;
-  if (!lines.length && !songs) return <Empty text="Seu carrinho está vazio. Adicione produtos no Shop, no Food ou pela Lotus." />;
+  if (!lines.length && !songs) return <Empty text="Seu carrinho está vazio. Adicione produtos na Loja, na Comida ou pela Lotus." />;
   // Só músicas no carrinho: confirma a compra delas (com a ouvida extra), sem taxa de produto.
   if (!lines.length) return <MusicCart onDone={() => onPaid(false)} />;
   const promo = promoDiscount(state, lines.map((l) => ({ ...l, product: l.p })));
@@ -522,7 +522,7 @@ export default function OrdersScreen({ navigate, explore }) {
       ) : null}
 
       {(seg === 'compras' || seg === 'comida') && !list.length ? (
-        <Empty text={showDone ? `Nenhum pedido ${seg === 'comida' ? 'de comida ' : ''}concluído ainda.` : seg === 'comida' ? 'Nenhum pedido de comida em andamento. Peça no Food ou pela Lotus.' : 'Nenhuma compra em andamento. Os produtos que você comprar no Shop aparecem aqui.'} />
+        <Empty text={showDone ? `Nenhum pedido ${seg === 'comida' ? 'de comida ' : ''}concluído ainda.` : seg === 'comida' ? 'Nenhum pedido de comida em andamento. Peça na Comida ou pela Lotus.' : 'Nenhuma compra em andamento. Os produtos que você comprar na Loja aparecem aqui.'} />
       ) : null}
       {(seg === 'compras' || seg === 'comida' ? list : []).map((o) => {
         const idx = STEPS.indexOf(o.status);
