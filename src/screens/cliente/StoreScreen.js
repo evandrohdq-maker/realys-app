@@ -178,7 +178,7 @@ export default function StoreScreen({ openVoice, goTo, explore, navigate, food }
     return (
       <Screen>
         <TouchableOpacity onPress={() => setShowCart(false)}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.back}>‹ {food ? 'Voltar para o Food' : 'Voltar para a loja'}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.back}>‹ {food ? 'Voltar para a Comida' : 'Voltar para a loja'}</Text>
         </TouchableOpacity>
         <Text style={styles.h1}>Seu carrinho</Text>
         {state.cart.length === 0 ? <Empty text="Carrinho vazio." /> : null}
@@ -381,7 +381,7 @@ export default function StoreScreen({ openVoice, goTo, explore, navigate, food }
       {/* Lojas que o cliente segue (ou para seguir): tocar abre a página da loja. */}
       {!q ? <FollowedStores food={food} /> : null}
       {food && !q ? <SpotlightCarousel ads={FOOD_SPOTLIGHT} onOpen={openAd} /> : null}
-      {!q ? (food ? <ShopHero title="Food" sub={mode === 'reservas' ? 'Os melhores rolês perto de você, com mesa garantida' : 'O que você tá a fim, na sua porta'} /> : <ShopHero title="Loja Realyz" sub="Só loja de verdade. As melhores aparecem primeiro" />) : null}
+      {!q ? (food ? <ShopHero title="Comida" sub={mode === 'reservas' ? 'Os melhores rolês perto de você, com mesa garantida' : 'O que você tá a fim, na sua porta'} /> : <ShopHero title="Loja Realyz" sub="Só loja de verdade. As melhores aparecem primeiro" />) : null}
       {food ? null : <CircleShortcuts items={CATEGORIES} value={cat} onPress={setCat} />}
       {food && !q ? <ClipStrip title="🎬 Reels da cozinha" clips={FOOD_CLIPS} food /> : null}
       {food && !q ? (
@@ -407,7 +407,7 @@ export default function StoreScreen({ openVoice, goTo, explore, navigate, food }
       ) : null}
 
       {searched && !matchedProducts.length && !rankedStores.length ? (
-        <GlobalResults query={searched} navigate={navigate} title={food ? 'Não achei no Food, mas achei no Realyz' : 'Não está na loja, mas achei no Realyz'} />
+        <GlobalResults query={searched} navigate={navigate} title={food ? 'Não achei na Comida, mas achei no Realyz' : 'Não está na loja, mas achei no Realyz'} />
       ) : null}
 
       {food && !q ? <FoodHighlights filter={cat} onOpenStore={setOpenStore} onAdd={add} /> : null}

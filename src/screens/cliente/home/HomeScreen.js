@@ -69,7 +69,7 @@ export default function HomeScreen({ goTo, explore, navigate }) {
 // Barra do topo da Community: Notícias, Eventos, Stream e Lives. 'comunidade' é o feed
 // (aberto pelo botão Community do rodapé), não aparece como botão no topo.
 export const COMMUNITY_TOP = [
-  { key: 'comunidade', label: 'Comunidade', icon: 'people-circle-outline' },
+  { key: 'comunidade', label: 'Início', icon: 'people-circle-outline' },
   { key: 'noticias', label: 'News', icon: 'newspaper-outline' },
   { key: 'eventos', label: 'Eventos', icon: 'sparkles-outline' },
   // Stream: rádios e TV online (entrou no lugar dos botões Promoções e Anúncios).
@@ -238,8 +238,8 @@ function ShopTab({ goTo, explore, navigate }) {
         value={q}
         onChangeText={setQ}
         onSubmit={setQ}
-        placeholder="Buscar no Shop: celular, tênis, geladeira…"
-        voicePrompt="O que você procura no Shop?"
+        placeholder="Buscar na Loja: celular, tênis, geladeira…"
+        voicePrompt="O que você procura na Loja?"
         style={{ marginBottom: 12 }}
       />
       {q.trim() ? (
@@ -300,7 +300,7 @@ function ShopSearchResults({ q, notFood, goTo, navigate, onAdd }) {
       {foodHit ? (
         <TouchableOpacity style={styles.foodHint} activeOpacity={0.9} onPress={toFood}>
           <Ionicons name="restaurant" size={18} color="#E8590C" />
-          <Text style={{ color: colors.text, fontWeight: '700', marginLeft: 8, flex: 1, fontSize: 13 }}>Comida e mercado ficam no Food. Ver "{q.trim()}" no Food</Text>
+          <Text style={{ color: colors.text, fontWeight: '700', marginLeft: 8, flex: 1, fontSize: 13 }}>Comida e mercado ficam na Comida. Ver "{q.trim()}" na Comida</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </TouchableOpacity>
       ) : null}
@@ -316,7 +316,7 @@ function ShopSearchResults({ q, notFood, goTo, navigate, onAdd }) {
       ) : null}
       {items.length ? (
         <>
-          <SectionHead title={`Nos setores do Shop (${items.length})`} />
+          <SectionHead title={`Nos setores da Loja (${items.length})`} />
           {items.map((it) => (
             <TouchableOpacity key={it.id} style={styles.sectorHit} activeOpacity={0.85} onPress={() => goTo(it.sector)}>
               <View style={styles.sectorIcon}>
@@ -339,7 +339,7 @@ function ShopSearchResults({ q, notFood, goTo, navigate, onAdd }) {
           ))}
         </>
       ) : null}
-      {none && !foodHit ? <Text style={{ color: colors.muted, textAlign: 'center', marginVertical: 24 }}>Nada encontrado no Shop para "{q.trim()}".</Text> : null}
+      {none && !foodHit ? <Text style={{ color: colors.muted, textAlign: 'center', marginVertical: 24 }}>Nada encontrado na Loja para "{q.trim()}".</Text> : null}
     </View>
   );
 }
@@ -911,7 +911,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
           {!feed.length ? (
             <View style={styles.emptyFeed}>
               <Ionicons name="sparkles-outline" size={30} color={colors.primary} />
-              <Text style={styles.emptyTitle}>Sua Community começa aqui</Text>
+              <Text style={styles.emptyTitle}>Seu Início começa aqui</Text>
               <Text style={styles.emptyText}>Publique algo ou adicione amigos. As publicações e os stories deles aparecem neste feed.</Text>
               <View style={{ flexDirection: 'row', marginTop: 14 }}>
                 <TouchableOpacity style={styles.emptyBtn} onPress={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'stories', top: 'comunidade', story: 'add' } })} accessibilityLabel="Publicar">

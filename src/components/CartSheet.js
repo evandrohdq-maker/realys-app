@@ -91,7 +91,7 @@ export default function CartSheet({ onOrders }) {
             songs ? null : (
             <View style={{ alignItems: 'center', paddingVertical: 28 }}>
               <Ionicons name="bag-outline" size={34} color={colors.muted} />
-              <Text style={[styles.sub, { marginTop: 8, textAlign: 'center' }]}>Nada no carrinho ainda.{'\n'}Adicione produtos na Loja, no Food ou pela Lotus.</Text>
+              <Text style={[styles.sub, { marginTop: 8, textAlign: 'center' }]}>Nada no carrinho ainda.{'\n'}Adicione produtos na Loja, na Comida ou pela Lotus.</Text>
             </View>
             )
           ) : (

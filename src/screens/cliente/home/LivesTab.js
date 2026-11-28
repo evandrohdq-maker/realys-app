@@ -383,7 +383,7 @@ function ShopStrip({ shop, navigate }) {
   const go = () => navigate && navigate(shop.go);
   return (
     <>
-      <SectionHead title={shop.label} right="ver no Shop" onRight={go} />
+      <SectionHead title={shop.label} right="ver na Loja" onRight={go} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 14 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {items.map((it) => (
           <TouchableOpacity key={it.id} style={styles.prod} onPress={go} activeOpacity={0.85} accessibilityLabel={it.title}>

@@ -41,18 +41,18 @@ export default function InventoryScreen() {
       return Alert.alert('Produto publicado ✅', `${product.name} já está no cardápio da sua loja, em ${onde}.`);
     }
     const sec = SHOP_SECTORS[product.sector];
-    Alert.alert('Produto publicado ✅', `${product.name} já está na sua página e no Shop, em ${sec ? sec.title : 'Shop'}.`);
+    Alert.alert('Produto publicado ✅', `${product.name} já está na sua página e na Loja, em ${sec ? sec.title : 'Loja'}.`);
   };
 
   return (
     <Screen>
       <Title sub={`${products.length} produtos · ${brl(totalValue)} em estoque (custo)`}>Estoque</Title>
-      <BoostButton target="produto" label="Boost nos seus produtos" hint="Destaque no Shop e nas buscas, com pontos ou saldo. Anúncios de 30 s também." />
+      <BoostButton target="produto" label="Boost nos seus produtos" hint="Destaque na Loja e nas buscas, com pontos ou saldo. Anúncios de 30 s também." />
 
       <Card style={{ backgroundColor: '#FFFFFF', borderColor: colors.border }}>
         <Text style={{ color: colors.primaryDark, fontSize: 13 }}>
           🔗 Ligado à sua vitrine: cada venda no app baixa o estoque sozinha e emite a nota fiscal (NF-e). Produto zerado
-          aparece como "Esgotado" para o cliente. Toque em "Lançar no Shop" para mostrar um produto novo no topo da loja.
+          aparece como "Esgotado" para o cliente. Toque em "Lançar na Loja" para mostrar um produto novo no topo da loja.
         </Text>
       </Card>
 
@@ -75,7 +75,7 @@ export default function InventoryScreen() {
                 </Text>
                 {p.sector && SHOP_SECTORS[p.sector] ? (
                   <Text style={{ color: colors.gold, fontSize: 11, fontWeight: '700' }}>
-                    No Shop: {SHOP_SECTORS[p.sector].title} › {(SHOP_SECTORS[p.sector].groups.find((g) => g.key === p.group) || {}).label}
+                    Na Loja: {SHOP_SECTORS[p.sector].title} › {(SHOP_SECTORS[p.sector].groups.find((g) => g.key === p.group) || {}).label}
                   </Text>
                 ) : null}
                 <View style={{ marginTop: 4, flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -105,11 +105,11 @@ export default function InventoryScreen() {
                 <TouchableOpacity
                   onPress={() => {
                     dispatch({ type: 'TOGGLE_LAUNCH', id: p.id });
-                    if (!p.launch) Alert.alert('Lançamento publicado 🚀', `${p.name} agora aparece em Lançamentos, no topo do Shop dos clientes.`);
+                    if (!p.launch) Alert.alert('Lançamento publicado 🚀', `${p.name} agora aparece em Lançamentos, no topo da Loja dos clientes.`);
                   }}
                 >
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: p.launch ? colors.danger : colors.accent, fontSize: 12, fontWeight: '700', marginTop: 6 }}>
-                    {p.launch ? 'Tirar dos lançamentos' : '🚀 Lançar no Shop'}
+                    {p.launch ? 'Tirar dos lançamentos' : '🚀 Lançar na Loja'}
                   </Text>
                 </TouchableOpacity>
               </View>

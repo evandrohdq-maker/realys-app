@@ -185,7 +185,7 @@ function buildIndex(state) {
 
   (state.stores || []).forEach((s) =>
     add(
-      { id: 's-' + s.id, section: isFoodStore(s) ? 'Food' : 'Loja', icon: s.logo, title: s.name, subtitle: `${s.category} · ${s.city} · ★ ${s.rating}`, where: short(s.city), photo: s.cover, sponsored: s.sponsored, go: { tab: isFoodStore(s) ? 'food' : 'loja', cat: isFoodStore(s) ? s.category : 'Todos', q: s.name }, companyId: s.id },
+      { id: 's-' + s.id, section: isFoodStore(s) ? 'Comida' : 'Loja', icon: s.logo, title: s.name, subtitle: `${s.category} · ${s.city} · ★ ${s.rating}`, where: short(s.city), photo: s.cover, sponsored: s.sponsored, go: { tab: isFoodStore(s) ? 'food' : 'loja', cat: isFoodStore(s) ? s.category : 'Todos', q: s.name }, companyId: s.id },
       s.name, s.category, s.city, isFoodStore(s) ? 'food comida restaurante bar' : 'loja', s.shipsBrazil ? 'envia para todo o brasil entrega' : ''
     )
   );
@@ -205,13 +205,13 @@ function buildIndex(state) {
   foodPromos.forEach((fp) => {
     const st = (state.stores || []).find((s) => s.id === fp.storeId) || {};
     add(
-      { id: 'fp-' + fp.id, section: 'Food · Promoção', icon: st.logo || '🍽️', title: fp.title, subtitle: `${st.name || ''} · ${fp.when}`, price: fp.price, where: st.name, photo: fp.photo, sponsored: fp.sponsored, go: { tab: 'food', cat: 'Todos', q: '', seg: 'promo' } },
+      { id: 'fp-' + fp.id, section: 'Comida · Promoção', icon: st.logo || '🍽️', title: fp.title, subtitle: `${st.name || ''} · ${fp.when}`, price: fp.price, where: st.name, photo: fp.photo, sponsored: fp.sponsored, go: { tab: 'food', cat: 'Todos', q: '', seg: 'promo' } },
       fp.title, st.name, 'food comida restaurante promocao oferta desconto', fp.deal
     );
   });
   barSpots.forEach((b) =>
     add(
-      { id: 'bar-' + b.id, section: 'Food · Bares', icon: '🍻', title: b.name, subtitle: `${b.vibe} · ${b.when}`, photo: b.photo, sponsored: b.sponsored, go: { tab: 'food', cat: 'Bares', q: '' } },
+      { id: 'bar-' + b.id, section: 'Comida · Bares', icon: '🍻', title: b.name, subtitle: `${b.vibe} · ${b.when}`, photo: b.photo, sponsored: b.sponsored, go: { tab: 'food', cat: 'Bares', q: '' } },
       b.name, b.vibe, b.music, 'bar bares happy hour chope drinks food'
     )
   );

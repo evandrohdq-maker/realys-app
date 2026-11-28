@@ -57,7 +57,7 @@ const daysAgo = (n, h = 12) => {
 };
 const initialWalletTx = [
   { id: 'w1', ts: daysAgo(27, 9), kind: 'deposito', cat: 'Depósito', desc: 'Depósito por Pix', amount: 400 },
-  { id: 'w2', ts: daysAgo(22, 20), kind: 'gasto', cat: 'Food', desc: 'Pizzaria da Praça', amount: 62.9 },
+  { id: 'w2', ts: daysAgo(22, 20), kind: 'gasto', cat: 'Comida', desc: 'Pizzaria da Praça', amount: 62.9 },
   { id: 'w3', ts: daysAgo(18, 15), kind: 'recebido', cat: 'Serviço prestado', desc: 'Instalação elétrica para Diego Santos', amount: 180 },
   { id: 'w4', ts: daysAgo(15, 8), kind: 'gasto', cat: 'Transporte', desc: 'Passagem de ônibus (QR)', amount: 4.4 },
   { id: 'w5', ts: daysAgo(12, 17), kind: 'saque', cat: 'Saque', desc: 'Saque por Pix para sua conta', amount: 150 },
@@ -75,7 +75,7 @@ const WALLET_CAT = {
   BUY_MEDIA: ['Artistas', () => 'Compra de música ou obra'],
   MEDIA_UPLOAD: ['Servidor', (a) => `Servidor Realyz - ${(a.item && a.item.file) || 'arquivo'}`],
   MEDIA_PLAN: ['Servidor', () => 'Plano Artista Pro'],
-  VENUE_ORDER: ['Food', (a) => `Pedido na mesa: ${a.items.map((it) => `${it.qty} ${it.name}`).join(', ')}`],
+  VENUE_ORDER: ['Comida', (a) => `Pedido na mesa: ${a.items.map((it) => `${it.qty} ${it.name}`).join(', ')}`],
   BUY_TICKET: ['Eventos e passagens', (a) => (a.ticket && (a.ticket.title || a.ticket.name)) || 'Ingresso ou passagem'],
   SECTOR_ORDER: ['Compras', (a) => (a.item && a.item.title) || 'Compra'],
   // Módulo de Serviços (src/serviceVisits.js)
@@ -730,7 +730,7 @@ function baseReducer(state, a) {
         ],
         // O pedido de entrega também chega para os motoboys (perfil Prestador).
         rideRequests: courier
-          ? [{ id: newId('r'), client: foodStores.join(', '), service: 'Entrega de comida (Food)', from: foodStores.join(', '), to: 'Endereço do cliente', price: tele ? tele.tele : +(courier.price + 1.5 * 2).toFixed(2), teleGratis: tele && tele.cliente === 0 ? tele.motivo : undefined, distanceKm: 2 }, ...state.rideRequests]
+          ? [{ id: newId('r'), client: foodStores.join(', '), service: 'Entrega de comida (Comida)', from: foodStores.join(', '), to: 'Endereço do cliente', price: tele ? tele.tele : +(courier.price + 1.5 * 2).toFixed(2), teleGratis: tele && tele.cliente === 0 ? tele.motivo : undefined, distanceKm: 2 }, ...state.rideRequests]
           : state.rideRequests,
         finance: mineTotal
           ? [{ id: newId('m'), date: today(), desc: `Venda no app Realyz · NF-e ${nfe}`, type: 'entrada', value: +mineTotal.toFixed(2) }, ...state.finance]

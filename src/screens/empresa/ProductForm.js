@@ -135,7 +135,7 @@ export default function ProductForm({ onSave, onCancel, food = false, categoria 
     const options = cleanOptions(groups.map((g) => (g.perStock ? g : { ...g, values: g.values.map(({ stock: _s, ...v }) => v) })));
     const ficha = specs.filter((x) => x.k.trim() && String(x.v).trim()).map((x) => ({ k: x.k.trim(), v: String(x.v).trim() }));
     if (!photos.length) return Alert.alert('Coloque uma foto', 'Produto com foto vende muito mais. A primeira foto é a capa.');
-    if (!cls) return Alert.alert(food ? 'Em que classe ele entra?' : 'Onde ele aparece no Shop?', 'Não consegui descobrir a categoria pelo nome. Toque em "escolher" e marque a classe do produto.');
+    if (!cls) return Alert.alert(food ? 'Em que classe ele entra?' : 'Onde ele aparece na Loja?', 'Não consegui descobrir a categoria pelo nome. Toque em "escolher" e marque a classe do produto.');
     if (food) {
       return onSave({
         name: name.trim(),
@@ -428,9 +428,9 @@ export default function ProductForm({ onSave, onCancel, food = false, categoria 
         <Switch value={ship} onValueChange={setShip} trackColor={{ true: GOLD, false: colors.border }} thumbColor="#fff" />
       </Row>
 
-      <Button title="Publicar na minha loja e no Shop" onPress={save} style={{ marginTop: 10 }} />
+      <Button title="Publicar na minha loja e na Loja do Realyz" onPress={save} style={{ marginTop: 10 }} />
       <Button title="Cancelar" variant="outline" onPress={onCancel} style={{ marginTop: 8 }} />
-      <Text style={{ color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: 6 }}>Aparece na sua página e no Shop logo depois de publicar</Text>
+      <Text style={{ color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: 6 }}>Aparece na sua página e na Loja logo depois de publicar</Text>
     </Card>
   );
 }

@@ -274,7 +274,7 @@ function Resultado({ job, setJob, editorProps, onNovo, onTeaser }) {
       ) : null}
       <TouchableOpacity style={st.pubRow} onPress={() => publicar('post')} disabled={!!env} accessibilityLabel="Publicar no meu perfil">
         <Ionicons name="person-circle-outline" size={32} color="#fff" />
-        <Text style={st.pubT}>Meu perfil (Community)</Text>
+        <Text style={st.pubT}>Meu perfil (Início)</Text>
         {env === 'post' ? <ActivityIndicator color={GOLD} /> : <Ionicons name="chevron-forward" size={18} color="#8c8577" />}
       </TouchableOpacity>
       <TouchableOpacity style={st.pubRow} onPress={() => publicar('story')} disabled={!!env} accessibilityLabel="Publicar no story">

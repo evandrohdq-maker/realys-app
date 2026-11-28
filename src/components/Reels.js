@@ -202,7 +202,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
   const repostar = () => {
     if (repostado) return Alert.alert('Repost', 'Você já repostou este Reel no seu perfil.');
     dispatch({ type: 'REPOST_REEL', reel, author: (state.user && state.user.name) || 'Você' });
-    Alert.alert('Repostado 🔁', 'Este Reel foi para o seu perfil e para a Community.');
+    Alert.alert('Repostado 🔁', 'Este Reel foi para o seu perfil e para o Início.');
   };
   const pessoaId = reel.userId || null;
   const jaSegue = reel.user ? seguindo || (pessoaId && ['amigo', 'enviado'].includes((state.friends || {})[pessoaId])) : !!(state.following || {})[reel.storeId];

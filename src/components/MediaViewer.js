@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Modal, TouchableOpacity, Image, Platform, useWindowDimensions } from 'react-native';
 import { Text } from '../responsive';
+import { useSomAberto } from '../somAberto';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -101,6 +102,8 @@ export function MediaViewer({ items, start = 0, onClose }) {
 // Player de verdade: começa tocando com som, com os controles do aparelho (play/pausa, barra de
 // tempo, volume e tela cheia).
 function VideoItem({ source, poster }) {
+  // Vídeo com som: o microfone da Lotus para de ouvir enquanto ele está aberto (senão o vídeo fica mudo).
+  useSomAberto(true);
   if (Platform.OS === 'web') return <VideoWeb source={source} poster={poster} />;
   return <VideoNativo source={source} />;
 }
@@ -170,8 +173,21 @@ function VideoNativo({ source }) {
   const player = EV.useVideoPlayer(source, (p) => {
     p.loop = false;
     p.muted = false;
+    p.volume = 1;
     p.play();
   });
+  // O microfone da Lotus desliga logo depois de o vídeo abrir; se o Android tirou o som ou pausou o
+  // vídeo nesse instante, ele volta tocando com som.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        player.muted = false;
+        player.volume = 1;
+        if (!player.playing) player.play();
+      } catch (e) {}
+    }, 900);
+    return () => clearTimeout(t);
+  }, [player]);
   return <EV.VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls allowsFullscreen allowsPictureInPicture={false} />;
 }
 

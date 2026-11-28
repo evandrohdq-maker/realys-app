@@ -36,7 +36,7 @@ const ALL_CHAINS = ['graos', 'cafe', 'pecuaria', 'horti', 'leite'];
 // price null = sob orçamento. go = abre outra tela do app em vez de comprar aqui.
 export const sectorItems = [
   // ───────────── Tecnologia ─────────────
-  { id: 'tk1', sector: 'tech', seg: 'ia', icon: '🤖', title: 'Atendente com IA no WhatsApp da sua loja', who: 'NeuralBR Soluções', detail: 'Responde clientes 24 h, mostra produtos do seu Shop Realyz e fecha pedidos.', price: 149, unit: 'mês', cta: 'Assinar', photo: photo('realys-ia-chat'), sponsored: true },
+  { id: 'tk1', sector: 'tech', seg: 'ia', icon: '🤖', title: 'Atendente com IA no WhatsApp da sua loja', who: 'NeuralBR Soluções', detail: 'Responde clientes 24 h, mostra produtos do seu Loja Realyz e fecha pedidos.', price: 149, unit: 'mês', cta: 'Assinar', photo: photo('realys-ia-chat'), sponsored: true },
   { id: 'tk2', sector: 'tech', seg: 'ia', icon: '🧾', title: 'IA que lê notas e lança no fluxo de caixa', who: 'ContaFácil IA', detail: 'Fotografe a nota: a IA separa valores e lança no Caixa da área empresarial.', price: 79, unit: 'mês', cta: 'Assinar', photo: photo('realys-ia-nota') },
   { id: 'tk3', sector: 'tech', seg: 'ia', icon: '🍃', title: 'IA que identifica pragas pela foto da folha', who: 'AgroVisão IA', detail: 'Tire a foto na lavoura e receba o diagnóstico e o que fazer. Funciona na aba Agro.', price: 39, unit: 'mês', cta: 'Assinar', chains: ['graos', 'cafe', 'horti'], photo: photo('realys-ia-folha'), agrotech: true },
   { id: 'tk4', sector: 'tech', seg: 'robotica', icon: '🦾', title: 'Kit de robótica educacional (8 a 14 anos)', who: 'RoboKids Brasil', detail: 'Motores, sensores e app para programar. Envia para todo o Brasil.', price: 389.9, unit: 'kit', cta: 'Comprar', photo: photo('realys-robokit') },

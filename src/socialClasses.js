@@ -302,7 +302,7 @@ export const CLASSES = [
     subs: [
       { id: 'mei', label: 'MEI e autônomo', words: ['mei', 'autônomo', 'autônoma', 'por conta própria', 'freelancer', 'freela'] },
       { id: 'comercio', label: 'Comércio e loja', words: ['loja', 'comércio', 'mercado', 'revendo', 'revenda', 'boutique'] },
-      { id: 'food', label: 'Food e confeitaria', words: ['food truck', 'confeiteira', 'confeiteiro', 'bolos', 'doces', 'marmita', 'lanchonete', 'restaurante'] },
+      { id: 'food', label: 'Comida e confeitaria', words: ['food truck', 'confeiteira', 'confeiteiro', 'bolos', 'doces', 'marmita', 'lanchonete', 'restaurante'] },
       { id: 'online', label: 'Vendas online', words: ['loja virtual', 'e-commerce', 'ecommerce', 'vendo online', 'dropshipping'] },
       { id: 'startup', label: 'Startup', words: ['startup', 'saas', 'inovação', 'fundador', 'fundadora', 'founder'] },
       { id: 'liberal', label: 'Profissional liberal', words: ['advogado', 'advogada', 'contador', 'contadora', 'arquiteto', 'arquiteta', 'engenheiro', 'engenheira', 'corretor', 'corretora'] },

@@ -187,7 +187,7 @@ export default function GiftSheet() {
                 </Text>
               ) : null}
               <Text style={styles.note}>
-                <Ionicons name="information-circle-outline" size={12} color={colors.muted} /> Chega na hora, sem precisar aceitar. Quem recebe usa os créditos só dentro do Realyz (compras, Food, Shop e serviços): eles não podem ser sacados.
+                <Ionicons name="information-circle-outline" size={12} color={colors.muted} /> Chega na hora, sem precisar aceitar. Quem recebe usa os créditos só dentro do Realyz (compras, Comida, Loja e serviços): eles não podem ser sacados.
               </Text>
             </View>
 

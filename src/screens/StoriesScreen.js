@@ -450,7 +450,7 @@ function PostComposer({ visible, onClose, onPublish }) {
 
 // Novo Reel: um vídeo curto da galeria (até 60 s) e uma legenda.
 // escolherArea: empresa escolhe onde o Reel aparece (Shop, Food, Mercado, Serviços ou Negócios).
-const AREAS_REEL = [['shop', 'Shop'], ['food', 'Food'], ['mercado', 'Mercado'], ['servicos', 'Serviços'], ['negocios', 'Negócios']];
+const AREAS_REEL = [['shop', 'Loja'], ['food', 'Comida'], ['mercado', 'Mercado'], ['servicos', 'Serviços'], ['negocios', 'Negócios']];
 // Botão do Reel (opcional): Compre agora (um produto meu), Ver minha loja ou Ver minha página.
 const CTA_OPCOES = [
   ['', 'Nenhum', 'remove-circle-outline'],

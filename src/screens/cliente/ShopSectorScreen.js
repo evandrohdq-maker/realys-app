@@ -193,7 +193,7 @@ function SectorScreen({ sectorKey, explore, navigate }) {
       <View style={styles.tipBox}>
         <Ionicons name="storefront-outline" size={18} color={tint} />
         <Text style={[styles.detail, { flex: 1, marginLeft: 8, marginTop: 0 }]}>
-          Tem loja de {sector.title.toLowerCase()}? Cadastre o CNPJ e use "Lançar no Shop" no Estoque para seus produtos aparecerem aqui, no subgrupo certo.
+          Tem loja de {sector.title.toLowerCase()}? Cadastre o CNPJ e use "Lançar na Loja" no Estoque para seus produtos aparecerem aqui, no subgrupo certo.
         </Text>
       </View>
     </Screen>
