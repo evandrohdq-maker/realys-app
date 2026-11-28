@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { api, serverOn } from './api';
 import { useStore } from './store';
-import { ligarRecibo, ehRecibo } from './reciboNotificacao';
+import { ligarRecibo, ehRecibo, ehMsgDado, ligarBotoesMsg, tratarAcaoMsg } from './reciboNotificacao';
 
 export const CHANNEL = 'realyz';
 
@@ -18,7 +18,9 @@ if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     // O aviso silencioso do recibo de entrega nunca aparece na tela.
     handleNotification: async (n) => {
-      const silencioso = ehRecibo(n && n.request && n.request.content && n.request.content.data);
+      const dados = n && n.request && n.request.content && n.request.content.data;
+      // Recibo e a mensagem que chega só como dado nunca aparecem crus (a mensagem vira notificação com botões).
+      const silencioso = ehRecibo(dados) || ehMsgDado(dados);
       return { shouldShowBanner: !silencioso, shouldShowList: !silencioso, shouldPlaySound: !silencioso, shouldSetBadge: false };
     },
   });
@@ -40,7 +42,9 @@ export async function registerPush() {
   if (token && token !== sentToken) {
     // recibo: este aparelho avisa "chegou" quando a notificação da mensagem chega com o app fechado.
     const recibo = await ligarRecibo();
-    await api('POST', '/push/token', { token, platform: 'android', recibo });
+    // responder: este aparelho monta a notificação da mensagem com "Responder" e "Marcar como lida".
+    const responder = recibo && (await ligarBotoesMsg());
+    await api('POST', '/push/token', { token, platform: 'android', recibo, responder: !!responder });
     sentToken = token;
   }
   return token;
@@ -81,6 +85,8 @@ export function usePush() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const open = (resp) => {
+      // Botões Responder / Marcar como lida (app aberto ou em segundo plano): resolve sem abrir a conversa.
+      if (resp && (resp.actionIdentifier === 'responder' || resp.actionIdentifier === 'lida')) return tratarAcaoMsg(resp).catch(() => {});
       const go = goOf(resp);
       if (!go) return;
       if (go.chat && go.chat.userId) return dispatch({ type: 'OPEN_SERVER_CHAT', userId: go.chat.userId, name: go.chat.name });
@@ -88,7 +94,11 @@ export function usePush() {
       if (go.editor) return require('./edicao').abrirEditor();
       if (go.tab) dispatch({ type: 'NAV_REQUEST', go });
     };
-    Notifications.getLastNotificationResponseAsync().then(open).catch(() => {});
+    // Ao abrir o app: só leva para a tela da notificação tocada. Botões (Responder / Lida) já foram
+    // resolvidos na hora, com o app fechado; não manda de novo.
+    Notifications.getLastNotificationResponseAsync()
+      .then((r) => (r && r.actionIdentifier && r.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER ? null : open(r)))
+      .catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener(open);
     return () => sub.remove();
   }, [dispatch]);

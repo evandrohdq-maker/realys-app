@@ -97,12 +97,13 @@ export function makePush({ db, cfg }) {
     return token.value;
   }
 
-  const tokensOf = (userId) => db.prepare('SELECT token FROM push_tokens WHERE user_id = ?').all(userId).map((r) => r.token);
+  const tokensOf = (userId, { semResponder = false } = {}) =>
+    db.prepare(`SELECT token FROM push_tokens WHERE user_id = ?${semResponder ? ' AND responder = 0' : ''}`).all(userId).map((r) => r.token);
 
   // Manda para todos os aparelhos da pessoa. Código vencido (app desinstalado) é apagado.
-  async function send(userId, { title, body, go }) {
+  async function send(userId, { title, body, go }, opts) {
     if (!ligado) return 0;
-    const list = tokensOf(userId);
+    const list = tokensOf(userId, opts);
     if (!list.length) return 0;
     const at = await accessToken();
     let ok = 0;
@@ -140,8 +141,44 @@ export function makePush({ db, cfg }) {
     const b = Buffer.from(String(r || ''));
     return a.length === b.length && timingSafeEqual(a, b);
   }
+  // Responder / marcar como lida na notificação: assinatura própria (não serve para o recibo e vice-versa).
+  const resposta = (msgId, userId) => createHmac('sha256', segredo).update(`responder.${msgId}.${userId}`).digest('base64url').slice(0, 32);
+  function conferirResposta(msgId, userId, r) {
+    const a = Buffer.from(resposta(String(msgId), String(userId)));
+    const b = Buffer.from(String(r || ''));
+    return a.length === b.length && timingSafeEqual(a, b);
+  }
+  // Mensagem para aparelhos com app novo: vai só como dado; o próprio Realyz monta a notificação com
+  // "Responder" (escrever ali mesmo) e "Marcar como lida". Junto vai o recibo de entrega.
+  async function mandarMensagem(userId, d) {
+    const list = db.prepare('SELECT token FROM push_tokens WHERE user_id = ? AND responder = 1').all(userId).map((x) => x.token);
+    if (!list.length || !d || !d.id) return 0;
+    const n = AVISOS.message(d);
+    const at = await accessToken();
+    let ok = 0;
+    for (const t of list) {
+      const res = await doFetch(`https://fcm.googleapis.com/v1/projects/${conta.project_id}/messages:send`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: {
+            token: t,
+            data: { tipo: 'msg', m: String(d.id), u: String(userId), de: String(d.from || ''), nome: short(n.title, 60), texto: short(n.body, 300), r: resposta(d.id, userId), rr: recibo(d.id, userId) },
+            android: { priority: 'high', ttl: '604800s' },
+          },
+        }),
+      }).catch(() => null);
+      if (res && res.ok) ok++;
+      else if (res && (res.status === 404 || res.status === 400)) {
+        const j = await res.json().catch(() => ({}));
+        if (/UNREGISTERED|INVALID_ARGUMENT|registration-token-not-registered/.test(JSON.stringify(j))) db.prepare('DELETE FROM push_tokens WHERE token = ?').run(t);
+      }
+    }
+    return ok;
+  }
+
   async function mandarRecibo(userId, msgId) {
-    const list = db.prepare('SELECT token FROM push_tokens WHERE user_id = ? AND recibo = 1').all(userId).map((x) => x.token);
+    const list = db.prepare('SELECT token FROM push_tokens WHERE user_id = ? AND recibo = 1 AND responder = 0').all(userId).map((x) => x.token);
     if (!list.length) return 0;
     const at = await accessToken();
     let ok = 0;
@@ -167,9 +204,15 @@ export function makePush({ db, cfg }) {
       return;
     }
     if (!msg) return; // aviso que não vira notificação (ex.: andamento do vídeo)
+    if (type === 'message' && data && data.id) {
+      // Aparelhos com app novo recebem a mensagem com Responder e Marcar como lida; os outros, a notificação de sempre.
+      send(userId, msg, { semResponder: true }).catch((e) => console.error('[push]', e.message));
+      mandarMensagem(userId, data).catch((e) => console.error('[push msg]', e.message));
+      mandarRecibo(userId, data.id).catch((e) => console.error('[push recibo]', e.message));
+      return;
+    }
     send(userId, msg).catch((e) => console.error('[push]', e.message));
-    if (type === 'message' && data && data.id) mandarRecibo(userId, data.id).catch((e) => console.error('[push recibo]', e.message));
   }
 
-  return { ligado, send, aviso, tokensOf, recibo, conferirRecibo, mandarRecibo };
+  return { ligado, send, aviso, tokensOf, recibo, conferirRecibo, mandarRecibo, resposta, conferirResposta, mandarMensagem };
 }
