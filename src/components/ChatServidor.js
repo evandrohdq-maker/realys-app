@@ -17,6 +17,9 @@ import { Photo } from './ui';
 import { openMedia } from './MediaViewer';
 import { useGravador, podeGravarAudio } from '../audioRec';
 import { usePrivateScreen } from '../privacyGuard';
+import * as DocumentPicker from 'expo-document-picker';
+import { abrirArquivoProtegido } from '../abrirArquivo';
+import { transcreverAudio, podeTranscrever } from '../transcrever';
 
 let EA = null;
 let EV = null;
@@ -38,6 +41,26 @@ const hora = (t) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 const mmss = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+// Horário entre os blocos de mensagens (como "09:08" e "17:36"): aparece quando passou mais de 30 min.
+const BLOCO_MIN = 30 * 60 * 1000;
+const quando = (t) => {
+  const d = new Date(t);
+  const hoje = new Date();
+  const ontem = new Date(Date.now() - 86400000);
+  const mesmoDia = (a, b) => a.toDateString() === b.toDateString();
+  if (mesmoDia(d, hoje)) return hora(t);
+  if (mesmoDia(d, ontem)) return `Ontem ${hora(t)}`;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${hora(t)}`;
+};
+// Arquivos que dá para anexar (o servidor aceita os mesmos, só na conversa).
+const TIPOS_ARQUIVO = [
+  'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain', 'text/csv', 'application/zip',
+];
+const MIME_POR_EXT = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', txt: 'text/plain', csv: 'text/csv', zip: 'application/zip' };
+const extDe = (nome) => String(nome || '').split('.').pop().toLowerCase();
 
 // Como a foto, o vídeo ou o áudio pode ser visto por quem recebe. Com limite, o arquivo é apagado do
 // servidor quando acabam as vezes (servidor: POST /messages/:id/abrir e /fechar).
@@ -47,8 +70,8 @@ const MODOS = [
   { id: 'livre', icon: 'infinite-outline', titulo: 'Sem limite', sub: 'Fica na conversa, como sempre' },
 ];
 let ultimoModo = 'livre'; // a última escolha já vem marcada no próximo envio
-const NOME = { foto: 'Foto', video: 'Vídeo', audio: 'Áudio' };
-const ICONE = { foto: '📷', video: '🎬', audio: '🎤' };
+const NOME = { foto: 'Foto', video: 'Vídeo', audio: 'Áudio', arquivo: 'Arquivo' };
+const ICONE = { foto: '📷', video: '🎬', audio: '🎤', arquivo: '📎' };
 
 export default function ChatServidor() {
   const { state, dispatch } = useStore();
@@ -61,11 +84,17 @@ export default function ChatServidor() {
   const me = state.user && state.user.serverId;
   // null = ainda sabendo; true = loja/prestador; false = pessoa (perfil social).
   const [negocio, setNegocio] = useState(null);
+  // Quem está do outro lado: foto, nome, *usuário e se está online agora (para o topo da conversa).
+  const [perfil, setPerfil] = useState(null);
   useEffect(() => {
     setNegocio(null);
+    setPerfil(null);
     if (!open) return;
     api('GET', `/users/${open.userId}`)
-      .then((u) => setNegocio(!!(u && (u.negocio || u.kind === 'empresa'))))
+      .then((u) => {
+        setNegocio(!!(u && (u.negocio || u.kind === 'empresa')));
+        setPerfil(u || null);
+      })
       .catch(() => setNegocio(null));
   }, [open && open.userId]);
 
@@ -122,11 +151,11 @@ export default function ChatServidor() {
   };
   const amigos = negocio === false;
   // Foto, vídeo ou áudio: sobe como arquivo privado (só as duas pessoas veem) e vai na mensagem.
-  const mandarMidia = async (uri, mime, tipo, modo = 'livre') => {
+  const mandarMidia = async (uri, mime, tipo, modo = 'livre', fileName) => {
     setEnviando(tipo);
     try {
       const url = await uploadMedia(uri, mime, 'privado');
-      await api('POST', '/messages', { toId: open.userId, media: url.replace(/^https?:\/\/[^/]+/, ''), mediaType: tipo, text: '', visualizacao: modo });
+      await api('POST', '/messages', { toId: open.userId, media: url.replace(/^https?:\/\/[^/]+/, ''), mediaType: tipo, text: '', visualizacao: modo, fileName });
       await load();
     } catch (e) {
       Alert.alert('Não foi enviado', e.message || 'Tente de novo.');
@@ -147,6 +176,32 @@ export default function ChatServidor() {
     } catch (e) {
       Alert.alert('Enviar foto ou vídeo', 'Não deu para abrir a galeria.');
     }
+  };
+  // Anexar arquivo (PDF, Word, Excel, PowerPoint, texto, ZIP), até 50 MB.
+  const anexarArquivo = async () => {
+    try {
+      const r = await DocumentPicker.getDocumentAsync({ type: TIPOS_ARQUIVO, copyToCacheDirectory: true, multiple: false });
+      if (r.canceled || !r.assets || !r.assets[0]) return;
+      const a = r.assets[0];
+      const mime = MIME_POR_EXT[extDe(a.name)] || a.mimeType;
+      if (!TIPOS_ARQUIVO.includes(mime)) return Alert.alert('Anexar arquivo', 'Envie PDF, Word, Excel, PowerPoint, texto ou ZIP.');
+      if (a.size && a.size > 50 * 1024 * 1024) return Alert.alert('Anexar arquivo', 'O arquivo pode ter até 50 MB.');
+      mandarMidia(a.uri, mime, 'arquivo', 'livre', a.name);
+    } catch (e) {
+      Alert.alert('Anexar arquivo', 'Não deu para abrir os arquivos do aparelho.');
+    }
+  };
+  // Botão "+": mais opções de envio.
+  const mais = () =>
+    Alert.alert('Enviar', undefined, [
+      { text: 'Anexar arquivo (PDF, Word…)', onPress: anexarArquivo },
+      { text: 'Foto ou vídeo da galeria', onPress: anexar },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  const verPerfil = () => {
+    const id = open.userId;
+    close();
+    setTimeout(() => dispatch({ type: 'OPEN_PROFILE', id }), 250);
   };
   const fotografar = async () => {
     try {
@@ -223,10 +278,16 @@ export default function ChatServidor() {
           <TouchableOpacity onPress={close} accessibilityLabel="Voltar" style={{ padding: 4 }}>
             <Ionicons name="chevron-back" size={24} color={colors.text} />
           </TouchableOpacity>
-          <View style={{ flex: 1, marginLeft: 6 }}>
+          <TouchableOpacity onPress={verPerfil} style={st.headFoto} accessibilityLabel={`Ver o perfil de ${open.name}`}>
+            {perfil && perfil.photo ? <Photo uri={perfil.photo} style={st.headFotoImg} fallback="🙂" /> : <Text style={st.inicial}>{String(open.name || '?').charAt(0).toUpperCase()}</Text>}
+            {perfil && perfil.online ? <View style={st.onlineDot} /> : null}
+          </TouchableOpacity>
+          <View style={{ flex: 1, marginLeft: 8 }}>
             <Text style={st.title} numberOfLines={1}>{open.name}</Text>
             {/* Classificação pequenininha e colorida embaixo do nome; sem classificação, o aviso de sempre. */}
-            {amigos && minhasListas.length ? (
+            {perfil && perfil.online ? (
+              <Text style={[st.sub, { color: '#1F9D55', fontWeight: '700' }]} numberOfLines={1}>Online agora</Text>
+            ) : amigos && minhasListas.length ? (
               <TagLine contactId={open.userId} />
             ) : (
               <Text style={st.sub} numberOfLines={1}>{amigos ? 'Conversa entre amigos · só pessoas verificadas' : 'Conversa protegida pelo Realyz: contato e pagamento sempre por aqui'}</Text>
@@ -247,13 +308,28 @@ export default function ChatServidor() {
           ) : null}
         </View>
         <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: 14 }}>
+          {/* Topo da conversa: foto grande, nome, *usuário e Ver perfil. */}
+          {negocio !== null ? (
+            <View style={st.intro}>
+              {perfil && perfil.photo ? <Photo uri={perfil.photo} style={st.introFoto} fallback="🙂" /> : <View style={[st.introFoto, { alignItems: 'center', justifyContent: 'center', backgroundColor: '#F6EDD6' }]}><Text style={{ fontSize: 40, fontWeight: '800', color: colors.primaryDark }}>{String(open.name || '?').charAt(0).toUpperCase()}</Text></View>}
+              <Text style={st.introNome} numberOfLines={1}>{open.name}</Text>
+              {perfil && perfil.username ? <Text style={st.introUser} numberOfLines={1}>*{perfil.username}</Text> : null}
+              <TouchableOpacity onPress={verPerfil} style={st.introBtn} accessibilityLabel={`Ver o perfil de ${open.name}`}>
+                <Text style={st.introBtnT}>Ver perfil</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
           {!todas.length && negocio !== null ? <Text style={st.empty}>{negocio ? 'Mande sua dúvida. A loja responde por aqui.' : `Diga oi para ${String(open.name || '').split(' ')[0]}! 👋`}</Text> : null}
-          {todas.map((m) => {
+          {todas.map((m, i) => {
             const mine = m.from === me;
+            const antes = i > 0 ? todas[i - 1] : null;
+            const separa = m.at && (!antes || !antes.at || m.at - antes.at > BLOCO_MIN);
             return (
-              <View key={m.id} style={[st.bubble, mine ? st.mine : st.theirs, m.media && m.mediaType !== 'audio' && { padding: 4 }]}>
+              <React.Fragment key={m.id}>
+              {separa ? <Text style={st.bloco}>{quando(m.at)}</Text> : null}
+              <View style={[st.bubble, mine ? st.mine : st.theirs, m.media && m.mediaType !== 'audio' && m.mediaType !== 'arquivo' && { padding: 4 }]}>
                 {!mine && m.ia ? <Text style={st.ia}>Assistente virtual</Text> : null}
-                {m.efemera ? <LimitadaMsg m={m} mine={mine} onAbrir={() => abrirLimitada(m)} /> : m.media ? <MidiaMsg m={m} mine={mine} /> : null}
+                {m.efemera ? <LimitadaMsg m={m} mine={mine} onAbrir={() => abrirLimitada(m)} /> : m.media ? <MidiaMsg m={m} mine={mine} onTranscrito={load} /> : null}
                 {m.text ? <Text style={[st.text, mine && { color: '#FBF8F1' }, m.media && { paddingHorizontal: 8, paddingTop: 4 }]}>{m.text}</Text> : null}
                 {/* Hora e, nas minhas, as pétalas: enviada, entregue, lida (douradas). */}
                 <View style={[st.rodape, m.media && { paddingHorizontal: 8, paddingBottom: 2 }]}>
@@ -261,45 +337,59 @@ export default function ChatServidor() {
                   {mine ? <Petalas m={m} style={{ marginLeft: 5 }} /> : null}
                 </View>
               </View>
+              </React.Fragment>
             );
           })}
         </ScrollView>
         {emojis ? <EmojiBar onPick={(e) => setTxt((t) => t + e)} style={{ marginHorizontal: 10, marginBottom: 4 }} /> : null}
-        {enviando ? <Text style={st.subindo}>Enviando {enviando === 'foto' ? 'a foto' : enviando === 'video' ? 'o vídeo' : 'o áudio'}…</Text> : null}
+        {enviando ? <Text style={st.subindo}>Enviando {enviando === 'foto' ? 'a foto' : enviando === 'video' ? 'o vídeo' : enviando === 'arquivo' ? 'o arquivo' : 'o áudio'}…</Text> : null}
+        {/* Barra de escrever (modelo das redes): câmera redonda à esquerda; dentro da caixa, microfone,
+            galeria, emoji e "+" (anexar arquivo). Com texto escrito, aparece o enviar. */}
         <View style={[st.bar, { paddingBottom: 10 + insets.bottom }]}>
-          {amigos && !grav.gravando ? (
-            <>
-              <TouchableOpacity onPress={anexar} style={st.tool} accessibilityLabel="Enviar foto ou vídeo da galeria">
-                <Ionicons name="images-outline" size={22} color={colors.primary} />
-              </TouchableOpacity>
-              {Platform.OS !== 'web' ? (
-                <TouchableOpacity onPress={fotografar} style={st.tool} accessibilityLabel="Tirar foto e enviar">
-                  <Ionicons name="camera-outline" size={23} color={colors.primary} />
-                </TouchableOpacity>
-              ) : null}
-            </>
-          ) : null}
-          {!grav.gravando ? <EmojiButton open={emojis} onPress={() => setEmojis((v) => !v)} /> : null}
           {grav.gravando ? (
-            <View style={[st.input, st.gravando]}>
-              <TouchableOpacity onPress={grav.cancelar} accessibilityLabel="Cancelar o áudio" style={{ padding: 2 }}>
+            <View style={[st.caixa2, st.gravando]}>
+              <TouchableOpacity onPress={grav.cancelar} accessibilityLabel="Cancelar o áudio" style={{ padding: 4 }}>
                 <Ionicons name="close" size={20} color={colors.danger || '#D64545'} />
               </TouchableOpacity>
               <View style={st.recDot} />
-              <Text style={{ color: colors.text, fontWeight: '700' }}>Gravando {mmss(grav.segundos)}</Text>
+              <Text style={{ color: colors.text, fontWeight: '700', flex: 1 }}>Gravando {mmss(grav.segundos)}</Text>
+              <TouchableOpacity onPress={audio} disabled={!!enviando} style={[st.send, { backgroundColor: '#D64545', marginLeft: 4 }]} accessibilityLabel="Enviar o áudio">
+                <Ionicons name="send" size={18} color="#fff" />
+              </TouchableOpacity>
             </View>
           ) : (
-            <TextInput value={txt} onChangeText={setTxt} placeholder="Escreva sua mensagem" placeholderTextColor={colors.muted} style={st.input} multiline onSubmitEditing={enviar} />
-          )}
-          {/* Sem texto: o botão vira o microfone (toca para gravar, toca de novo para enviar). */}
-          {amigos && !txt.trim() && podeGravarAudio() ? (
-            <TouchableOpacity onPress={audio} disabled={!!enviando} style={[st.send, grav.gravando && { backgroundColor: '#D64545' }]} accessibilityLabel={grav.gravando ? 'Enviar o áudio' : 'Gravar áudio'}>
-              <Ionicons name={grav.gravando ? 'send' : 'mic'} size={19} color={colors.onPrimary} />
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity onPress={enviar} disabled={busy || !txt.trim()} style={[st.send, (busy || !txt.trim()) && { opacity: 0.5 }]} accessibilityLabel="Enviar">
-              <Ionicons name="send" size={18} color={colors.onPrimary} />
-            </TouchableOpacity>
+            <View style={st.caixa2}>
+              {amigos ? (
+                <TouchableOpacity onPress={Platform.OS === 'web' ? anexar : fotografar} style={st.camBtn} accessibilityLabel={Platform.OS === 'web' ? 'Enviar foto ou vídeo' : 'Tirar foto e enviar'}>
+                  <Ionicons name="camera" size={20} color={colors.onPrimary} />
+                </TouchableOpacity>
+              ) : null}
+              <TextInput value={txt} onChangeText={setTxt} placeholder="Mensagem…" placeholderTextColor={colors.muted} style={st.input2} multiline onSubmitEditing={enviar} />
+              {txt.trim() ? (
+                <TouchableOpacity onPress={enviar} disabled={busy} style={[st.send, busy && { opacity: 0.5 }]} accessibilityLabel="Enviar">
+                  <Ionicons name="send" size={18} color={colors.onPrimary} />
+                </TouchableOpacity>
+              ) : (
+                <>
+                  {amigos && podeGravarAudio() ? (
+                    <TouchableOpacity onPress={audio} disabled={!!enviando} style={st.tool} accessibilityLabel="Gravar áudio">
+                      <Ionicons name="mic-outline" size={23} color={colors.text} />
+                    </TouchableOpacity>
+                  ) : null}
+                  {amigos ? (
+                    <TouchableOpacity onPress={anexar} style={st.tool} accessibilityLabel="Enviar foto ou vídeo da galeria">
+                      <Ionicons name="image-outline" size={22} color={colors.text} />
+                    </TouchableOpacity>
+                  ) : null}
+                  <EmojiButton open={emojis} onPress={() => setEmojis((v) => !v)} />
+                  {amigos ? (
+                    <TouchableOpacity onPress={mais} style={st.tool} accessibilityLabel="Mais: anexar arquivo">
+                      <Ionicons name="add-circle-outline" size={24} color={colors.text} />
+                    </TouchableOpacity>
+                  ) : null}
+                </>
+              )}
+            </View>
           )}
         </View>
         <ClassifyModal visible={classificar} contactId={open.userId} name={open.name} onClose={() => setClassificar(false)} />
@@ -426,9 +516,16 @@ function VerLimitada({ item, onClose }) {
 }
 
 // Foto, vídeo ou áudio dentro da bolha.
-function MidiaMsg({ m, mine }) {
+function MidiaMsg({ m, mine, onTranscrito }) {
   const url = mediaUrl(m.media);
-  if (m.mediaType === 'audio') return <AudioMsg url={url} mine={mine} />;
+  if (m.mediaType === 'audio')
+    return (
+      <View>
+        <AudioMsg url={url} mine={mine} />
+        <Transcricao m={m} mine={mine} onTranscrito={onTranscrito} />
+      </View>
+    );
+  if (m.mediaType === 'arquivo') return <ArquivoMsg m={m} mine={mine} />;
   if (m.mediaType === 'video') {
     if (Platform.OS === 'web') return React.createElement('video', { src: url, controls: true, style: { width: 240, maxWidth: '100%', borderRadius: 14, display: 'block' } });
     if (EV) return <VideoNativo url={url} />;
@@ -439,6 +536,63 @@ function MidiaMsg({ m, mine }) {
     </TouchableOpacity>
   );
 }
+// Arquivo anexado: ícone, nome e tocar para abrir (no celular abre no app de PDF/Word; no site baixa).
+function ArquivoMsg({ m, mine }) {
+  const nome = m.fileName || 'Arquivo';
+  const ext = extDe(nome).toUpperCase().slice(0, 4) || 'ARQ';
+  const cor = mine ? '#FBF8F1' : colors.text;
+  const abrir = () => abrirArquivoProtegido(String(m.media).replace(/^https?:\/\/[^/]+/, ''), { mime: MIME_POR_EXT[extDe(nome)] || 'application/octet-stream', nome });
+  return (
+    <TouchableOpacity onPress={abrir} style={st.arquivo} accessibilityLabel={`Abrir o arquivo ${nome}`}>
+      <View style={st.arquivoIcone}>
+        <Ionicons name="document-text-outline" size={22} color={colors.primaryDark} />
+      </View>
+      <View style={{ flex: 1, marginLeft: 10, minWidth: 0 }}>
+        <Text style={{ color: cor, fontWeight: '700' }} numberOfLines={2}>{nome}</Text>
+        <Text style={{ color: mine ? 'rgba(251,248,241,0.7)' : colors.muted, fontSize: 12, marginTop: 1 }}>{ext} · tocar para abrir</Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+// "Ver transcrição" embaixo do áudio: mostra o texto do que foi falado. Se ainda não tem, o celular
+// transcreve (Android 13+) e guarda para as duas pessoas.
+function Transcricao({ m, mine, onTranscrito }) {
+  const [aberta, setAberta] = useState(false);
+  const [texto, setTexto] = useState(m.transcricao || null);
+  const [fazendo, setFazendo] = useState(false);
+  useEffect(() => {
+    if (m.transcricao) setTexto(m.transcricao);
+  }, [m.transcricao]);
+  if (m.pendente || String(m.id).startsWith('c_')) return null;
+  const cor = mine ? 'rgba(251,248,241,0.85)' : colors.muted;
+  const ver = async () => {
+    if (aberta) return setAberta(false);
+    if (texto) return setAberta(true);
+    if (!podeTranscrever()) return Alert.alert('Transcrição', 'A transcrição é feita no app, em celulares Android 13 ou mais novos. Quando alguém transcrever, aparece aqui.');
+    setFazendo(true);
+    try {
+      const t = await transcreverAudio(m.media);
+      if (!t) throw new Error('Não deu para entender a fala do áudio.');
+      setTexto(t);
+      setAberta(true);
+      api('POST', `/messages/${m.id}/transcricao`, { text: t }).then(() => onTranscrito && onTranscrito()).catch(() => {});
+    } catch (e) {
+      Alert.alert('Transcrição', e.message || 'Não deu para transcrever.');
+    } finally {
+      setFazendo(false);
+    }
+  };
+  return (
+    <View style={{ marginTop: 6 }}>
+      <TouchableOpacity onPress={ver} disabled={fazendo} accessibilityLabel={aberta ? 'Esconder a transcrição' : 'Ver transcrição do áudio'}>
+        <Text style={{ color: cor, fontSize: 13, fontWeight: '700' }}>{fazendo ? 'Transcrevendo…' : aberta ? 'Esconder transcrição' : 'Ver transcrição'}</Text>
+      </TouchableOpacity>
+      {aberta && texto ? <Text style={{ color: mine ? '#FBF8F1' : colors.text, fontSize: 14, lineHeight: 20, marginTop: 4 }}>{texto}</Text> : null}
+    </View>
+  );
+}
+
 function VideoNativo({ url, grande }) {
   const player = EV.useVideoPlayer({ uri: url }, (p) => {
     p.loop = false;
@@ -476,8 +630,24 @@ function AudioNativo({ url, mine }) {
 }
 
 const st = StyleSheet.create({
+  headFoto: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F6EDD6', alignItems: 'center', justifyContent: 'center', marginLeft: 2 },
+  headFotoImg: { width: 38, height: 38, borderRadius: 19 },
+  inicial: { color: colors.primaryDark, fontWeight: '800', fontSize: 16 },
+  onlineDot: { position: 'absolute', right: 0, bottom: 0, width: 11, height: 11, borderRadius: 6, backgroundColor: '#1F9D55', borderWidth: 2, borderColor: colors.bg },
+  intro: { alignItems: 'center', paddingTop: 18, paddingBottom: 22 },
+  introFoto: { width: 104, height: 104, borderRadius: 52 },
+  introNome: { color: colors.text, fontWeight: '800', fontSize: 21, marginTop: 10 },
+  introUser: { color: colors.muted, fontSize: 15, marginTop: 2 },
+  introBtn: { marginTop: 12, backgroundColor: colors.cardAlt || '#F5EFE2', borderRadius: 12, paddingHorizontal: 18, paddingVertical: 8 },
+  introBtnT: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  bloco: { alignSelf: 'center', color: colors.muted, fontSize: 12, fontWeight: '600', marginVertical: 10 },
+  caixa2: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#fff', borderRadius: 26, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 5, paddingVertical: 5, minHeight: 52 },
+  camBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  input2: { flex: 1, minHeight: 40, maxHeight: 120, paddingHorizontal: 10, paddingVertical: 9, color: colors.text, fontSize: 15 },
+  arquivo: { flexDirection: 'row', alignItems: 'center', minWidth: 200, maxWidth: 260 },
+  arquivoIcone: { width: 40, height: 40, borderRadius: 10, backgroundColor: '#FFF8E4', borderWidth: 1, borderColor: '#EAD7A4', alignItems: 'center', justifyContent: 'center' },
   headBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginLeft: 2 },
-  tool: { width: 38, height: 42, alignItems: 'center', justifyContent: 'center' },
+  tool: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   gravando: { flexDirection: 'row', alignItems: 'center' },
   recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#D64545', marginHorizontal: 8 },
   subindo: { color: colors.muted, fontSize: 12, textAlign: 'center', paddingVertical: 4 },
@@ -503,5 +673,5 @@ const st = StyleSheet.create({
   hora: { color: colors.muted, fontSize: 10.5 },
   bar: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg },
   input: { flex: 1, minHeight: 42, maxHeight: 120, borderRadius: 21, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 10, color: colors.text, fontSize: 15 },
-  send: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  send: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
 });

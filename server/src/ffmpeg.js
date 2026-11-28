@@ -69,6 +69,14 @@ export function makeFfmpeg(cfg = {}) {
     renameSync(tmp, file);
     return statSync(file).size;
   };
+  // Áudio de conversa -> WAV 16 kHz mono (o reconhecimento de voz do celular transcreve esse formato).
+  // Guarda ao lado do original (file.fala.wav) e devolve o caminho.
+  const falaWav = async (file) => {
+    const out = `${file}.fala.wav`;
+    if (existsSync(out)) return out;
+    await run(ffmpeg, ['-y', '-v', 'error', '-i', file, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-t', '300', out], { timeoutMs: 2 * 60 * 1000 });
+    return out;
+  };
   // Vídeo precisa converter? (fora do MP4/H.264, acima de 1080p ou com som que o Android não toca)
   const precisaConverter = (info) =>
     !!info.hasVideo && (info.vcodec !== 'h264' || Math.min(info.width, info.height) > 1080 || !/mp4|mov/.test(info.format) || (info.hasAudio && !['aac', 'mp3'].includes(info.acodec)));
@@ -85,5 +93,5 @@ export function makeFfmpeg(cfg = {}) {
     renameSync(tmp, file);
     return statSync(file).size;
   };
-  return { run, probe, ok, audioLeve, precisaConverter, videoUniversal, bin: ffmpeg };
+  return { falaWav, run, probe, ok, audioLeve, precisaConverter, videoUniversal, bin: ffmpeg };
 }

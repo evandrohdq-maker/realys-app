@@ -1569,6 +1569,10 @@ const MIGRATIONS = [
   // Botão do Reel: "Compre agora" (produto), "Ver loja" ou "Ver página" (JSON).
   `
   ALTER TABLE reels ADD COLUMN cta TEXT;
+  `,  // Conversa: arquivo anexado (nome do arquivo) e transcrição do áudio ("Ver transcrição").
+  `
+  ALTER TABLE messages ADD COLUMN file_name TEXT;
+  ALTER TABLE messages ADD COLUMN transcricao TEXT;
   `,
 ];
 
