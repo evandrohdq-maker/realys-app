@@ -85,7 +85,7 @@ export const NAV_TARGETS = [
   T('Aulas', { tab: 'servicos', seg: 'aulas' }, ['aulas particulares', 'aba aulas', 'aba de aulas']),
 
   // Comunidade (dentro dos Stories)
-  T('Comunidade', { tab: 'stories', seg: 'posts' }, ['comunidade', 'posts', 'postagens', 'feed', 'depoimentos']),
+  T('Início', { tab: 'stories', seg: 'posts' }, ['comunidade', 'posts', 'postagens', 'feed', 'depoimentos']),
   T('Mensagens', { tab: 'stories', seg: 'msgs' }, ['mensagens', 'mensagem', 'conversas', 'chat', 'bate papo', 'inbox', 'direct']),
   T('Contatos', { tab: 'stories', seg: 'contatos' }, ['contatos', 'contato', 'amigos', 'meus amigos']),
 

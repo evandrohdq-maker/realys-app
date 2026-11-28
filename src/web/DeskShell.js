@@ -104,7 +104,6 @@ function Side({ tabs, currentKey, onTab, onLotus, onMenu, onProfile, profileOn, 
 
 // Atalhos da Community, que no computador saem de baixo dos stories e vêm para cá.
 const SHORTCUTS = [
-  { top: 'comunidade', label: 'Feed do Início', icon: 'people-circle-outline' },
   { top: 'noticias', label: 'News', icon: 'newspaper-outline' },
   { top: 'eventos', label: 'Eventos', icon: 'sparkles-outline' },
   { top: 'stream', label: 'Play', icon: 'play-circle-outline' },

@@ -69,7 +69,7 @@ export default function HomeScreen({ goTo, explore, navigate }) {
 // Barra do topo da Community: Notícias, Eventos, Stream e Lives. 'comunidade' é o feed
 // (aberto pelo botão Community do rodapé), não aparece como botão no topo.
 export const COMMUNITY_TOP = [
-  { key: 'comunidade', label: 'Comunidade', icon: 'people-circle-outline' },
+  { key: 'comunidade', label: 'Início', icon: 'people-circle-outline' },
   { key: 'noticias', label: 'News', icon: 'newspaper-outline' },
   { key: 'eventos', label: 'Eventos', icon: 'sparkles-outline' },
   // Stream: rádios e TV online (entrou no lugar dos botões Promoções e Anúncios).
