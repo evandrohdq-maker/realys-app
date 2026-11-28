@@ -89,7 +89,7 @@ class RealysUpdaterModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RealysUpdater")
-    Events("onInstallStatus", "onPipChange")
+    Events("onInstallStatus", "onPipChange", "onLiveOverlay")
 
     OnCreate {
       InstallResultReceiver.listener = { status, message ->
@@ -106,7 +106,11 @@ class RealysUpdaterModule : Module() {
         // biblioteca de vídeo ausente ou diferente: a live de tela fica indisponível, o resto segue normal
       }
     }
-    OnDestroy { InstallResultReceiver.listener = null }
+    OnDestroy {
+      InstallResultReceiver.listener = null
+      LiveOverlay.onAction = null
+      LiveOverlay.hide()
+    }
     // Avisa o app quando entra e sai da janelinha (picture-in-picture), para ele mostrar só o player.
     OnActivityEntersForeground { hookPip() }
 
@@ -282,6 +286,35 @@ class RealysUpdaterModule : Module() {
         }
         true
       }
+    }
+
+    // ---------- Telinha por cima do jogo (live de tela) ----------
+    // Ver LiveOverlay.kt. O app liga ao começar a live de tela e atualiza a cada poucos segundos.
+    Function("canDrawOverlays") { LiveOverlay.canDraw(context) }
+    Function("openOverlayPermission") { LiveOverlay.openPermission(context) }
+    Function("liveOverlayShow") {
+      LiveOverlay.onAction = { action ->
+        // "Realyz": traz o app de volta para a frente na hora (sem esperar o JS).
+        if (action == "open") {
+          try {
+            val i = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            if (i != null) {
+              i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+              context.startActivity(i)
+            }
+          } catch (e: Throwable) {}
+        }
+        try {
+          sendEvent("onLiveOverlay", mapOf("action" to action))
+        } catch (e: Throwable) {}
+      }
+      LiveOverlay.show(context)
+    }
+    Function("liveOverlayUpdate") { data: Map<String, Any> -> LiveOverlay.update(data) }
+    Function("liveOverlayVisible") { on: Boolean -> LiveOverlay.setVisible(on) }
+    Function("liveOverlayHide") {
+      LiveOverlay.hide()
+      LiveOverlay.onAction = null
     }
 
     Function("supportsSilentUpdate") { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }

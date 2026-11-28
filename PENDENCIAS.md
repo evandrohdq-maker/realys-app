@@ -27,6 +27,20 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Limite do GitHub em repositório privado: 2.000 minutos/mês no plano grátis (cada APK ~15–20 min).
       Se estourar: voltar para público (não há mais senha no código depois do #66) ou GitHub Pro.
 
+## Lives com o servidor (feito em 28/11/2026) — testar no próximo APK
+
+- [x] Comentários, curtidas e presentes das lives de verdade passam pelo servidor (GET /lives/:id/feed,
+      POST /lives/:id/comments e /likes). Antes ficavam só no aparelho de quem escrevia, e a contagem de
+      quem assiste ficava sempre em 0.
+- [x] Quem transmite vê se a live está saindo de verdade: faixa verde "Transmitindo · X Mbps", amarela
+      (internet fraca), vermelha (caiu) ou cinza "Demonstração: sua live NÃO está saindo" com o motivo.
+- [x] Telinha por cima do jogo (Android, LiveOverlay.kt): bolinha AO VIVO com tempo e 👁, borda com a cor
+      do sinal, pisca dourada com presente; um toque abre comentários, curtidas e os botões Mic, Pausar,
+      Realyz e Encerrar (dois toques). Pede "Sobrepor a outros apps" antes de iniciar a live de tela.
+- [ ] Testar: celular A transmite a tela (MOBA) e celular B (ou o site) assiste e comenta; conferir que
+      a bolinha mostra quem assiste e que os comentários chegam com o jogo aberto.
+- [ ] Depois: mini prévia do vídeo dentro da telinha (o que o público está vendo).
+
 ## Compartilhar a tela (Arena Gamer e Hub de Negócios) — testar no primeiro APK com o servidor
 
 - [ ] **Minimizar o Re@lys com a tela sendo transmitida**: o jogo (ou qualquer app) tem que continuar indo

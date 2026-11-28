@@ -1,0 +1,83 @@
+// Lives: feed ao vivo (comentários, curtidas, presentes e quem está assistindo), que a telinha
+// por cima do jogo lê com o Realyz minimizado.
+//   npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadConfig } from '../src/config.js';
+import { createApp } from '../src/app.js';
+
+let app, base, dir;
+const S = {};
+
+async function api(method, path, { who, body } = {}) {
+  const h = {};
+  if (who) h.Authorization = `Bearer ${S[who].token}`;
+  if (body !== undefined) h['Content-Type'] = 'application/json';
+  const res = await fetch(base + path, { method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined });
+  const t = await res.text();
+  let data;
+  try {
+    data = JSON.parse(t);
+  } catch (e) {
+    data = t;
+  }
+  return { status: res.status, data };
+}
+const signup = (who, doc, username) =>
+  api('POST', '/auth/signup', { body: { kind: 'pessoa', name: who, doc, username, email: `${username}@realys.com`, password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-11-adesao-v21' } }).then((r) => {
+    assert.ok(r.status < 300, JSON.stringify(r.data));
+    S[who] = { token: r.data.accessToken, id: r.data.user.id };
+  });
+
+before(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'realys-feed-'));
+  app = createApp(loadConfig({ dataDir: dir, jwtSecret: 'x', videoUrl: 'https://video.teste', videoSecret: 'segredo' }));
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${app.server.address().port}`;
+  await signup('Gamer', '52998224725', 'gamer');
+  await signup('Fã', '11144477735', 'fanzoca');
+});
+after(async () => {
+  await app.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('feed da live: comentários, curtidas e quem assiste chegam ao streamer', async () => {
+  const live = (await api('POST', '/lives', { who: 'Gamer', body: { title: 'MOBA ranqueada', cat: 'gamers', source: 'tela' } })).data;
+  assert.equal(live.source, 'tela');
+
+  // O streamer lendo o feed não conta como espectador.
+  let f = (await api('GET', `/lives/${live.id}/feed`, { who: 'Gamer' })).data;
+  assert.equal(f.viewers, 0);
+  assert.equal(f.items.length, 0);
+
+  // O fã abre o feed: passa a contar como espectador.
+  await api('GET', `/lives/${live.id}/feed`, { who: 'Fã' });
+  const c = await api('POST', `/lives/${live.id}/comments`, { who: 'Fã', body: { text: 'Bora, joga muito!' } });
+  assert.equal(c.status, 201, JSON.stringify(c.data));
+  assert.equal((await api('POST', `/lives/${live.id}/likes`, { who: 'Fã', body: { n: 7 } })).data.likes, 7);
+
+  f = (await api('GET', `/lives/${live.id}/feed?since=0`, { who: 'Gamer' })).data;
+  assert.equal(f.viewers, 1);
+  assert.equal(f.likes, 7);
+  assert.equal(f.items[0].kind, 'comment');
+  assert.equal(f.items[0].text, 'Bora, joga muito!');
+  assert.equal(f.items[1].kind, 'like');
+
+  // Só o que é novo depois do último seq.
+  const seq = f.seq;
+  assert.equal((await api('GET', `/lives/${live.id}/feed?since=${seq}`, { who: 'Gamer' })).data.items.length, 0);
+
+  // Um comentário por segundo; texto proibido é barrado.
+  assert.equal((await api('POST', `/lives/${live.id}/comments`, { who: 'Fã', body: { text: 'de novo' } })).status, 429);
+  await new Promise((r) => setTimeout(r, 1100));
+  assert.equal((await api('POST', `/lives/${live.id}/comments`, { who: 'Fã', body: { text: 'manda nudes' } })).status, 400);
+
+  // Encerrou: comentar não dá mais e o feed diz que acabou.
+  await api('POST', `/lives/${live.id}/end`, { who: 'Gamer' });
+  assert.equal((await api('POST', `/lives/${live.id}/comments`, { who: 'Fã', body: { text: 'tchau' } })).status, 404);
+  assert.equal((await api('GET', `/lives/${live.id}/feed`, { who: 'Fã' })).data.status, 'encerrada');
+});

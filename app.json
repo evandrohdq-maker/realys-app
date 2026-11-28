@@ -30,6 +30,7 @@
         "ACCESS_FINE_LOCATION",
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_MEDIA_PROJECTION",
+        "SYSTEM_ALERT_WINDOW",
         "POST_NOTIFICATIONS"
       ],
       "googleServicesFile": "./google-services.json"

@@ -22,9 +22,11 @@ import { members } from '../../../people';
 import { artists } from '../../../extraData';
 import { storeChat, storeOfContact } from '../../../storeTrust';
 import { BLOCK_TEXT } from '../../../orderContact';
-import { LiveStage, openRealLive, endRealLive, realLivesOf } from '../../../components/LiveVideo';
+import { LiveStage, openRealLive, endRealLive, realLivesOf, LIVE_OFF_REASON } from '../../../components/LiveVideo';
+import { useLiveFeed, makeLikeSender } from '../../../liveFeed';
+import { overlayOk, overlayAllowed, openOverlayPermission, showOverlay, hideOverlay, overlayVisible, updateOverlay, onOverlayAction } from '../../../liveOverlay';
 import { serverOn, api, connectEvents } from '../../../api';
-import { setOpeningCurtain, onScreenPauseChange } from '../../../screenShare';
+import { setOpeningCurtain, onScreenPauseChange, setManualPause } from '../../../screenShare';
 import { webrtcOk, openPip, closePip } from '../../../video';
 import { setLiveKeep } from '../../../liveKeep';
 import { useArena, arenaVoiceRooms, arenaRoom, arenaServerOf, joinArenaVoice, leaveArenaVoice, usarServidorArena } from '../../../arena';
@@ -398,6 +400,16 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   const type = cat === 'cursos' || cat === 'faculdades' ? 'aula' : cat === 'compras' ? 'venda' : 'papo';
   // Live de verdade (servidor de vídeo contratado): id da live no servidor.
   const [realId, setRealId] = useState(null);
+  // Minha live NÃO está saindo do aparelho (modo demonstração): o motivo, para avisar com clareza.
+  const [demoReason, setDemoReason] = useState(null);
+  // Como a minha imagem está chegando ao servidor de vídeo: { conn: 'ok'|'fraco'|'caiu', kbps }.
+  const [link, setLink] = useState(null);
+  const [muted, setMuted] = useState(false);
+  const [manualPause, setManualPauseState] = useState(false);
+  const [likesTotal, setLikesTotal] = useState(0);
+  const [ended, setEnded] = useState(false);
+  const bcast = useRef(null); // sessão de transmissão (para mutar o microfone pela telinha)
+  const lastGift = useRef(null); // presente novo para piscar na telinha por cima do jogo
   // Só no computador: minha câmera numa janelinha do navegador (Picture-in-Picture). A tela da live some,
   // dá para navegar no Realyz e a transmissão continua. Fechar a janelinha volta para a live.
   const [mini, setMini] = useState(false);
@@ -428,6 +440,8 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   const teamRooms = mine && !onAir ? arenaVoiceRooms(myName).slice(0, 6) : [];
   const teamRoom = mine && onAir && team ? arenaRoom(arena.voice) : null;
   const close = () => {
+    hideOverlay();
+    setManualPause(false);
     if (mini) closePip();
     setMini(false);
     setLiveKeep(false);
@@ -438,15 +452,30 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     onClose();
   };
   const start = () => {
+    // Live de jogo no celular: a telinha por cima do jogo precisa da permissão "Sobrepor a outros apps".
+    if (source === 'tela' && overlayOk() && !overlayAllowed()) {
+      return Alert.alert(
+        'Ver a live por cima do jogo',
+        'Para ver os comentários, os presentes e quantas pessoas estão assistindo enquanto joga, libere "Sobrepor a outros apps" para o Realyz. Depois volte e toque em Iniciar live.',
+        [
+          { text: 'Agora não', style: 'cancel', onPress: () => startNow() },
+          { text: 'Liberar', onPress: () => openOverlayPermission() },
+        ]
+      );
+    }
+    startNow();
+  };
+  const startNow = () => {
     const sb = subOf(cat, sub);
     const liveTitle = title.trim() || (sb ? sb.label : catOf(cat).title);
     dispatch({ type: 'LIVE_START', live: { cat, sub: sb ? sb.key : null, hostType: me.type, hostId: me.id, host: me.name, title: liveTitle, viewers: 0, tag: sb ? sb.label : catOf(cat).label, photo: null, sponsored: false } });
     setOnAir(true);
     if (team) joinArenaVoice(team.sid, team.cid, myName);
     // Com o servidor de vídeo contratado, abre a live de verdade e a câmera passa a transmitir.
+    setDemoReason(null);
     openRealLive({ title: liveTitle, cat, hostType: me.type, source })
-      .then((id) => {
-        if (!id) return;
+      .then(({ id, reason }) => {
+        if (!id) return setDemoReason(reason || 'video_off');
         setRealId(id);
         // A gravação começa alguns segundos depois, quando a imagem já está chegando no servidor de vídeo.
         if (gravar) setTimeout(() => api('POST', `/lives/${id}/gravar`, { on: true }).catch(() => {}), 8000);
@@ -458,6 +487,12 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     if (!visible) return;
     setOnAir(!mine);
     setRealId(null);
+    setDemoReason(null);
+    setLink(null);
+    setMuted(false);
+    setManualPauseState(false);
+    setLikesTotal(0);
+    setEnded(false);
     setSource('camera');
     setTeam(null);
     setTeamMic(true);
@@ -578,6 +613,103 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     });
   }, [visible, mine, live && live.id]);
 
+  // ---------- Live de verdade: comentários, presentes, curtidas e plateia vêm do servidor ----------
+  const feedId = onAir ? (mine ? realId : live && live.real ? live.id : null) : null;
+  const myServerId = state.user && state.user.serverId;
+  useLiveFeed(feedId, (f, first) => {
+    setViewers(f.viewers || 0);
+    setLikesTotal(f.likes || 0);
+    if (!mine) setRemotePause(f.paused || null);
+    if (f.status && f.status !== 'ao_vivo') {
+      if (!ended) {
+        setEnded(true);
+        if (mine) Alert.alert('Live encerrada', 'A sua live foi encerrada pelo servidor.');
+      }
+      return;
+    }
+    const novos = [];
+    for (const it of f.items || []) {
+      if (it.kind === 'comment') {
+        // O meu comentário já apareceu na hora em que mandei.
+        if (!first && it.uid && it.uid === myServerId) continue;
+        novos.push({ who: it.host ? `${it.who} (streamer)` : it.who, what: it.text });
+      } else if (it.kind === 'gift') {
+        const g = liveGiftOf(it.gift);
+        if (!g) continue;
+        if (!first && it.uid && it.uid === myServerId) continue;
+        const q = it.qty || 1;
+        novos.push({ who: it.who, what: `enviou ${g.name}${q > 1 ? ` x${q}` : ''}`, gift: true, g });
+        if (!first) {
+          if (mine) setEarned((e) => +(e + liveGiftCost(g, q).net).toFixed(2));
+          if (g.value >= 10) showBurst(g, q, it.who);
+          lastGift.current = `${it.who} enviou ${g.name}${q > 1 ? ` x${q}` : ''}`;
+        }
+      }
+    }
+    if (novos.length) setComments((cs) => [...cs, ...novos].slice(-6));
+  });
+  const likeSend = useRef(null);
+  useEffect(() => {
+    likeSend.current = !mine && feedId ? makeLikeSender(feedId) : null;
+  }, [feedId, mine]);
+
+  // ---------- Telinha por cima do jogo (live de tela no celular) ----------
+  const overlayOn = !!(screenLive && realId && overlayAllowed());
+  useEffect(() => {
+    if (!overlayOn) return;
+    showOverlay();
+    // Com o Realyz na frente, a própria tela da live já mostra tudo: a telinha some.
+    overlayVisible(AppState.currentState !== 'active');
+    const sub = AppState.addEventListener('change', (st2) => overlayVisible(st2 !== 'active'));
+    return () => {
+      sub.remove();
+      hideOverlay();
+    };
+  }, [overlayOn]);
+  const actRef = useRef(null);
+  actRef.current = (a) => {
+    if (a === 'mic') {
+      const next = !muted;
+      setMuted(next);
+      if (bcast.current) bcast.current.mute(next);
+    } else if (a === 'pause') {
+      const next = !manualPause;
+      setManualPauseState(next);
+      setManualPause(next);
+    } else if (a === 'end') close();
+  };
+  useEffect(() => (overlayOn ? onOverlayAction((a) => actRef.current && actRef.current(a)) : undefined), [overlayOn]);
+  useEffect(() => {
+    if (!overlayOn) return;
+    const paused = !!myPause;
+    const conn = paused ? 'pausado' : link ? link.conn : 'ok';
+    const signalText = paused
+      ? myPause === 'abrindo'
+        ? 'Tela escondida (abrindo o jogo)'
+        : manualPause
+        ? 'Tela pausada por você'
+        : 'Tela pausada por segurança'
+      : !link || link.kbps == null
+      ? 'Ligando a transmissão…'
+      : link.conn === 'caiu'
+      ? 'A transmissão caiu. Confira a internet.'
+      : link.conn === 'fraco'
+      ? `Internet fraca · ${link.kbps} kbps`
+      : `Transmitindo · ${(link.kbps / 1000).toFixed(1)} Mbps`;
+    updateOverlay({
+      time: mmss(secs),
+      viewers,
+      likes: likesTotal,
+      conn,
+      signalText,
+      muted,
+      paused: manualPause,
+      lines: comments.slice(-4).map((c) => `${c.who}: ${c.what}`),
+      gift: lastGift.current || '',
+    });
+    lastGift.current = null;
+  }, [overlayOn, secs, viewers, likesTotal, link, myPause, muted, manualPause, comments]);
+
   const gift = liveGiftOf(pick);
   const cost = liveGiftCost(gift, qty);
   const sendGift = () => {
@@ -603,7 +735,12 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     if (!text.trim()) return;
     const m = moderateText(text, 'publico');
     if (!m.ok) return Alert.alert('Não foi enviado', m.why);
-    setComments((cs) => [...cs.slice(-5), { who: userName || 'Você', what: text.trim() }]);
+    const t = text.trim();
+    if (feedId) {
+      // Live de verdade: o comentário vai para o servidor e chega para todos (e para o streamer).
+      api('POST', `/lives/${feedId}/comments`, { text: t }).catch((e) => Alert.alert('Comentário não enviado', (e && e.message) || 'Tente de novo.'));
+    }
+    setComments((cs) => [...cs.slice(-5), { who: userName || 'Você', what: t }]);
     setText('');
   };
 
@@ -618,7 +755,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           </View>
         ) : null}
         {/* Vídeo de verdade: minha câmera transmitindo, ou a live que estou assistindo. */}
-        <LiveStage liveId={mine ? realId : live && live.real ? live.id : null} mine={mine} onAir={onAir} screen={mine && source === 'tela'} withCam={Platform.OS === 'web' && camOver} viewScreen={!mine && live && live.source === 'tela'} onError={(m) => Alert.alert('Vídeo da live', m)} />
+        <LiveStage liveId={mine ? realId : live && live.real ? live.id : null} mine={mine} onAir={onAir} screen={mine && source === 'tela'} withCam={Platform.OS === 'web' && camOver} viewScreen={!mine && live && live.source === 'tela'} onError={(m) => Alert.alert('Vídeo da live', m)} onLink={setLink} onSession={(se) => (bcast.current = se)} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(3,5,10,0.25)' }]} pointerEvents="none" />
         {/* Tela cheia (celular deitado): só o vídeo, o AO VIVO e o botão de sair da tela cheia. */}
         {full ? (
@@ -706,6 +843,32 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
             <Ionicons name="close" size={22} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
+
+        {/* Minha live: está saindo de verdade? (antes parecia transmitir mesmo no modo demonstração) */}
+        {mine && onAir ? (
+          <View style={[styles.linkBar, demoReason ? styles.linkDemo : link && link.conn === 'caiu' ? styles.linkBad : link && link.conn === 'fraco' ? styles.linkWeak : null]}>
+            <Ionicons name={demoReason ? 'alert-circle' : link && link.conn !== 'ok' ? 'cellular-outline' : 'radio'} size={14} color="#fff" />
+            <Text style={styles.linkText} numberOfLines={3}>
+              {demoReason
+                ? `Demonstração: sua live NÃO está saindo para ninguém. ${LIVE_OFF_REASON[demoReason] || ''}`
+                : !realId
+                ? 'Abrindo a live no servidor…'
+                : !link || link.kbps == null
+                ? 'Ligando a transmissão…'
+                : link.conn === 'caiu'
+                ? 'A transmissão caiu. Confira a internet e abra a live de novo.'
+                : link.conn === 'fraco'
+                ? `Internet fraca: a imagem pode travar (${link.kbps} kbps)`
+                : `Transmitindo para o Realyz · ${(link.kbps / 1000).toFixed(1)} Mbps${muted ? ' · microfone mudo' : ''}`}
+            </Text>
+          </View>
+        ) : null}
+        {!mine && ended ? (
+          <View style={[styles.linkBar, styles.linkDemo]}>
+            <Ionicons name="stop-circle" size={14} color="#fff" />
+            <Text style={styles.linkText}>Esta live terminou.</Text>
+          </View>
+        ) : null}
 
         {teamRoom ? (
           <View style={styles.teamBar} accessibilityLabel={`Sala de voz ${teamRoom.room}, ${teamRoom.people.length} na sala`}>
@@ -958,7 +1121,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
                   <TouchableOpacity style={[styles.heart, tray && { backgroundColor: '#F5C331' }]} onPress={() => setTray(!tray)} accessibilityLabel="Enviar presente">
                     <Ionicons name="gift" size={21} color={tray ? '#0B1124' : '#F5C331'} />
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.heart} onPress={() => setLiked(liked + 1)} accessibilityLabel="Curtir">
+                  <TouchableOpacity style={styles.heart} onPress={() => (setLiked(liked + 1), likeSend.current && likeSend.current(1))} accessibilityLabel="Curtir">
                     <Ionicons name="heart" size={22} color="#FF5A7A" />
                     {liked ? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: "#FFFFFF", fontSize: 10, fontWeight: '700' }}>{liked}</Text> : null}
                   </TouchableOpacity>
@@ -998,6 +1161,11 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
 }
 
 const styles = StyleSheet.create({
+  linkBar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginHorizontal: 14, marginTop: 6, backgroundColor: 'rgba(48,160,88,0.85)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '92%' },
+  linkWeak: { backgroundColor: 'rgba(200,150,0,0.9)' },
+  linkBad: { backgroundColor: 'rgba(229,72,77,0.9)' },
+  linkDemo: { backgroundColor: 'rgba(90,90,100,0.92)' },
+  linkText: { color: '#fff', fontSize: 12, fontWeight: '700', marginLeft: 6, flexShrink: 1 },
   liveDesk: { margin: 18, borderRadius: 28, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(245,195,49,0.55)', shadowColor: '#8A6407', shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
   peekBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center', padding: 28 },
   peekCard: { alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: 24, padding: 22, alignItems: 'center', ...soft },

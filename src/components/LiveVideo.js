@@ -18,7 +18,12 @@ import { aCada, useTelaNaFrente } from '../ritmo';
 
 // Fundo de vídeo da live: transmite (mine) ou assiste. onError avisa a tela (ex.: sem permissão).
 // screen: live de jogo, transmite a TELA do celular em vez da câmera.
-export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, withCam }) {
+export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, withCam, onLink, onSession }) {
+  // Quem transmite: como a imagem está saindo (para a telinha por cima do jogo e o aviso na tela).
+  const linkCb = useRef(onLink);
+  linkCb.current = onLink;
+  const sessCb = useRef(onSession);
+  sessCb.current = onSession;
   const [stream, setStream] = useState(null);
   const [loading, setLoading] = useState(false);
   const [screenOn, setScreenOn] = useState(false);
@@ -63,6 +68,38 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             onState: (c) => c === 'failed' && onError && onError('Sua imagem não está chegando ao servidor de vídeo. Confira a internet e abra a live de novo.'),
           });
           flip.current = session.flip;
+          if (sessCb.current) sessCb.current(session);
+          // A cada 3 s confere quanto está saindo de verdade para o servidor de vídeo (kbps):
+          // "ok" = chegando bem, "fraco" = pouco sinal, "caiu" = a ligação caiu ou nada está saindo.
+          let lastBytes = null;
+          let lastAt = 0;
+          const medir = async () => {
+            const pc = session && session.pc;
+            if (!pc || !alive) return;
+            let bytes = 0;
+            try {
+              const stats = await pc.getStats();
+              stats.forEach((r) => {
+                if (r.type === 'outbound-rtp' && (r.kind === 'video' || r.mediaType === 'video')) bytes += r.bytesSent || 0;
+              });
+            } catch (e) {
+              return;
+            }
+            const t = Date.now();
+            const kbps = lastBytes == null ? null : Math.max(0, Math.round(((bytes - lastBytes) * 8) / Math.max(1, t - lastAt)));
+            lastBytes = bytes;
+            lastAt = t;
+            const st = pc.connectionState;
+            const conn = st === 'failed' || st === 'disconnected' || st === 'closed' ? 'caiu' : kbps == null ? 'ok' : kbps < 150 ? 'fraco' : 'ok';
+            if (linkCb.current) linkCb.current({ conn, kbps, state: st });
+          };
+          const statsTimer = setInterval(medir, 3000);
+          const stop0 = session.stop;
+          session.stop = () => {
+            clearInterval(statsTimer);
+            if (sessCb.current) sessCb.current(null);
+            stop0();
+          };
           if (alive) (screen ? (setScreenOn(true), setCamPrev(session.stream._camPreview || null)) : setStream(session.stream));
         } else {
           // Sem imagem em 20 s depois de ligar: avisa e tenta de novo.
@@ -191,13 +228,22 @@ export async function realLivesOf(cat) {
   }
 }
 
-// Abre a live no servidor (para transmitir de verdade). Devolve o id ou null (modo demonstração).
+// Abre a live no servidor (para transmitir de verdade).
+// Devolve { id } ou { id: null, reason } (modo demonstração: a live NÃO sai do aparelho), para a tela
+// avisar com clareza em vez de parecer que está transmitindo.
+export const LIVE_OFF_REASON = {
+  sem_servidor: 'Você está numa conta de demonstração (sem ligação com o servidor do Realyz).',
+  sem_componente: 'Este app não tem o componente de vídeo. Instale o APK mais novo.',
+  offline: 'Sem ligação com o servidor do Realyz agora. Confira a internet.',
+  video_off: 'O servidor de vídeo do Realyz está desligado.',
+};
 export async function openRealLive({ title, cat, hostType, source }) {
-  if (!serverOn() || !webrtcOk()) return null;
+  if (!serverOn()) return { id: null, reason: 'sem_servidor' };
+  if (!webrtcOk()) return { id: null, reason: 'sem_componente' };
   const st = await videoStatus(true);
-  if (!st.on) return null;
+  if (!st.on) return { id: null, reason: st.reason || 'video_off' };
   const l = await api('POST', '/lives', { title, cat, hostType, source });
-  return l.id;
+  return { id: l.id };
 }
 export const endRealLive = (id) => id && api('POST', `/lives/${id}/end`).catch(() => {});
 
