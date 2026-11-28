@@ -336,7 +336,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     const H = Dimensions.get('window').height;
     if (queue.length < 2) {
       Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start();
-      setSwipeHint(`Só tem esta live em ${catOf(live.cat).label} agora`);
+      setSwipeHint(`Só tem esta transmissão em ${catOf(live.cat).label} agora`);
       setTimeout(() => setSwipeHint(null), 1800);
       return;
     }
@@ -455,7 +455,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     // Live de jogo no celular: a telinha por cima do jogo precisa da permissão "Sobrepor a outros apps".
     if (source === 'tela' && overlayOk() && !overlayAllowed()) {
       return Alert.alert(
-        'Ver a live por cima do jogo',
+        'Ver a transmissão por cima do jogo',
         'Para ver os comentários, os presentes e quantas pessoas estão assistindo enquanto joga, libere "Sobrepor a outros apps" para o Realyz. Depois volte e toque em Iniciar live.',
         [
           { text: 'Agora não', style: 'cancel', onPress: () => startNow() },
@@ -480,7 +480,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
         // A gravação começa alguns segundos depois, quando a imagem já está chegando no servidor de vídeo.
         if (gravar) setTimeout(() => api('POST', `/lives/${id}/gravar`, { on: true }).catch(() => {}), 8000);
       })
-      .catch((e) => Alert.alert('Live', (e && e.message) || 'Não foi possível abrir a live no servidor.'));
+      .catch((e) => Alert.alert('Transmissão', (e && e.message) || 'Não foi possível abrir a transmissão no servidor.'));
   };
 
   useEffect(() => {
@@ -507,7 +507,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     slide.setValue(0);
     // Dica rápida ao abrir a live de outra pessoa: puxar para cima passa para a próxima do segmento.
     if (!mine && liveProp && liveProp.cat) {
-      setSwipeHint(`Puxe para cima: próxima live de ${catOf(liveProp.cat).label}`);
+      setSwipeHint(`Puxe para cima: próxima transmissão de ${catOf(liveProp.cat).label}`);
       const t = setTimeout(() => setSwipeHint(null), 2600);
       return () => clearTimeout(t);
     }
@@ -530,7 +530,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   // Missão do dia: 3 minutos assistindo lives da classe dão pontos Realyz (uma vez por dia e por classe).
   useEffect(() => {
     if (mine || !live || secs !== LIVE_MISSION_SECS) return;
-    dispatch({ type: 'AD_REWARD', id: missionId(live.cat), points: LIVE_MISSION_POINTS, desc: `lives de ${catOf(live.cat).label}` });
+    dispatch({ type: 'AD_REWARD', id: missionId(live.cat), points: LIVE_MISSION_POINTS, desc: `transmissões de ${catOf(live.cat).label}` });
   }, [secs]);
 
   useEffect(() => {
@@ -623,7 +623,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     if (f.status && f.status !== 'ao_vivo') {
       if (!ended) {
         setEnded(true);
-        if (mine) Alert.alert('Live encerrada', 'A sua live foi encerrada pelo servidor.');
+        if (mine) Alert.alert('Transmissão encerrada', 'A sua transmissão foi encerrada pelo servidor.');
       }
       return;
     }
@@ -755,7 +755,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           </View>
         ) : null}
         {/* Vídeo de verdade: minha câmera transmitindo, ou a live que estou assistindo. */}
-        <LiveStage liveId={mine ? realId : live && live.real ? live.id : null} mine={mine} onAir={onAir} screen={mine && source === 'tela'} withCam={Platform.OS === 'web' && camOver} viewScreen={!mine && live && live.source === 'tela'} onError={(m) => Alert.alert('Vídeo da live', m)} onLink={setLink} onSession={(se) => (bcast.current = se)} />
+        <LiveStage liveId={mine ? realId : live && live.real ? live.id : null} mine={mine} onAir={onAir} screen={mine && source === 'tela'} withCam={Platform.OS === 'web' && camOver} viewScreen={!mine && live && live.source === 'tela'} onError={(m) => Alert.alert('Vídeo da transmissão', m)} onLink={setLink} onSession={(se) => (bcast.current = se)} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(3,5,10,0.25)' }]} pointerEvents="none" />
         {/* Tela cheia (celular deitado): só o vídeo, o AO VIVO e o botão de sair da tela cheia. */}
         {full ? (
@@ -766,14 +766,14 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
             {live ? <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '700', marginLeft: 10, flexShrink: 1, marginTop: 3 }}>{live.host}</Text> : null}
             <View style={{ flex: 1 }} />
             {!mine && live ? (
-              <TouchableOpacity style={[styles.iconBtnDark, { marginRight: 8 }]} onPress={() => swipeRef.current && swipeRef.current(1)} accessibilityLabel="Próxima live">
+              <TouchableOpacity style={[styles.iconBtnDark, { marginRight: 8 }]} onPress={() => swipeRef.current && swipeRef.current(1)} accessibilityLabel="Próxima transmissão">
                 <Ionicons name="play-skip-forward" size={18} color="#FFFFFF" />
               </TouchableOpacity>
             ) : null}
             {!mine && live ? (
               <TouchableOpacity
                 style={[styles.iconBtnDark, { marginRight: 8 }]}
-                accessibilityLabel="Minimizar a live numa janelinha"
+                accessibilityLabel="Minimizar a transmissão numa janelinha"
                 onPress={() => {
                   rot.exit();
                   onClose();
@@ -804,7 +804,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           ) : null}
           {onAir && mine ? <Text style={{ color: "#FFFFFF", fontWeight: '700', marginLeft: 8 }}>{mmss(secs)}</Text> : null}
           {onAir && mine ? (
-            <View style={styles.earned} accessibilityLabel={`Presentes recebidos nesta live: ${brl(earned)}`}>
+            <View style={styles.earned} accessibilityLabel={`Presentes recebidos nesta transmissão: ${brl(earned)}`}>
               <Ionicons name="gift" size={13} color="#0B1124" />
               <Text style={styles.earnedText}>{brl(earned)}</Text>
             </View>
@@ -812,7 +812,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           <View style={{ flex: 1 }} />
           {/* Próxima live do mesmo segmento (o mesmo que puxar para cima). */}
           {!mine && live ? (
-            <TouchableOpacity style={[styles.iconBtnDark, { marginRight: 8 }]} onPress={() => swipeRef.current && swipeRef.current(1)} accessibilityLabel="Próxima live">
+            <TouchableOpacity style={[styles.iconBtnDark, { marginRight: 8 }]} onPress={() => swipeRef.current && swipeRef.current(1)} accessibilityLabel="Próxima transmissão">
               <Ionicons name="play-skip-forward" size={18} color="#FFFFFF" />
             </TouchableOpacity>
           ) : null}
@@ -824,7 +824,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           {!mine && live ? (
             <TouchableOpacity
               style={[styles.iconBtnDark, { marginRight: 8 }]}
-              accessibilityLabel="Minimizar a live numa janelinha"
+              accessibilityLabel="Minimizar a transmissão numa janelinha"
               onPress={() => {
                 // A live vira uma janelinha flutuante: dá para mexer no resto do app e voltar com um toque.
                 onClose();
@@ -850,13 +850,13 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
             <Ionicons name={demoReason ? 'alert-circle' : link && link.conn !== 'ok' ? 'cellular-outline' : 'radio'} size={14} color="#fff" />
             <Text style={styles.linkText} numberOfLines={3}>
               {demoReason
-                ? `Demonstração: sua live NÃO está saindo para ninguém. ${LIVE_OFF_REASON[demoReason] || ''}`
+                ? `Demonstração: sua transmissão NÃO está saindo para ninguém. ${LIVE_OFF_REASON[demoReason] || ''}`
                 : !realId
-                ? 'Abrindo a live no servidor…'
+                ? 'Abrindo a transmissão no servidor…'
                 : !link || link.kbps == null
                 ? 'Ligando a transmissão…'
                 : link.conn === 'caiu'
-                ? 'A transmissão caiu. Confira a internet e abra a live de novo.'
+                ? 'A transmissão caiu. Confira a internet e abra a transmissão de novo.'
                 : link.conn === 'fraco'
                 ? `Internet fraca: a imagem pode travar (${link.kbps} kbps)`
                 : `Transmitindo para o Realyz · ${(link.kbps / 1000).toFixed(1)} Mbps${muted ? ' · microfone mudo' : ''}`}
@@ -866,7 +866,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
         {!mine && ended ? (
           <View style={[styles.linkBar, styles.linkDemo]}>
             <Ionicons name="stop-circle" size={14} color="#fff" />
-            <Text style={styles.linkText}>Esta live terminou.</Text>
+            <Text style={styles.linkText}>Esta transmissão terminou.</Text>
           </View>
         ) : null}
 
@@ -917,7 +917,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
 
         {mine && !onAir ? (
           <View style={styles.goLive}>
-            <Text style={styles.goLiveTitle}>Abrir uma live</Text>
+            <Text style={styles.goLiveTitle}>Abrir uma transmissão</Text>
             <Text style={{ color: colors.muted, marginBottom: 12 }}>Sua galera recebe o aviso na hora.</Text>
             <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 6 }}>Sobre o quê?</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
@@ -983,7 +983,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
             {cat === 'gamers' || source === 'tela' ? (
               <View style={{ marginBottom: 10 }}>
                 <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 2 }}>Jogar com o time</Text>
-                <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 6 }}>Entre numa sala de voz da Arena Gamer ao abrir a live e fale com o seu time sem sair do Realyz.</Text>
+                <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 6 }}>Entre numa sala de voz da Arena Gamer ao abrir a transmissão e fale com o seu time sem sair do Realyz.</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <TouchableOpacity style={[styles.typeChip, !team && styles.typeChipOn]} onPress={() => setTeam(null)} accessibilityLabel="Sem sala de voz">
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: !team ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: '700' }}>Sem sala</Text>
@@ -1015,21 +1015,21 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
                 );
               })}
             </View>
-            {cat === 'noticias' ? <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 8 }}>Noticiário ao vivo passa pela IA verificadora: notícia falsa derruba a live.</Text> : null}
+            {cat === 'noticias' ? <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 8 }}>Noticiário ao vivo passa pela IA verificadora: notícia falsa derruba a transmissão.</Text> : null}
             <TextInput
               style={styles.goLiveInput}
-              placeholder={type === 'aula' ? 'Tema da aula (ex.: Matemática para o Enem)' : type === 'venda' ? 'O que você vai vender (ex.: Coleção de verão)' : 'Título da live (ex.: Bate-papo com a comunidade)'}
+              placeholder={type === 'aula' ? 'Tema da aula (ex.: Matemática para o Enem)' : type === 'venda' ? 'O que você vai vender (ex.: Coleção de verão)' : 'Título da transmissão (ex.: Bate-papo com a comunidade)'}
               placeholderTextColor={colors.muted}
               value={title}
               onChangeText={setTitle}
             />
-            <TouchableOpacity onPress={() => setGravar(!gravar)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }} accessibilityLabel={gravar ? 'Não gravar a live' : 'Gravar a live para fazer cortes'}>
+            <TouchableOpacity onPress={() => setGravar(!gravar)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }} accessibilityLabel={gravar ? 'Não gravar a transmissão' : 'Gravar a transmissão para fazer cortes'}>
               <Ionicons name={gravar ? 'checkbox' : 'square-outline'} size={20} color={gravar ? colors.primary : colors.muted} />
               <Text style={{ color: colors.text, fontSize: 13, marginLeft: 8, flex: 1 }}>Gravar para fazer cortes no editor de vídeo (fica 7 dias)</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.goLiveBtn} onPress={start}>
               <Ionicons name="radio-outline" size={20} color="#fff" />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '700', fontSize: 16, marginLeft: 8 }}>Iniciar live</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '700', fontSize: 16, marginLeft: 8 }}>Iniciar transmissão</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -1098,7 +1098,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.trayNote}>
-                  Quem transmite recebe {brl(cost.net)} em créditos de live (a taxa de {brl(cost.fee)} do Realyz sai do presente). Você ganha +{giftPoints(cost.value, state.gifts.filter((x) => x.dir === 'enviado').length).total} pontos Realyz., que viram moeda Realyz.
+                  Quem transmite recebe {brl(cost.net)} em créditos de transmissão (a taxa de {brl(cost.fee)} do Realyz sai do presente). Você ganha +{giftPoints(cost.value, state.gifts.filter((x) => x.dir === 'enviado').length).total} pontos Realyz., que viram moeda Realyz.
                 </Text>
               </View>
             ) : null}

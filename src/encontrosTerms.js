@@ -43,7 +43,7 @@ export const ENCONTROS_TERMS = [
   {
     title: '8. Seus dados e privacidade (LGPD)',
     body:
-      'Informações sobre relacionamento, orientação e vida afetiva podem ser consideradas dados pessoais sensíveis pela Lei Geral de Proteção de Dados (Lei 13.709/2018). Por isso o Realyz só trata esses dados com o seu consentimento específico e destacado, dado na tela de entrada do Encontros, e só para fazer o Encontros funcionar. Esses dados não são usados para anúncios, não são vendidos e não são mostrados nas outras áreas do Realyz (Comunidade, Loja, Stories etc.). Você pode retirar o consentimento a qualquer momento saindo do Encontros, e pode pedir uma cópia ou a exclusão dos seus dados pelo canal de privacidade do Realyz.',
+      'Informações sobre relacionamento, orientação e vida afetiva podem ser consideradas dados pessoais sensíveis pela Lei Geral de Proteção de Dados (Lei 13.709/2018). Por isso o Realyz só trata esses dados com o seu consentimento específico e destacado, dado na tela de entrada do Encontros, e só para fazer o Encontros funcionar. Esses dados não são usados para anúncios, não são vendidos e não são mostrados nas outras áreas do Realyz (Comunidade, Loja, Registros etc.). Você pode retirar o consentimento a qualquer momento saindo do Encontros, e pode pedir uma cópia ou a exclusão dos seus dados pelo canal de privacidade do Realyz.',
   },
   {
     title: '9. Responsabilidade',

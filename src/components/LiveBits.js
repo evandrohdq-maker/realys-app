@@ -20,7 +20,7 @@ export function LiveNowBadge({ hostType, hostId, style }) {
   if (!on.length) return null;
   const l = on[0];
   return (
-    <TouchableOpacity style={[styles.badge, style]} onPress={() => dispatch({ type: 'WATCH_LIVE', id: l.id })} activeOpacity={0.85} accessibilityLabel={`Assistir live: ${l.title}`}>
+    <TouchableOpacity style={[styles.badge, style]} onPress={() => dispatch({ type: 'WATCH_LIVE', id: l.id })} activeOpacity={0.85} accessibilityLabel={`Assistir transmissão: ${l.title}`}>
       <View style={styles.dot} />
       <View style={{ flex: 1, marginLeft: 8 }}>
         <Text style={styles.badgeTitle} numberOfLines={1}>AO VIVO agora · {catOf(l.cat).label}</Text>

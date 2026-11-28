@@ -138,11 +138,11 @@ export default function walletRoutes(r, { db, cfg, wallet, hub, userById, biomet
   r.post('/wallet/convert-live', ({ user, body }) => {
     const w = wallet.get(user.id);
     const amount = body.amount ? money(body.amount, 'conversão', { min: cfg.liveConvertMin }) : w.live_credits;
-    if (amount < cfg.liveConvertMin * 100) fail(400, `Junte pelo menos ${cfg.liveConvertMin} créditos de live para converter.`);
+    if (amount < cfg.liveConvertMin * 100) fail(400, `Junte pelo menos ${cfg.liveConvertMin} créditos de transmissão para converter.`);
     const id = newId('cv');
     tx(db, () => {
-      wallet.move(user.id, 'live', -amount, 'Lives', 'Convertido em moeda Realyz', id);
-      wallet.move(user.id, 'saldo', amount, 'Lives', `Créditos de live convertidos (${(amount / 100).toFixed(2).replace('.', ',')} RLS)`, id);
+      wallet.move(user.id, 'live', -amount, 'Ao vivo', 'Convertido em moeda Realyz', id);
+      wallet.move(user.id, 'saldo', amount, 'Ao vivo', `Créditos de transmissão convertidos (${(amount / 100).toFixed(2).replace('.', ',')} RLS)`, id);
     });
     return { converted: toReais(amount), wallet: view(user.id) };
   });

@@ -65,7 +65,7 @@ export const CLASSES = [
     subs: [
       { id: 'youtuber', label: 'Canal de vídeos e vlogger', words: ['youtube', 'youtuber', 'canal no youtube', 'vlog', 'vlogueiro', 'vlogueira', 'vídeo longo'] },
       { id: 'curtos', label: 'Vídeos curtos', words: ['tiktok', 'reels', 'shorts', 'vídeo curto', 'videos curtos', 'trend', 'trends', 'dancinha'] },
-      { id: 'lives', label: 'Lives', words: ['lives', 'ao vivo', 'faço lives', 'live todo dia', 'transmissão ao vivo'] },
+      { id: 'lives', label: 'Ao vivo', words: ['lives', 'ao vivo', 'faço lives', 'live todo dia', 'transmissão ao vivo'] },
       { id: 'podcaster', label: 'Podcaster', words: ['podcast', 'podcaster', 'videocast', 'entrevista', 'episódio'] },
       { id: 'humor', label: 'Humor', words: ['humor', 'comédia', 'comedia', 'esquete', 'esquetes', 'meme', 'memes', 'piada'] },
       { id: 'educativo', label: 'Conteúdo educativo', words: ['ensino na internet', 'dicas', 'tutorial', 'tutoriais', 'explico', 'divulgação científica', 'curiosidades'] },
@@ -372,7 +372,7 @@ export const QUIZ_HOBBIES = [
   { id: 'programar', label: 'Programar', icon: 'code-slash-outline', words: 'programação tecnologia' },
   { id: 'louvar', label: 'Louvar e servir', icon: 'heart-outline', words: 'fé igreja louvor' },
   { id: 'atuar', label: 'Atuar ou fazer rir', icon: 'happy-outline', words: 'teatro atuação stand up' },
-  { id: 'lives', label: 'Fazer lives', icon: 'radio-outline', words: 'lives ao vivo criador conteúdo' },
+  { id: 'lives', label: 'Fazer transmissões', icon: 'radio-outline', words: 'lives ao vivo criador conteúdo' },
   { id: 'ia', label: 'Criar com IA', icon: 'sparkles-outline', words: 'inteligência artificial criador de ia tecnologia' },
   { id: 'escrever', label: 'Escrever', icon: 'create-outline', words: 'escrevo escrita textos' },
   { id: 'moda', label: 'Moda e beleza', icon: 'shirt-outline', words: 'moda beleza estilo' },

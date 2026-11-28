@@ -26,7 +26,7 @@ export const TAXAS = {
   anuncioRevenda: { valor: 99, unidade: 'R$ por mês, com as conversas liberadas', quemPaga: 'revenda de veículos ou máquinas', mercado: 'OLX: planos profissionais sem preço publicado; Viva Real para imobiliárias: R$ 400 a R$ 1.000 por mês', argumento: 'R$ 99 por mês com as conversas liberadas' },
   contatoVeiculo: { valor: 4.9, unidade: 'R$ por conversa liberada', quemPaga: 'particular (veículo ou máquina)', mercado: 'Webmotors: anúncio a partir de R$ 9,90, pago antes de aparecer interessado', argumento: 'anunciar é grátis; R$ 4,90 só quando aparece um interessado verificado' },
   // Espaços de publicidade (preços por pacote em src/rewards.js › POINT_SHOP).
-  publicidade: { valor: 14.9, unidade: 'R$ por dia para aparecer em primeiro nas buscas (story R$ 9,90; banner da vitrine R$ 39,90)', quemPaga: 'anunciante', mercado: 'iFood Anúncios: orçamento mínimo de R$ 25 por dia, cobrado por clique', argumento: 'R$ 14,90 por dia, preço fechado, sem leilão e sem surpresa' },
+  publicidade: { valor: 14.9, unidade: 'R$ por dia para aparecer em primeiro nas buscas (registro R$ 9,90; banner da vitrine R$ 39,90)', quemPaga: 'anunciante', mercado: 'iFood Anúncios: orçamento mínimo de R$ 25 por dia, cobrado por clique', argumento: 'R$ 14,90 por dia, preço fechado, sem leilão e sem surpresa' },
   // Músicas (Stream › Músicas): o artista vende a faixa e o Realyz fica com uma parte. Ouvir é grátis, com propaganda.
   // Base de mercado (nov/2026): Bandcamp fica com 15% da venda digital, mais 4 a 7% de taxa de pagamento;
   // lojas de app como a iTunes ficam com cerca de 30% e vendem a faixa por R$ 1,90 a R$ 2,90.
@@ -40,7 +40,7 @@ export const TAXAS = {
   // Páginas de usuário (estilo blog): mensalidade por página (src/userPages.js › PAGE_PRICE).
   paginaUsuario: { valor: 14.9, unidade: 'R$ por mês por página, da segunda em diante (a primeira é gratuita)', quemPaga: 'usuário dono da página', mercado: 'construtores de site e blog cobram mensalidade por site, sem público incluído', argumento: 'R$ 14,90 por mês com página personalizável e o público verificado do Realyz' },
   // Editor de vídeo (src/edicao.js, server/src/edicao.js): 1º mês grátis, sem obrigação de assinar.
-  editorVideo: { valor: 19.9, gratisMeses: 1, unidade: 'R$ por mês (1º mês grátis, cancela quando quiser)', quemPaga: 'quem usa o editor', mercado: 'editores de vídeo de celular cobram mensalidade no plano Pro', argumento: 'R$ 19,90 por mês, com cortes das lives, música da galeria e publicação direto na página' },
+  editorVideo: { valor: 19.9, gratisMeses: 1, unidade: 'R$ por mês (1º mês grátis, cancela quando quiser)', quemPaga: 'quem usa o editor', mercado: 'editores de vídeo de celular cobram mensalidade no plano Pro', argumento: 'R$ 19,90 por mês, com cortes das transmissões, música da galeria e publicação direto na página' },
   // Contratação de artistas (src/artistShows.js): o artista paga 10% do cachê, só quando o show acontece.
   // Deslocamento vai inteiro para o artista; quem contrata não paga taxa.
   show: { pct: 10, quemPaga: 'artista (descontado do cachê)', mercado: 'agências e escritórios de artistas ficam com 15% a 30% do cachê; sites de contratação cobram mensalidade do artista', argumento: '10% do cachê só quando o show acontece, sem mensalidade, e o pagamento fica garantido antes do show' },

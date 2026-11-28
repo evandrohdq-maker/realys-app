@@ -32,7 +32,7 @@ const SEED = [
         { who: 'Lucas Prado', text: 'Procuro duo pro tiro tático, sou Ouro 2. Jogo à noite.', at: m(60) },
         { who: 'Ana Souza', text: '@Lucas Prado bora, chama na voz às 21h', at: m(45) },
       ] },
-      { id: 'c3', kind: 'text', name: 'clipes', msgs: [{ who: 'Rafa Gomes', text: 'Olha essa jogada que fiz ontem 😂 (clipe nas minhas lives)', at: m(300) }] },
+      { id: 'c3', kind: 'text', name: 'clipes', msgs: [{ who: 'Rafa Gomes', text: 'Olha essa jogada que fiz ontem 😂 (clipe nas minhas transmissões)', at: m(300) }] },
       { id: 'c4', kind: 'text', name: 'torneios', msgs: [{ who: 'Diego Ramos', text: '🏆 Torneio de futebol virtual sábado 15h. Inscrição pelo Realyz, prêmio em moeda Realyz.', at: m(600) }] },
       { id: 'c5', kind: 'text', name: 'regras', msgs: [{ who: 'Ana Souza', text: '1. Respeito. 2. Sem golpe nem venda por fora: troca e venda só com a Garantia Realyz. 3. Sem fake news. 4. Proibido para menores de 18.', at: m(2000) }] },
       { id: 'v1', kind: 'voice', name: 'Squad', inVoice: ['Bia Lima', 'Diego Ramos'], screen: 'Bia Lima' },

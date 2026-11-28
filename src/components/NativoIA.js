@@ -224,7 +224,7 @@ export function PainelInteligencia() {
 // ───────────── Administrador: Proteção Realyz ─────────────
 const COR_TIPO = { golpe: colors.danger, fake: '#8E44AD', outro: colors.primary };
 const NOME_TIPO = { golpe: 'Golpe', fake: 'Fake news', outro: 'Denúncia' };
-const NOME_ALVO = { post: 'Publicação', product: 'Produto', user: 'Conta', live: 'Live' };
+const NOME_ALVO = { post: 'Publicação', product: 'Produto', user: 'Conta', live: 'Transmissão' };
 
 export function ProtecaoAdmin() {
   const [lista, setLista] = useState(null);

@@ -61,7 +61,7 @@ const INTRO = {
     icon: 'library-outline',
     title: 'Cursos e faculdades online',
     text: 'Cursos com certificado, graduação e pós. Tudo pago e acompanhado pelo Realyz.',
-    steps: ['Escolha o curso.', 'Inscreva-se pelo Realyz com a sua carteira.', 'Assista pelo app e participe das aulas ao vivo nas Lives.'],
+    steps: ['Escolha o curso.', 'Inscreva-se pelo Realyz com a sua carteira.', 'Assista pelo app e participe das aulas ao vivo.'],
   },
   online: {
     icon: 'videocam-outline',

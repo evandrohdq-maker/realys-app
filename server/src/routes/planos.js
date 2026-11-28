@@ -56,7 +56,7 @@ export default function planosRoutes(r, { db, planos, inteligencia, userById, pu
     }
     if (kind === 'live') {
       const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(id);
-      return l ? { texto: l.title || 'Live', autorId: l.host_id } : null;
+      return l ? { texto: l.title || 'Transmissão', autorId: l.host_id } : null;
     }
     return null;
   };

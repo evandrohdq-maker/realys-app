@@ -222,7 +222,7 @@ export const lives = [
 export const upcomingLives = [
   { id: 'up1', cat: 'gamers', sub: 'campeonatos', title: 'Copa Realyz de Battle Royale: rodada 2', host: 'Tech Center', hostType: 'empresa', hostId: 'e4', when: 'Hoje · 20h', photo: photo('realys-up-copa', 400, 250), prize: 'Prêmio de R$ 2.000 em créditos' },
   { id: 'up2', cat: 'gamers', sub: 'lancamentos', title: 'Primeiras horas do lançamento do mês', host: 'Diego Santos', hostType: 'usuario', hostId: 'u2', when: 'Amanhã · 19h', photo: photo('realys-up-lanc', 400, 250) },
-  { id: 'up3', cat: 'artistas', sub: 'sertanejo', title: 'Live sertaneja: voz e violão', host: 'Duda Viola', hostType: 'artista', hostId: 'a2', when: 'Sáb · 21h', photo: photo('realys-up-sert', 400, 250) },
+  { id: 'up3', cat: 'artistas', sub: 'sertanejo', title: 'Transmissão sertaneja: voz e violão', host: 'Duda Viola', hostType: 'artista', hostId: 'a2', when: 'Sáb · 21h', photo: photo('realys-up-sert', 400, 250) },
   { id: 'up4', cat: 'compras', sub: 'lancamentos', title: 'Lançamento: novo smartphone 5G com cupom', host: 'TechMais Celulares', hostType: 'empresa', hostId: null, when: 'Hoje · 18h', photo: photo('realys-up-cel', 400, 250), prize: 'Cupom só para quem assistir' },
   { id: 'up5', cat: 'fe', sub: 'cultos', title: 'Culto de domingo', host: 'Igreja Nova Aliança', hostType: 'empresa', hostId: null, when: 'Dom · 19h', photo: photo('realys-up-culto', 400, 250) },
   { id: 'up6', cat: 'esportes', sub: 'futebol', title: 'Semifinal da Copa da Várzea', host: 'Liga Amadora da Zona Sul', hostType: 'empresa', hostId: null, when: 'Dom · 10h', photo: photo('realys-up-semi', 400, 250) },

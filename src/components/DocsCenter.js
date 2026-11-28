@@ -21,7 +21,7 @@ import { hashOf, signWithBiometric, sharePdf, printDoc, startGovbr, pickSignedPd
 const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const myName = (state) => (state.user && state.user.name) || 'Você';
 const myDoc = (state) => (state.user && (state.user.cpf || state.user.cnpj)) || '';
-const CHANNELS = ['Consulta online', 'Live', 'Presencial'];
+const CHANNELS = ['Consulta online', 'Transmissão', 'Presencial'];
 
 export default function DocsCenter() {
   const { state, dispatch } = useStore();

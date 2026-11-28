@@ -74,7 +74,7 @@ function GiftCashout() {
         <View style={{ width: `${pct * 100}%`, height: 8, backgroundColor: colors.primary }} />
       </View>
       <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6, lineHeight: 15 }}>
-        Cada R$ 1 em créditos de presente (inclusive das lives) = {CASHOUT_POINTS_PER_REAL} pontos. A partir de {pts(CASHOUT_MIN_POINTS)} pontos você fica com {CASHOUT_KEEP_PCT}% do valor dos presentes. Antecipado, a partir de {pts(CASHOUT_EARLY_MIN_POINTS)} pontos, fica com {CASHOUT_EARLY_KEEP_PCT}%. Pontos que a plataforma dá (avaliar, assistir, comprar) não viram saque.
+        Cada R$ 1 em créditos de presente (inclusive das transmissões) = {CASHOUT_POINTS_PER_REAL} pontos. A partir de {pts(CASHOUT_MIN_POINTS)} pontos você fica com {CASHOUT_KEEP_PCT}% do valor dos presentes. Antecipado, a partir de {pts(CASHOUT_EARLY_MIN_POINTS)} pontos, fica com {CASHOUT_EARLY_KEEP_PCT}%. Pontos que a plataforma dá (avaliar, assistir, comprar) não viram saque.
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
         <TouchableOpacity onPress={() => sacar(q)} style={{ marginRight: 8, marginBottom: 6, backgroundColor: q.ok ? colors.primary : 'rgba(0,0,0,0.08)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
@@ -199,15 +199,15 @@ export default function WalletScreen({ visible, onClose }) {
                 <Ionicons name="radio" size={18} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>Créditos de live</Text>
+                <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>Créditos de transmissão</Text>
                 <Text style={{ color: colors.text, fontSize: 24, fontWeight: '800' }}>{brl(state.liveCredits)}</Text>
               </View>
               <TouchableOpacity
                 style={[styles.convertBtn, state.liveCredits < LIVE_CONVERT_MIN && { opacity: 0.45 }]}
                 onPress={() => {
-                  if (state.liveCredits < LIVE_CONVERT_MIN) return Alert.alert('Ainda não dá', `Junte pelo menos ${LIVE_CONVERT_MIN} créditos de live para converter.`);
+                  if (state.liveCredits < LIVE_CONVERT_MIN) return Alert.alert('Ainda não dá', `Junte pelo menos ${LIVE_CONVERT_MIN} créditos de transmissão para converter.`);
                   const v = state.liveCredits;
-                  Alert.alert('Converter em moeda Realyz', `${brl(v)} em créditos de live viram ${v.toFixed(2).replace('.', ',')} RLS em créditos de presente, para usar no Realyz. Para sacar, use o saque de presentes recebidos. Confirmar?`, [
+                  Alert.alert('Converter em moeda Realyz', `${brl(v)} em créditos de transmissão viram ${v.toFixed(2).replace('.', ',')} RLS em créditos de presente, para usar no Realyz. Para sacar, use o saque de presentes recebidos. Confirmar?`, [
                     { text: 'Cancelar', style: 'cancel' },
                     { text: 'Converter', onPress: () => dispatch({ type: 'CONVERT_LIVE_CREDITS', amount: v }) },
                   ]);
@@ -285,7 +285,7 @@ export default function WalletScreen({ visible, onClose }) {
               </View>
             </View>
             <Text style={{ color: colors.muted, fontSize: 11, marginTop: 4, lineHeight: 16 }}>
-              Ganhe {POINTS_PER_RATING} pontos a cada avaliação (+{POINTS_COMMENT_BONUS} com comentário), comprando, mandando presentes e assistindo lives e clipes (até {POINT_RULES.watchDailyCap} por dia). A cada 1.000 pontos, você tem R$ 10 para anúncios e boosts do Realyz. Pontos não viram saldo, não são sacados e vencem em {POINT_RULES.validityMonths} meses.
+              Ganhe {POINTS_PER_RATING} pontos a cada avaliação (+{POINTS_COMMENT_BONUS} com comentário), comprando, mandando presentes e assistindo transmissões e clipes (até {POINT_RULES.watchDailyCap} por dia). A cada 1.000 pontos, você tem R$ 10 para anúncios e boosts do Realyz. Pontos não viram saldo, não são sacados e vencem em {POINT_RULES.validityMonths} meses.
             </Text>
             {(state.promoCredits || []).filter((pc) => !pc.used).length ? (
               <>

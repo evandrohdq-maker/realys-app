@@ -184,7 +184,7 @@ export const CATEGORIES = [
       { label: 'Fotógrafo', hint: 'Fotos e filmagem', icon: 'camera-outline', go: { tab: 'servicos', service: 'fotografo' } },
       { label: 'Buffet e garçom', hint: 'Comida e bebida', icon: 'wine-outline', go: { tab: 'servicos', service: 'buffet' } },
       { label: 'Decoração', hint: 'Balões e mesa temática', icon: 'balloon-outline', go: { tab: 'servicos', service: 'decoracao' } },
-      { label: 'Lives da noite', hint: 'Ao vivo das casas', icon: 'radio-outline', go: { tab: 'home', top: 'lives', live: 'noite' } },
+      { label: 'Transmissões da noite', hint: 'Ao vivo das casas', icon: 'radio-outline', go: { tab: 'home', top: 'lives', live: 'noite' } },
     ],
   },
   {
@@ -210,7 +210,7 @@ export const CATEGORIES = [
       { label: 'Personal trainer', hint: 'Treino em casa ou no parque', icon: 'barbell-outline', go: { tab: 'servicos', service: 'personal' } },
       { label: 'Cursos online', hint: 'Com certificado', icon: 'laptop-outline', go: { tab: 'home', top: 'anuncios', kind: 'curso' } },
       { label: 'Faculdades online', hint: 'Graduação e pós EAD', icon: 'library-outline', go: { tab: 'home', top: 'anuncios', kind: 'curso' } },
-      { label: 'Aulas ao vivo', hint: 'Nas lives', icon: 'radio-outline', go: { tab: 'home', top: 'lives', live: 'aulas' } },
+      { label: 'Aulas ao vivo', hint: 'Nas transmissões', icon: 'radio-outline', go: { tab: 'home', top: 'lives', live: 'aulas' } },
     ],
   },
   {
@@ -265,7 +265,7 @@ export const CATEGORIES = [
     icon: 'game-controller-outline',
     subs: [
       { label: 'Meus servidores', hint: 'Realyz Gamers, battle royale, futebol virtual…', icon: 'server-outline', go: { tab: 'arena' } },
-      { label: 'Lives de games', hint: 'Quem está jogando ao vivo agora', icon: 'radio-outline', go: { tab: 'home', top: 'lives', live: 'gamers' } },
+      { label: 'Transmissões de games', hint: 'Quem está jogando ao vivo agora', icon: 'radio-outline', go: { tab: 'home', top: 'lives', live: 'gamers' } },
     ],
   },
   {
@@ -279,8 +279,8 @@ export const CATEGORIES = [
   },
   {
     key: 'social',
-    title: 'Comunidade e lives',
-    hint: 'Posts, mensagens, vídeo e lives',
+    title: 'Comunidade e transmissões',
+    hint: 'Posts, mensagens, vídeo e transmissões',
     icon: 'people-outline',
     subs: [
       { label: 'Início', hint: 'Posts de pessoas reais', icon: 'chatbox-ellipses-outline', go: { tab: 'stories', seg: 'posts' } },
@@ -288,8 +288,8 @@ export const CATEGORIES = [
       { label: 'Minhas páginas', hint: 'Crie e publique na sua página', icon: 'add-circle-outline', go: { tab: 'paginas', seg: 'minhas' } },
       { label: 'Mensagens', hint: 'Conversas e chamadas de vídeo', icon: 'mail-outline', go: { tab: 'stories', seg: 'msgs' } },
       { label: 'Contatos', hint: 'Sua lista de contatos', icon: 'person-add-outline', go: { tab: 'stories', seg: 'contatos' } },
-      { label: 'Lives', hint: 'Assista ou abra a sua', icon: 'radio-outline', go: { tab: 'home', top: 'lives' } },
-      { label: 'Stories', hint: 'Stories e a comunidade de quem está no Realyz', icon: 'people-circle-outline', go: { tab: 'stories' } },
+      { label: 'Ao vivo', hint: 'Assista ou abra a sua', icon: 'radio-outline', go: { tab: 'home', top: 'lives' } },
+      { label: 'Registros', hint: 'Registros e a comunidade de quem está no Realyz', icon: 'people-circle-outline', go: { tab: 'stories' } },
       { label: 'Date', hint: 'Relacionamentos com quem passa perto', icon: 'heart-outline', go: { tab: 'encontros' } },
     ],
   },
@@ -299,7 +299,7 @@ export const CATEGORIES = [
     hint: 'Para CNPJ: estoque, caixa e negócios',
     icon: 'stats-chart-outline',
     subs: [
-      { label: 'Anuncie no Realyz', hint: 'Banner, buscas, story e clipes com preço fechado', icon: 'megaphone-outline', go: { tab: 'anuncie' } },
+      { label: 'Anuncie no Realyz', hint: 'Banner, buscas, registro e clipes com preço fechado', icon: 'megaphone-outline', go: { tab: 'anuncie' } },
       { label: 'Painel', hint: 'Vendas e alertas', icon: 'speedometer-outline', go: { tab: 'painel' } },
       { label: 'Estoque', hint: 'Produtos e entradas', icon: 'file-tray-stacked-outline', go: { tab: 'estoque' } },
       { label: 'Fluxo de caixa', hint: 'Entradas e saídas', icon: 'wallet-outline', go: { tab: 'caixa' } },
@@ -342,7 +342,7 @@ const MEGA = [
   { key: 'compras', title: 'Compras', hint: 'Lojas, todos os setores e desapego', icon: 'bag-handle', tint: '#6C5CE7', keys: ['lojas', ...SHOP_SECTOR_KEYS, 'desapego'] },
   { key: 'comida', title: 'Comida', hint: 'Restaurantes, bares, delivery e mercado', icon: 'restaurant', tint: '#E4572E', keys: ['restaurantes'] },
   { key: 'servicos', title: 'Serviços e aluguéis', hint: 'Profissionais, imóveis, veículos e transporte', icon: 'construct', tint: '#B8860B', keys: ['servicos', 'imoveis', 'locacao', 'transporte'] },
-  { key: 'lazer', title: 'Lazer e diversão', hint: 'Festas, lives, gamers, rádios e artistas', icon: 'sparkles', tint: '#D9468F', keys: ['eventos', 'social', 'arena', 'radios', 'artistas'] },
+  { key: 'lazer', title: 'Lazer e diversão', hint: 'Festas, transmissões, gamers, rádios e artistas', icon: 'sparkles', tint: '#D9468F', keys: ['eventos', 'social', 'arena', 'radios', 'artistas'] },
   { key: 'trabalho', title: 'Trabalho e estudo', hint: 'Vagas, cursos, tecnologia e agro', icon: 'school', tint: '#0D9488', keys: ['empregos', 'aulas', 'tecnologia', 'agro'] },
   { key: 'saude', title: 'Saúde, segurança e solidariedade', hint: 'SOS, hospitais, SAMU e ONGs', icon: 'medkit', tint: '#D9534F', keys: ['socorro', 'ongs'] },
   { key: 'empresa', title: 'Minha empresa', hint: 'Estoque, caixa, vendas, RH e negociações', icon: 'business', tint: '#14120E', keys: ['empresa'] },

@@ -23,7 +23,7 @@ const ITENS = [
 const COMANDOS = [
   'abre meu carrinho',
   'quero ver meus pedidos',
-  'me leva pras lives de tecnologia',
+  'me leva pras transmissões de tecnologia',
   'abre o cadastro de prestador',
   'quero fazer minha biometria',
   'finaliza com o código QR-… (abre o cartão)',

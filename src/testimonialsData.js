@@ -49,7 +49,7 @@ export const initialTestimonials = [
   // Depoimentos para o próprio usuário: dois esperando aprovação e um já exposto no perfil.
   {
     id: 't20', from: 'u8', to: 'me', status: 'pendente', time: 'há 10 min', likes: 0, shares: 0, comments: [],
-    text: 'Aluno dedicado, sempre presente nas lives e ajudando os colegas com as dúvidas. Dá gosto de ensinar assim! 📚',
+    text: 'Aluno dedicado, sempre presente nas transmissões e ajudando os colegas com as dúvidas. Dá gosto de ensinar assim! 📚',
   },
   {
     id: 't21', from: 'u4', to: 'me', status: 'pendente', time: 'há 2 h', likes: 0, shares: 0, comments: [],

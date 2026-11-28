@@ -130,8 +130,8 @@ function HireNotices() {
     },
     {
       done: !!(video && video.on),
-      title: 'Servidor de vídeo (lives e chamadas)',
-      text: 'Hetzner CX22 ou CAX11 na Alemanha/Finlândia: ~€ 4 a 10/mês com 20 TB de tráfego incluídos (~44 mil horas de live assistidas). Pode ser a mesma VPS do app na fase de testes. Passo a passo: server/deploy/video/LEIA-ME.md.',
+      title: 'Servidor de vídeo (transmissões e chamadas)',
+      text: 'Hetzner CX22 ou CAX11 na Alemanha/Finlândia: ~€ 4 a 10/mês com 20 TB de tráfego incluídos (~44 mil horas de transmissão assistidas). Pode ser a mesma VPS do app na fase de testes. Passo a passo: server/deploy/video/LEIA-ME.md.',
     },
     { done: app, title: 'Domínio', text: 'Ex.: api.seudominio.com.br e video.seudominio.com.br apontando para as VPS (registro A).' },
     {
@@ -164,7 +164,7 @@ function HireNotices() {
           {!i.done ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 6, lineHeight: 17 }}>{i.text}</Text> : null}
         </Card>
       ))}
-      <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 8 }}>Até contratar, lives e chamadas seguem no modo demonstração.</Text>
+      <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 8 }}>Até contratar, transmissões e chamadas seguem no modo demonstração.</Text>
     </Section>
   );
 }

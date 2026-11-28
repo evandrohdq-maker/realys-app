@@ -55,7 +55,7 @@ export function makeLiveMonitor({ db, cfg, hub, mod }) {
     db.prepare('INSERT INTO moderacao_log (id, user_id, kind, ref, nudez, decisao, created_at) VALUES (?,?,?,?,?,?,?)').run(newId('ml'), l.host_id, 'live', l.id, res.nudez == null ? null : res.nudez, res.decisao, now());
     if (res.decisao === 'bloquear') {
       db.prepare(`UPDATE lives SET status = 'encerrada', ended_at = ? WHERE id = ? AND status = 'ao_vivo'`).run(now(), l.id);
-      hub.send(l.host_id, 'live-encerrada', { id: l.id, motivo: 'Nudez não é permitida nas lives. A live foi encerrada pela moderação.' });
+      hub.send(l.host_id, 'live-encerrada', { id: l.id, motivo: 'Nudez não é permitida nas transmissões. A transmissão foi encerrada pela moderação.' });
     }
     return res;
   };
@@ -88,7 +88,7 @@ export function makeLiveMonitor({ db, cfg, hub, mod }) {
 export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gravador }) {
   const on = () => !!(cfg.videoUrl && cfg.videoSecret);
   const mod = cfg.imageModerator || makeImageModerator(cfg);
-  const off = () => fail(503, 'O servidor de vídeo ainda não foi contratado. As lives seguem no modo demonstração.', 'video_off');
+  const off = () => fail(503, 'O servidor de vídeo ainda não foi contratado. As transmissões seguem no modo demonstração.', 'video_off');
   const base = () => cfg.videoUrl.replace(/\/$/, '');
 
   // Servidores para a ligação direta: STUN público e o TURN do Realyz (senha temporária, padrão do coturn).
@@ -122,7 +122,7 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
   };
   const viewerIds = (list, me) => {
     const ids = Array.isArray(list) ? [...new Set(list.map((x) => String(x || '').slice(0, 64)).filter((x) => x && x !== me))] : [];
-    if (ids.length > MAX_VER) fail(400, `A tela pode ser mostrada para até ${MAX_VER} pessoas. Para mais gente, abra uma live.`);
+    if (ids.length > MAX_VER) fail(400, `A tela pode ser mostrada para até ${MAX_VER} pessoas. Para mais gente, abra uma transmissão.`);
     return ids.filter((id) => userById(id));
   };
 
@@ -171,8 +171,8 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
 
   const liveOf = (id) => {
     const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(id);
-    if (!l) fail(404, 'Live não encontrada.');
-    if (l.status !== 'ao_vivo') fail(410, 'Essa live já terminou.');
+    if (!l) fail(404, 'Transmissão não encontrada.');
+    if (l.status !== 'ao_vivo') fail(410, 'Essa transmissão já terminou.');
     return l;
   };
   const pathOf = (id) => `live/${id}`;
@@ -181,7 +181,7 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
   r.post('/lives/:id/stream', ({ params, user }) => {
     if (!on()) off();
     const l = liveOf(params.id);
-    if (l.host_id !== user.id) fail(403, 'Só quem abriu a live pode transmitir nela.');
+    if (l.host_id !== user.id) fail(403, 'Só quem abriu a transmissão pode transmitir nela.');
     const token = sign(cfg.videoSecret, { act: 'publish', path: pathOf(l.id), uid: user.id, exp: now() + 12 * 3600 * 1000 });
     return { whip: `${base()}/${pathOf(l.id)}/whip`, token, iceServers: iceFor(user.id), quality: cfg.videoQuality };
   });
@@ -191,7 +191,7 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
   r.post('/lives/:id/gravar', ({ params, body, user }) => {
     if (!on()) off();
     const l = liveOf(params.id);
-    if (l.host_id !== user.id) fail(403, 'Só quem abriu a live pode gravar.');
+    if (l.host_id !== user.id) fail(403, 'Só quem abriu a transmissão pode gravar.');
     if (body && body.on === false) return { gravando: false, parou: gravador.parar(l.id) };
     const token = sign(cfg.videoSecret, { act: 'read', path: pathOf(l.id), uid: user.id, exp: now() + 5 * 3600 * 1000 });
     const g = gravador.iniciar(l, `${base()}/hls/${pathOf(l.id)}/index.m3u8?token=${encodeURIComponent(token)}`);
@@ -225,7 +225,7 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
           if (!t || t.host !== p.uid) fail(401, 'O compartilhamento de tela já foi encerrado.');
         } else {
           const l = db.prepare('SELECT host_id, status FROM lives WHERE id = ?').get(path.replace(/^live\//, ''));
-          if (!l || l.status !== 'ao_vivo' || l.host_id !== p.uid) fail(401, 'A live não está aberta.');
+          if (!l || l.status !== 'ao_vivo' || l.host_id !== p.uid) fail(401, 'A transmissão não está aberta.');
         }
       } else if (!['read', 'playback'].includes(action) || !['read', 'publish'].includes(p.act)) fail(401, 'Ação não permitida.');
       // Tela de sala: quem assiste precisa continuar convidado (o dono pode tirar a pessoa a qualquer hora).

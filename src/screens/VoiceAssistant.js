@@ -59,7 +59,7 @@ const EXAMPLES = [
 ];
 
 // Palavras que ajudam o reconhecimento de voz a acertar os nomes do app.
-const HINTS = ['Lotus', 'Realyz', 'Início', 'Stories', 'Comida', 'Date', 'Loja', 'Agro', 'Lives', 'Tecnologia', 'Pedidos', 'Perfil', 'Serviços'];
+const HINTS = ['Lotus', 'Realyz', 'Início', 'Registros', 'Comida', 'Date', 'Loja', 'Agro', 'Ao vivo', 'Tecnologia', 'Pedidos', 'Perfil', 'Serviços'];
 
 const norm = (s) =>
   s
@@ -198,7 +198,7 @@ function duressReply(state, dispatch, pending) {
     reply = `${doneLine('compra', true)} ${brl(pending.total)}, com pagamento protegido. Acompanhe em Pedidos.`;
     what = `Compra de ${brl(pending.total)} (simulada, nada foi cobrado)`;
   } else if (pending.type === 'convertLive') {
-    reply = `${doneLine('operacao', true)} ${brl(state.liveCredits)} em créditos de live viraram moeda Realyz no seu saldo.`;
+    reply = `${doneLine('operacao', true)} ${brl(state.liveCredits)} em créditos de transmissão viraram moeda Realyz no seu saldo.`;
     what = 'Conversão de créditos (simulada)';
   } else if (pending.type === 'service') {
     const call = buildServiceCall(state, pending.address || '', pending.serviceKey, pending.providerId);
@@ -446,9 +446,9 @@ function interpret(text, state, dispatch, pending, canOpen, depth = 0, tap = fal
     const conv = tap ? YES.test(t) || /convert/.test(t) : confirmedNow;
     if ((YES.test(t) || /convert/.test(t)) && !conv) return { reply: `Quer que eu confirme a conversão? (Toque em Converter${orSay()}.)`, pending };
     if (conv) {
-      if (state.liveCredits < 10) return { reply: 'Você precisa de pelo menos 10 créditos de live para converter.' };
+      if (state.liveCredits < 10) return { reply: 'Você precisa de pelo menos 10 créditos de transmissão para converter.' };
       dispatch({ type: 'CONVERT_LIVE_CREDITS', amount: state.liveCredits });
-      return { reply: `${doneLine('operacao')} ${brl(state.liveCredits)} em créditos de live viraram moeda Realyz no seu saldo.` };
+      return { reply: `${doneLine('operacao')} ${brl(state.liveCredits)} em créditos de transmissão viraram moeda Realyz no seu saldo.` };
     }
   }
   if (pending && NO.test(t)) return { reply: 'Tudo bem. Se precisar, é só chamar.' };
@@ -608,8 +608,8 @@ function interpret(text, state, dispatch, pending, canOpen, depth = 0, tap = fal
   // "Quanto ganhei nas lives?", "converte meus créditos de live".
   if (/\blives?\b/.test(t) && /(credito|ganhei|presente|recebi|converte|converter|moeda)/.test(t)) {
     const c = state.liveCredits || 0;
-    if (c < 10) return { reply: `Você tem ${brl(c)} em créditos de live. Com 10 ou mais dá para converter em moeda Realyz.` };
-    return { reply: `Você tem ${brl(c)} em créditos de live, dos presentes que ganhou transmitindo. Quer que eu converta em moeda Realyz agora?`, pending: { type: 'convertLive' } };
+    if (c < 10) return { reply: `Você tem ${brl(c)} em créditos de transmissão. Com 10 ou mais dá para converter em moeda Realyz.` };
+    return { reply: `Você tem ${brl(c)} em créditos de transmissão, dos presentes que ganhou transmitindo. Quer que eu converta em moeda Realyz agora?`, pending: { type: 'convertLive' } };
   }
   if (/(saldo|dinheiro|carteira)/.test(t)) return { reply: `Seu saldo Realyz é de ${brl(state.wallet)}.` };
 

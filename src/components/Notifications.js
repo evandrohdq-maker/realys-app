@@ -77,7 +77,7 @@ export default function NotifList({ onDep, onGo }) {
     return (
       <View style={st.empty}>
         <Ionicons name="notifications-outline" size={28} color={colors.muted} />
-        <Text style={st.emptyText}>Tudo em dia por aqui.{'\n'}Depoimentos, pedidos, chamados e as lives dos seus streamers favoritos aparecem neste sininho.</Text>
+        <Text style={st.emptyText}>Tudo em dia por aqui.{'\n'}Depoimentos, pedidos, chamados e as transmissões dos seus streamers favoritos aparecem neste sininho.</Text>
       </View>
     );
   }

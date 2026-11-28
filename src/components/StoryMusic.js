@@ -203,7 +203,7 @@ export function MusicSticker({ music, onPress, style }) {
     </View>
   );
   return onPress ? (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.85} accessibilityLabel={`Música do story: ${music.title}, de ${music.artist}`}>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85} accessibilityLabel={`Música do registro: ${music.title}, de ${music.artist}`}>
       {body}
     </TouchableOpacity>
   ) : (
@@ -289,7 +289,7 @@ export function MusicPicker({ visible, current, onPick, onRemove, onClose, video
         <View style={[st.sheet, { paddingBottom: 14 + insets.bottom }]}>
           <View style={st.grip} />
           <View style={st.head}>
-            <Text style={st.title}>Música no story</Text>
+            <Text style={st.title}>Música no registro</Text>
             <TouchableOpacity onPress={onClose} hitSlop={10} accessibilityLabel="Fechar">
               <Ionicons name="close" size={22} color="#fff" />
             </TouchableOpacity>
@@ -340,7 +340,7 @@ export function MusicPicker({ visible, current, onPick, onRemove, onClose, video
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                   <Text style={[st.partLabel, { marginTop: 0, marginBottom: 0, marginRight: 8 }]}>Duração</Text>
                   {PHOTO_MUSIC_SECS.map((x) => (
-                    <TouchableOpacity key={x} onPress={() => setPhotoLen(x)} style={[st.part, photoLen === x && st.partOn]} accessibilityLabel={`Story de ${x} segundos`}>
+                    <TouchableOpacity key={x} onPress={() => setPhotoLen(x)} style={[st.part, photoLen === x && st.partOn]} accessibilityLabel={`Registro de ${x} segundos`}>
                       <Text numberOfLines={1} style={[st.partText, photoLen === x && { color: colors.onPrimary }]}>{x} s</Text>
                     </TouchableOpacity>
                   ))}
