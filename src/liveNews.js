@@ -82,13 +82,14 @@ function catOf(link, title) {
 }
 
 function toNews(items) {
-  return items.slice(0, 80).map((i, n) => {
+  return items.slice(0, 300).map((i, n) => {
     const text = i.text || '';
     return {
       id: 'ab-' + (i.link || i.title).replace(/[^a-z0-9]/gi, '').slice(-40) + n,
       cat: i.cat || catOf(i.link, i.title),
       source: i.source || 'Agência Brasil',
-      official: !i.source || i.source === 'Agência Brasil',
+      // Fonte pública (Agência Brasil, gov.br): o texto vem inteiro. As outras: resumo e link para a matéria.
+      official: i.livre != null ? !!i.livre : !i.source || i.source === 'Agência Brasil',
       live: true,
       time: ago(i.date),
       date: i.date,
