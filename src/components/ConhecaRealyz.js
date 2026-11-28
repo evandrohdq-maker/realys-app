@@ -4,7 +4,8 @@
 // - O significado do app em slides (arrasta para o lado).
 // - "Como funciona": Shop, Food, Serviços e Corridas em abas (src/components/ComoFunciona.js).
 // - As notícias da construção do Realyz.
-// Some quando a pessoa toca em "Já conheço" (fica guardado no aparelho) ou depois de 10 aberturas.
+// Depois de fechada no X, fica uma faixa pequena com o vídeo, sempre à vista:
+// tocar em "Assistir" abre o vídeo e tocar no resto abre a apresentação completa de novo.
 // O vídeo e a capa ficam no site (tools/site/paginas → realyz.com.br/apresentacao.mp4).
 import React, { useEffect, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Image, useWindowDimensions } from 'react-native';
@@ -21,7 +22,6 @@ const VIDEO_H = SITE + '/apresentacao-horizontal.mp4';
 const CAPA = SITE + '/apresentacao.jpg';
 const CAPA_H = SITE + '/apresentacao-horizontal.jpg';
 const KEY = 'realys.conheca.v1';
-const MAX_ABERTURAS = 10;
 
 export const SLIDES = [
   { icon: 'person-circle-outline', t: 'Pessoas reais', x: 'Todo mundo confirma o rosto e o documento no cadastro. Aqui não entra perfil falso.' },
@@ -56,7 +56,9 @@ export default function ConhecaRealyz() {
     AsyncStorage.getItem(KEY)
       .then((t) => {
         const s = JSON.parse(t || '{}') || {};
-        if (s.fechado || (s.vezes || 0) >= MAX_ABERTURAS) return;
+        // Piloto: aparece completa para todos até a meta de 150 cadastros (sem limite de aberturas).
+        // Só a pessoa que tocar no X vê a faixa pequena no lugar.
+        if (s.fechado) return;
         if (vivo) setMostrar(true);
         AsyncStorage.setItem(KEY, JSON.stringify({ ...s, vezes: (s.vezes || 0) + 1 })).catch(() => {});
       })
@@ -65,7 +67,20 @@ export default function ConhecaRealyz() {
       vivo = false;
     };
   }, []);
-  if (!mostrar) return null;
+  const assistir = () => openMedia([{ video: deitado ? VIDEO_H : VIDEO, poster: deitado ? CAPA_H : CAPA, title: 'Realyz: estamos chegando em Passo Fundo', sub: 'Pessoas reais. Negócios reais.' }]);
+  if (!mostrar)
+    return (
+      <TouchableOpacity style={[st.mini, soft]} onPress={() => setMostrar(true)} activeOpacity={0.85} accessibilityLabel="Abrir a apresentação do Realyz">
+        <TouchableOpacity onPress={assistir} style={st.miniPlay} accessibilityLabel="Assistir o vídeo de apresentação do Realyz">
+          <Ionicons name="play" size={16} color={colors.onPrimary} />
+        </TouchableOpacity>
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text numberOfLines={1} style={st.miniT}>Entenda o Realyz em 2 minutos</Text>
+          <Text numberOfLines={1} style={st.miniS}>Vídeo e apresentação</Text>
+        </View>
+        <Ionicons name="chevron-down" size={18} color={colors.muted} />
+      </TouchableOpacity>
+    );
 
   const fechar = () => {
     setMostrar(false);
@@ -73,7 +88,6 @@ export default function ConhecaRealyz() {
       .then((t) => AsyncStorage.setItem(KEY, JSON.stringify({ ...(JSON.parse(t || '{}') || {}), fechado: true })))
       .catch(() => {});
   };
-  const assistir = () => openMedia([{ video: deitado ? VIDEO_H : VIDEO, poster: deitado ? CAPA_H : CAPA, title: 'Realyz: estamos chegando em Passo Fundo', sub: 'Pessoas reais. Negócios reais.' }]);
   const noticias = tudo ? CONSTRUCAO : CONSTRUCAO.slice(0, 3);
 
   return (
@@ -147,6 +161,10 @@ export default function ConhecaRealyz() {
 }
 
 const st = StyleSheet.create({
+  mini: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, marginBottom: 6 },
+  miniPlay: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  miniT: { color: colors.text, fontWeight: '700', fontSize: 14 },
+  miniS: { color: colors.muted, fontSize: 12, marginTop: 1 },
   box: { backgroundColor: colors.card, borderRadius: 20, padding: 14, marginTop: 10, marginBottom: 6 },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   kicker: { color: colors.primaryDark, fontWeight: '800', fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' },
