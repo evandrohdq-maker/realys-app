@@ -12,11 +12,12 @@ const DIA = 86400000;
 // Nessas horas ele vem em 1º lugar (antes de todos) na fila de destaque, na galeria de artistas e
 // na Galeria de músicas, com o selo "Em alta agora".
 export const PACOTES_ARTISTA = {
-  destaque: { cents: 4990, nome: 'Destaque', nivel: 1, boostHoras: 2, peso: 1, itens: ['Selo "Em destaque" na sua página de artista', 'Lugar na fila "Artistas em destaque", no topo das Músicas', 'Anúncio com um trecho da sua música (até 30 s) nos intervalos', 'Boost: 2 horas por dia, nos horários que você escolher'] },
-  turne: { cents: 9990, nome: 'Turnê', nivel: 2, boostHoras: 4, peso: 3, itens: ['Tudo do Destaque', 'Aparece antes dos outros na galeria de artistas', 'Suas músicas vêm primeiro na Galeria de músicas', 'Seu anúncio toca 3 vezes mais nos intervalos', 'Boost: 4 horas por dia, nos horários que você escolher'] },
+  destaque: { cents: 4990, nome: 'Destaque', nivel: 1, boostHoras: 1, peso: 1, itens: ['Selo "Em destaque" na sua página de artista', 'Lugar na fila "Artistas em destaque", no topo das Músicas', 'Anúncio com um trecho da sua música (até 30 s) nos intervalos', 'Boost: 1 hora por dia, no horário que você escolher'] },
+  turne: { cents: 9990, nome: 'Turnê', nivel: 2, boostHoras: 2, peso: 3, itens: ['Tudo do Destaque', 'Aparece antes dos outros na galeria de artistas', 'Suas músicas vêm primeiro na Galeria de músicas', 'Seu anúncio toca 3 vezes mais nos intervalos', 'Boost: 2 horas por dia, nos horários que você escolher'] },
 };
 // Hora de agora no horário de Brasília (o boost segue a hora do Brasil).
 export const ANUNCIO_MAX_SEG = 30;
+export const ANUNCIO_INTERVALO_DIAS = 3; // a mesma pessoa vê o mesmo artista de novo só depois de 3 dias
 export const ANUNCIO_CTAS = ['comprar', 'pagina'];
 export const horaBrasil = (ms = Date.now()) => Number(new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(new Date(ms)));
 
@@ -88,9 +89,17 @@ export function makeArtistaPacote(db, wallet) {
     db.prepare('UPDATE artista_pacotes SET anuncio_track = COALESCE(?, anuncio_track), anuncio_inicio = ?, anuncio_cta = ? WHERE user_id = ?').run(t ? t.id : null, ini, c, userId);
     return view(get(userId));
   };
-  // Escolhe o anúncio da vez: quem está boostado agora vai primeiro; senão, sorteio com peso (Turnê 3x).
-  const anuncioDaVez = (excluirUserId = null) => {
-    const ativos = db.prepare(`SELECT ap.*, (SELECT COUNT(*) FROM tracks t WHERE t.artist_id = ap.user_id AND t.active = 1) AS n FROM artista_pacotes ap JOIN users u ON u.id = ap.user_id WHERE ap.status IN ('ativo','cancelado') AND ap.pago_ate > ? AND u.status = 'ativo'`).all(now()).filter((p) => p.n > 0 && p.user_id !== excluirUserId);
+  // Escolhe o anúncio da vez para quem está ouvindo/vendo (ouvinte = id da conta, se tiver):
+  //  - cada pessoa vê o anúncio de cada artista 1 vez e só vê de novo depois de 3 dias (no feed ou
+  //    nos intervalos), para não ficar repetindo a mesma propaganda; sem limite de artistas;
+  //  - quem está boostado agora vai primeiro (para todos que ainda não viram);
+  //  - fora do boost, sorteio com peso (Turnê 3x) entre os que a pessoa ainda não viu hoje.
+  const anuncioDaVez = (ouvinte = null) => {
+    let ativos = db.prepare(`SELECT ap.*, (SELECT COUNT(*) FROM tracks t WHERE t.artist_id = ap.user_id AND t.active = 1) AS n FROM artista_pacotes ap JOIN users u ON u.id = ap.user_id WHERE ap.status IN ('ativo','cancelado') AND ap.pago_ate > ? AND u.status = 'ativo'`).all(now()).filter((p) => p.n > 0 && p.user_id !== ouvinte);
+    if (ouvinte) {
+      const vistos = new Set(db.prepare('SELECT artista_id FROM anuncio_impressoes WHERE user_id = ? AND visto_em > ?').all(ouvinte, now() - ANUNCIO_INTERVALO_DIAS * DIA).map((x) => x.artista_id));
+      ativos = ativos.filter((p) => !vistos.has(p.user_id));
+    }
     if (!ativos.length) return null;
     const h = horaBrasil();
     const boost = ativos.filter((p) => horas(p).includes(h));
@@ -99,6 +108,7 @@ export function makeArtistaPacote(db, wallet) {
     let r = Math.random() * total;
     const p = pool.find((x) => (r -= PACOTES_ARTISTA[x.pacote].peso) < 0) || pool[0];
     db.prepare('UPDATE artista_pacotes SET anuncio_vistos = anuncio_vistos + 1 WHERE user_id = ?').run(p.user_id);
+    if (ouvinte) db.prepare('INSERT INTO anuncio_impressoes (artista_id, user_id, visto_em) VALUES (?,?,?) ON CONFLICT(artista_id, user_id) DO UPDATE SET visto_em = excluded.visto_em').run(p.user_id, ouvinte, now());
     return p;
   };
   const clique = (userId) => db.prepare('UPDATE artista_pacotes SET anuncio_cliques = anuncio_cliques + 1 WHERE user_id = ?').run(userId);

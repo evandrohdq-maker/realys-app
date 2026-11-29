@@ -1694,6 +1694,13 @@ const MIGRATIONS = [
   ALTER TABLE artista_pacotes ADD COLUMN anuncio_cta TEXT NOT NULL DEFAULT 'comprar';
   ALTER TABLE artista_pacotes ADD COLUMN anuncio_vistos INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE artista_pacotes ADD COLUMN anuncio_cliques INTEGER NOT NULL DEFAULT 0;
+  -- Quando cada pessoa viu o anúncio de cada artista (vê de novo só depois de 3 dias).
+  CREATE TABLE anuncio_impressoes (
+    artista_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    visto_em INTEGER NOT NULL,
+    PRIMARY KEY (artista_id, user_id)
+  );
   `,
 ];
 

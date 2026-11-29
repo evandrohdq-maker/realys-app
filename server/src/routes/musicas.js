@@ -176,8 +176,9 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
   // O anúncio da vez (o app chama no intervalo entre as músicas de quem ouve grátis).
   r.get('/artistas/anuncio', ({ query }) => {
     pacote.renovarTodos();
-    // ?eu=<id>: o artista não ouve o próprio anúncio.
-    const p = pacote.anuncioDaVez(query.eu ? String(query.eu).slice(0, 64) : null);
+    // ?eu=<id da conta>: conta quem já viu (1 vez por dia cada artista) e o artista não vê o próprio.
+    const eu = query.eu && db.prepare('SELECT id FROM users WHERE id = ?').get(String(query.eu).slice(0, 64));
+    const p = pacote.anuncioDaVez(eu ? eu.id : null);
     if (!p) return { anuncio: null };
     const t =
       (p.anuncio_track && db.prepare(`${SQL} WHERE t.id = ? AND t.active = 1`).get(p.anuncio_track)) ||

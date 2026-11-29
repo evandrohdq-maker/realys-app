@@ -231,9 +231,9 @@ test('pacote do artista: opcional, cobra da carteira, põe em destaque e a Turn�
   await assert.rejects(call('PUT', '/artistas/eu/pacote/horarios', b.accessToken, { horas: [horaBrasil()] }), /403/); // sem pacote, sem boost
   await call('POST', '/wallet/deposit', b.accessToken, { amount: 60 });
   await call('POST', '/artistas/eu/pacote', b.accessToken, { pacote: 'destaque' });
-  await assert.rejects(call('PUT', '/artistas/eu/pacote/horarios', b.accessToken, { horas: [1, 2, 3] }), /400/); // Destaque: 2 horas
+  await assert.rejects(call('PUT', '/artistas/eu/pacote/horarios', b.accessToken, { horas: [1, 2] }), /400/); // Destaque: 1 hora
   const h = horaBrasil();
-  const hb = await call('PUT', '/artistas/eu/pacote/horarios', b.accessToken, { horas: [h, (h + 12) % 24] });
+  const hb = await call('PUT', '/artistas/eu/pacote/horarios', b.accessToken, { horas: [h] });
   assert.equal(hb.pacote.boost.agora, true);
   const l2 = await call('GET', '/artistas');
   assert.equal(l2[0].id, b.user.id);
@@ -246,6 +246,15 @@ test('pacote do artista: opcional, cobra da carteira, põe em destaque e a Turn�
   const cfgAn = await call('PUT', '/artistas/eu/pacote/anuncio', b.accessToken, { trackId: outra.id, inicio: 45, cta: 'pagina' });
   assert.equal(cfgAn.pacote.anuncio.inicio, 45);
   await assert.rejects(call('PUT', '/artistas/eu/pacote/anuncio', b.accessToken, { trackId: t.id }), /404/); // música de outro artista
+  // Cada pessoa vê o anúncio de cada artista 1 vez a cada 3 dias: vê a Bela (boostada), depois o Leo, e acabou.
+  const ouv = await signup('Ouvinte Um', '73562831072', 'ouvinteum');
+  const v1 = (await call('GET', `/artistas/anuncio?eu=${ouv.user.id}`)).anuncio;
+  assert.equal(v1.artistaId, b.user.id);
+  assert.equal((await call('GET', `/artistas/anuncio?eu=${ouv.user.id}`)).anuncio.artistaId, art.user.id);
+  assert.equal((await call('GET', `/artistas/anuncio?eu=${ouv.user.id}`)).anuncio, null);
+  // 3 dias depois, volta a ver.
+  app.db.prepare('UPDATE anuncio_impressoes SET visto_em = visto_em - 3 * 86400000 - 1000 WHERE user_id = ?').run(ouv.user.id);
+  assert.ok((await call('GET', `/artistas/anuncio?eu=${ouv.user.id}`)).anuncio);
   const an = (await call('GET', '/artistas/anuncio')).anuncio;
   assert.equal(an.artistaId, b.user.id);
   assert.equal(an.faixa.id, outra.id);
@@ -253,7 +262,7 @@ test('pacote do artista: opcional, cobra da carteira, põe em destaque e a Turn�
   assert.equal(an.cta, 'pagina');
   await call('POST', `/artistas/anuncio/${b.user.id}/clique`);
   const meu = (await call('GET', '/artistas/eu/pacote', b.accessToken)).pacote.anuncio;
-  assert.equal(meu.vistos, 1);
+  assert.equal(meu.vistos >= 2, true);
   assert.equal(meu.cliques, 1);
   // Cancelar: vale até o fim do mês pago.
   assert.equal((await call('POST', '/artistas/eu/pacote/cancelar', art.accessToken)).pacote.status, 'ate_o_fim');
