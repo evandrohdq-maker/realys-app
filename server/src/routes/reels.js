@@ -4,11 +4,13 @@
 import { fail, newId, now, str, oneOf } from '../http.js';
 import { moderateText } from '../moderacaoTexto.js';
 
-const AREAS = ['comunidade', 'shop', 'food', 'mercado', 'servicos', 'negocios'];
+// musica: Reels dos artistas (vídeo com a música dele), na aba Músicas.
+const AREAS = ['comunidade', 'shop', 'food', 'mercado', 'servicos', 'negocios', 'musica'];
 const MIDIA = /^\/media\/[\w.-]+$/;
 
 // Botão do Reel escolhido por quem publica: comprar um produto, ver a loja ou ver a página.
-const CTA_TIPOS = ['comprar', 'loja', 'pagina'];
+// musica: botões "Comprar a música" e "Ver o artista" (Reel de artista).
+const CTA_TIPOS = ['comprar', 'loja', 'pagina', 'musica'];
 function ctaDe(c) {
   if (!c || typeof c !== 'object' || !CTA_TIPOS.includes(c.tipo)) return null;
   const t = (v, n) => (v == null ? null : String(v).slice(0, n));
@@ -16,7 +18,8 @@ function ctaDe(c) {
   if (c.tipo === 'comprar') Object.assign(o, { produtoId: t(c.produtoId, 80), lojaId: t(c.lojaId, 80), preco: Number(c.preco) >= 0 ? Math.round(Number(c.preco) * 100) / 100 : null, foto: t(c.foto, 300) });
   if (c.tipo === 'loja') o.lojaId = t(c.lojaId, 80);
   if (c.tipo === 'pagina') Object.assign(o, { paginaId: t(c.paginaId, 80), srv: !!c.srv });
-  if (!o.produtoId && !o.lojaId && !o.paginaId) return null;
+  if (c.tipo === 'musica') Object.assign(o, { trackId: t(c.trackId, 80), artistaId: t(c.artistaId, 80), artista: t(c.artista, 120), preco: Number(c.preco) >= 0 ? Math.round(Number(c.preco) * 100) / 100 : null });
+  if (!o.produtoId && !o.lojaId && !o.paginaId && !o.trackId) return null;
   return JSON.stringify(o);
 }
 const lerCta = (s) => {
@@ -44,8 +47,17 @@ export default function reelsRoutes(r, { db, userById, protecao, edicao }) {
     const barra = protecao && titulo && protecao.barrarPost ? protecao.barrarPost(titulo) : null;
     if (barra) fail(422, barra, 'golpe');
     const u = userById(user.id);
-    // Empresa escolhe a área dela; pessoa publica na Comunidade.
-    const area = u && u.kind === 'empresa' ? oneOf(b.area || 'shop', 'a área', AREAS) : 'comunidade';
+    // Empresa escolhe a área dela; pessoa publica na Comunidade. Artista (com música publicada)
+    // pode publicar nas Músicas, com o botão da música dele.
+    let area = u && u.kind === 'empresa' ? oneOf(b.area || 'shop', 'a área', AREAS) : 'comunidade';
+    if (b.area === 'musica') {
+      if (!db.prepare('SELECT 1 FROM tracks WHERE artist_id = ? AND active = 1').get(user.id)) fail(403, 'Os Reels de artista são para quem tem música publicada no Realyz.');
+      area = 'musica';
+      const c = b.cta && b.cta.tipo === 'musica' ? b.cta : null;
+      const t = c && c.trackId ? db.prepare('SELECT id, price FROM tracks WHERE id = ? AND artist_id = ? AND active = 1').get(String(c.trackId).replace(/^srv_/, ''), user.id) : null;
+      if (c && !t) fail(404, 'Escolha uma música sua para o Reel.');
+      if (t) b.cta = { ...c, trackId: t.id, artistaId: user.id };
+    }
     const id = newId('rl');
     db.prepare('INSERT INTO reels (id, author_id, area, titulo, video, poster, anuncio, created_at, cta) VALUES (?,?,?,?,?,?,?,?,?)').run(id, user.id, area, titulo, video, poster, u && u.kind === 'empresa' ? 1 : 0, now(), ctaDe(b.cta));
     return view(db.prepare('SELECT * FROM reels WHERE id = ?').get(id));
@@ -68,6 +80,19 @@ export default function reelsRoutes(r, { db, userById, protecao, edicao }) {
     try {
       turbo = new Set(db.prepare("SELECT alvo FROM turbinar WHERE alvo_tipo = 'reel' AND status = 'ativo' AND ends_at > ?").all(now()).map((x) => x.alvo));
     } catch (e) {}
+    // Músicas: quem tem o pacote do artista aparece mais (Turnê antes do Destaque), e a ordem roda
+    // a cada abertura dentro de cada grupo, para todos os artistas circularem.
+    if (area === 'musica') {
+      const nivel = new Map();
+      try {
+        db.prepare(`SELECT user_id, pacote FROM artista_pacotes WHERE status IN ('ativo','cancelado') AND pago_ate > ?`).all(now()).forEach((p) => nivel.set(p.user_id, p.pacote === 'turne' ? 2 : 1));
+      } catch (e) {}
+      const peso = (x) => (turbo.has(x.id) ? 3 : 0) + (nivel.get(x.author_id) || 0);
+      return lista
+        .map((x) => [x, Math.random()])
+        .sort((a, b) => peso(b[0]) - peso(a[0]) || a[1] - b[1])
+        .map(([x]) => ({ ...view(x), turbinado: turbo.has(x.id), destaque: nivel.has(x.author_id) }));
+    }
     return lista.sort((a, b) => (turbo.has(b.id) ? 1 : 0) - (turbo.has(a.id) ? 1 : 0)).map((x) => ({ ...view(x), turbinado: turbo.has(x.id) }));
   });
 

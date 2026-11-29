@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, serverOn, uploadMedia, mediaUrl, API_URL } from './api';
 
 // Reel do servidor no formato dos Reels do app.
-const KIND = { food: 'food', mercado: 'food', shop: 'shop', servicos: 'servicos', negocios: 'negocios', comunidade: 'user' };
+const KIND = { food: 'food', mercado: 'food', shop: 'shop', servicos: 'servicos', negocios: 'negocios', comunidade: 'user', musica: 'user' };
 export const reelLocal = (r) => ({
   id: 'srv_' + r.id,
   serverId: r.id,

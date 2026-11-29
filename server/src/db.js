@@ -1701,6 +1701,28 @@ const MIGRATIONS = [
     visto_em INTEGER NOT NULL,
     PRIMARY KEY (artista_id, user_id)
   );
+  `,  // Reels de artista (área "musica"): a tabela é refeita para aceitar a área nova (o SQLite não
+  // muda a regra de uma coluna). Tudo o que já existe é copiado igual.
+  `
+  CREATE TABLE reels_novo (
+    id TEXT PRIMARY KEY,
+    author_id TEXT NOT NULL REFERENCES users(id),
+    area TEXT NOT NULL CHECK (area IN ('comunidade','shop','food','mercado','servicos','negocios','musica')),
+    titulo TEXT NOT NULL DEFAULT '',
+    video TEXT NOT NULL,
+    poster TEXT,
+    anuncio INTEGER NOT NULL DEFAULT 0,
+    views INTEGER NOT NULL DEFAULT 0,
+    removed INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    cta TEXT
+  );
+  INSERT INTO reels_novo (id, author_id, area, titulo, video, poster, anuncio, views, removed, created_at, cta)
+    SELECT id, author_id, area, titulo, video, poster, anuncio, views, removed, created_at, cta FROM reels;
+  DROP TABLE reels;
+  ALTER TABLE reels_novo RENAME TO reels;
+  CREATE INDEX IF NOT EXISTS reels_area ON reels(area, removed, created_at DESC);
+  CREATE INDEX IF NOT EXISTS reels_autor ON reels(author_id, created_at DESC);
   `,
 ];
 

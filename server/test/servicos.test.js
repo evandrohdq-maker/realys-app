@@ -267,3 +267,18 @@ test('pacote do artista: opcional, cobra da carteira, põe em destaque e a Turn�
   // Cancelar: vale até o fim do mês pago.
   assert.equal((await call('POST', '/artistas/eu/pacote/cancelar', art.accessToken)).pacote.status, 'ate_o_fim');
 });
+
+test('Reels de artista: só quem tem música publica nas Músicas, com o botão da música', async () => {
+  const sem = await signup('Sem Música', '58204731671', 'semmusica');
+  await assert.rejects(call('POST', '/reels', sem.accessToken, { video: '/media/rv0', area: 'musica' }), /403/);
+  const art = await signup('Rafa Trap', '61930485700', 'rafatrap');
+  const pag = await call('POST', '/paginas', art.accessToken, { name: 'Rafa Trap Som', category: 'arte' });
+  const t = await call('POST', '/tracks', art.accessToken, { title: 'Pique Alto', genre: 'Rap', artistValue: 2, url: '/media/rt1', paginaId: pag.id });
+  const r = await call('POST', '/reels', art.accessToken, { video: '/media/rv1', titulo: 'Lançamento!', area: 'musica', cta: { tipo: 'musica', trackId: 'srv_' + t.id, nome: 'Pique Alto', preco: 2.99 } });
+  assert.equal(r.area, 'musica');
+  assert.equal(r.cta.tipo, 'musica');
+  assert.equal(r.cta.trackId, t.id);
+  assert.equal(r.cta.artistaId, art.user.id);
+  const lista = await call('GET', '/reels?area=musica', sem.accessToken);
+  assert.ok(lista.some((x) => x.id === r.id));
+});
