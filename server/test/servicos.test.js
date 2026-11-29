@@ -223,6 +223,38 @@ test('pacote do artista: opcional, cobra da carteira, põe em destaque e a Turn�
   assert.equal(lista[0].id, art.user.id);
   assert.equal(lista[0].destaque, true);
   assert.equal((await call('GET', '/tracks'))[0].id, t.id);
+  // Boost: outro artista com o Destaque escolhe a hora de agora e passa na frente da Turnê.
+  const { horaBrasil } = await import('../src/artistaPacote.js');
+  const b = await signup('Bela Voz', '46813579282', 'belavoz');
+  const pb = await call('POST', '/paginas', b.accessToken, { name: 'Bela Som', category: 'arte' });
+  await call('POST', '/tracks', b.accessToken, { title: 'Noite Alta', genre: 'Pop', artistValue: 1, url: '/media/bv1', paginaId: pb.id });
+  await assert.rejects(call('PUT', '/artistas/eu/pacote/horarios', b.accessToken, { horas: [horaBrasil()] }), /403/); // sem pacote, sem boost
+  await call('POST', '/wallet/deposit', b.accessToken, { amount: 60 });
+  await call('POST', '/artistas/eu/pacote', b.accessToken, { pacote: 'destaque' });
+  await assert.rejects(call('PUT', '/artistas/eu/pacote/horarios', b.accessToken, { horas: [1, 2, 3] }), /400/); // Destaque: 2 horas
+  const h = horaBrasil();
+  const hb = await call('PUT', '/artistas/eu/pacote/horarios', b.accessToken, { horas: [h, (h + 12) % 24] });
+  assert.equal(hb.pacote.boost.agora, true);
+  const l2 = await call('GET', '/artistas');
+  assert.equal(l2[0].id, b.user.id);
+  assert.equal(l2[0].emAlta, true);
+  assert.equal(l2[1].id, art.user.id); // a Turnê vem logo depois
+  assert.equal((await call('GET', '/tracks'))[0].artistId, b.user.id);
+  assert.equal((await call('GET', '/artistas/destaque'))[0].id, b.user.id);
+  // Anúncio: trecho de até 30 s da música escolhida, com o botão; quem está boostado agora vai primeiro.
+  const outra = await call('POST', '/tracks', b.accessToken, { title: 'Refrão Forte', genre: 'Pop', artistValue: 1, url: '/media/bv2', paginaId: pb.id });
+  const cfgAn = await call('PUT', '/artistas/eu/pacote/anuncio', b.accessToken, { trackId: outra.id, inicio: 45, cta: 'pagina' });
+  assert.equal(cfgAn.pacote.anuncio.inicio, 45);
+  await assert.rejects(call('PUT', '/artistas/eu/pacote/anuncio', b.accessToken, { trackId: t.id }), /404/); // música de outro artista
+  const an = (await call('GET', '/artistas/anuncio')).anuncio;
+  assert.equal(an.artistaId, b.user.id);
+  assert.equal(an.faixa.id, outra.id);
+  assert.equal(an.duracao, 30);
+  assert.equal(an.cta, 'pagina');
+  await call('POST', `/artistas/anuncio/${b.user.id}/clique`);
+  const meu = (await call('GET', '/artistas/eu/pacote', b.accessToken)).pacote.anuncio;
+  assert.equal(meu.vistos, 1);
+  assert.equal(meu.cliques, 1);
   // Cancelar: vale até o fim do mês pago.
   assert.equal((await call('POST', '/artistas/eu/pacote/cancelar', art.accessToken)).pacote.status, 'ate_o_fim');
 });

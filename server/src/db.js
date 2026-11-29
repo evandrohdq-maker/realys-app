@@ -1686,6 +1686,14 @@ const MIGRATIONS = [
     desde INTEGER NOT NULL,
     pago_ate INTEGER NOT NULL
   );
+  `,  // Boost do artista: horários escolhidos (horas de 0 a 23, horário de Brasília).
+  `
+  ALTER TABLE artista_pacotes ADD COLUMN horarios TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE artista_pacotes ADD COLUMN anuncio_track TEXT;
+  ALTER TABLE artista_pacotes ADD COLUMN anuncio_inicio INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE artista_pacotes ADD COLUMN anuncio_cta TEXT NOT NULL DEFAULT 'comprar';
+  ALTER TABLE artista_pacotes ADD COLUMN anuncio_vistos INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE artista_pacotes ADD COLUMN anuncio_cliques INTEGER NOT NULL DEFAULT 0;
   `,
 ];
 

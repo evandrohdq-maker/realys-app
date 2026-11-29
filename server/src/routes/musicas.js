@@ -6,7 +6,7 @@ import { exigirTrabalho } from '../trabalho.js';
 import { fail, newId, now, str, money, toReais } from '../http.js';
 import { tx } from '../db.js';
 import { moderateText } from '../moderacaoTexto.js';
-import { makeArtistaPacote, PACOTES_ARTISTA } from '../artistaPacote.js';
+import { makeArtistaPacote, PACOTES_ARTISTA, ANUNCIO_MAX_SEG } from '../artistaPacote.js';
 
 export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
   const pacote = makeArtistaPacote(db, wallet);
@@ -61,8 +61,10 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
   r.get('/tracks', ({ query }) => {
     const g = query.genre ? String(query.genre) : null;
     pacote.renovarTodos();
-    // Pacote Turnê: as músicas do artista vêm primeiro na Galeria.
-    return db.prepare(`${SQL} WHERE t.active = 1 ${g ? 'AND t.genre = ?' : ''} ORDER BY COALESCE((SELECT 1 FROM artista_pacotes ap WHERE ap.user_id = t.artist_id AND ap.pacote = 'turne' AND ap.status IN ('ativo','cancelado') AND ap.pago_ate > ?), 0) DESC, t.created_at DESC LIMIT 200`).all(now(), ...(g ? [g] : [])).map(view);
+    // Pacote Turnê: as músicas do artista vêm primeiro na Galeria. Boostado agora: antes de todos.
+    const boost = pacote.boostados();
+    const lista = db.prepare(`${SQL} WHERE t.active = 1 ${g ? 'AND t.genre = ?' : ''} ORDER BY COALESCE((SELECT 1 FROM artista_pacotes ap WHERE ap.user_id = t.artist_id AND ap.pacote = 'turne' AND ap.status IN ('ativo','cancelado') AND ap.pago_ate > ?), 0) DESC, t.created_at DESC LIMIT 200`).all(now(), ...(g ? [g] : [])).map(view);
+    return lista.map((t, i) => [t, i]).sort((a, b) => boost.has(b[0].artistId) - boost.has(a[0].artistId) || a[1] - b[1]).map(([t]) => (boost.has(t.artistId) ? { ...t, emAlta: true } : t));
   }, { auth: false });
 
   r.delete('/tracks/:id', ({ user, params }) => {
@@ -145,25 +147,51 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
       const nivel = pacote.nivel(x.id);
       return { ...paginaView(x, p), musicas: x.n, plays: x.plays || 0, capaAlbum: capa ? capa.c : null, destaque: nivel > 0, _nivel: nivel };
     });
-    // Pacote Turnê aparece antes dos outros (a ordem do resto não muda).
-    return lista.map((a, i) => [a, i]).sort((x, y) => (y[0]._nivel >= 2) - (x[0]._nivel >= 2) || x[1] - y[1]).map(([{ _nivel, ...a }]) => a);
+    // Boostado agora vem antes de todos; depois a Turnê; a ordem do resto não muda.
+    const boost = pacote.boostados();
+    const peso = (a) => (boost.has(a.id) ? 2 : a._nivel >= 2 ? 1 : 0);
+    return lista.map((a, i) => [a, i]).sort((x, y) => peso(y[0]) - peso(x[0]) || x[1] - y[1]).map(([{ _nivel, ...a }]) => (boost.has(a.id) ? { ...a, emAlta: true } : a));
   }, { auth: false });
 
   // Artistas em destaque (pacote Destaque ou Turnê): a fila do topo das Músicas.
   r.get('/artistas/destaque', () => {
     pacote.renovarTodos();
     return db.prepare(`SELECT u.id, u.name, u.photo, ap.pacote FROM artista_pacotes ap JOIN users u ON u.id = ap.user_id WHERE ap.status IN ('ativo','cancelado') AND ap.pago_ate > ? AND u.status = 'ativo' ORDER BY CASE ap.pacote WHEN 'turne' THEN 0 ELSE 1 END, ap.desde`).all(now())
-      .map((x) => ({ ...paginaView(x, db.prepare('SELECT * FROM artista_paginas WHERE user_id = ?').get(x.id)), destaque: true, pacote: x.pacote }));
+      .map((x) => ({ ...paginaView(x, db.prepare('SELECT * FROM artista_paginas WHERE user_id = ?').get(x.id)), destaque: true, pacote: x.pacote, emAlta: pacote.boostAgora(x.id) }))
+      .map((a, i) => [a, i]).sort((x, y) => y[0].emAlta - x[0].emAlta || x[1] - y[1]).map(([a]) => a);
   }, { auth: false });
 
   // Pacote do artista: tabela, o meu, contratar e cancelar.
-  r.get('/artistas/pacotes', () => ({ pacotes: Object.entries(PACOTES_ARTISTA).map(([id, p]) => ({ id, nome: p.nome, valor: p.cents / 100, itens: p.itens })), aviso: 'Publicar e vender músicas é grátis. O pacote é só para divulgação.' }), { auth: false });
+  r.get('/artistas/pacotes', () => ({ pacotes: Object.entries(PACOTES_ARTISTA).map(([id, p]) => ({ id, nome: p.nome, valor: p.cents / 100, itens: p.itens, boostHoras: p.boostHoras })), aviso: 'Publicar e vender músicas é grátis. O pacote é só para divulgação.' }), { auth: false });
   r.get('/artistas/eu/pacote', ({ user }) => ({ pacote: pacote.view(pacote.renovar(user.id) || null) }));
   r.post('/artistas/eu/pacote', ({ user, body, roles }) => {
     exigirTrabalho(db, user, 'artista', roles, cfg);
     return { pacote: pacote.contratar(user.id, String((body || {}).pacote || '')) };
   });
   r.post('/artistas/eu/pacote/cancelar', ({ user }) => ({ pacote: pacote.cancelar(user.id) }));
+  // Boost: o artista com pacote escolhe os horários de pico em que fica em 1º lugar.
+  r.put('/artistas/eu/pacote/horarios', ({ user, body }) => ({ pacote: pacote.escolherHorarios(user.id, (body || {}).horas) }));
+  // Anúncio do artista: a música, o trecho (até 30 s) e o botão (comprar ou ver a página).
+  r.put('/artistas/eu/pacote/anuncio', ({ user, body }) => ({ pacote: pacote.configurarAnuncio(user.id, body || {}) }));
+  // O anúncio da vez (o app chama no intervalo entre as músicas de quem ouve grátis).
+  r.get('/artistas/anuncio', ({ query }) => {
+    pacote.renovarTodos();
+    // ?eu=<id>: o artista não ouve o próprio anúncio.
+    const p = pacote.anuncioDaVez(query.eu ? String(query.eu).slice(0, 64) : null);
+    if (!p) return { anuncio: null };
+    const t =
+      (p.anuncio_track && db.prepare(`${SQL} WHERE t.id = ? AND t.active = 1`).get(p.anuncio_track)) ||
+      db.prepare(`${SQL} WHERE t.artist_id = ? AND t.active = 1 ORDER BY t.plays DESC, t.created_at DESC LIMIT 1`).get(p.user_id);
+    if (!t) return { anuncio: null };
+    const pg = db.prepare('SELECT * FROM artista_paginas WHERE user_id = ?').get(p.user_id);
+    const u = db.prepare('SELECT id, name, photo FROM users WHERE id = ?').get(p.user_id);
+    const a = paginaView(u, pg);
+    return { anuncio: { artistaId: a.id, artista: t.artist_name || a.nome, foto: a.foto, faixa: view(t), inicio: p.anuncio_inicio || 0, duracao: ANUNCIO_MAX_SEG, cta: p.anuncio_cta || 'comprar' } };
+  }, { auth: false });
+  r.post('/artistas/anuncio/:id/clique', ({ params }) => {
+    pacote.clique(String(params.id || '').slice(0, 64));
+    return { ok: true };
+  }, { auth: false });
   r.get('/artistas/:id', ({ params }) => {
     const u = db.prepare(`SELECT id, name, photo FROM users WHERE id = ? AND kind != 'sistema'`).get(String(params.id || '').slice(0, 64));
     if (!u) fail(404, 'Artista não encontrado.');
