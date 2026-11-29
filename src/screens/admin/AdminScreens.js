@@ -205,6 +205,62 @@ function CrmClosings() {
   );
 }
 
+// Atualização do app (servidor): pausar uma versão com bug e liberar aos poucos (5% → 25% → 100%).
+// Também mostra os últimos avisos de "o app fechou" mandados pelos celulares.
+function AtualizacaoAdmin() {
+  const { state } = useStore();
+  const [a, setA] = useState(null);
+  const carregar = () => api('GET', '/admin/atualizacao').then(setA).catch(() => setA(null));
+  useEffect(() => {
+    if (serverOn()) carregar();
+  }, []);
+  if (!a) return null;
+  const so = state.user && state.user.readOnly;
+  const mudar = (b) => {
+    if (so) return Alert.alert('Acesso de analista', 'Só o administrador muda a atualização.');
+    api('POST', '/admin/atualizacao', b).then(carregar).catch((e) => Alert.alert('Não deu certo', (e && e.message) || 'Tente de novo.'));
+  };
+  const pausar = () =>
+    a.pausada
+      ? mudar({ pausada: false })
+      : Alert.alert('Pausar a atualização?', `Ninguém mais recebe a versão ${a.build} até você liberar de novo. Quem já atualizou continua nela.`, [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Pausar', style: 'destructive', onPress: () => mudar({ pausada: true }) },
+        ]);
+  const PctChip = ({ v, campo }) => (
+    <TouchableOpacity onPress={() => mudar({ [campo]: v })} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, marginRight: 6, marginTop: 6, borderWidth: 1, borderColor: a[campo] === v ? colors.primary : colors.border, backgroundColor: a[campo] === v ? colors.primary : 'transparent' }}>
+      <Text style={{ color: a[campo] === v ? '#fff' : colors.text, fontWeight: '700', fontSize: 13 }}>{v}%</Text>
+    </TouchableOpacity>
+  );
+  return (
+    <Card>
+      <Text style={{ fontWeight: '800', color: colors.text, fontSize: 16 }}>📲 Atualização do app · versão {a.build || '—'}</Text>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
+        <Text style={{ color: a.pausada ? '#C0392B' : colors.success, fontWeight: '800', flex: 1 }}>
+          {a.pausada ? 'Pausada: ninguém recebe' : a.percentual >= 100 ? 'Liberada para todos' : `Liberada para ${a.percentual}% dos celulares`}
+        </Text>
+        <TouchableOpacity onPress={pausar} style={{ paddingVertical: 7, paddingHorizontal: 14, borderRadius: 16, backgroundColor: a.pausada ? colors.primary : '#C0392B' }}>
+          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{a.pausada ? 'Liberar' : 'Pausar'}</Text>
+        </TouchableOpacity>
+      </Row>
+      <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 10 }}>Esta versão vai para:</Text>
+      <Row style={{ flexWrap: 'wrap' }}>{[5, 25, 50, 100].map((v) => <PctChip key={v} v={v} campo="percentual" />)}</Row>
+      <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 10 }}>Cada versão nova começa com:</Text>
+      <Row style={{ flexWrap: 'wrap' }}>{[5, 25, 100].map((v) => <PctChip key={v} v={v} campo="novaVersao" />)}</Row>
+      {(a.erros || []).length ? (
+        <>
+          <Text style={{ color: colors.text, fontWeight: '800', marginTop: 12 }}>Últimos avisos de app que fechou</Text>
+          {a.erros.map((e, i) => (
+            <Text key={i} numberOfLines={3} style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>
+              {String(e.em || '').slice(0, 16).replace('T', ' ')} · v{e.build} · {e.aparelho || ''} · {e.texto}
+            </Text>
+          ))}
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
 // Faixa do acesso de analista: deixa claro que é só para ver e analisar.
 export function AnalystBanner() {
   const { state } = useStore();
@@ -231,6 +287,7 @@ export function AdminOverview() {
     <Screen>
       <AnalystBanner />
       <Title sub="Controle geral da plataforma Realyz">Administração</Title>
+      <AtualizacaoAdmin />
       <CaixaRealyz />
       <TeleGratisAdmin />
       <PedidosPlanoAdmin />

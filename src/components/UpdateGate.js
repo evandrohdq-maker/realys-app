@@ -9,7 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Image, Platform, AppState, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Text } from '../responsive';
 import { colors } from '../theme';
-import { checkForUpdate, installUpdate, cleanupOldUpdate, supportsAutoUpdate, hasInstallPermission, openInstallPermission, onInstallStatus, reportarUltimoFechamento } from '../updates';
+import { checkForUpdate, installUpdate, cleanupOldUpdate, supportsAutoUpdate, hasInstallPermission, openInstallPermission, onInstallStatus, reportarUltimoFechamento, conferirTentativaAnterior, tentativaCaiu, marcarTentativa, limparTentativa } from '../updates';
 
 const CHECK_TIMEOUT_MS = 6000; // sem resposta do GitHub nesse tempo: segue para o app
 const STUCK_MS = 90 * 1000; // sem avançar nada por esse tempo (já com as novas tentativas): segue para o app
@@ -23,7 +23,11 @@ export default function UpdateGate({ children }) {
   const info = useRef(null);
   const triedIntent = useRef(false);
 
-  const go = () => setPhase('ready');
+  // Seguiu para o app sem o app ter fechado no meio: a marca da tentativa não serve mais.
+  const go = () => {
+    limparTentativa();
+    setPhase('ready');
+  };
 
   // Plano B: instalador normal do Android (a pessoa toca em "Atualizar").
   const viaIntent = async () => {
@@ -38,6 +42,7 @@ export default function UpdateGate({ children }) {
   };
 
   const start = async () => {
+    await marcarTentativa(info.current.latest);
     try {
       setPct(0);
       setPhase('downloading');
@@ -54,15 +59,19 @@ export default function UpdateGate({ children }) {
     reportarUltimoFechamento();
     cleanupOldUpdate();
     let alive = true;
-    withTimeout(checkForUpdate(), CHECK_TIMEOUT_MS)
-      .then((r) => {
+    conferirTentativaAnterior()
+      .then(() => withTimeout(checkForUpdate(), CHECK_TIMEOUT_MS))
+      .then(async (r) => {
         if (!alive) return;
         if (!r.available) return go();
+        // A última tentativa de instalar ESTA versão fechou o app: abre normal e não tenta agora.
+        if (await tentativaCaiu(r.latest)) return setPhase('ready');
+        if (!alive) return;
         info.current = r;
         if (supportsAutoUpdate() && !hasInstallPermission()) return setPhase('permission');
         start();
       })
-      .catch(() => alive && go());
+      .catch(() => alive && setPhase('ready')); // sem servidor: segue, sem mexer na marca
     return () => {
       alive = false;
     };
