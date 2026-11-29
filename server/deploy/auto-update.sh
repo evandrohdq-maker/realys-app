@@ -64,7 +64,8 @@ if ! (cd "$TESTE/server" && timeout 900 nice -n 19 ionice -c3 npm test --silent 
   exit 1
 fi
 
-/usr/local/bin/realys-backup >/dev/null 2>&1 || true
+# Só o banco (rápido); a cópia completa com as mídias é a da madrugada (3h30).
+bash "$REPO/server/deploy/backup-banco.sh" >/dev/null 2>&1 || true
 git -C "$REPO" merge -q --ff-only "$NOVA" || { log "não deu para avançar para $NOVA (mudança local no servidor?)"; exit 1; }
 chown -R realys:realys "$REPO/server"
 # Alguém baixando a atualização do app agora? Espera terminar (até 10 min) antes de reiniciar:
