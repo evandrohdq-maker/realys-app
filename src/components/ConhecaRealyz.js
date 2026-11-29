@@ -6,7 +6,8 @@
 // - As notícias da construção do Realyz.
 // Depois de fechada no X, fica uma faixa pequena com o vídeo, sempre à vista:
 // tocar em "Assistir" abre o vídeo e tocar no resto abre a apresentação completa de novo.
-// O vídeo e a capa ficam no site (tools/site/paginas → realyz.com.br/apresentacao.mp4).
+// - Ao lado, o vídeo da Lotus (quase 1 min, com música), também em pé e deitado (lotus.mp4 / lotus-horizontal.mp4).
+// Os vídeos e as capas ficam no site (tools/site/paginas → realyz.com.br/apresentacao.mp4 e lotus.mp4).
 import React, { useEffect, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Image, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -21,6 +22,10 @@ const VIDEO = SITE + '/apresentacao.mp4';
 const VIDEO_H = SITE + '/apresentacao-horizontal.mp4';
 const CAPA = SITE + '/apresentacao.jpg';
 const CAPA_H = SITE + '/apresentacao-horizontal.jpg';
+const LOTUS = SITE + '/lotus.mp4';
+const LOTUS_H = SITE + '/lotus-horizontal.mp4';
+const LOTUS_CAPA = SITE + '/lotus.jpg';
+const LOTUS_CAPA_H = SITE + '/lotus-horizontal.jpg';
 const KEY = 'realys.conheca.v1';
 
 export const SLIDES = [
@@ -68,6 +73,12 @@ export default function ConhecaRealyz() {
     };
   }, []);
   const assistir = () => openMedia([{ video: deitado ? VIDEO_H : VIDEO, poster: deitado ? CAPA_H : CAPA, title: 'Realyz: estamos chegando em Passo Fundo', sub: 'Pessoas reais. Negócios reais.' }]);
+  const assistirLotus = () => openMedia([{ video: deitado ? LOTUS_H : LOTUS, poster: deitado ? LOTUS_CAPA_H : LOTUS_CAPA, title: 'Conheça a Lotus', sub: 'A assistente do Realyz. É só dizer “Lotus”.' }]);
+  // Os dois vídeos lado a lado: apresentação do Realyz e a Lotus.
+  const VIDEOS = [
+    { capa: CAPA, play: assistir, t: 'Entenda o Realyz', x: 'Em 2 minutos', a11y: 'Assistir o vídeo de apresentação do Realyz' },
+    { capa: LOTUS_CAPA, play: assistirLotus, t: 'Conheça a Lotus', x: 'A assistente de voz', a11y: 'Assistir o vídeo da Lotus' },
+  ];
   if (!mostrar)
     return (
       <TouchableOpacity style={[st.mini, soft]} onPress={() => setMostrar(true)} activeOpacity={0.85} accessibilityLabel="Abrir a apresentação do Realyz">
@@ -76,7 +87,7 @@ export default function ConhecaRealyz() {
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text numberOfLines={1} style={st.miniT}>Entenda o Realyz em 2 minutos</Text>
-          <Text numberOfLines={1} style={st.miniS}>Vídeo e apresentação</Text>
+          <Text numberOfLines={1} style={st.miniS}>Vídeos do Realyz e da Lotus</Text>
         </View>
         <Ionicons name="chevron-down" size={18} color={colors.muted} />
       </TouchableOpacity>
@@ -100,23 +111,25 @@ export default function ConhecaRealyz() {
         </TouchableOpacity>
       </View>
 
-      {/* Vídeo de apresentação */}
-      <TouchableOpacity style={st.video} onPress={assistir} activeOpacity={0.9} accessibilityLabel="Assistir o vídeo de apresentação do Realyz">
-        {/* O botão Assistir fica em cima do vídeo. */}
-        <View>
-          <Image source={{ uri: CAPA }} style={st.capa} resizeMode="cover" />
-          <View style={st.capaVeu} pointerEvents="none">
-            <View style={st.play}>
-              <Ionicons name="play" size={16} color={colors.onPrimary} />
-              <Text style={st.playT}>Assistir</Text>
+      {/* Vídeos: apresentação do Realyz e, ao lado, a Lotus */}
+      <View style={st.videos}>
+        {VIDEOS.map((v) => (
+          <TouchableOpacity key={v.t} style={st.videoItem} onPress={v.play} activeOpacity={0.9} accessibilityLabel={v.a11y}>
+            {/* O botão Assistir fica em cima do vídeo. */}
+            <View>
+              <Image source={{ uri: v.capa }} style={st.capa} resizeMode="cover" />
+              <View style={st.capaVeu} pointerEvents="none">
+                <View style={st.play}>
+                  <Ionicons name="play" size={16} color={colors.onPrimary} />
+                  <Text style={st.playT}>Assistir</Text>
+                </View>
+              </View>
             </View>
-          </View>
-        </View>
-        <View style={{ flex: 1, marginLeft: 14 }}>
-          <Text style={st.titulo}>Entenda o Realyz em 2 minutos</Text>
-          <Text style={st.texto}>Pessoas reais, negócios reais e uma cidade inteira conectada.</Text>
-        </View>
-      </TouchableOpacity>
+            <Text numberOfLines={1} style={st.videoT}>{v.t}</Text>
+            <Text numberOfLines={1} style={st.videoX}>{v.x}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
       {/* Significado do app em slides */}
       <Text style={st.secao}>O que é o Realyz</Text>
@@ -175,9 +188,11 @@ const st = StyleSheet.create({
   topo: { alignItems: 'center', justifyContent: 'center', marginBottom: 10, minHeight: 22 },
   fechar: { position: 'absolute', right: 0, top: 0 },
   kicker: { color: colors.primaryDark, fontWeight: '800', fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase', textAlign: 'center' },
-  video: { flexDirection: 'row', alignItems: 'center' },
-  capa: { width: 112, height: 199, borderRadius: 14, backgroundColor: colors.dark },
-  titulo: { color: colors.text, fontWeight: '800', fontSize: 17 },
+  videos: { flexDirection: 'row', justifyContent: 'center' },
+  videoItem: { width: 132, marginHorizontal: 10, alignItems: 'center' },
+  capa: { width: 132, height: 235, borderRadius: 14, backgroundColor: colors.dark },
+  videoT: { color: colors.text, fontWeight: '800', fontSize: 14.5, marginTop: 8, textAlign: 'center' },
+  videoX: { color: colors.muted, fontSize: 12.5, marginTop: 1, textAlign: 'center' },
   texto: { color: colors.muted, fontSize: 13.5, lineHeight: 19, marginTop: 3 },
   capaVeu: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.18)' },
   play: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
