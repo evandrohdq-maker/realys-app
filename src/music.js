@@ -96,8 +96,8 @@ export async function loadServerTracks() {
 }
 // Artista com a conta ligada: publica no servidor (o valor é o que ele quer receber).
 const rel = (u) => (u && u.startsWith(API_URL) ? u.slice(API_URL.length) : u || undefined);
-export async function publishServerTrack({ title, genre, artistValue, url, cover, album, albumCover, albumYear }) {
-  const t = await api('POST', '/tracks', { title, genre, artistValue, url: rel(url), cover: rel(cover), album: album || undefined, albumCover: rel(albumCover), albumYear: albumYear || undefined });
+export async function publishServerTrack({ paginaId, title, genre, artistValue, url, cover, album, albumCover, albumYear }) {
+  const t = await api('POST', '/tracks', { paginaId, title, genre, artistValue, url: rel(url), cover: rel(cover), album: album || undefined, albumCover: rel(albumCover), albumYear: albumYear || undefined });
   await loadServerTracks().catch(() => {});
   return t;
 }

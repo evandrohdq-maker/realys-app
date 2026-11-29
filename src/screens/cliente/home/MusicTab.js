@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, soft, brl } from '../../../theme';
 import { useStore } from '../../../store';
 import * as DocumentPicker from 'expo-document-picker';
-import { uploadMedia } from '../../../api';
+import { uploadMedia, api } from '../../../api';
 import { stopRadio, checkUrl } from '../../../radio';
 import { useRadioNow } from '../../../components/RadioKit';
 import { moderateText } from '../../../moderation';
@@ -18,6 +18,7 @@ import { Photo } from '../../../components/ui';
 import { FavHeart } from '../../../components/FavKit';
 import * as ImagePicker from 'expo-image-picker';
 import ArtistaPaginaEditor from '../../../components/ArtistaPaginaEditor';
+import { usePublicarComo } from '../../../serverPaginas';
 import { useFavs, favList } from '../../../favorites';
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
@@ -242,7 +243,7 @@ export default function MusicTab() {
                     <View style={st.artistaFoto}>
                       {a.foto || a.capaAlbum ? <Photo uri={a.foto || a.capaAlbum} style={StyleSheet.absoluteFill} /> : <Ionicons name="mic" size={28} color={colors.primary} />}
                     </View>
-                    <Text style={st.artistaNome} numberOfLines={1}>{a.nome}</Text>
+                    <Text style={st.artistaNome} numberOfLines={1}>{a.destaque ? '⭐ ' : ''}{a.nome}</Text>
                     {a.tipos && a.tipos.length ? <Text style={{ color: colors.muted, fontSize: 11 }} numberOfLines={1}>{a.tipos[0]}</Text> : a.musicas ? <Text style={{ color: colors.muted, fontSize: 11 }}>{a.musicas} música{a.musicas === 1 ? '' : 's'}</Text> : null}
                   </TouchableOpacity>
                 ))}
@@ -385,6 +386,72 @@ export default function MusicTab() {
   );
 }
 
+// Pacote do artista (opcional): divulgação para ficar conhecido. Publicar e vender é grátis.
+function PacoteArtista() {
+  const [tabela, setTabela] = useState([]);
+  const [meu, setMeu] = useState(null);
+  const [aberto, setAberto] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => {
+    api('GET', '/artistas/pacotes').then((r) => setTabela(r.pacotes || [])).catch(() => {});
+    api('GET', '/artistas/eu/pacote').then((r) => setMeu(r.pacote)).catch(() => {});
+  }, []);
+  const reais = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+  const ativo = meu && meu.status !== 'vencido';
+  const contratar = (p) =>
+    Alert.alert(`Pacote ${p.nome}`, `${reais(p.valor)} por mês, pagos da sua carteira agora. Renova sozinho todo mês; dá para cancelar quando quiser.`, [
+      { text: 'Agora não', style: 'cancel' },
+      {
+        text: 'Contratar',
+        onPress: () => {
+          setOcupado(true);
+          api('POST', '/artistas/eu/pacote', { pacote: p.id })
+            .then((r) => (setMeu(r.pacote), Alert.alert('Pacote ativo ✅', `Você já aparece em destaque nas Músicas.`)))
+            .catch((e) => Alert.alert('Não foi possível contratar', /saldo/i.test(e.message) ? 'Saldo insuficiente na carteira. Coloque saldo pelo Pix e tente de novo.' : e.message))
+            .finally(() => setOcupado(false));
+        },
+      },
+    ]);
+  const cancelar = () =>
+    api('POST', '/artistas/eu/pacote/cancelar').then((r) => (setMeu(r.pacote), Alert.alert('Pacote cancelado', 'Ele vale até o fim do mês já pago e não renova mais.'))).catch((e) => Alert.alert('Erro', e.message));
+  return (
+    <View style={[st.plan, { flexDirection: 'column', alignItems: 'stretch', marginTop: 10 }]}>
+      <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center' }} onPress={() => setAberto(!aberto)} accessibilityLabel="Pacote do artista">
+        <Ionicons name="megaphone-outline" size={18} color={colors.text} />
+        <View style={{ flex: 1, marginLeft: 10 }}>
+          <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13.5 }}>{ativo ? `Pacote ${meu.nome} ${meu.status === 'ativo' ? 'ativo' : 'até ' + new Date(meu.ate).toLocaleDateString('pt-BR')}` : 'Pacote do artista (opcional)'}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>{ativo ? `Renova em ${new Date(meu.ate).toLocaleDateString('pt-BR')}` : 'Apareça em destaque e fique conhecido pelo público'}</Text>
+        </View>
+        <Ionicons name={aberto ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
+      </TouchableOpacity>
+      {aberto ? (
+        <View style={{ marginTop: 10 }}>
+          {tabela.map((p) => {
+            const meuEsse = ativo && meu.pacote === p.id && meu.status === 'ativo';
+            return (
+              <View key={p.id} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, marginTop: 6 }}>
+                <Text style={{ color: colors.text, fontWeight: '800' }}>{p.nome} · {reais(p.valor)}/mês</Text>
+                {p.itens.map((i) => (
+                  <Text key={i} style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>• {i}</Text>
+                ))}
+                <TouchableOpacity style={[st.chip, { alignSelf: 'flex-start', marginTop: 8 }, meuEsse && st.chipOn]} disabled={ocupado || meuEsse} onPress={() => contratar(p)}>
+                  <Text numberOfLines={1} style={[st.chipText, meuEsse && { color: '#fff' }]}>{meuEsse ? 'Seu pacote' : ativo ? 'Trocar para este' : 'Contratar'}</Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })}
+          {ativo && meu.status === 'ativo' ? (
+            <TouchableOpacity onPress={cancelar} style={{ marginTop: 10 }}>
+              <Text style={{ color: colors.muted, fontSize: 12, textDecorationLine: 'underline' }}>Cancelar a renovação</Text>
+            </TouchableOpacity>
+          ) : null}
+          <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 10 }}>Publicar e vender músicas continua grátis: o Realyz só soma R$ 0,99 em cada venda.</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 // Área do artista: publicar música à venda e ver o que já vendeu.
 function ArtistArea() {
   const { state } = useStore();
@@ -413,6 +480,10 @@ function ArtistArea() {
   const mine = Number(String(f.price).replace(',', '.')) || 0;
   // Enviar a música do celular (MP3, M4A ou WAV/FLAC/AIFF de estúdio) para o servidor do Realyz.
   const [enviando, setEnviando] = useState(false);
+  // A música é publicada pela página do artista (como as rádios), não pelo perfil social.
+  const { paginas } = usePublicarComo(!!(state.user && state.user.serverId));
+  const [paginaId, setPaginaId] = useState(null);
+  const paginaEscolhida = paginaId || (paginas[0] && paginas[0].id) || null;
   // Dois jeitos de pôr a música: importar o arquivo do celular/computador (padrão) ou colar um link.
   const [origem, setOrigem] = useState('arquivo');
   const [arquivoNome, setArquivoNome] = useState('');
@@ -452,7 +523,8 @@ function ArtistArea() {
     if (mine < MUSIC_ARTIST_MIN) return Alert.alert('Valor', `O mínimo para você receber é ${brl(MUSIC_ARTIST_MIN)} por música.`);
     // Conta ligada ao servidor: a música vai para a Galeria de todo mundo e as vendas caem no saldo de verdade.
     if (state.user && state.user.serverId) {
-      return publishServerTrack({ title: f.title.trim(), genre: f.genre, artistValue: mine, url: f.url.trim(), cover: f.albumCover, album: f.album.trim(), albumCover: f.albumCover, albumYear: f.albumYear })
+      if (!paginaEscolhida) return Alert.alert('Crie a sua página de artista', 'A música é publicada pela sua página de artista, não pelo perfil pessoal. Crie a página em Perfil › Páginas (ex.: o seu nome artístico) e volte aqui.');
+      return publishServerTrack({ paginaId: paginaEscolhida, title: f.title.trim(), genre: f.genre, artistValue: mine, url: f.url.trim(), cover: f.albumCover, album: f.album.trim(), albumCover: f.albumCover, albumYear: f.albumYear })
         .then(() => {
           // Continua no mesmo álbum, para publicar a próxima faixa dele.
           setF({ ...f, title: '', url: '' });
@@ -474,7 +546,24 @@ function ArtistArea() {
           <Text style={{ color: colors.muted, fontSize: 12 }}>Você recebe 100% do seu valor. O Realyz soma só {brl(MUSIC_FEE)} por download.</Text>
         </View>
       </View>
+      {state.user && state.user.serverId ? <PacoteArtista /> : null}
       <Text style={st.h}>Publicar música</Text>
+      {state.user && state.user.serverId ? (
+        paginas.length ? (
+          <View>
+            <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>Publicar pela página</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
+              {paginas.map((p) => (
+                <TouchableOpacity key={p.id} style={[st.chip, paginaEscolhida === p.id && st.chipOn]} onPress={() => setPaginaId(p.id)}>
+                  <Text numberOfLines={1} style={[st.chipText, paginaEscolhida === p.id && { color: '#fff' }]}>{p.name || p.nome}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        ) : (
+          <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 4, marginBottom: 4 }}>Para publicar, crie a sua página de artista em Perfil › Páginas (ex.: o seu nome artístico). A música sai pela página, não pelo perfil pessoal.</Text>
+        )
+      ) : null}
       <TextInput value={f.title} onChangeText={(t) => setF({ ...f, title: t })} placeholder="Nome da música" placeholderTextColor={colors.muted} maxLength={50} style={st.field} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 8 }}>
         {MUSIC_GENRES.map((g) => (
