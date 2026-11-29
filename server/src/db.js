@@ -1724,6 +1724,42 @@ const MIGRATIONS = [
   CREATE INDEX IF NOT EXISTS reels_area ON reels(area, removed, created_at DESC);
   CREATE INDEX IF NOT EXISTS reels_autor ON reels(author_id, created_at DESC);
   `,
+  // Transporte: empresas de ônibus (urbano, entre cidades, entre estados) cadastram linhas e viagens.
+  `
+  CREATE TABLE IF NOT EXISTS transit_lines (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL REFERENCES companies(id),
+    code TEXT NOT NULL,
+    name TEXT NOT NULL,
+    city TEXT,
+    fare INTEGER NOT NULL,
+    stops TEXT NOT NULL DEFAULT '[]',
+    schedule TEXT,
+    accessible INTEGER NOT NULL DEFAULT 0,
+    ac INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'ativa',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS transit_lines_co ON transit_lines(company_id, status);
+  CREATE TABLE IF NOT EXISTS transit_trips (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL REFERENCES companies(id),
+    scope TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    dest TEXT NOT NULL,
+    depart TEXT NOT NULL,
+    arrive TEXT,
+    days TEXT,
+    kind TEXT,
+    price INTEGER NOT NULL,
+    seats INTEGER NOT NULL DEFAULT 40,
+    status TEXT NOT NULL DEFAULT 'ativa',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS transit_trips_co ON transit_trips(company_id, status);
+  `,
 ];
 
 export function openDb(file) {

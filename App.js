@@ -98,6 +98,7 @@ import { GlobalLive } from './src/components/LiveBits';
 import ProviderProfile from './src/screens/cliente/ProviderProfile';
 import { ProviderPreviewModal } from './src/components/ProviderPreview';
 import TransitScreen from './src/screens/cliente/TransitScreen';
+import TransporteEmpresaScreen from './src/screens/empresa/TransporteEmpresaScreen';
 import SosScreen from './src/screens/cliente/SosScreen';
 import ArtistsScreen from './src/screens/cliente/ArtistsScreen';
 import PageScreen from './src/screens/empresa/PageScreen';
@@ -203,6 +204,8 @@ const TABS = {
     { key: 'arena', label: 'Arena Gamer', icon: 'game-controller-outline', Comp: ArenaScreen, hidden: true },
     // Hub de Negócios: atendimento ao vivo e reuniões das empresas (separado da Arena Gamer).
     { key: 'salas', label: 'Hub de Negócios', icon: 'headset-outline', Comp: SalasScreen, hidden: true },
+    // Empresa de ônibus: linhas da cidade e viagens (abre pelo Painel › Ônibus).
+    { key: 'onibus', label: 'Ônibus', icon: 'bus-outline', Comp: TransporteEmpresaScreen, hidden: true },
     { key: 'radios', label: 'Rádios', icon: 'radio-outline', Comp: RadiosScreen, hidden: true },
     { key: 'tecnologia', label: 'Tecnologia', icon: 'hardware-chip-outline', Comp: TechScreen, hidden: true },
     { key: 'agro', label: 'Agro', icon: 'leaf-outline', Comp: AgroScreen, hidden: true },

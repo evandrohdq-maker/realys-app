@@ -8,16 +8,19 @@ import { useStore } from '../../store';
 import { colors, brl, soft } from '../../theme';
 import { Screen, Title, Card, Row, Badge, Input, Button } from '../../components/ui';
 import { SearchBar, GlobalResults } from '../../components/Search';
-import { TRANSIT_SCOPES, transitCompanies, busStops, transitLines, trips, MY_SPOT } from '../../extraData';
+import { TRANSIT_SCOPES, transitCompanies, busStops, MY_SPOT } from '../../extraData';
+import { useTransit, transitData } from '../../serverTransit';
 
-const company = (id) => transitCompanies.find((c) => c.id === id) || {};
-const line = (id) => transitLines.find((l) => l.id === id) || {};
+// Empresa de verdade (servidor) ou de exemplo.
+const company = (id) => transitCompanies.find((c) => c.id === id) || { name: transitData().empresa(id), logo: '🚌' };
+const line = (id) => transitData().linhas.find((l) => l.id === id) || {};
 const crowdColor = { Vazio: colors.success, 'Pouco cheio': colors.accent, Cheio: colors.danger };
 
 // Transporte público: ônibus e metrô da cidade, linhas entre cidades e entre estados.
 // Cada empresa liga o GPS da frota e o cliente vê onde o ônibus está.
 export default function TransitScreen({ explore, navigate }) {
   const { state, dispatch } = useStore();
+  const tr0 = useTransit(); // linhas e viagens de verdade quando as empresas cadastrarem (senão, exemplo)
   const [scope, setScope] = useState('municipal');
   const [dest, setDest] = useState('');
   const [searched, setSearched] = useState('');
@@ -43,9 +46,9 @@ export default function TransitScreen({ explore, navigate }) {
 
   const nq = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const matchLines = searched
-    ? transitLines.filter((l) => nq(l.code + ' ' + l.name + ' ' + l.stops.join(' ')).includes(nq(searched)))
+    ? transitData().linhas.filter((l) => nq(l.code + ' ' + l.name + ' ' + l.stops.join(' ')).includes(nq(searched)))
     : [];
-  const list = trips
+  const list = transitData().viagens
     .filter((t) => t.scope === scope)
     .filter((t) => !dest.trim() || nq(t.to).includes(nq(dest.trim())));
 
@@ -139,7 +142,7 @@ export default function TransitScreen({ explore, navigate }) {
           ))}
 
           <Text style={styles.h2}>Linhas</Text>
-          {transitLines.map((l) => (
+          {transitData().linhas.map((l) => (
             <Card key={l.id}>
               <Row>
                 <View style={styles.codeBox}>
@@ -148,6 +151,7 @@ export default function TransitScreen({ explore, navigate }) {
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.name}>{l.name}</Text>
                   <Text style={styles.sub}>{company(l.companyId).name} · tarifa {brl(l.fare)}</Text>
+                  {l.schedule ? <Text style={styles.sub}>🕒 {l.schedule}</Text> : null}
                 </View>
               </Row>
               <Row style={{ marginTop: 8 }}>
@@ -219,7 +223,7 @@ export default function TransitScreen({ explore, navigate }) {
 // Acompanhar o ônibus pelo GPS: a posição avança sozinha enquanto a tela está aberta.
 function TrackView({ tr, onBack }) {
   const isTrip = !!tr.tripId;
-  const t = isTrip ? trips.find((x) => x.id === tr.tripId) : null;
+  const t = isTrip ? transitData().viagens.find((x) => x.id === tr.tripId) : null;
   const l = isTrip ? null : line(tr.lineId);
   const stops = isTrip ? [t.from.split(' - ')[0], 'Rodoviária', 'Posto de parada', t.to.split(' - ')[0]] : l.stops;
   const myIdx = isTrip ? 0 : Math.max(0, stops.findIndex((s) => tr.stopName.includes(s) || s === 'Av. Brasil' || s === 'Centro'));
