@@ -10,6 +10,7 @@
 // não um app novo) e depois apaga o arquivo. Nada fica sobrando no celular.
 import { Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
+import * as Legacy from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import BUILD from './build.json';
 import { API_URL } from './api';
@@ -110,6 +111,94 @@ export function cleanupOldUpdate() {
   }
 }
 
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Link do APK nas Releases do GitHub (plano B quando o servidor do Realyz cai no meio do download).
+async function urlDoGithub() {
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) return null;
+    const rel = await res.json();
+    const apk = (rel.assets || []).find((a) => String(a.name).toLowerCase().endsWith('.apk'));
+    return apk ? apk.browser_download_url : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+const tamanhoBaixado = async (uri) => {
+  try {
+    const i = await Legacy.getInfoAsync(uri);
+    return i.exists && i.size ? i.size : 0;
+  } catch (e) {
+    return 0;
+  }
+};
+
+// Download que não desiste quando a internet ou o servidor caem no meio (o servidor reinicia sozinho a
+// cada versão nova, e um APK de 120+ MB leva minutos no 4G). Cada queda continua de onde parou
+// (pedido "Range"), com nova tentativa em poucos segundos. Da 3ª queda em diante, troca para o link do
+// GitHub. A barra mostra o avanço de verdade (bytes que já chegaram), nunca volta para trás.
+async function baixarComRetomada(url, totalBytes, onProgress) {
+  const dest = apkFile().uri;
+  let pct = 0;
+  let total = totalBytes || 0;
+  const avanco = ({ totalBytesWritten, totalBytesExpectedToWrite }, base) => {
+    if (!onProgress) return;
+    const t = total || (totalBytesExpectedToWrite > 0 ? base + totalBytesExpectedToWrite : 0);
+    if (!t) return;
+    const p = Math.min(99, Math.floor(((base + totalBytesWritten) / t) * 100));
+    if (p > pct) {
+      pct = p;
+      onProgress(p);
+    }
+  };
+  let link = url;
+  let trocouParaGithub = false;
+  const TENTATIVAS = 12;
+  for (let tent = 0; tent < TENTATIVAS; tent++) {
+    const ja = tent === 0 ? 0 : await tamanhoBaixado(dest);
+    if (total && ja >= total) return; // já tinha chegado tudo
+    try {
+      const dl = Legacy.createDownloadResumable(link, dest, {}, (p) => avanco(p, ja), ja > 0 ? String(ja) : undefined);
+      const res = await dl.downloadAsync();
+      const status = res ? res.status : 0;
+      // Pediu para continuar e o servidor mandou o arquivo inteiro (200): o que foi somado no fim
+      // estragaria o APK. Apaga e recomeça do zero.
+      if (ja > 0 && status === 200) {
+        await Legacy.deleteAsync(dest, { idempotent: true });
+        pct = 0;
+        throw new Error('recomeçar');
+      }
+      if (status >= 200 && status < 300) {
+        const fim = await tamanhoBaixado(dest);
+        if (!total || fim >= total) return;
+        throw new Error('arquivo incompleto');
+      }
+      if (status === 416) {
+        // pediu além do fim: o arquivo trocou de versão no meio. Recomeça.
+        await Legacy.deleteAsync(dest, { idempotent: true });
+        pct = 0;
+      }
+      throw new Error('servidor respondeu ' + status);
+    } catch (e) {
+      if (tent === TENTATIVAS - 1) throw e;
+      // Da 3ª queda em diante, o GitHub (mesmo APK). Arquivo diferente: recomeça do zero.
+      if (tent >= 2 && !trocouParaGithub) {
+        trocouParaGithub = true;
+        const gh = await urlDoGithub();
+        if (gh && gh !== link) {
+          link = gh;
+          total = 0;
+          pct = 0;
+          await Legacy.deleteAsync(dest, { idempotent: true }).catch(() => {});
+        }
+      }
+      await esperar(Math.min(10000, 2000 + tent * 1500));
+    }
+  }
+}
+
 // Baixa o APK para dentro do app e abre a tela "Deseja atualizar este app?" do Android.
 // onStage('downloading' | 'installing') avisa a tela em que passo está.
 // onProgress(0 a 100) avisa o avanço do download. O avanço vem do tamanho do arquivo que já chegou;
@@ -121,26 +210,8 @@ export async function installUpdate(url, onStage, onProgress, totalBytes, opts =
 
   cleanupOldUpdate();
   onStage && onStage('downloading');
-  const t0 = Date.now();
-  let pct = 0;
-  const timer = onProgress
-    ? setInterval(() => {
-        let real = 0;
-        try {
-          const f = apkFile();
-          if (totalBytes && f.exists && f.size) real = Math.floor((f.size / totalBytes) * 100);
-        } catch (e) {}
-        const guess = Math.floor(95 * (1 - Math.exp(-(Date.now() - t0) / 25000)));
-        pct = Math.max(pct, Math.min(99, real || guess));
-        onProgress(pct);
-      }, 500)
-    : null;
-  let file;
-  try {
-    file = await File.downloadFileAsync(url, apkFile(), { idempotent: true });
-  } finally {
-    if (timer) clearInterval(timer);
-  }
+  await baixarComRetomada(url, totalBytes, onProgress);
+  const file = apkFile();
   onProgress && onProgress(100);
 
   onStage && onStage('installing');
