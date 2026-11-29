@@ -16,6 +16,7 @@ import { useServerFeed, storyGroups, myServerStories } from '../serverSocial';
 import { openServerProfile } from '../components/ServerProfile';
 import { api } from '../api';
 import LinkCard from '../components/LinkCard';
+import { medirAncora } from '../ancora';
 import { conectado } from '../serverShop';
 import { StoryViewer, StoryComposer } from './cliente/home/Stories';
 import { CommunityHub, CommunityExtras, TopTabs, COMMUNITY_TOP, COMMUNITY_TOP_KEYS } from './cliente/home/HomeScreen';
@@ -46,11 +47,12 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
   const [anchor, setAnchor] = useState(null); // onde fica o "+" na tela (o menu abre logo abaixo dele)
   const [fotoAberta, setFotoAberta] = useState(false); // ver a própria foto do perfil
   const plusRef = useRef(null);
-  const abrirMais = () => {
-    const n = plusRef.current;
-    if (n && n.measureInWindow) n.measureInWindow((x, y, w, h) => { setAnchor({ x, y, w, h }); setAdding(true); });
-    else { setAnchor(null); setAdding(true); }
-  };
+  // O menu de publicar abre flutuando colado ao "+": no computador, do lado direito dele.
+  const abrirMais = () =>
+    medirAncora(plusRef, (anc) => {
+      setAnchor(anc);
+      setAdding(true);
+    }, Platform.OS === 'web' ? { side: 'right' } : {});
   const [posting, setPosting] = useState(false);
   const [writingDep, setWritingDep] = useState(false);
   const [reeling, setReeling] = useState(false); // publicar um Reel (vídeo curto)

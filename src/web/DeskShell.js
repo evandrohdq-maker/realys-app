@@ -12,6 +12,7 @@ import { colors, brl } from '../theme';
 import WalletScreen from '../screens/WalletScreen';
 import { DESK_MIN, RAIL_MIN, CONTENT_MAX, realWidth } from '../webFrame';
 import { DeskRadioPlayer } from '../components/RadioKit';
+import { medirAncora } from '../ancora';
 
 // Avisa as janelas abertas (Modal no computador) para fecharem: a pessoa foi para outra área pelo menu.
 const deskNav = (fn) => (...args) => {
@@ -43,9 +44,7 @@ function MyStory({ onGo }) {
   const plusRef = useRef(null);
   const abrirMais = () => {
     const ir = (anchor) => onGo && onGo({ tab: 'stories', top: 'comunidade', story: 'add', anchor, at: Date.now() });
-    const n = plusRef.current;
-    if (n && n.measureInWindow) n.measureInWindow((x, y, w, h) => ir({ x, y, w, h, side: 'right' }));
-    else ir(null);
+    medirAncora(plusRef, ir, { side: 'right' });
   };
   return (
     <View style={st.myStory}>
