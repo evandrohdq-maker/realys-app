@@ -9,7 +9,8 @@ import { mergeServerRadios } from './radio';
 import { mergeServerTvs } from './tv';
 
 const local = (u) => !!u && typeof u === 'string' && !/^https?:\/\//.test(u) && !u.startsWith('/media/');
-const fromServer = (e) => ({ ...e, logo: mediaUrl(e.logo), cover: mediaUrl(e.cover), example: false });
+// planoInfo: o plano da minha rádio/TV (só vem para o dono).
+const fromServer = (e) => ({ ...e, logo: mediaUrl(e.logo), cover: mediaUrl(e.cover), example: false, planoInfo: e.plano || null, plano: e.plano ? e.plano.plano : undefined, paginaId: e.pagina ? e.pagina.id : undefined });
 let ouvindo = null;
 
 export async function syncStations(kind) {
@@ -32,7 +33,10 @@ export async function publishStation(kind, item) {
   const e = await api('POST', '/estacoes', {
     id: item.id && String(item.id).startsWith('es_') ? item.id : undefined,
     kind, name: item.name, url: item.url, genre: item.genre, city: item.city, cat: item.cat, emoji: item.emoji, logo, cover,
+    paginaId: item.paginaId || undefined, plano: item.plano || 'mensal',
   });
+  // Trocou entre mensal e anual numa rádio/TV que já existe.
+  if (e.plano && item.plano && e.plano.plano !== item.plano) await api('POST', `/estacoes/${e.id}/plano`, { plano: item.plano }).catch(() => {});
   await syncStations(kind);
   return fromServer(e);
 }

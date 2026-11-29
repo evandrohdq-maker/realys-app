@@ -9,6 +9,13 @@ import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { catsOf, stationCat, guessCat, openStation } from '../streamCats';
 import { StationLogo, logoSource } from './RadioKit';
+import { api, serverOn } from '../api';
+import { usePublicarComo } from '../serverPaginas';
+
+// Plano da rádio/TV (o servidor confere e cobra): 1º mês grátis, depois mensal ou anual.
+export const PLANO_ESTACAO = { gratisDias: 30, mensal: 99.9, anual: 899.1 };
+const reais = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
+const dataBR = (ms) => (ms ? new Date(ms).toLocaleDateString('pt-BR') : '');
 
 const C = { text: '#1B1B1F', muted: '#7A7468', gold: '#B8860B', line: '#EFE6CC', soft: '#FAF7EF' };
 
@@ -41,12 +48,81 @@ async function pick(aspect) {
 }
 
 // form = { cat, logo, cover, genre, name }. Com o servidor, as imagens sobem junto ao salvar (uploadMedia).
+// Página e plano: a rádio/TV fica numa página do dono (ex.: "Sky Radios"), não no perfil pessoal.
+function StationPaginaPlano({ kind, form, setForm }) {
+  const { paginas } = usePublicarComo(true);
+  const [pagando, setPagando] = React.useState(false);
+  const oQue = kind === 'tv' ? 'TV' : 'rádio';
+  const paginaId = form.paginaId || (form.pagina && form.pagina.id) || null;
+  React.useEffect(() => {
+    // Sem página escolhida: já marca a primeira (ou a que tem o mesmo nome da rádio).
+    if (!paginaId && paginas.length) {
+      const igual = paginas.find((p) => String(p.name || p.nome || '').toLowerCase() === String(form.name || '').trim().toLowerCase());
+      setForm((f) => ({ ...f, paginaId: (igual || paginas[0]).id }));
+    }
+  }, [paginas.length]);
+  const plano = form.plano || (form.planoInfo && form.planoInfo.plano) || 'mensal';
+  const info = form.planoInfo;
+  const pagar = () => {
+    setPagando(true);
+    api('POST', `/estacoes/${form.id}/pagar`)
+      .then((e) => (setForm((f) => ({ ...f, planoInfo: e.plano })), Alert.alert('Pago ✅', `Sua ${oQue} voltou ao ar.`)))
+      .catch((e) => Alert.alert('Não foi possível pagar', e.message))
+      .finally(() => setPagando(false));
+  };
+  return (
+    <View>
+      <Text style={st.label}>Página da {oQue}</Text>
+      {paginas.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 2 }}>
+          {paginas.map((p) => {
+            const on = p.id === paginaId;
+            return (
+              <TouchableOpacity key={p.id} onPress={() => setForm({ ...form, paginaId: p.id })} style={[st.chip, on && { borderColor: C.gold, backgroundColor: C.gold + '18' }]}>
+                <Ionicons name="albums-outline" size={13} color={on ? C.text : C.muted} />
+                <Text numberOfLines={1} style={[st.chipText, on && { color: C.text }]}>{p.name || p.nome}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      ) : (
+        <Text style={st.hint}>Primeiro crie a página da sua {oQue} (Perfil › Páginas, ex.: "Rádio Sua Cidade"). A {oQue} fica na página, não no seu perfil pessoal.</Text>
+      )}
+
+      <Text style={st.label}>Plano</Text>
+      <View style={{ flexDirection: 'row' }}>
+        {[['mensal', `Mensal ${reais(PLANO_ESTACAO.mensal)}`], ['anual', `Anual ${reais(PLANO_ESTACAO.anual)}`]].map(([k, label]) => {
+          const on = plano === k;
+          return (
+            <TouchableOpacity key={k} onPress={() => setForm({ ...form, plano: k })} style={[st.chip, on && { borderColor: C.gold, backgroundColor: C.gold + '18' }]}>
+              <Text numberOfLines={1} style={[st.chipText, on && { color: C.text }]}>{label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      {info && info.status === 'atrasado' ? (
+        <View style={{ marginTop: 6 }}>
+          <Text style={[st.hint, { color: '#B42318' }]}>Sua {oQue} está fora do ar: o plano venceu e não havia saldo na carteira.</Text>
+          <TouchableOpacity style={[st.chip, { alignSelf: 'flex-start', borderColor: C.gold }]} onPress={pagar} disabled={pagando}>
+            <Text numberOfLines={1} style={[st.chipText, { color: C.text }]}>{pagando ? 'Pagando…' : `Pagar agora (${reais(info.valor)})`}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : info ? (
+        <Text style={st.hint}>{info.emTeste ? `Grátis até ${dataBR(info.gratisAte)}.` : `Pago até ${dataBR(info.pagoAte)}.`} Depois, o plano é cobrado da sua carteira; sem saldo, a {oQue} sai do ar até pagar.</Text>
+      ) : (
+        <Text style={st.hint}>O 1º mês é grátis. Depois, o plano é cobrado da sua carteira; sem saldo, a {oQue} sai do ar até pagar. O anual sai por 75% de 12 meses.</Text>
+      )}
+    </View>
+  );
+}
+
 export function StationFormExtras({ kind, form, setForm }) {
   const auto = guessCat(kind, `${form.genre} ${form.name}`);
   const current = form.cat || auto;
   const cover = logoSource(form.cover);
   return (
     <View>
+      {serverOn() ? <StationPaginaPlano kind={kind} form={form} setForm={setForm} /> : null}
       <Text style={st.label}>Categoria</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {catsOf(kind).map((c) => {

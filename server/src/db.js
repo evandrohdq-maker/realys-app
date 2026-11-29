@@ -1665,6 +1665,15 @@ const MIGRATIONS = [
     AND lower(titulo || ' ' || COALESCE(descricao, '')) NOT LIKE '%classical%';
   UPDATE acervo_faixas SET url = 'https://' || substr(url, 8) WHERE url LIKE 'http://%';
   UPDATE acervo_artistas SET ativo = 1 WHERE EXISTS (SELECT 1 FROM acervo_faixas f WHERE f.artista_id = acervo_artistas.id AND f.ativo = 1);
+  `,  // Plano das rádios e TVs: ligadas a uma página do dono, 1º mês grátis e depois mensal ou anual.
+  // As que já existiam ganham o mês grátis a partir de hoje.
+  `
+  ALTER TABLE estacoes ADD COLUMN pagina_id TEXT;
+  ALTER TABLE estacoes ADD COLUMN plano TEXT NOT NULL DEFAULT 'mensal';
+  ALTER TABLE estacoes ADD COLUMN gratis_ate INTEGER;
+  ALTER TABLE estacoes ADD COLUMN pago_ate INTEGER;
+  ALTER TABLE estacoes ADD COLUMN plano_status TEXT NOT NULL DEFAULT 'ok';
+  UPDATE estacoes SET gratis_ate = CAST(strftime('%s','now') AS INTEGER) * 1000 + 30 * 86400000, pago_ate = CAST(strftime('%s','now') AS INTEGER) * 1000 + 30 * 86400000;
   `,
 ];
 
