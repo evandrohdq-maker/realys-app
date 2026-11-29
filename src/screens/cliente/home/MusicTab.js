@@ -50,6 +50,7 @@ export default function MusicTab() {
   const [downloaded, setDownloaded] = useState({});
   // Galeria dos artistas: quem tem música no Realyz, com foto (ou a capa do último álbum).
   const [artistas, setArtistas] = useState([]);
+  const [tipoArt, setTipoArt] = useState(null); // filtro da faixa Artistas (só os tipos que existem)
   useEffect(() => {
     artistasDaGaleria().then(setArtistas).catch(() => {});
   }, [m.server && m.server.length]);
@@ -225,14 +226,24 @@ export default function MusicTab() {
           {!term && !genre ? (
             <>
               <Text style={st.h}>Artistas</Text>
+              {/* Filtro pelo tipo de artista: só aparecem os tipos que os artistas escreveram. */}
+              {[...new Set(artistas.flatMap((a) => a.tipos || []))].length > 1 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
+                  {[null, ...new Set(artistas.flatMap((a) => a.tipos || []))].map((t) => (
+                    <TouchableOpacity key={t || 'todos'} style={[st.chip, tipoArt === t && st.chipOn]} onPress={() => setTipoArt(t)}>
+                      <Text numberOfLines={1} style={[st.chipText, tipoArt === t && { color: '#fff' }]}>{t || 'Todos'}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              ) : null}
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 6 }}>
-                {[...artistas, ...[...new Set(tracks.filter((t) => !t.real).map((t) => t.artist))].filter((n) => !artistas.some((a) => a.nome === n)).map((n) => ({ id: null, nome: n, capaAlbum: (tracks.find((t) => t.artist === n && t.cover) || {}).cover }))].map((a) => (
+                {[...artistas, ...[...new Set(tracks.filter((t) => !t.real).map((t) => t.artist))].filter((n) => !artistas.some((a) => a.nome === n)).map((n) => ({ id: null, nome: n, capaAlbum: (tracks.find((t) => t.artist === n && t.cover) || {}).cover }))].filter((a) => !tipoArt || (a.tipos || []).includes(tipoArt)).map((a) => (
                   <TouchableOpacity key={a.id || a.nome} style={st.artista} onPress={() => openArtist(a.nome, a.id)} accessibilityLabel={`Abrir a galeria de ${a.nome}`}>
                     <View style={st.artistaFoto}>
                       {a.foto || a.capaAlbum ? <Photo uri={a.foto || a.capaAlbum} style={StyleSheet.absoluteFill} /> : <Ionicons name="mic" size={28} color={colors.primary} />}
                     </View>
                     <Text style={st.artistaNome} numberOfLines={1}>{a.nome}</Text>
-                    {a.musicas ? <Text style={{ color: colors.muted, fontSize: 11 }}>{a.musicas} música{a.musicas === 1 ? '' : 's'}</Text> : null}
+                    {a.tipos && a.tipos.length ? <Text style={{ color: colors.muted, fontSize: 11 }} numberOfLines={1}>{a.tipos[0]}</Text> : a.musicas ? <Text style={{ color: colors.muted, fontSize: 11 }}>{a.musicas} música{a.musicas === 1 ? '' : 's'}</Text> : null}
                   </TouchableOpacity>
                 ))}
               </ScrollView>

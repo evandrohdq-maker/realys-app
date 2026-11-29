@@ -117,9 +117,17 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
     cidade: (p && p.cidade) || null,
     desde: (p && p.desde) || null,
     fotos: p && p.fotos ? JSON.parse(p.fotos) : [],
+    tipos: p && p.tipos ? JSON.parse(p.tipos) : [],
   });
   r.get('/artistas', () => {
-    const rows = db.prepare(`SELECT u.id, u.name, u.photo, COUNT(t.id) AS n, SUM(t.plays) AS plays, MAX(t.created_at) AS ult FROM tracks t JOIN users u ON u.id = t.artist_id WHERE t.active = 1 GROUP BY u.id ORDER BY plays DESC, ult DESC LIMIT 60`).all();
+    // Quem tem música à venda e quem montou a galeria (comediante, ator, mágico… sem música também).
+    const rows = db.prepare(`SELECT u.id, u.name, u.photo,
+        (SELECT COUNT(*) FROM tracks t WHERE t.artist_id = u.id AND t.active = 1) AS n,
+        (SELECT COALESCE(SUM(plays),0) FROM tracks t WHERE t.artist_id = u.id AND t.active = 1) AS plays,
+        COALESCE((SELECT MAX(created_at) FROM tracks t WHERE t.artist_id = u.id AND t.active = 1), (SELECT updated_at FROM artista_paginas p WHERE p.user_id = u.id)) AS ult
+      FROM users u
+      WHERE u.id IN (SELECT artist_id FROM tracks WHERE active = 1) OR u.id IN (SELECT user_id FROM artista_paginas)
+      ORDER BY plays DESC, ult DESC LIMIT 60`).all();
     return rows.map((x) => {
       const p = db.prepare('SELECT * FROM artista_paginas WHERE user_id = ?').get(x.id);
       const capa = db.prepare('SELECT COALESCE(album_capa, cover) AS c FROM tracks WHERE artist_id = ? AND active = 1 AND COALESCE(album_capa, cover) IS NOT NULL ORDER BY created_at DESC LIMIT 1').get(x.id);
@@ -159,11 +167,15 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
     fotos.forEach((f) => {
       if (typeof f !== 'string' || !MIDIA.test(f)) fail(400, 'Envie as fotos pelo app.');
     });
+    // Tipo de artista: o que ele escreveu (o app completa com os tipos que conhece), até 3.
+    const tipos = [...new Set((Array.isArray(b.tipos) ? b.tipos : []).map((t) => String(t || '').trim()).filter(Boolean))].slice(0, 4);
+    if (tipos.length > 3) fail(400, 'Até 3 tipos de artista.');
+    tipos.forEach((t) => texto(t, 'o tipo de artista', 30));
     const desde = str(b.desde, 'o ano de início', { optional: true, max: 4 }) || null;
     if (desde && !/^(19|20)\d\d$/.test(desde)) fail(400, 'Ano de início inválido.');
-    db.prepare(`INSERT INTO artista_paginas (user_id, nome_artistico, capa, foto, historia, cidade, desde, fotos, updated_at) VALUES (?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(user_id) DO UPDATE SET nome_artistico = excluded.nome_artistico, capa = excluded.capa, foto = excluded.foto, historia = excluded.historia, cidade = excluded.cidade, desde = excluded.desde, fotos = excluded.fotos, updated_at = excluded.updated_at`).run(
-      user.id, texto(b.nomeArtistico, 'o nome artístico', 60), foto(b.capa, 'a capa'), foto(b.foto, 'a foto'), texto(b.historia, 'a história', 3000), texto(b.cidade, 'a cidade', 60), desde, JSON.stringify(fotos), now()
+    db.prepare(`INSERT INTO artista_paginas (user_id, nome_artistico, capa, foto, historia, cidade, desde, fotos, updated_at, tipos) VALUES (?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(user_id) DO UPDATE SET nome_artistico = excluded.nome_artistico, capa = excluded.capa, foto = excluded.foto, historia = excluded.historia, cidade = excluded.cidade, desde = excluded.desde, fotos = excluded.fotos, updated_at = excluded.updated_at, tipos = excluded.tipos`).run(
+      user.id, texto(b.nomeArtistico, 'o nome artístico', 60), foto(b.capa, 'a capa'), foto(b.foto, 'a foto'), texto(b.historia, 'a história', 3000), texto(b.cidade, 'a cidade', 60), desde, JSON.stringify(fotos), now(), JSON.stringify(tipos)
     );
     const u = db.prepare('SELECT id, name, photo FROM users WHERE id = ?').get(user.id);
     return paginaView(u, db.prepare('SELECT * FROM artista_paginas WHERE user_id = ?').get(user.id));

@@ -22,6 +22,7 @@ import { memberByName } from '../people';
 import { HireButton } from './ArtistBooking';
 import { allArtists } from '../artistShows';
 import { isVerified } from './BioGate';
+import { tipoDeMusica } from '../artistaTipos';
 
 const GOLD = colors.gold;
 const FUNDO = '#0E0D0B';
@@ -120,6 +121,8 @@ function ArtistSheet({ name, id }) {
   };
   const capa = pag.capa || (pag.albuns[0] && pag.albuns[0].capa);
   const lancamento = pag.albuns.find((a) => !a.single) || null;
+  // Comediante, ator, mágico…: sem músicas, a página fica com fotos, história e contratar.
+  const musico = tipoDeMusica(pag.tipos || []) || todas.length > 0;
   const meta = [pag.cidade, pag.desde ? `desde ${pag.desde}` : null, generos].filter(Boolean).join(' · ');
 
   const Linha = ({ t, i, lista, sub }) => {
@@ -203,13 +206,15 @@ function ArtistSheet({ name, id }) {
           </TouchableOpacity>
           <View style={st.heroTexto}>
             {pag.foto ? <Photo uri={pag.foto} style={st.foto} /> : null}
-            <Text style={st.tipo}>ARTISTA</Text>
+            <Text style={st.tipo}>{(pag.tipos && pag.tipos.length ? pag.tipos.join(' · ') : 'Artista').toUpperCase()}</Text>
             <Text style={st.nome} numberOfLines={2}>{nome}</Text>
             {meta ? <Text style={st.meta} numberOfLines={1}>{meta}</Text> : null}
           </View>
         </View>
 
         <View style={[st.botoes, { paddingHorizontal: 16 }]}>
+          {todas.length ? (
+          <>
           <TouchableOpacity style={st.tocar} onPress={() => tocarTudo(todas)} disabled={!todas.length} accessibilityLabel={`Tocar as músicas de ${nome}`}>
             <Ionicons name="play" size={18} color={FUNDO} />
             <Text style={st.tocarT}>Tocar</Text>
@@ -218,6 +223,8 @@ function ArtistSheet({ name, id }) {
             <Ionicons name="shuffle" size={18} color={GOLD} />
             <Text style={st.aleatT}>Aleatório</Text>
           </TouchableOpacity>
+          </>
+          ) : null}
           {member ? (
             <TouchableOpacity
               style={st.redondo}
@@ -232,6 +239,7 @@ function ArtistSheet({ name, id }) {
           ) : null}
         </View>
 
+        {todas.length ? (
         <View style={st.numeros}>
           {[
             [pag.numeros.musicas, 'músicas'],
@@ -245,6 +253,7 @@ function ArtistSheet({ name, id }) {
             </View>
           ))}
         </View>
+        ) : null}
 
         {lancamento ? (
           <>
@@ -284,9 +293,9 @@ function ArtistSheet({ name, id }) {
               ))}
             </ScrollView>
           </>
-        ) : (
+        ) : musico ? (
           <Text style={[st.rodape, { marginTop: 20 }]}>Este artista ainda não publicou músicas.</Text>
-        )}
+        ) : null}
 
         {pag.fotos.length ? (
           <>

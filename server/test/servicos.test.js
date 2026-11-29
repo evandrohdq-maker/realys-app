@@ -119,11 +119,13 @@ test('músicas: artista recebe 100% do valor dele, Realyz soma R$ 0,99 e ningué
   // Galeria do artista: álbum com capa e ano, single separado, história e fotos.
   await call('POST', '/tracks', art.accessToken, { title: 'Porteira Aberta', genre: 'Sertanejo', artistValue: 1.5, url: '/media/abd', album: 'Raiz', albumCover: '/media/capa1', albumYear: '2025' });
   await call('POST', '/tracks', art.accessToken, { title: 'Lua do Sertão', genre: 'Sertanejo', artistValue: 1.5, url: '/media/abe', album: 'Raiz' });
-  await call('PUT', '/artistas/eu', art.accessToken, { nomeArtistico: 'Duda', historia: 'Comecei cantando na igreja em Passo Fundo.', cidade: 'Passo Fundo', desde: '2015', capa: '/media/capa2', fotos: ['/media/f1', '/media/f2'] });
+  await call('PUT', '/artistas/eu', art.accessToken, { nomeArtistico: 'Duda', historia: 'Comecei cantando na igreja em Passo Fundo.', cidade: 'Passo Fundo', desde: '2015', capa: '/media/capa2', fotos: ['/media/f1', '/media/f2'], tipos: ['Cantora', 'Compositora'] });
   const g = await call('GET', `/artistas/${art.user.id}`);
   assert.equal(g.nome, 'Duda');
   assert.equal(g.cidade, 'Passo Fundo');
   assert.deepEqual(g.fotos, ['/media/f1', '/media/f2']);
+  assert.deepEqual(g.tipos, ['Cantora', 'Compositora']);
+  await assert.rejects(call('PUT', '/artistas/eu', art.accessToken, { tipos: ['a', 'b', 'c', 'd'] }), /400/);
   const raiz = g.albuns.find((a) => a.nome === 'Raiz');
   assert.equal(raiz.musicas.length, 2);
   assert.equal(raiz.capa, '/media/capa1');
@@ -132,6 +134,10 @@ test('músicas: artista recebe 100% do valor dele, Realyz soma R$ 0,99 e ningué
   assert.equal(g.numeros.musicas, 3);
   assert.equal(g.numeros.vendas, 1);
   assert.ok((await call('GET', '/artistas')).some((a) => a.id === art.user.id && a.musicas === 3));
+  // Comediante sem música também aparece na galeria dos artistas.
+  const com = await signup('Zé Risada', '39814657255', 'zerisada');
+  await call('PUT', '/artistas/eu', com.accessToken, { tipos: ['Comediante'], historia: 'Stand-up em Passo Fundo.' });
+  assert.ok((await call('GET', '/artistas')).some((a) => a.id === com.user.id && a.tipos[0] === 'Comediante' && a.musicas === 0));
   // Quem não é artista não edita página de artista; fotos só pelo app.
   await assert.rejects(call('PUT', '/artistas/eu', art.accessToken, { fotos: ['https://fora.com/x.jpg'] }), /400/);
 });
