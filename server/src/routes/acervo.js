@@ -14,13 +14,17 @@ export default function acervoRoutes(r, { db, acervo }) {
     plays: f.plays || 0, license: f.licenca, description: f.descricao || null, source: f.fonte_url || null, artist: a ? a.nome : null, artistId: f.artista_id, free: true, createdAt: f.created_at,
   });
   const artistas = () => db.prepare('SELECT * FROM acervo_artistas WHERE ativo = 1 ORDER BY created_at').all();
+  // Só aparece o que toca em todo celular e navegador: a cópia já guardada no Realyz (MP3/AAC) ou
+  // um MP3 na fonte. OGG, FLAC e WAV esperam a conversão do servidor para aparecer.
+  const TOCA = `(url LIKE '/media/%' OR lower(url) LIKE '%.mp3' OR lower(url) LIKE '%.mp3?%')`;
 
   r.get('/acervo', () => {
     const lista = artistas();
     const por = new Map(lista.map((a) => [a.id, a]));
-    const faixas = db.prepare('SELECT * FROM acervo_faixas WHERE ativo = 1 ORDER BY created_at').all().filter((f) => por.has(f.artista_id));
+    const faixas = db.prepare(`SELECT * FROM acervo_faixas WHERE ativo = 1 AND ${TOCA} ORDER BY created_at`).all().filter((f) => por.has(f.artista_id));
+    const comFaixa = new Set(faixas.map((f) => f.artista_id));
     return {
-      artistas: lista.map((a) => artistaView(a, faixas.filter((f) => f.artista_id === a.id).length)),
+      artistas: lista.filter((a) => comFaixa.has(a.id)).map((a) => artistaView(a, faixas.filter((f) => f.artista_id === a.id).length)),
       faixas: faixas.map((f) => faixaView(f, por.get(f.artista_id))),
     };
   }, { auth: false });
@@ -29,7 +33,7 @@ export default function acervoRoutes(r, { db, acervo }) {
   r.get('/acervo/artistas/:id', ({ params }) => {
     const a = db.prepare('SELECT * FROM acervo_artistas WHERE id = ? AND ativo = 1').get(String(params.id || '').slice(0, 64));
     if (!a) fail(404, 'Artista não encontrado no acervo.');
-    const faixas = db.prepare('SELECT * FROM acervo_faixas WHERE artista_id = ? AND ativo = 1 ORDER BY created_at').all(a.id).map((f) => faixaView(f, a));
+    const faixas = db.prepare(`SELECT * FROM acervo_faixas WHERE artista_id = ? AND ativo = 1 AND ${TOCA} ORDER BY created_at`).all(a.id).map((f) => faixaView(f, a));
     const grupos = new Map();
     for (const t of faixas) {
       const k = t.album || '';
@@ -95,7 +99,7 @@ export default function acervoRoutes(r, { db, acervo }) {
   r.post('/admin/acervo/baixar', () => acervo.baixarCopias(), { auth: 'admin' });
   // Buscar agora nas fontes livres (ccMixter e Wikimedia Commons).
   r.post('/admin/acervo/importar', async ({ body }) => {
-    const fontes = (Array.isArray(body && body.fontes) ? body.fontes : ['ccmixter', 'commons']).filter((f) => ['ccmixter', 'commons'].includes(f));
+    const fontes = (Array.isArray(body && body.fontes) ? body.fontes : ['ccmixter']).filter((f) => ['ccmixter', 'commons'].includes(f));
     const r1 = await acervo.importar({ fontes });
     acervo.baixarCopias().catch(() => {});
     return r1;

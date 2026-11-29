@@ -34,21 +34,21 @@ test('acervo livre vem do servidor, com perfil e biografia, e nada é vendido', 
   assert.ok(a.artistas.length >= 1);
   const km = a.artistas.find((x) => x.id === 'ac_kevin_macleod');
   assert.ok(km.historia && km.credito && km.licenca === 'CC BY 4.0');
-  assert.equal(km.musicas, 12);
+  assert.equal(km.musicas, 2); // só eletrônica e rap
   assert.ok(a.faixas.every((f) => f.free && f.license));
-  assert.ok(a.faixas.some((f) => f.id === 'mu1')); // o id antigo continua (playlists e curtidas)
+  assert.ok(a.faixas.some((f) => f.id === 'mu3')); // o id antigo continua (playlists e curtidas)
   const p = await call('GET', '/acervo/artistas/ac_kevin_macleod', null, null);
-  assert.equal(p.albuns[0].musicas.length, 12);
+  assert.equal(p.albuns[0].musicas.length, 2);
   assert.equal(p.numeros.vendas, null);
-  await call('POST', '/acervo/faixas/mu1/play', null, null);
-  assert.equal((await call('GET', '/acervo/artistas/ac_kevin_macleod', null, null)).maisTocadas[0].id, 'mu1');
+  await call('POST', '/acervo/faixas/mu3/play', null, null);
+  assert.equal((await call('GET', '/acervo/artistas/ac_kevin_macleod', null, null)).maisTocadas[0].id, 'mu3');
   // Comprar uma faixa do acervo: não existe à venda.
-  await assert.rejects(call('POST', '/tracks/comprar', { ids: ['mu1'] }), /404/);
+  await assert.rejects(call('POST', '/tracks/comprar', { ids: ['mu3'] }), /404/);
   // Só o administrador adiciona ao acervo.
   await assert.rejects(call('POST', '/admin/acervo/artistas', { nome: 'X', licenca: 'CC BY 4.0', credito: 'X · CC BY' }), /403|401/);
   // Ligar de novo não duplica o acervo.
   app.db && (await import('../src/acervo.js')).makeAcervo({ db: app.db, cfg: { dataDir: dir } }).semear();
-  assert.equal((await call('GET', '/acervo', null, null)).faixas.length, 12);
+  assert.equal((await call('GET', '/acervo', null, null)).faixas.length, 2);
 });
 
 test('fontes livres: ccMixter (só CC BY/CC0) e Wikimedia (com biografia da Wikipédia), sem repetir', async () => {
@@ -62,14 +62,14 @@ test('fontes livres: ccMixter (só CC BY/CC0) e Wikimedia (com biografia da Wiki
   assert.equal(licencaAberta('', 'Attribution Noncommercial (3.0)'), null);
   const cc = (id, lic, tags) => ({ upload_id: id, upload_name: `Faixa ${id}`, user_name: 'djteste', user_real_name: 'DJ Teste', license_url: lic, upload_tags: tags, file_page_url: `https://ccmixter.org/files/djteste/${id}`, files: [{ download_url: `https://ccmixter.org/content/djteste/f${id}.mp3`, file_format_info: { mime_type: 'audio/mpeg' } }] });
   const buscar = async (url) => {
-    if (url.includes('ccmixter.org/api')) return url.includes('lic=by') && url.includes('tags=instrumental') ? [cc(1, 'http://creativecommons.org/licenses/by/3.0/', 'remix,electronic'), cc(2, 'http://creativecommons.org/licenses/by-nc/3.0/', 'remix')] : [];
+    if (url.includes('ccmixter.org/api')) return url.includes('lic=by') && url.includes('tags=remix') ? [cc(1, 'http://creativecommons.org/licenses/by/3.0/', 'remix,electronic'), cc(2, 'http://creativecommons.org/licenses/by-nc/3.0/', 'remix')] : [];
     if (url.includes('commons.wikimedia.org')) return url.includes('Musopen') ? { query: { pages: { 9: { pageid: 9, title: 'File:Chopin Nocturne.ogg', imageinfo: [{ mime: 'audio/ogg', url: 'https://upload.wikimedia.org/x.ogg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Chopin_Nocturne.ogg', duration: 240, extmetadata: { Artist: { value: '<a href="x">Frédéric Chopin</a>' }, LicenseShortName: { value: 'Public domain' }, ObjectName: { value: 'Nocturne' } } }] } } } } : { query: { pages: {} } };
     if (url.includes('wikipedia.org/api/rest_v1')) return { type: 'standard', extract: 'Frédéric Chopin foi um compositor e pianista polonês do período romântico, um dos maiores do piano.', thumbnail: { source: 'https://upload.wikimedia.org/chopin.jpg' }, content_urls: { desktop: { page: 'https://pt.wikipedia.org/wiki/Chopin' } } };
     throw new Error('url inesperada ' + url);
   };
   const ac = makeAcervo({ db: app.db, cfg: { dataDir: dir, acervoMaxFaixas: 400 }, buscar });
-  const r = await ac.importar();
-  assert.equal(r.novas, 2, JSON.stringify(r)); // a "não comercial" ficou de fora
+  const r = await ac.importar({ fontes: ['ccmixter', 'commons'] });
+  assert.equal(r.novas, 1, JSON.stringify(r)); // a "não comercial" e a clássica ficaram de fora
   const de2 = await ac.importar();
   assert.equal(de2.novas, 0); // não repete
   const lista = await call('GET', '/acervo', null, null);
@@ -78,9 +78,8 @@ test('fontes livres: ccMixter (só CC BY/CC0) e Wikimedia (com biografia da Wiki
   const faixaDj = lista.faixas.find((f) => f.artistId === dj.id);
   assert.equal(faixaDj.genre, 'Remix');
   assert.ok(faixaDj.source.includes('ccmixter.org/files'));
-  const chopin = lista.artistas.find((a) => a.nome === 'Frédéric Chopin');
-  assert.ok(chopin.historia.includes('compositor') && chopin.historia.includes('Wikipédia'));
-  assert.equal(lista.faixas.find((f) => f.artistId === chopin.id).genre, 'Clássica');
+  // Clássica não entra no acervo (nem o artista aparece).
+  assert.ok(!lista.artistas.some((a) => a.nome === 'Frédéric Chopin'));
   await assert.rejects(call('POST', '/tracks/comprar', { ids: [faixaDj.id] }), /404/);
 });
 
@@ -101,7 +100,7 @@ test('cópias: uma por vez, se identificando; com 429 para aquele site e tenta d
   assert.deepEqual(r.esperando, ['incompetech.com']);
   // Depois do primeiro 429, não insistiu nas outras músicas do mesmo site.
   const incompetech = app.db.prepare(`SELECT COUNT(*) n FROM acervo_faixas WHERE url LIKE '%incompetech%'`).get().n;
-  assert.equal(incompetech, 12);
-  assert.ok(pedidos < 12 + 40, `pedidos ${pedidos}`);
+  assert.equal(incompetech, 2);
+  assert.ok(pedidos < 2 + 40, `pedidos ${pedidos}`);
   assert.ok(r.feitas > 0);
 });

@@ -35,25 +35,27 @@ export function licencaAberta(url, nome = '') {
 }
 // Estilo do Realyz pelas tags (ccMixter) ou categorias (Wikimedia).
 const ESTILOS = [
+  [/pagode|samba/, 'Pagode'],
+  [/baile|funk_?carioca|brazilian_?funk|funk_?brasil|\bfunk\b|funky/, 'Funk'],
   [/remix|mashup/, 'Remix'],
-  [/electro|electronic|edm|techno|house|trance|dubstep|drum_?and_?bass|dnb|synth|chill/, 'Eletrônica'],
-  [/hip_?hop|rap|trap|beat/, 'Rap'],
-  [/ambient|downtempo|lounge|lofi|lo-fi/, 'Ambiente'],
-  [/rock|metal|punk|grunge|indie/, 'Rock'],
-  [/classical|cl[aá]ssic|musopen|symphon|sonata|concerto|nocturne|noturno|etude|prelude|waltz|fugue|orchestra|opera|baroque|chamber/, 'Clássica'],
-  [/jazz|blues|soul|funk/, 'Instrumental'],
-  [/pop/, 'Pop'],
-  [/gospel|hymn|christian|worship/, 'Gospel'],
-  [/instrumental|acoustic|guitar|cinematic|soundtrack|piano/, 'Instrumental'],
+  [/hip_?hop|\brap\b|trap|boom_?bap|beat/, 'Rap'],
+  [/rock|metal|punk|grunge|indie|alternative/, 'Rock'],
+  [/\bpop\b|pop_|synth_?pop|dance_?pop/, 'Pop'],
+  [/electro|electronic|edm|techno|house|trance|dubstep|drum_?and_?bass|dnb|synth|future_?bass|bass/, 'Eletrônica'],
 ];
+// null: não é de nenhum estilo do acervo (fica de fora).
 export const estiloDe = (texto) => {
   const t = String(texto || '').toLowerCase();
   const e = ESTILOS.find(([re]) => re.test(t));
-  return e ? e[1] : 'Instrumental';
+  return e ? e[1] : null;
 };
+// Os únicos estilos do acervo.
+export const ESTILOS_ACERVO = ['Eletrônica', 'Remix', 'Rap', 'Funk', 'Pagode', 'Pop', 'Rock'];
 
 // ---------- ccMixter ----------
-export const CCMIXTER_TAGS = ['instrumental', 'electronic', 'remix', 'hip_hop', 'ambient', 'chill', 'piano', 'rock', 'funky', 'cinematic'];
+// O acervo do Realyz: eletrônica, remix, rap/hip hop, funk, pagode, pop e rock (com rock clássico),
+// de produção independente.
+export const CCMIXTER_TAGS = ['remix', 'electronic', 'edm', 'house', 'dubstep', 'drum_and_bass', 'trap', 'hip_hop', 'rap', 'funk', 'baile_funk', 'brazil', 'samba', 'pagode', 'pop', 'rock', 'classic_rock', 'hard_rock', 'indie', 'alternative', 'punk', 'blues_rock'];
 // Converte uma música da busca do ccMixter. Devolve null se a licença não serve ou não tem MP3.
 export function daCcmixter(u) {
   const licenca = licencaAberta(u.license_url, u.license_name);
@@ -88,16 +90,17 @@ export function daCcmixter(u) {
 export async function buscarCcmixter({ buscar = buscarJson, tags = CCMIXTER_TAGS, porTag = 12 } = {}) {
   const out = [];
   for (const tag of tags) {
-    for (const lic of ['by', 'zero']) {
+    // As novidades (mais recentes) e as mais bem avaliadas de cada estilo.
+    for (const [lic, ordem] of [['by', 'date'], ['by', 'rank'], ['zero', 'date']]) {
       try {
-        const url = `https://ccmixter.org/api/query?f=json&lic=${lic}&tags=${encodeURIComponent(tag)}&sort=rank&limit=${porTag}`;
+        const url = `https://ccmixter.org/api/query?f=json&lic=${lic}&tags=${encodeURIComponent(tag)}&sort=${ordem}&limit=${porTag}`;
         const l = await buscar(url);
         (Array.isArray(l) ? l : []).forEach((u) => {
           const x = daCcmixter(u);
           if (x) out.push(x);
         });
       } catch (e) {
-        console.warn(`[acervo] ccMixter ${tag}/${lic}: ${e.message}`);
+        console.warn(`[acervo] ccMixter ${tag}/${lic}/${ordem}: ${e.message}`);
       }
     }
   }
@@ -109,7 +112,8 @@ export const COMMONS_CATEGORIAS = ['Category:Musopen', 'Category:Audio files of 
 // Converte um arquivo de áudio do Commons (com os metadados do imageinfo).
 export function doCommons(p, categoria = '') {
   const ii = p.imageinfo && p.imageinfo[0];
-  if (!ii || !/^audio\//.test(ii.mime || '') || !/^https:\/\//.test(ii.url || '')) return null;
+  // Só gravação de verdade: MIDI (partitura tocada pelo aparelho) e formatos estranhos ficam de fora.
+  if (!ii || !/^audio\/(ogg|mpeg|mp3|flac|x-flac|wav|x-wav|webm|opus)$/.test(ii.mime || '') || !/^https:\/\//.test(ii.url || '')) return null;
   const m = ii.extmetadata || {};
   const v = (k) => (m[k] && m[k].value) || '';
   const licenca = licencaAberta(v('LicenseUrl'), v('LicenseShortName')) || (/public domain|pd/i.test(v('LicenseShortName')) ? 'Domínio público' : null);
@@ -179,6 +183,7 @@ export async function biografiaWikipedia(nome, { buscar = buscarJson } = {}) {
 export function gravarNoAcervo(db, itens, { limitePorArtista = 15 } = {}) {
   let novas = 0;
   for (const { artista: a, faixa: f } of itens) {
+    if (!ESTILOS_ACERVO.includes(f.genero) || /instrumental|\bpiano\b|cinematic|classical/i.test(f.titulo + ' ' + (f.descricao || ''))) continue;
     if (db.prepare('SELECT 1 FROM acervo_faixas WHERE externo = ?').get(f.externo)) continue;
     let art = db.prepare('SELECT id FROM acervo_artistas WHERE externo = ?').get(a.externo);
     if (!art) {
