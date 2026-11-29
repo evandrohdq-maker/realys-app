@@ -1674,6 +1674,9 @@ const MIGRATIONS = [
   ALTER TABLE estacoes ADD COLUMN pago_ate INTEGER;
   ALTER TABLE estacoes ADD COLUMN plano_status TEXT NOT NULL DEFAULT 'ok';
   UPDATE estacoes SET gratis_ate = CAST(strftime('%s','now') AS INTEGER) * 1000 + 30 * 86400000, pago_ate = CAST(strftime('%s','now') AS INTEGER) * 1000 + 30 * 86400000;
+  `,  // Músicas: o artista publica pela página dele (não pelo perfil social).
+  `
+  ALTER TABLE tracks ADD COLUMN pagina_id TEXT;
   `,
 ];
 

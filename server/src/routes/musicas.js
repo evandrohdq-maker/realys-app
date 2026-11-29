@@ -13,6 +13,7 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
     id: t.id, artistId: t.artist_id, artist: t.artist_name, title: t.title, genre: t.genre, url: t.url, cover: t.cover,
     artistValue: toReais(t.price), price: toReais(t.price + FEE()), plays: t.plays, sales: t.sales, createdAt: t.created_at,
     album: t.album || null, albumCover: t.album_capa || null, albumYear: t.album_ano || null,
+    pagina: t.pagina_id2 ? { id: t.pagina_id2, nome: t.artist_name, handle: t.pagina_handle } : null,
   });
   const MIDIA = /^\/media\/[\w.-]+$/;
   const foto = (v, nome) => {
@@ -28,10 +29,15 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
     }
     return t;
   };
-  const SQL = 'SELECT t.*, u.name AS artist_name FROM tracks t JOIN users u ON u.id = t.artist_id';
+  // O nome que aparece é o da página do artista (a música é publicada pela página, não pelo perfil social).
+  const SQL = 'SELECT t.*, COALESCE(pg.name, u.name) AS artist_name, pg.id AS pagina_id2, pg.handle AS pagina_handle FROM tracks t JOIN users u ON u.id = t.artist_id LEFT JOIN paginas pg ON pg.id = t.pagina_id AND pg.removed = 0';
 
   r.post('/tracks', ({ user, body, roles }) => {
     exigirTrabalho(db, user, 'artista', roles, cfg);
+    // Publica pela página do artista (como as rádios): o perfil social não publica música.
+    const pag = body.paginaId ? db.prepare('SELECT * FROM paginas WHERE id = ? AND removed = 0').get(String(body.paginaId)) : null;
+    if (!pag) fail(400, 'Primeiro crie a sua página de artista (ex.: o seu nome artístico) e publique a música por ela.', 'precisa_pagina');
+    if (pag.owner_id !== user.id) fail(403, 'Escolha uma página sua para publicar a música.');
     const url = str(body.url, 'o áudio', { max: 400 });
     if (!/^(\/media\/|https:\/\/)/.test(url)) fail(400, 'O áudio precisa ser um arquivo enviado pelo app ou um link https.');
     const id = newId('mu');
@@ -40,10 +46,10 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
     const albumCapa = album ? foto(body.albumCover, 'a capa do álbum') : null;
     const albumAno = album ? str(body.albumYear, 'o ano do álbum', { optional: true, max: 4 }) || null : null;
     if (albumAno && !/^(19|20)\d\d$/.test(albumAno)) fail(400, 'Ano do álbum inválido.');
-    db.prepare('INSERT INTO tracks (id, artist_id, title, genre, price, url, cover, plays, sales, active, created_at, album, album_capa, album_ano) VALUES (?,?,?,?,?,?,?,0,0,1,?,?,?,?)').run(
+    db.prepare('INSERT INTO tracks (id, artist_id, title, genre, price, url, cover, plays, sales, active, created_at, album, album_capa, album_ano, pagina_id) VALUES (?,?,?,?,?,?,?,0,0,1,?,?,?,?,?)').run(
       id, user.id, str(body.title, 'o nome da música', { min: 1, max: 90 }), str(body.genre, 'o gênero', { optional: true, max: 30 }) || 'Outros',
       money(body.artistValue ?? body.price, 'valor da música', { min: cfg.musicArtistMin ?? 0.5, max: 500 }), url, str(body.cover, 'a capa', { optional: true, max: 400 }) || null, now(),
-      album, albumCapa, albumAno
+      album, albumCapa, albumAno, pag.id
     );
     // Mesmo álbum: a capa e o ano novos valem para todas as músicas dele.
     if (album && (albumCapa || albumAno)) db.prepare('UPDATE tracks SET album_capa = COALESCE(?, album_capa), album_ano = COALESCE(?, album_ano) WHERE artist_id = ? AND album = ?').run(albumCapa, albumAno, user.id, album);

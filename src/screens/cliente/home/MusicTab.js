@@ -18,6 +18,7 @@ import { Photo } from '../../../components/ui';
 import { FavHeart } from '../../../components/FavKit';
 import * as ImagePicker from 'expo-image-picker';
 import ArtistaPaginaEditor from '../../../components/ArtistaPaginaEditor';
+import { usePublicarComo } from '../../../serverPaginas';
 import { useFavs, favList } from '../../../favorites';
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
@@ -413,6 +414,10 @@ function ArtistArea() {
   const mine = Number(String(f.price).replace(',', '.')) || 0;
   // Enviar a música do celular (MP3, M4A ou WAV/FLAC/AIFF de estúdio) para o servidor do Realyz.
   const [enviando, setEnviando] = useState(false);
+  // A música é publicada pela página do artista (como as rádios), não pelo perfil social.
+  const { paginas } = usePublicarComo(!!(state.user && state.user.serverId));
+  const [paginaId, setPaginaId] = useState(null);
+  const paginaEscolhida = paginaId || (paginas[0] && paginas[0].id) || null;
   // Dois jeitos de pôr a música: importar o arquivo do celular/computador (padrão) ou colar um link.
   const [origem, setOrigem] = useState('arquivo');
   const [arquivoNome, setArquivoNome] = useState('');
@@ -452,7 +457,8 @@ function ArtistArea() {
     if (mine < MUSIC_ARTIST_MIN) return Alert.alert('Valor', `O mínimo para você receber é ${brl(MUSIC_ARTIST_MIN)} por música.`);
     // Conta ligada ao servidor: a música vai para a Galeria de todo mundo e as vendas caem no saldo de verdade.
     if (state.user && state.user.serverId) {
-      return publishServerTrack({ title: f.title.trim(), genre: f.genre, artistValue: mine, url: f.url.trim(), cover: f.albumCover, album: f.album.trim(), albumCover: f.albumCover, albumYear: f.albumYear })
+      if (!paginaEscolhida) return Alert.alert('Crie a sua página de artista', 'A música é publicada pela sua página de artista, não pelo perfil pessoal. Crie a página em Perfil › Páginas (ex.: o seu nome artístico) e volte aqui.');
+      return publishServerTrack({ paginaId: paginaEscolhida, title: f.title.trim(), genre: f.genre, artistValue: mine, url: f.url.trim(), cover: f.albumCover, album: f.album.trim(), albumCover: f.albumCover, albumYear: f.albumYear })
         .then(() => {
           // Continua no mesmo álbum, para publicar a próxima faixa dele.
           setF({ ...f, title: '', url: '' });
@@ -475,6 +481,22 @@ function ArtistArea() {
         </View>
       </View>
       <Text style={st.h}>Publicar música</Text>
+      {state.user && state.user.serverId ? (
+        paginas.length ? (
+          <View>
+            <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>Publicar pela página</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
+              {paginas.map((p) => (
+                <TouchableOpacity key={p.id} style={[st.chip, paginaEscolhida === p.id && st.chipOn]} onPress={() => setPaginaId(p.id)}>
+                  <Text numberOfLines={1} style={[st.chipText, paginaEscolhida === p.id && { color: '#fff' }]}>{p.name || p.nome}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        ) : (
+          <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 4, marginBottom: 4 }}>Para publicar, crie a sua página de artista em Perfil › Páginas (ex.: o seu nome artístico). A música sai pela página, não pelo perfil pessoal.</Text>
+        )
+      ) : null}
       <TextInput value={f.title} onChangeText={(t) => setF({ ...f, title: t })} placeholder="Nome da música" placeholderTextColor={colors.muted} maxLength={50} style={st.field} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 8 }}>
         {MUSIC_GENRES.map((g) => (
