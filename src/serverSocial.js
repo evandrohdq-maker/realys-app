@@ -34,6 +34,7 @@ export const postLocal = (p) => ({
   seguindo: !!p.seguindo,
   minhaPagina: !!p.minhaPagina,
   musica: p.musica ? { ...p.musica, url: full(p.musica.url), cover: full(p.musica.cover) } : null,
+  link: p.link || null,
   comments: p.comments || 0,
   time: quando(p.createdAt),
   at: p.createdAt,
@@ -147,11 +148,12 @@ async function subir(uri, video) {
 // Publica no servidor (post ou story). Devolve o id do servidor.
 export async function publicar(kind, item) {
   const media = await subir(item.video || item.image, !!item.video);
-  if (!media && !String(item.text || item.caption || '').trim()) return null;
+  const link = kind === 'post' && item.link && item.link.url ? item.link.url : undefined;
+  if (!media && !link && !String(item.text || item.caption || '').trim()) return null;
   const m = item.music || item.musica;
   // A música vai junto (endereço do próprio Realyz fica curto, como /media/...).
   const musica = m && m.url ? { ...m, url: m.url.startsWith(API_URL) ? m.url.slice(API_URL.length) : m.url, cover: m.cover && m.cover.startsWith(API_URL) ? m.cover.slice(API_URL.length) : m.cover || null } : undefined;
-  const p = await api('POST', '/posts', { kind, text: String(item.text || item.caption || '').slice(0, 2200), media: media || undefined, bg: !media && item.bg ? item.bg : undefined, visibility: item.visibility === 'amigos' ? 'amigos' : 'todos', musica });
+  const p = await api('POST', '/posts', { kind, text: String(item.text || item.caption || '').slice(0, 2200), media: media || undefined, bg: !media && item.bg ? item.bg : undefined, visibility: item.visibility === 'amigos' ? 'amigos' : 'todos', musica, link });
   refreshFeed();
   return p.id;
 }

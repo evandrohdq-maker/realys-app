@@ -1578,6 +1578,9 @@ const MIGRATIONS = [
   // Aparelho que monta a notificação da mensagem sozinho (com Responder e Marcar como lida).
   `
   ALTER TABLE push_tokens ADD COLUMN responder INTEGER NOT NULL DEFAULT 0;
+  `,  // Post com link de fora (prévia: endereço, título, descrição, imagem e site, em JSON).
+  `
+  ALTER TABLE posts ADD COLUMN link TEXT;
   `,
 ];
 
