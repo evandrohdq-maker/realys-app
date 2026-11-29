@@ -83,3 +83,25 @@ test('fontes livres: ccMixter (só CC BY/CC0) e Wikimedia (com biografia da Wiki
   assert.equal(lista.faixas.find((f) => f.artistId === chopin.id).genre, 'Clássica');
   await assert.rejects(call('POST', '/tracks/comprar', { ids: [faixaDj.id] }), /404/);
 });
+
+test('cópias: uma por vez, se identificando; com 429 para aquele site e tenta depois', async () => {
+  const { makeAcervo } = await import('../src/acervo.js');
+  let pedidos = 0;
+  let semNome = 0;
+  const baixar = async (url, op) => {
+    pedidos++;
+    if (!op.headers || !/Realyz/.test(op.headers['User-Agent'])) semNome++;
+    if (url.includes('picsum')) return new Response(Buffer.from('img'), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+    if (url.includes('incompetech')) return new Response('', { status: 429 });
+    return new Response(Buffer.from('ID3audio'), { status: 200, headers: { 'content-type': 'audio/mpeg' } });
+  };
+  const ac = makeAcervo({ db: app.db, cfg: { dataDir: dir }, buscar: async () => [], baixar, pausaMs: 0 });
+  const r = await ac.baixarCopias();
+  assert.equal(semNome, 0);
+  assert.deepEqual(r.esperando, ['incompetech.com']);
+  // Depois do primeiro 429, não insistiu nas outras músicas do mesmo site.
+  const incompetech = app.db.prepare(`SELECT COUNT(*) n FROM acervo_faixas WHERE url LIKE '%incompetech%'`).get().n;
+  assert.equal(incompetech, 12);
+  assert.ok(pedidos < 12 + 40, `pedidos ${pedidos}`);
+  assert.ok(r.feitas > 0);
+});
