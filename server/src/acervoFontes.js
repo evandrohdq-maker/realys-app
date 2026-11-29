@@ -35,10 +35,13 @@ export function licencaAberta(url, nome = '') {
 }
 // Estilo do Realyz pelas tags (ccMixter) ou categorias (Wikimedia).
 const ESTILOS = [
+  // Gospel primeiro: "trap gospel" é gospel. Sertanejo inclui o country (o mais perto que há nas fontes livres).
+  [/gospel|christian|worship|louvor|\bjesus\b/, 'Gospel'],
+  [/sertanejo|mod[aã]o|brazilian_?country|\bcountry\b|country_/, 'Sertanejo'],
   [/pagode|samba/, 'Pagode'],
   [/baile|funk_?carioca|brazilian_?funk|funk_?brasil|\bfunk\b|funky/, 'Funk'],
   [/remix|mashup/, 'Remix'],
-  [/hip_?hop|\brap\b|trap|boom_?bap|beat/, 'Rap'],
+  [/hip_?hop|\brap\b|trap|drill|mafia|boom_?bap|beat/, 'Rap'],
   [/rock|metal|punk|grunge|indie|alternative/, 'Rock'],
   [/\bpop\b|pop_|synth_?pop|dance_?pop/, 'Pop'],
   [/electro|electronic|edm|techno|house|trance|dubstep|drum_?and_?bass|dnb|synth|future_?bass|bass/, 'Eletrônica'],
@@ -50,18 +53,21 @@ export const estiloDe = (texto) => {
   return e ? e[1] : null;
 };
 // Os únicos estilos do acervo.
-export const ESTILOS_ACERVO = ['Eletrônica', 'Remix', 'Rap', 'Funk', 'Pagode', 'Pop', 'Rock'];
+export const ESTILOS_ACERVO = ['Eletrônica', 'Remix', 'Rap', 'Funk', 'Pagode', 'Pop', 'Rock', 'Sertanejo', 'Gospel'];
 
 // ---------- ccMixter ----------
 // O acervo do Realyz: eletrônica, remix, rap/hip hop, funk, pagode, pop e rock (com rock clássico),
 // de produção independente.
-export const CCMIXTER_TAGS = ['remix', 'electronic', 'edm', 'house', 'dubstep', 'drum_and_bass', 'trap', 'hip_hop', 'rap', 'funk', 'baile_funk', 'brazil', 'samba', 'pagode', 'pop', 'rock', 'classic_rock', 'hard_rock', 'indie', 'alternative', 'punk', 'blues_rock'];
+// Também sertanejo/country, gospel (trap gospel), trap pesado (dark trap, drill) e música feita com IA.
+export const CCMIXTER_TAGS = ['remix', 'electronic', 'edm', 'house', 'techno', 'trance', 'future_bass', 'dubstep', 'drum_and_bass', 'trap', 'dark_trap', 'drill', 'mafia', 'hip_hop', 'rap', 'funk', 'baile_funk', 'brazil', 'samba', 'pagode', 'sertanejo', 'country', 'gospel', 'christian', 'worship', 'pop', 'rock', 'classic_rock', 'hard_rock', 'indie', 'alternative', 'punk', 'blues_rock', 'ai', 'ai_generated', 'suno', 'udio'];
 // Converte uma música da busca do ccMixter. Devolve null se a licença não serve ou não tem MP3.
 export function daCcmixter(u) {
   const licenca = licencaAberta(u.license_url, u.license_name);
   if (!licenca) return null;
   const arq = (u.files || []).find((f) => /\.mp3($|\?)/i.test(f.download_url || '') || /audio\/mpeg/.test((f.file_format_info && f.file_format_info['mime_type']) || ''));
-  if (!arq || !/^https:\/\//.test(arq.download_url || '')) return null;
+  if (!arq || !/^https?:\/\//.test(arq.download_url || '')) return null;
+  // O ccMixter às vezes manda o link com http: o Realyz toca sempre pelo https.
+  const mp3 = String(arq.download_url).replace(/^http:\/\//, 'https://');
   const usuario = String(u.user_name || '').slice(0, 60);
   if (!usuario || !u.upload_id) return null;
   const nome = semHtml(u.user_real_name || usuario).slice(0, 80) || usuario;
@@ -80,7 +86,7 @@ export function daCcmixter(u) {
       externo: 'ccmixter:' + u.upload_id,
       titulo: semHtml(u.upload_name).slice(0, 90) || 'Sem título',
       genero: estiloDe(tags),
-      url: arq.download_url,
+      url: mp3,
       fonte: u.file_page_url || `https://ccmixter.org/files/${encodeURIComponent(usuario)}/${u.upload_id}`,
       licenca,
       descricao: corta(semHtml(u.upload_description_plain || u.upload_description || ''), 400) || null,
