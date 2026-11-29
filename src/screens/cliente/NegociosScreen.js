@@ -17,6 +17,8 @@ import { listings, LISTING_KINDS, LISTING_CTA } from '../../homeData';
 import { useNegocios, tenhoInteresse } from '../../serverNegocios';
 import { ChatModal, VideoCallModal } from './home/Social';
 import { AnunciarSheet, MyAds } from '../../components/NegociosAnunciar';
+import { SearchBar, GlobalResults } from '../../components/Search';
+import { bate } from '../../textMatch';
 
 // Setores da aba e os tipos de anúncio de cada um ([tipo, nome curto]).
 export const NEGOCIOS_GROUPS = [
@@ -29,13 +31,17 @@ export const NEGOCIOS_KINDS = NEGOCIOS_GROUPS.flatMap((g) => g.kinds.map((k) => 
 const groupOfKind = (kind) => NEGOCIOS_GROUPS.find((g) => g.kinds.some((k) => k[0] === kind));
 const kindLabel = (kind) => (LISTING_KINDS.find((k) => k.key === kind) || { label: '' }).label;
 
-export default function NegociosScreen({ explore }) {
+export default function NegociosScreen({ explore, navigate }) {
   const { state, dispatch } = useStore();
   const [group, setGroup] = useState('imoveis');
   const [kind, setKind] = useState('todos'); // 'todos' ou um tipo do setor
   const [chatWith, setChatWith] = useState(null);
   const [videoWith, setVideoWith] = useState(null);
   const [announcing, setAnnouncing] = useState(false);
+  // Pesquisa em Negócios: procura em imóveis, veículos e máquinas de uma vez (e no resto do Realyz).
+  const [q, setQ] = useState('');
+  const [buscou, setBuscou] = useState('');
+  const busca = q.trim();
 
   // Veio do menu ⋮, da busca ou da Lotus (ex.: "imóveis para alugar").
   useEffect(() => {
@@ -52,7 +58,11 @@ export default function NegociosScreen({ explore }) {
   const neg = useNegocios(conectado(state));
   const reais = neg ? neg.ads.filter((a) => !a.mine) : [];
   const list = [...reais, ...listings]
-    .filter((l) => (kind === 'todos' ? kinds.includes(l.kind) : l.kind === kind))
+    .filter((l) =>
+      busca
+        ? NEGOCIOS_KINDS.includes(l.kind) && bate(busca, l.title, l.detail, l.place, l.who, l.price, kindLabel(l.kind))
+        : kind === 'todos' ? kinds.includes(l.kind) : l.kind === kind
+    )
     .sort((a, b) => (b.sponsored ? 1 : 0) - (a.sponsored ? 1 : 0));
   const cta = (l) => l.cta || LISTING_CTA[l.kind] || 'Reservar';
 
@@ -121,7 +131,15 @@ export default function NegociosScreen({ explore }) {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen>
         {abas}
+        <SearchBar value={q} onChangeText={(t) => (setQ(t), !t && setBuscou(''))} onSubmit={setBuscou} placeholder="Buscar imóvel, carro, máquina ou cidade" voicePrompt="O que você procura em Negócios?" />
+        {busca ? (
+          <>
+            <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 8 }}>{list.length ? `${list.length} anúncio(s) com "${busca}" em imóveis, veículos e máquinas` : `Nenhum anúncio com "${busca}" em Negócios.`}</Text>
+            <GlobalResults query={list.length ? '' : buscou || busca} navigate={navigate} title="Achei em outras partes do Realyz" hideEmpty />
+          </>
+        ) : null}
 
+        {busca ? null : <>
         {/* Comprar ou alugar (só aparece quando o setor tem as duas opções) */}
         {g.kinds.length > 1 ? (
           <View style={st.pills}>
@@ -150,6 +168,7 @@ export default function NegociosScreen({ explore }) {
 
         {/* Meus anúncios deste setor, com os interessados */}
         <MyAds kinds={kinds} kindLabel={kindLabel} onChat={chatLead} />
+        </>}
 
         {list.map((l) => (
           <View key={l.id} style={st.ad}>

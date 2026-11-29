@@ -599,6 +599,13 @@ export function PeopleSearchModal({ visible, onClose, navigate }) {
     }
   }, [visible]);
   const results = searchMembers(q);
+  // Busca geral (páginas, notícias, lives, lojas…) junto com as pessoas: roda sozinha quando a pessoa
+  // para de digitar, sem precisar apertar Pesquisar. "Coritiba" traz o perfil, a página e a notícia.
+  const [geral, setGeral] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setGeral(q.trim().length >= 3 ? q.trim() : ''), 450);
+    return () => clearTimeout(t);
+  }, [q]);
   const srv = useServerPeople(q);
   const requests = members.filter((m) => state.friends[m.id] === 'recebido');
   const suggestions = members.filter((m) => !state.friends[m.id]).sort((a, b) => b.mutual - a.mutual).slice(0, 4);
@@ -741,11 +748,12 @@ export function PeopleSearchModal({ visible, onClose, navigate }) {
                 {results.map((m) => (
                   <PersonRow key={m.id} m={m} onOpen={() => open(m)} />
                 ))}
+                {searched || geral ? <GlobalResults query={searched || geral} navigate={navigate ? (go) => { onClose(); navigate(go); } : null} title="Páginas, notícias e mais no Realyz" hideEmpty /> : null}
               </>
             ) : (
               <>
                 {srv.found.length || srv.loading ? null : <Empty text={`Ninguém encontrado com "${q.trim()}". Confira o nome ou peça o *usuário da pessoa.`} />}
-                {searched ? <GlobalResults query={searched} navigate={navigate ? (go) => { onClose(); navigate(go); } : null} title="Achei em outras partes do Realyz" hideEmpty /> : null}
+                {searched || geral ? <GlobalResults query={searched || geral} navigate={navigate ? (go) => { onClose(); navigate(go); } : null} title={srv.found.length ? 'Páginas, notícias e mais no Realyz' : 'Achei em outras partes do Realyz'} hideEmpty /> : null}
               </>
             )
           ) : (

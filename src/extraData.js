@@ -3,69 +3,58 @@
 const photo = (seed, w = 600, h = 400) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
 
 // ───────────────────────── Transporte público ─────────────────────────
-// Onde o GPS do celular coloca o cliente na demonstração.
-export const MY_SPOT = 'Av. Paulista, 1500 · Bela Vista, São Paulo - SP';
+// Onde o GPS do celular coloca o cliente na demonstração (piloto em Passo Fundo).
+export const MY_SPOT = 'Av. Brasil, Centro · Passo Fundo - RS';
 
-export const TRANSIT_SCOPES = [
-  { key: 'municipal', label: 'Na cidade', icon: 'bus-outline', hint: 'Ônibus e metrô municipais' },
-  { key: 'intermunicipal', label: 'Entre cidades', icon: 'git-compare-outline', hint: 'Linhas intermunicipais' },
-  { key: 'interestadual', label: 'Entre estados', icon: 'map-outline', hint: 'Viagens interestaduais' },
-];
-
-// Empresas de transporte cadastradas no Realyz (com CNPJ e frota com GPS).
+// Empresas de transporte no Realyz (com CNPJ e frota com GPS).
+// DEMONSTRAÇÃO: nomes, linhas, horários e preços são de EXEMPLO. Quando uma empresa de verdade
+// (urbano de Passo Fundo, linhas da região, viagens pelo RS) entrar, os dados dela substituem estes.
 export const transitCompanies = [
-  { id: 't1', name: 'SPTrans Urbano (demo)', scope: 'municipal', logo: '🚌', rating: 4.3 },
-  { id: 't2', name: 'Metrô Linha Verde (demo)', scope: 'municipal', logo: '🚇', rating: 4.6 },
-  { id: 't3', name: 'Viação Estrela do Vale', scope: 'intermunicipal', logo: '🚍', rating: 4.5 },
-  { id: 't4', name: 'Expresso Real Brasil', scope: 'interestadual', logo: '🚌', rating: 4.7 },
-  { id: 't5', name: 'Rota Sul Turismo', scope: 'interestadual', logo: '🚍', rating: 4.4 },
+  { id: 't1', name: 'Urbano Passo Fundo (exemplo)', scope: 'municipal', logo: '🚌', rating: 4.4 },
+  { id: 't3', name: 'Viação Planalto Gaúcho (exemplo)', scope: 'intermunicipal', logo: '🚍', rating: 4.5 },
+  { id: 't4', name: 'Expresso Serra e Pampa (exemplo)', scope: 'intermunicipal', logo: '🚌', rating: 4.6 },
+  { id: 't5', name: 'Rota Sul Turismo (exemplo)', scope: 'interestadual', logo: '🚍', rating: 4.4 },
 ];
 
 // Pontos perto do cliente, com os ônibus que estão chegando (posição vinda do GPS de cada ônibus).
 export const busStops = [
   {
     id: 'bs1',
-    name: 'Ponto Paulista / Consolação',
+    name: 'Ponto Av. Brasil / Praça Marechal Floriano',
     distanceM: 120,
     arrivals: [
-      { lineId: 'L875', min: 3, bus: '8000-10', crowd: 'Pouco cheio' },
-      { lineId: 'L702', min: 7, bus: '7012-44', crowd: 'Cheio' },
-      { lineId: 'L875', min: 18, bus: '8000-22', crowd: 'Vazio' },
+      { lineId: 'L10', min: 3, bus: '1010', crowd: 'Pouco cheio' },
+      { lineId: 'L20', min: 7, bus: '2044', crowd: 'Cheio' },
+      { lineId: 'L10', min: 18, bus: '1022', crowd: 'Vazio' },
     ],
   },
   {
     id: 'bs2',
-    name: 'Ponto Paulista / Brigadeiro',
+    name: 'Ponto Av. Sete de Setembro / Centro',
     distanceM: 380,
     arrivals: [
-      { lineId: 'L669', min: 5, bus: '6690-03', crowd: 'Pouco cheio' },
-      { lineId: 'L702', min: 12, bus: '7012-51', crowd: 'Vazio' },
+      { lineId: 'L30', min: 5, bus: '3003', crowd: 'Pouco cheio' },
+      { lineId: 'L40', min: 12, bus: '4051', crowd: 'Vazio' },
     ],
-  },
-  {
-    id: 'bs3',
-    name: 'Estação Consolação (metrô)',
-    distanceM: 450,
-    arrivals: [{ lineId: 'M2', min: 2, bus: 'Trem 14', crowd: 'Cheio' }],
   },
 ];
 
 export const transitLines = [
-  { id: 'L875', code: '875A-10', name: 'Perdizes ⇄ Aeroporto', companyId: 't1', fare: 5.0, stops: ['Perdizes', 'Paulista', 'Ibirapuera', 'Moema', 'Aeroporto'], accessible: true, ac: true },
-  { id: 'L702', code: '702U-10', name: 'Butantã ⇄ Belém', companyId: 't1', fare: 5.0, stops: ['Butantã', 'Pinheiros', 'Paulista', 'Sé', 'Belém'], accessible: true, ac: false },
-  { id: 'L669', code: '669A-10', name: 'Terminal Princesa Isabel ⇄ Santo Amaro', companyId: 't1', fare: 5.0, stops: ['Princesa Isabel', 'Paulista', 'Vila Mariana', 'Santo Amaro'], accessible: false, ac: true },
-  { id: 'M2', code: 'Linha 2', name: 'Vila Madalena ⇄ Vila Prudente', companyId: 't2', fare: 5.2, stops: ['Vila Madalena', 'Consolação', 'Paraíso', 'Ana Rosa', 'Vila Prudente'], accessible: true, ac: true },
+  { id: 'L10', code: 'Linha 10', name: 'Centro ⇄ UPF (Campus I)', companyId: 't1', fare: 5.5, stops: ['Centro', 'Av. Brasil', 'São Cristóvão', 'UPF'], accessible: true, ac: true },
+  { id: 'L20', code: 'Linha 20', name: 'Centro ⇄ Boqueirão', companyId: 't1', fare: 5.5, stops: ['Centro', 'Av. Brasil', 'Vila Rodrigues', 'Boqueirão'], accessible: true, ac: false },
+  { id: 'L30', code: 'Linha 30', name: 'Rodoviária ⇄ Petrópolis', companyId: 't1', fare: 5.5, stops: ['Rodoviária', 'Centro', 'Av. Brasil', 'Petrópolis'], accessible: false, ac: true },
+  { id: 'L40', code: 'Linha 40', name: 'Centro ⇄ Vera Cruz', companyId: 't1', fare: 5.5, stops: ['Centro', 'Av. Brasil', 'Lucas Araújo', 'Vera Cruz'], accessible: true, ac: true },
 ];
 
-// Viagens entre cidades e entre estados.
+// Viagens entre cidades e entre estados (saindo da Rodoviária de Passo Fundo).
 export const trips = [
-  { id: 'tr1', scope: 'intermunicipal', companyId: 't3', from: 'São Paulo - SP', to: 'Campinas - SP', depart: '07:30', arrive: '09:00', price: 42.9, seatsLeft: 18, kind: 'Executivo' },
-  { id: 'tr2', scope: 'intermunicipal', companyId: 't3', from: 'São Paulo - SP', to: 'Santos - SP', depart: '08:15', arrive: '09:45', price: 38.5, seatsLeft: 9, kind: 'Convencional' },
-  { id: 'tr3', scope: 'intermunicipal', companyId: 't3', from: 'São Paulo - SP', to: 'Sorocaba - SP', depart: '10:00', arrive: '11:40', price: 36.0, seatsLeft: 22, kind: 'Convencional' },
-  { id: 'tr4', scope: 'interestadual', companyId: 't4', from: 'São Paulo - SP', to: 'Rio de Janeiro - RJ', depart: '22:00', arrive: '05:30', price: 149.9, seatsLeft: 6, kind: 'Leito' },
-  { id: 'tr5', scope: 'interestadual', companyId: 't4', from: 'São Paulo - SP', to: 'Belo Horizonte - MG', depart: '21:30', arrive: '06:00', price: 169.0, seatsLeft: 12, kind: 'Semileito' },
-  { id: 'tr6', scope: 'interestadual', companyId: 't5', from: 'São Paulo - SP', to: 'Curitiba - PR', depart: '23:00', arrive: '05:40', price: 129.9, seatsLeft: 15, kind: 'Executivo' },
-  { id: 'tr7', scope: 'interestadual', companyId: 't5', from: 'São Paulo - SP', to: 'Florianópolis - SC', depart: '20:00', arrive: '07:30', price: 219.0, seatsLeft: 4, kind: 'Leito' },
+  { id: 'tr1', scope: 'intermunicipal', companyId: 't3', from: 'Passo Fundo - RS', to: 'Carazinho - RS', depart: '07:30', arrive: '08:20', price: 24.9, seatsLeft: 18, kind: 'Convencional' },
+  { id: 'tr2', scope: 'intermunicipal', companyId: 't3', from: 'Passo Fundo - RS', to: 'Erechim - RS', depart: '08:15', arrive: '09:55', price: 39.5, seatsLeft: 9, kind: 'Convencional' },
+  { id: 'tr3', scope: 'intermunicipal', companyId: 't4', from: 'Passo Fundo - RS', to: 'Porto Alegre - RS', depart: '10:00', arrive: '14:30', price: 119.0, seatsLeft: 22, kind: 'Executivo' },
+  { id: 'tr4', scope: 'intermunicipal', companyId: 't4', from: 'Passo Fundo - RS', to: 'Caxias do Sul - RS', depart: '13:30', arrive: '17:00', price: 89.9, seatsLeft: 6, kind: 'Executivo' },
+  { id: 'tr5', scope: 'intermunicipal', companyId: 't4', from: 'Passo Fundo - RS', to: 'Santa Maria - RS', depart: '22:00', arrive: '03:40', price: 129.0, seatsLeft: 12, kind: 'Semileito' },
+  { id: 'tr6', scope: 'interestadual', companyId: 't5', from: 'Passo Fundo - RS', to: 'Chapecó - SC', depart: '06:45', arrive: '10:00', price: 79.9, seatsLeft: 15, kind: 'Executivo' },
+  { id: 'tr7', scope: 'interestadual', companyId: 't5', from: 'Passo Fundo - RS', to: 'Florianópolis - SC', depart: '20:00', arrive: '06:30', price: 199.0, seatsLeft: 4, kind: 'Leito' },
 ];
 
 // ───────────────────────── Socorro e saúde ─────────────────────────

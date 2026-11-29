@@ -92,7 +92,7 @@ export default function TransitScreen({ explore, navigate }) {
               <Text style={styles.h2}>Linhas para "{searched}"</Text>
               {matchLines.length === 0 ? <Text style={[styles.sub, { marginBottom: 12 }]}>Nenhuma linha passa por esse lugar ainda.</Text> : null}
               {matchLines.map((l) => (
-                <TouchableOpacity key={l.id} style={styles.arr} onPress={() => setTracking({ lineId: l.id, bus: 'próximo ônibus', min: 6, stopName: 'Paulista' })}>
+                <TouchableOpacity key={l.id} style={styles.arr} onPress={() => setTracking({ lineId: l.id, bus: 'próximo ônibus', min: 6, stopName: 'Av. Brasil' })}>
                   <View style={styles.codeBox}>
                     <Text style={styles.code}>{l.code}</Text>
                   </View>
@@ -155,7 +155,7 @@ export default function TransitScreen({ explore, navigate }) {
                 {l.ac ? <View style={{ marginLeft: 6 }}><Badge label="Ar-condicionado" color={colors.success} /></View> : null}
               </Row>
               <Row style={{ marginTop: 10 }}>
-                <Button small title={`Pagar passagem ${brl(l.fare)}`} onPress={() => buy({ title: `${l.code} · ${l.name}`, price: l.fare, company: company(l.companyId).name, when: 'Válida por 3 h', track: { lineId: l.id, bus: 'próximo ônibus', min: 4, stopName: 'Paulista' } })} />
+                <Button small title={`Pagar passagem ${brl(l.fare)}`} onPress={() => buy({ title: `${l.code} · ${l.name}`, price: l.fare, company: company(l.companyId).name, when: 'Válida por 3 h', track: { lineId: l.id, bus: 'próximo ônibus', min: 4, stopName: 'Av. Brasil' } })} />
               </Row>
             </Card>
           ))}
@@ -163,7 +163,7 @@ export default function TransitScreen({ explore, navigate }) {
       ) : (
         <>
           <SearchBar value={dest} onChangeText={(t) => { setDest(t); if (!t) setSearched(''); }} onSubmit={setSearched} placeholder="Para onde? (ex.: Campinas, Rio de Janeiro)" voicePrompt="Para onde você vai?" />
-          <Text style={styles.h2}>Saindo de São Paulo - SP hoje</Text>
+          <Text style={styles.h2}>Saindo de Passo Fundo - RS hoje</Text>
           {list.length === 0 ? <Text style={styles.sub}>Nenhuma viagem {scope === 'interestadual' ? 'entre estados' : 'entre cidades'} para esse destino hoje.</Text> : null}
           {searched && list.length === 0 ? <GlobalResults query={searched} navigate={navigate} hideEmpty title="Outras opções no Realyz" /> : null}
           {list.map((t) => {
@@ -222,7 +222,7 @@ function TrackView({ tr, onBack }) {
   const t = isTrip ? trips.find((x) => x.id === tr.tripId) : null;
   const l = isTrip ? null : line(tr.lineId);
   const stops = isTrip ? [t.from.split(' - ')[0], 'Rodoviária', 'Posto de parada', t.to.split(' - ')[0]] : l.stops;
-  const myIdx = isTrip ? 0 : Math.max(0, stops.findIndex((s) => tr.stopName.includes(s) || s === 'Paulista' || s === 'Consolação'));
+  const myIdx = isTrip ? 0 : Math.max(0, stops.findIndex((s) => tr.stopName.includes(s) || s === 'Av. Brasil' || s === 'Centro'));
   const [left, setLeft] = useState(isTrip ? 12 : tr.min);
   useEffect(() => {
     const id = setInterval(() => setLeft((m) => Math.max(0, m - 1)), 4000);

@@ -16,6 +16,10 @@ import { allLives } from '../../../components/LiveBits';
 import { confirmCall } from '../../../phone';
 import { useLiveNews } from '../../../liveNews';
 import ClimaCard from '../../../components/ClimaCard';
+import { SearchBar, GlobalResults } from '../../../components/Search';
+import { bate } from '../../../textMatch';
+import { transitLines, trips, transitCompanies } from '../../../extraData';
+import { brl } from '../../../theme';
 
 const fmt = (n) => n.toLocaleString('pt-BR');
 
@@ -28,12 +32,26 @@ export default function NewsTab({ onWatch, navigate, explore }) {
     if (explore && explore.tab === 'stories' && explore.top === 'noticias' && explore.cat) setCat(explore.cat);
   }, [explore]);
   const [open, setOpen] = useState(null);
+  // Pesquisa nas notícias: título, resumo e texto ("Coritiba" acha a matéria do jogo).
+  const [q, setQ] = useState('');
+  const [buscou, setBuscou] = useState('');
+  const busca = q.trim();
+  // Veio da busca do Início (tocou numa notícia nos resultados): abre a matéria.
+  useEffect(() => {
+    if (explore && explore.top === 'noticias' && explore.news) {
+      const n = NEWS.find((x) => x.id === explore.news);
+      if (n) setOpen(n);
+    }
+    if (explore && explore.top === 'noticias' && explore.q) setQ(explore.q);
+  }, [explore]);
   const [reporting, setReporting] = useState(false);
   // Página discreta: em "Todas" os alertas aparecem só como uma faixa de uma linha cada; os cartões
   // completos (o que fazer, ligar, transporte, "Estou seguro", relatos) ficam na aba Alertas.
   const showAlerts = cat === 'alertas';
   const onlyTransport = cat === 'transporte';
-  const list = NEWS.filter((n) => cat === 'todas' || n.cat === cat);
+  const list = busca
+    ? NEWS.filter((n) => bate(busca, n.title, n.summary, n.body, n.source, (NEWS_CATS.find((c) => c.key === n.cat) || {}).label))
+    : NEWS.filter((n) => cat === 'todas' || n.cat === cat);
   // Conta real: lives de exemplo não aparecem como "Ao vivo agora" nas notícias.
   const lives = allLives(state).filter((l) => l.cat === 'noticias' && (l.mine || !conectado(state)));
 
@@ -44,6 +62,28 @@ export default function NewsTab({ onWatch, navigate, explore }) {
         <Text style={styles.trustText}>Notícias da Agência Brasil (EBC), tecnologia do Olhar Digital e alertas do INMET, atualizados a cada 10 min.</Text>
       </View>
 
+      <SearchBar value={q} onChangeText={(t) => (setQ(t), !t && setBuscou(''))} onSubmit={setBuscou} placeholder="Pesquisar notícias: time, cidade, assunto…" voicePrompt="Que notícia você procura?" />
+
+      {busca ? (
+        <>
+          <Text style={styles.h}>{list.length ? `Notícias com "${busca}" · ${list.length}` : `Nenhuma notícia com "${busca}" agora`}</Text>
+          {list.map((n) => (
+            <TouchableOpacity key={n.id} style={styles.row} onPress={() => setOpen(n)} activeOpacity={0.9}>
+              <View style={{ flex: 1, marginRight: 10 }}>
+                <Source n={n} />
+                <Text style={styles.rowTitle} numberOfLines={3}>{n.title}</Text>
+                <Text style={styles.meta}>{n.time}</Text>
+              </View>
+              {n.photo ? <Photo uri={n.photo} style={styles.rowPhoto} fallback="📰" /> : null}
+            </TouchableOpacity>
+          ))}
+          {/* Perfis, páginas, lives e o resto do Realyz com a mesma palavra. */}
+          <GlobalResults query={buscou || (list.length ? '' : busca)} navigate={navigate} title="Também no Realyz" hideEmpty />
+          <Article n={open} onClose={() => setOpen(null)} />
+        </>
+      ) : null}
+
+      {busca ? null : (<>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {NEWS_CATS.map((c) => {
           const on = c.key === cat;
@@ -91,6 +131,8 @@ export default function NewsTab({ onWatch, navigate, explore }) {
         </>
       ) : null}
 
+      {/* Transporte: ônibus (linhas da cidade e viagens, com passagem) e os avisos de voos e estradas. */}
+      {onlyTransport ? <BusPanel navigate={navigate} /> : null}
       {onlyTransport ? <TransportAlerts navigate={navigate} all /> : null}
       {onlyTransport && !TRANSPORT_ALERTS.length ? <Text style={[styles.meta, { marginBottom: 12 }]}>Sem avisos de voos e estradas agora.</Text> : null}
       {!list.length && !showAlerts && !onlyTransport && cat !== 'clima' ? (
@@ -138,8 +180,66 @@ export default function NewsTab({ onWatch, navigate, explore }) {
       )}
 
       <Article n={open} onClose={() => setOpen(null)} />
+      </>)}
       <ReportSheet visible={reporting} onClose={() => setReporting(false)} />
     </Screen>
+  );
+}
+
+// Ônibus em Notícias › Transporte: linhas da cidade e próximas viagens, com passagem pelo Realyz.
+// Comprar e ver o ônibus no mapa abre a tela completa de Transporte (src/screens/cliente/TransitScreen.js).
+const BUS_ABAS = [
+  { key: 'municipal', label: 'Na cidade', icon: 'bus-outline' },
+  { key: 'intermunicipal', label: 'Entre cidades', icon: 'git-compare-outline' },
+  { key: 'interestadual', label: 'Entre estados', icon: 'map-outline' },
+];
+const empresa = (id) => (transitCompanies.find((c) => c.id === id) || {}).name || '';
+function BusPanel({ navigate }) {
+  const [aba, setAba] = useState('municipal');
+  const go = (scope) => navigate && navigate({ tab: 'transporte', scope });
+  const viagens = trips.filter((t) => t.scope === aba).slice(0, 4);
+  return (
+    <View style={styles.bus}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+        <Ionicons name="bus" size={18} color={colors.primary} />
+        <Text style={[styles.h, { marginTop: 0, marginBottom: 0, marginLeft: 6, flex: 1 }]}>Ônibus</Text>
+        <TouchableOpacity onPress={() => go(aba)} accessibilityLabel="Abrir o transporte completo">
+          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Ver tudo</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={{ flexDirection: 'row', marginBottom: 8 }}>
+        {BUS_ABAS.map((a) => (
+          <TouchableOpacity key={a.key} onPress={() => setAba(a.key)} style={[styles.busTab, aba === a.key && styles.busTabOn]} accessibilityLabel={a.label}>
+            <Ionicons name={a.icon} size={14} color={aba === a.key ? '#fff' : colors.primary} />
+            <Text numberOfLines={1} style={[styles.busTabT, aba === a.key && { color: '#fff' }]}>{a.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      {aba === 'municipal'
+        ? transitLines.map((l) => (
+            <View key={l.id} style={styles.busRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle} numberOfLines={1}>{l.code} · {l.name}</Text>
+                <Text style={styles.meta} numberOfLines={1}>{empresa(l.companyId)} · {brl(l.fare)}{l.accessible ? ' · ♿' : ''}{l.ac ? ' · ❄️' : ''}</Text>
+              </View>
+              <TouchableOpacity onPress={() => go('municipal')} style={styles.busBtn} accessibilityLabel={`Ver onde está o ônibus da ${l.code} e pagar a passagem`}>
+                <Text style={styles.busBtnT}>Onde está · pagar</Text>
+              </TouchableOpacity>
+            </View>
+          ))
+        : viagens.map((t) => (
+            <View key={t.id} style={styles.busRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle} numberOfLines={1}>{t.from.split(' - ')[0]} → {t.to}</Text>
+                <Text style={styles.meta} numberOfLines={1}>{t.depart} · {empresa(t.companyId)} · {t.kind} · {t.seatsLeft} lugares</Text>
+              </View>
+              <TouchableOpacity onPress={() => go(t.scope)} style={styles.busBtn} accessibilityLabel={`Comprar passagem para ${t.to}, ${brl(t.price)}`}>
+                <Text style={styles.busBtnT}>Passagem {brl(t.price)}</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+      <Text style={[styles.meta, { marginTop: 6 }]}>Linhas, horários e preços de exemplo. Quando a empresa de ônibus da sua cidade entrar no Realyz, aparecem os de verdade, com o ônibus ao vivo no mapa.</Text>
+    </View>
   );
 }
 
@@ -360,6 +460,13 @@ function Article({ n, onClose }) {
 }
 
 const styles = StyleSheet.create({
+  bus: { backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: colors.border },
+  busTab: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 6, marginRight: 6 },
+  busTabOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  busTabT: { color: colors.text, fontWeight: '700', fontSize: 12, marginLeft: 4 },
+  busRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: colors.border },
+  busBtn: { backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7, marginLeft: 8 },
+  busBtnT: { color: '#fff', fontWeight: '800', fontSize: 12 },
   quietAlerts: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, marginBottom: 14 },
   quietAlert: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9 },
   quietAlertLine: { borderTopWidth: 1, borderTopColor: colors.border },

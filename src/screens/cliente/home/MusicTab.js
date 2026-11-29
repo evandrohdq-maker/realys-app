@@ -16,6 +16,7 @@ import { moderateText } from '../../../moderation';
 import { isVerified } from '../../../components/BioGate';
 import { Photo } from '../../../components/ui';
 import { FavHeart } from '../../../components/FavKit';
+import { EtiquetaChips, EtiquetaBtn, temEtiqueta } from '../../../components/Etiquetas';
 import * as ImagePicker from 'expo-image-picker';
 import ArtistaPaginaEditor from '../../../components/ArtistaPaginaEditor';
 import { usePublicarComo } from '../../../serverPaginas';
@@ -24,7 +25,7 @@ import { useServerReels, publicarReel } from '../../../serverReels';
 import { useFavs, favList } from '../../../favorites';
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
-  subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
+  subscribePlan, cancelPlan, planInfo, playTrack, nextTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
 } from '../../../music';
 
 const SEGS = [
@@ -46,6 +47,7 @@ export default function MusicTab() {
   const [seg, setSeg] = useState('galeria');
   const [q, setQ] = useState('');
   const [genre, setGenre] = useState(null);
+  const [etq, setEtq] = useState(null); // etiqueta (pasta) escolhida: filtra a galeria
   // Mostra as músicas aos poucos (30 de cada vez): abrir e sair das Músicas fica rápido.
   const [mostrar, setMostrar] = useState(POR_VEZ);
   const [creditosOpen, setCreditosOpen] = useState(false);
@@ -172,6 +174,7 @@ export default function MusicTab() {
           </TouchableOpacity>
         ) : null}
         <FavHeart kind="music" item={t} size={20} style={st.iconBtn} />
+        <EtiquetaBtn kind="music" item={t} size={18} style={st.iconBtn} />
         <TouchableOpacity style={st.iconBtn} onPress={() => setPickFor(t)} accessibilityLabel="Adicionar a uma playlist">
           <Ionicons name="add-circle-outline" size={22} color={colors.menu} />
         </TouchableOpacity>
@@ -196,14 +199,36 @@ export default function MusicTab() {
   };
 
   const term = q.trim().toLowerCase();
-  const gallery = tracks.filter((t) => (!genre || t.genre === genre) && (!term || `${t.title} ${t.artist} ${t.genre}`.toLowerCase().includes(term)));
+  const gallery = tracks.filter((t) => (!genre || t.genre === genre) && (!etq || temEtiqueta(state, 'music', t.id, etq)) && (!term || `${t.title} ${t.artist} ${t.genre}`.toLowerCase().includes(term)));
   const mineBought = tracks.filter((t) => bought[t.id]);
   // "Curtidas": as músicas do coração, como uma playlist automática.
   const liked = favList('music').map((x) => x.id).filter((id) => trackById(id));
   const pl = openPl === 'curtidas' ? { id: 'curtidas', name: '❤️ Curtidas', tracks: liked, auto: true } : openPl ? m.playlists.find((p) => p.id === openPl) : null;
 
+  // Música tocando: player no meio da página (como a rádio no topo da página das rádios).
+  const tocando = now.radio && now.radio.track && now.status !== 'parado' ? now.radio : null;
+
   return (
     <View>
+      {tocando ? (
+        <View style={st.nowHero}>
+          <View style={st.nowCover}>
+            <Photo uri={tocando.logo} style={StyleSheet.absoluteFill} fallback={tocando.emoji || '🎵'} />
+          </View>
+          <TouchableOpacity style={{ flex: 1, marginLeft: 12 }} onPress={() => tocando.artist && openArtist(tocando.artist)} accessibilityLabel={`Abrir o artista ${tocando.artist || ''}`}>
+            <Text style={st.nowTag}>{now.status === 'carregando' ? '… CARREGANDO' : now.status === 'pausado' ? '⏸ PAUSADA' : '♪ TOCANDO AGORA'}</Text>
+            <Text style={st.nowTitle} numberOfLines={1}>{tocando.name}</Text>
+            <Text style={st.nowArtist} numberOfLines={1}>{tocando.artist || 'Música no Realyz'}</Text>
+          </TouchableOpacity>
+          <FavHeart kind="music" item={trackById(tocando.id) || tocando} size={22} color={colors.muted} style={{ padding: 4 }} />
+          <TouchableOpacity onPress={() => nextTrack(tocando)} style={st.nowBtn} accessibilityLabel="Próxima música">
+            <Ionicons name="play-skip-forward" size={18} color={colors.text} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={stopRadio} style={[st.nowBtn, st.nowStop]} accessibilityLabel="Parar a música">
+            <Ionicons name="stop" size={18} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      ) : null}
       {/* Plano: ouvir é grátis com propaganda; o Premium tira a propaganda (3 meses grátis). */}
       <View style={st.plan}>
         <Ionicons name={plan.on ? 'sparkles' : 'megaphone-outline'} size={18} color={colors.text} />
@@ -259,7 +284,9 @@ export default function MusicTab() {
               </TouchableOpacity>
             ))}
           </ScrollView>
-          {!term && !genre ? (
+          {/* Pastas da pessoa (Treino, Carro, Para dormir…): favoritar já pergunta em qual guardar. */}
+          <EtiquetaChips kind="music" value={etq} onChange={setEtq} />
+          {!term && !genre && !etq ? (
             <>
               <Text style={st.h}>Artistas</Text>
               {/* Filtro pelo tipo de artista: só aparecem os tipos que os artistas escreveram. */}
@@ -886,6 +913,13 @@ function ArtistArea() {
 }
 
 const st = StyleSheet.create({
+  nowHero: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, padding: 12, marginBottom: 12, backgroundColor: '#FFF8E4', borderWidth: 1, borderColor: '#EAD7A4' },
+  nowCover: { width: 64, height: 64, borderRadius: 14, overflow: 'hidden', backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' },
+  nowTag: { color: '#B8860B', fontWeight: '800', fontSize: 11, letterSpacing: 0.6 },
+  nowTitle: { color: colors.text, fontWeight: '800', fontSize: 17, marginTop: 2 },
+  nowArtist: { color: colors.muted, fontSize: 12.5, marginTop: 1 },
+  nowBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: '#EAD7A4', marginLeft: 6 },
+  nowStop: { backgroundColor: '#E5484D', borderColor: '#E5484D' },
   artista: { width: 92, marginRight: 12, alignItems: 'center' },
   artistaFoto: { width: 84, height: 84, borderRadius: 42, overflow: 'hidden', backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.gold },
   artistaNome: { color: colors.text, fontWeight: '800', fontSize: 12.5, marginTop: 6, textAlign: 'center' },

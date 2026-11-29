@@ -94,3 +94,26 @@ export function stopTv() {
   now = { channel: null, req: Date.now() };
   pemit();
 }
+
+// ---------- Player na página da TV online ----------
+// Com a página "TV online" aberta, o canal toca no player do meio da página (como a rádio no topo
+// da página das rádios) e a janelinha flutuante some. Saiu da página, a janelinha volta.
+// Tela cheia e a janelinha por cima dos outros apps continuam sendo da janelinha (TvFloat).
+let dock = 0;
+const dsubs = new Set();
+export const tvDocked = () => dock > 0;
+export function onTvDock(fn) {
+  dsubs.add(fn);
+  return () => dsubs.delete(fn);
+}
+export function setTvDock(on) {
+  dock = Math.max(0, dock + (on ? 1 : -1));
+  dsubs.forEach((fn) => fn(dock > 0));
+}
+// O botão de tela cheia do player da página pede para a janelinha abrir em tela cheia.
+const fsubs = new Set();
+export function onTvFullAsk(fn) {
+  fsubs.add(fn);
+  return () => fsubs.delete(fn);
+}
+export const askTvFull = () => fsubs.forEach((fn) => fn());
