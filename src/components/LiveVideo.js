@@ -13,12 +13,15 @@ import { useStore } from '../store';
 import { colors } from '../theme';
 import { isDateSubscriber } from '../datePlans';
 import { usePrivateScreen } from '../privacyGuard';
+import { useSomAberto } from '../somAberto';
 import { RTCView, videoStatus, startBroadcast, watchLive, startCall, declineCall, onCallEvents, webrtcOk, openScreen } from '../video';
 import { aCada, useTelaNaFrente } from '../ritmo';
 
 // Fundo de vídeo da live: transmite (mine) ou assiste. onError avisa a tela (ex.: sem permissão).
 // screen: live de jogo, transmite a TELA do celular em vez da câmera.
 export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, withCam, onLink, onSession }) {
+  // Transmitindo: o "abrir Lotus" para de ouvir, senão ele prende o microfone e a live vai sem som.
+  useSomAberto(!!(mine && onAir));
   // Quem transmite: como a imagem está saindo (para a telinha por cima do jogo e o aviso na tela).
   const linkCb = useRef(onLink);
   linkCb.current = onLink;
@@ -176,7 +179,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
   if (!RTCView || (!stream && !esperando)) return null;
   return (
     <View style={StyleSheet.absoluteFill}>
-      {stream ? <RTCView streamURL={stream.toURL()} pipTag={mine && !screen ? 'minha-live' : undefined} style={[StyleSheet.absoluteFill, viewScreen && { backgroundColor: '#000' }]} objectFit={viewScreen ? 'contain' : 'cover'} mirror={!!mine && !screen} /> : null}
+      {stream ? <RTCView streamURL={stream.toURL()} muted={!!mine} pipTag={mine && !screen ? 'minha-live' : undefined} style={[StyleSheet.absoluteFill, viewScreen && { backgroundColor: '#000' }]} objectFit={viewScreen ? 'contain' : 'cover'} mirror={!!mine && !screen} /> : null}
       {esperando ? (
         // Fundo escuro por inteiro: o aviso não fica por cima do ícone da live.
         <View style={[StyleSheet.absoluteFill, st.waitBox]}>
@@ -392,9 +395,9 @@ export function VideoCallHost() {
   return (
     <Modal visible animationType="fade" onRequestClose={() => call.end()}>
       <View style={{ flex: 1, backgroundColor: '#03050A' }}>
-        {remote && kind !== 'audio' ? <RTCView streamURL={remote.toURL()} style={StyleSheet.absoluteFill} objectFit="cover" /> : null}
+        {remote && kind !== 'audio' ? <RTCView streamURL={remote.toURL()} muted={false} style={StyleSheet.absoluteFill} objectFit="cover" /> : null}
         {/* Ligação de voz: o som do outro lado toca pelo player escondido (sem imagem). */}
-        {remote && kind === 'audio' ? <RTCView streamURL={remote.toURL()} style={{ width: 1, height: 1, opacity: 0 }} /> : null}
+        {remote && kind === 'audio' ? <RTCView streamURL={remote.toURL()} muted={false} style={{ width: 1, height: 1, opacity: 0 }} /> : null}
         <View style={{ paddingTop: insets.top + 24, alignItems: 'center' }}>
           <Text style={st.callName}>{who}</Text>
           <Text style={st.callStatus}>{remote ? `${kind === 'audio' ? 'Chamada de voz' : 'Chamada de vídeo'} · ${mmss(secs)}` : call.pendente ? `Liberando ${kind === 'audio' ? 'o microfone' : 'a câmera e o microfone'}…` : 'Chamando…'}</Text>
