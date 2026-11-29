@@ -108,6 +108,7 @@ import ReelsScreen from './src/screens/cliente/ReelsScreen';
 import ArenaScreen from './src/screens/cliente/ArenaScreen';
 import SalasScreen from './src/screens/empresa/SalasScreen';
 import { ScreenShareBar } from './src/components/ScreenShareKit';
+import { LiveOnAirBar } from './src/components/LiveVideo';
 import { StationProfileHost } from './src/components/StationProfile';
 import PipManager from './src/components/PipManager';
 import { minimizeApp, playingKind, useVideoFullState } from './src/pip';
@@ -816,6 +817,8 @@ function Shell({ inviteTick }) {
       {/* Faixa de avisos: só aparece quando há algo (comanda do evento, mãos livres). */}
       {/* Mostrando a tela (sala ou live): aviso fixo com o botão Parar, em qualquer aba. */}
       <ScreenShareBar />
+      {/* Minha live ainda saindo do aparelho (em qualquer tela): faixa vermelha com Encerrar. */}
+      <LiveOnAirBar />
       <View style={styles.subHeader}>
         <AlertPill />
         <VenuePill style={[styles.idPill, { marginRight: 6 }]} textStyle={styles.idText} />

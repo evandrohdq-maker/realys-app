@@ -89,3 +89,11 @@ test('live com segmento escrito por quem transmite (radialista no Entretenimento
   const lista = (await api('GET', '/lives?cat=entretenimento', { who: 'Fã' })).data;
   assert.ok(lista.some((l) => l.id === live.id && l.segmento === 'Radialista'));
 });
+
+test('sinal de vida de quem transmite: só o dono manda e a live encerrada responde o status', async () => {
+  const live = (await api('POST', '/lives', { who: 'Gamer', body: { title: 'Teste do sinal', cat: 'gamers' } })).data;
+  assert.equal((await api('POST', `/lives/${live.id}/ping`, { who: 'Gamer' })).data.status, 'ao_vivo');
+  assert.equal((await api('POST', `/lives/${live.id}/ping`, { who: 'Fã' })).status, 404);
+  await api('POST', `/lives/${live.id}/end`, { who: 'Gamer' });
+  assert.equal((await api('POST', `/lives/${live.id}/ping`, { who: 'Gamer' })).data.status, 'encerrada');
+});

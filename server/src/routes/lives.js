@@ -50,7 +50,38 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     return m.size;
   };
 
+  // Sinal de vida de quem transmite: o app manda a cada 30 s enquanto a imagem está saindo.
+  // Fechou a aba/o app sem encerrar: depois de 90 s sem sinal, a live sai do ar sozinha (antes ficava
+  // "ao vivo" para sempre, e quem entrava via só "a imagem ainda não chegou").
+  // Só vale para lives que já mandaram sinal (apps antigos, que não mandam, não são derrubados).
+  const pings = new Map(); // liveId -> último sinal
+  const SEM_SINAL_MS = 90000;
+  const encerrarParadas = () => {
+    const t = now();
+    for (const [id, last] of pings) {
+      if (t - last <= SEM_SINAL_MS) continue;
+      pings.delete(id);
+      const l = db.prepare(`SELECT * FROM lives WHERE id = ? AND status = 'ao_vivo'`).get(id);
+      if (!l) continue;
+      db.prepare(`UPDATE lives SET status = 'encerrada', ended_at = ? WHERE id = ?`).run(t, id);
+      if (gravador) gravador.parar(id);
+      watching.delete(id);
+      paused.delete(id);
+      feeds.delete(id);
+    }
+  };
+  const varredura = setInterval(encerrarParadas, 30000);
+  if (varredura.unref) varredura.unref();
+  r.post('/lives/:id/ping', ({ params, user }) => {
+    const l = db.prepare(`SELECT * FROM lives WHERE id = ? AND host_id = ?`).get(params.id, user.id);
+    if (!l) fail(404, 'Transmissão não encontrada.');
+    if (l.status !== 'ao_vivo') return { status: l.status };
+    pings.set(l.id, now());
+    return { status: l.status };
+  });
+
   r.get('/lives', ({ query }) => {
+    encerrarParadas();
     const rows = query.cat
       ? db.prepare(`SELECT * FROM lives WHERE status = 'ao_vivo' AND cat = ? ORDER BY started_at DESC`).all(query.cat)
       : db.prepare(`SELECT * FROM lives WHERE status = 'ao_vivo' ORDER BY started_at DESC`).all();
@@ -174,6 +205,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     watching.delete(l.id);
     paused.delete(l.id);
     feeds.delete(l.id);
+    pings.delete(l.id);
     return view(db.prepare('SELECT * FROM lives WHERE id = ?').get(l.id));
   });
 

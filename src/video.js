@@ -55,10 +55,20 @@ export const screenOk = () => !!(RTC && RTC.mediaDevices && RTC.mediaDevices.get
 // (Arena ou Hub de Negócios) usam a MESMA captura. O Android só pergunta uma vez e nada briga.
 // Cada uso pega a captura e devolve quando termina; ela só para quando ninguém mais usa.
 let shared = null; // { stream, users }
+// Pedido de tela em andamento: um segundo pedido no meio espera o primeiro (antes abria DUAS janelas
+// de "escolher a tela" no computador, e a segunda cobria a primeira).
+let pedindo = null;
 export async function acquireScreen() {
   if (!screenOk()) throw new Error(typeof document !== 'undefined' ? 'Este navegador não permite transmitir a tela. Use o Chrome ou o Edge no computador.' : 'Este celular não permite transmitir a tela.');
+  if (pedindo) {
+    try {
+      await pedindo;
+    } catch (e) {}
+  }
   const alive = shared && shared.stream.getVideoTracks().some((t) => t.readyState !== 'ended');
   if (!alive) {
+    let soltar;
+    pedindo = new Promise((r) => (soltar = r));
     let stream;
     try {
       // No computador (Chrome/Edge): deixa escolher tela inteira, janela (o jogo) ou aba, em 1080p/60,
@@ -70,9 +80,13 @@ export async function acquireScreen() {
           : { video: true }
       );
     } catch (e) {
+      pedindo = null;
+      soltar();
       throw new Error('Você não liberou a transmissão da tela.');
     }
     shared = { stream, users: 0, clones: [], paused: false };
+    pedindo = null;
+    soltar();
   }
   shared.users += 1;
   // Cada uso recebe uma cópia da trilha (live e sala andam separadas e uma pode parar sem derrubar a outra).
@@ -123,6 +137,35 @@ export async function openScreen() {
   const stream = new RTC.MediaStream([video, ...(mic ? mic.getAudioTracks() : [])]);
   stream._screenTrack = video;
   return stream;
+}
+
+// Para a captura local (tela + microfone) do jeito certo: devolve a tela compartilhada em vez de
+// matar a trilha original (antes a sala/live seguinte precisava pedir a tela de novo).
+export function stopLocal(stream) {
+  try {
+    if (stream && stream._screenTrack) {
+      if (stream._stopCompose) stream._stopCompose();
+      stream.getAudioTracks().forEach((t) => t.stop());
+      releaseScreen(stream._screenTrack);
+    } else stream && stream.getTracks().forEach((t) => t.stop());
+  } catch (e) {}
+}
+
+// Transmissões saindo deste aparelho agora. Se a tela da live fechar e alguma ficar no ar, o App mostra
+// a faixa "Você está ao vivo · Encerrar" (antes ficava rodando escondida, sem botão para parar).
+const noAr = new Map(); // liveId → { stop, startedAt }
+const noArSubs = new Set();
+const noArEmit = () => noArSubs.forEach((fn) => fn(noAr.size));
+export const broadcastsOn = () => [...noAr.keys()];
+export const onBroadcasts = (fn) => (noArSubs.add(fn), () => noArSubs.delete(fn));
+export function stopAllBroadcasts() {
+  [...noAr.values()].forEach((b) => {
+    try {
+      b.stop();
+    } catch (e) {}
+  });
+  noAr.clear();
+  noArEmit();
 }
 
 const videoErr = (code, msg) => Object.assign(new Error(msg), { code });
@@ -294,12 +337,34 @@ export async function startBroadcast(liveId, { front = true, screen = false, wit
     throw e;
   }
   if (onState) pc.addEventListener('connectionstatechange', () => onState(pc.connectionState));
+  let parado = false;
+  // Sinal de vida para o servidor a cada 30 s. Se a live já foi encerrada lá (por outra tela, pelo
+  // botão Encerrar ou por falta de sinal), a câmera/tela daqui desliga sozinha.
+  const pingar = () =>
+    api('POST', `/lives/${liveId}/ping`)
+      .then((r) => r && r.status && r.status !== 'ao_vivo' && stop())
+      .catch(() => {});
+  const pingTimer = setInterval(pingar, 30000);
+  pingar();
+  const stop = () => {
+    if (parado) return;
+    parado = true;
+    clearInterval(pingTimer);
+    noAr.delete(liveId);
+    noArEmit();
+    closeAll(pc, stream, resource, s.token);
+  };
+  // Uma transmissão por live: se já havia outra (ficou presa), ela para antes.
+  const velha = noAr.get(liveId);
+  if (velha) velha.stop();
+  noAr.set(liveId, { stop, startedAt: Date.now() });
+  noArEmit();
   return {
     stream,
     pc,
     flip: () => stream.getVideoTracks().forEach((t) => t._switchCamera && t._switchCamera()),
     mute: (on) => stream.getAudioTracks().forEach((t) => (t.enabled = !on)),
-    stop: () => closeAll(pc, stream, resource, s.token),
+    stop,
   };
 }
 
