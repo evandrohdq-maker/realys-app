@@ -64,7 +64,8 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetchOuC
   // Cópia no próprio servidor: baixa a música/capa e grava como mídia do Realyz.
   const guardar = async (url, tipo) => {
     // Com calma e se identificando (os sites de origem bloqueiam quem baixa sem nome e rápido demais).
-    const res = await baixar(url, { redirect: 'follow', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(60000) });
+    // Referer do próprio site: o ccMixter só entrega o MP3 para quem vem das páginas dele (sem isso, 403).
+    const res = await baixar(url, { redirect: 'follow', headers: { 'User-Agent': UA, Referer: new URL(url).origin + '/' }, signal: AbortSignal.timeout(60000) });
     // 401/403 (o site bloqueou o robô), 429 e 5xx: não é a música que sumiu, é o site que pediu
     // para esperar. Para de baixar dele nesta rodada e tenta de novo mais tarde; a faixa continua.
     if ([401, 403, 429].includes(res.status) || res.status >= 500) throw Object.assign(new Error(`HTTP ${res.status}`), { esperar: new URL(url).hostname });

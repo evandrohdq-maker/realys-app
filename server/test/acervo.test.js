@@ -138,7 +138,7 @@ test('ccMixter: site antigo que o fetch recusa vai pelo curl; MP3 como arquivo q
   // Antes da cópia, a do ccMixter não aparece (o celular não toca direto de lá).
   assert.ok(!(await call('GET', '/acervo', null, null)).faixas.some((f) => f.id === 'mu3'));
   const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(2000)]);
-  const baixar = async (url) => (url.includes('ccmixter') ? new Response(mp3, { status: 200, headers: { 'content-type': 'application/octet-stream' } }) : new Response('', { status: 404 }));
+  const baixar = async (url, op) => (url.includes('ccmixter') && op.headers.Referer === 'https://ccmixter.org/' ? new Response(mp3, { status: 200, headers: { 'content-type': 'application/octet-stream' } }) : new Response('', { status: 404 }));
   const ac = makeAcervo({ db: app.db, cfg: { dataDir: dir }, buscar: async () => [], baixar, pausaMs: 0 });
   await ac.baixarCopias();
   const f = (await call('GET', '/acervo', null, null)).faixas.find((x) => x.id === 'mu3');
