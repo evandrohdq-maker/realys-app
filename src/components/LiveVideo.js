@@ -16,6 +16,7 @@ import { usePrivateScreen } from '../privacyGuard';
 import { useSomAberto } from '../somAberto';
 import { RTCView, videoStatus, startBroadcast, watchLive, startCall, declineCall, onCallEvents, webrtcOk, openScreen, stopLocal, broadcastsOn, onBroadcasts, stopAllBroadcasts } from '../video';
 import { aCada, useTelaNaFrente } from '../ritmo';
+import { liveOcultaAgora, setLiveOculta } from '../liveKeep';
 
 // Fundo de vídeo da live: transmite (mine) ou assiste. onError avisa a tela (ex.: sem permissão).
 // screen: live de jogo, transmite a TELA do celular em vez da câmera.
@@ -108,6 +109,11 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
           };
           const statsTimer = setInterval(medir, 3000);
           const stop0 = session.stop;
+          // Ocultou a tela da live: solta só a medição desta tela; a transmissão continua.
+          session.soltar = () => {
+            clearInterval(statsTimer);
+            if (sessCb.current) sessCb.current(null);
+          };
           session.stop = () => {
             clearInterval(statsTimer);
             if (sessCb.current) sessCb.current(null);
@@ -154,7 +160,9 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
     return () => {
       alive = false;
       clearTimeout(retry);
-      session && session.stop();
+      // Minha live oculta: a tela some, mas a câmera/tela continua saindo para quem assiste.
+      if (session && mine && liveId && liveOcultaAgora()) session.soltar && session.soltar();
+      else session && session.stop();
       setStream(null);
       setScreenOn(false);
       setCamPrev(null);
@@ -276,20 +284,42 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
 
 // Faixa "Você está ao vivo · Encerrar": aparece em qualquer tela quando uma transmissão minha continua
 // saindo do aparelho com a tela da live fechada. Encerrar para o vídeo e tira a live do ar no servidor.
-export function LiveOnAirBar({ hidden, onOpen }) {
+export function LiveOnAirBar({ hidden }) {
+  const { dispatch } = useStore();
   const [ids, setIds] = useState(broadcastsOn());
   useEffect(() => onBroadcasts(() => setIds(broadcastsOn())), []);
   if (!ids.length || hidden) return null;
-  const encerrar = () => {
+  const encerrarJa = () => {
     const lista = broadcastsOn();
+    setLiveOculta(false);
     stopAllBroadcasts();
     lista.forEach((id) => endRealLive(id));
+    dispatch({ type: 'LIVE_END' });
+  };
+  const encerrar = () =>
+    Alert.alert('Encerrar a sua live?', 'A live sai do ar para todo mundo e a câmera desliga.', [
+      { text: 'Continuar ao vivo', style: 'cancel' },
+      { text: 'Encerrar', style: 'destructive', onPress: encerrarJa },
+    ]);
+  // Voltar: abre de novo a tela da live (comentários, presentes, quem está assistindo).
+  const onOpen = () => {
+    const id = broadcastsOn()[0];
+    api('GET', '/lives')
+      .then((list) => {
+        const l = (list || []).find((x) => x.id === id);
+        if (!l) return Alert.alert('Live', 'Essa live já terminou.');
+        dispatch({ type: 'LIVE_OPEN', live: { ...l, real: true, photo: null, tag: l.segmento || 'Ao vivo', viewers: l.viewers || 0 } });
+      })
+      .catch(() => Alert.alert('Live', 'Sem ligação com o Realyz agora. Tente de novo.'));
   };
   return (
     <View style={st.noArBar} accessibilityLiveRegion="polite">
       <View style={st.noArDot} />
-      <TouchableOpacity style={{ flex: 1 }} onPress={onOpen} disabled={!onOpen} accessibilityLabel="Você está ao vivo. Abrir a transmissão">
+      <TouchableOpacity style={{ flex: 1 }} onPress={onOpen} accessibilityLabel="Você está ao vivo. Voltar para a live">
         <Text style={st.noArText} numberOfLines={1}>Você está ao vivo</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={onOpen} style={[st.noArBtn, { marginRight: 8 }]} accessibilityLabel="Voltar para a live">
+        <Text style={st.noArBtnT}>Voltar</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={encerrar} style={st.noArBtn} accessibilityLabel="Encerrar a transmissão">
         <Text style={st.noArBtnT}>Encerrar</Text>
