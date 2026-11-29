@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
 import { colors, brl } from '../theme';
 import { Photo } from './ui';
-import { useMusic, useArtistOpen, closeArtist, artistTracks, playTrack, paginaDoArtista } from '../music';
+import { useMusic, useArtistOpen, closeArtist, artistTracks, playTrack, paginaDoArtista, irParaMusicas } from '../music';
 import { serverOn } from '../api';
 import { useRadioNow } from './RadioKit';
 import { stopRadio } from '../radio';
@@ -204,6 +204,11 @@ function ArtistSheet({ name, id }) {
           <TouchableOpacity onPress={closeArtist} style={[st.voltar, { position: 'absolute', left: 12, top: insets.top + 8 }]} accessibilityLabel="Fechar a galeria do artista">
             <Ionicons name="chevron-down" size={22} color="#fff" />
           </TouchableOpacity>
+          {/* Um toque e volta para a página das Músicas (galeria, playlists…). */}
+          <TouchableOpacity onPress={() => irParaMusicas(dispatch)} style={[st.voltar, st.irMusicas, { position: 'absolute', right: 12, top: insets.top + 8 }]} accessibilityLabel="Ir para a página das Músicas">
+            <Ionicons name="musical-notes" size={16} color="#fff" />
+            <Text style={st.irMusicasT}>Músicas</Text>
+          </TouchableOpacity>
           <View style={st.heroTexto}>
             {pag.foto ? <Photo uri={pag.foto} style={st.foto} /> : null}
             <Text style={st.tipo}>{(pag.tipos && pag.tipos.length ? pag.tipos.join(' · ') : 'Artista').toUpperCase()}</Text>
@@ -353,6 +358,8 @@ function ArtistSheet({ name, id }) {
 const st = StyleSheet.create({
   hero: { justifyContent: 'flex-end', backgroundColor: '#1B1B1F', overflow: 'hidden' },
   sombra: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: FUNDO },
+  irMusicas: { width: undefined, flexDirection: 'row', paddingHorizontal: 12 },
+  irMusicasT: { color: '#fff', fontWeight: '800', fontSize: 13, marginLeft: 6 },
   voltar: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   heroTexto: { padding: 16, paddingBottom: 12 },
   foto: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: GOLD, marginBottom: 10 },

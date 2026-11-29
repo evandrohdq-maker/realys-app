@@ -15,24 +15,31 @@ import { useFavs, isFav, toggleFav, favList, wantsNotify, setStreamerNotify, pus
 import { useMusic, loadMusic, createPlaylist, togglePlaylistTrack } from '../music';
 import { connectEvents, serverOn } from '../api';
 import { Photo } from './ui';
+import { EtiquetaSheet } from './Etiquetas';
 
 const RED = '#E5484D';
 const toast = (msg) => (Platform.OS === 'android' ? ToastAndroid.show(msg, ToastAndroid.SHORT) : null);
 const nameOf = (kind, it) => (kind === 'music' ? it.title : kind === 'streamer' ? it.host : it.name);
 
 // Coração de favoritar. color: cor do contorno; on: vermelho quando favoritado.
-export function FavHeart({ kind, item, size = 20, color = colors.menu, style, hitSlop = 8 }) {
+export function FavHeart({ kind, item, size = 20, color = colors.menu, style, hitSlop = 8, pasta = true }) {
   useFavs();
+  // Favoritou: já abre as etiquetas (pastas) para escolher onde guardar, ou criar uma nova na hora.
+  const [pastas, setPastas] = useState(false);
   if (!item) return null;
   const on = isFav(kind, item);
   const tap = () => {
     const now = toggleFav(kind, item);
     toast(now ? `${nameOf(kind, item)} nos favoritos ❤️` : `${nameOf(kind, item)} saiu dos favoritos`);
+    if (now && pasta) setPastas(true);
   };
   return (
-    <TouchableOpacity onPress={tap} hitSlop={hitSlop} style={style} accessibilityLabel={on ? `Tirar ${nameOf(kind, item)} dos favoritos` : `Favoritar ${nameOf(kind, item)}`}>
-      <Ionicons name={on ? 'heart' : 'heart-outline'} size={size} color={on ? RED : color} />
-    </TouchableOpacity>
+    <>
+      <TouchableOpacity onPress={tap} hitSlop={hitSlop} style={style} accessibilityLabel={on ? `Tirar ${nameOf(kind, item)} dos favoritos` : `Favoritar ${nameOf(kind, item)}`}>
+        <Ionicons name={on ? 'heart' : 'heart-outline'} size={size} color={on ? RED : color} />
+      </TouchableOpacity>
+      {pastas ? <EtiquetaSheet kind={kind} item={item} visible onClose={() => setPastas(false)} aviso={`❤️ ${nameOf(kind, item)} nos favoritos`} /> : null}
+    </>
   );
 }
 

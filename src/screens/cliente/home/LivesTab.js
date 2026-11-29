@@ -18,6 +18,8 @@ import { shopSectorItems } from '../../../shopSectorsData';
 import { useRealLives } from '../../../components/LiveVideo';
 import { FavStrip } from '../../../components/FavKit';
 import { streamerKey, useFavs } from '../../../favorites';
+import { SearchBar, GlobalResults } from '../../../components/Search';
+import { bate } from '../../../textMatch';
 
 const fmt = (n) => Math.round(n).toLocaleString('pt-BR');
 const rank = (a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (b.sponsored ? 1 : 0) - (a.sponsored ? 1 : 0) || liveScore(b) - liveScore(a);
@@ -28,6 +30,9 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
   useFavs();
   const f = filter === 'aulas' ? 'cursos' : filter;
   const [subRaw, setSub] = useState('todas');
+  // Pesquisa nas lives: título, streamer, classe e assunto (e no resto do Realyz).
+  const [q, setQ] = useState('');
+  const [buscou, setBuscou] = useState('');
   useEffect(() => setSub('todas'), [f]);
 
   // Conta real: as lives de exemplo continuam na vitrine, mas marcadas como EXEMPLO (sem "AO VIVO"
@@ -51,8 +56,43 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
   const follows = state.liveFollows || [];
   const reminders = state.liveReminders || {};
 
+  const barra = <SearchBar value={q} onChangeText={(t) => (setQ(t), !t && setBuscou(''))} onSubmit={setBuscou} placeholder="Buscar live, streamer ou assunto" voicePrompt="Que live você procura?" />;
+  const busca = q.trim();
+  if (busca) {
+    const txt = (l) => [l.title, l.host, l.tag, l.handle, (catOf(l.cat) || {}).label, l.sub];
+    const vistos = new Set();
+    const achados = [...real, ...every].filter((l) => !vistos.has(l.id) && vistos.add(l.id) && bate(busca, ...txt(l))).sort(rank);
+    const marcadas = upcomingLives.filter((u) => bate(busca, u.title, u.host, u.when, (catOf(u.cat) || {}).label));
+    return (
+      <Screen>
+        {barra}
+        <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 8 }}>{achados.length ? `${achados.length} live(s) com "${busca}"` : `Nenhuma live no ar com "${busca}" agora.`}</Text>
+        {achados.map((l) => (
+          <TouchableOpacity key={l.id} onPress={() => onWatch(l)} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 10, marginBottom: 8 }} accessibilityLabel={`Assistir ${l.title}`}>
+            <Photo uri={l.photo} style={{ width: 64, height: 64, borderRadius: 12 }} fallback="🔴" />
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={{ color: l.exemplo ? colors.muted : '#E5484D', fontSize: 10, fontWeight: '800' }}>{l.exemplo ? 'EXEMPLO' : 'AO VIVO'}</Text>
+              <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={2}>{l.title}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>{l.host}{l.exemplo || !l.viewers ? '' : ` · ${fmt(l.viewers)} assistindo`}</Text>
+            </View>
+            <Ionicons name="play-circle" size={28} color={colors.primary} />
+          </TouchableOpacity>
+        ))}
+        {marcadas.length ? <Text style={{ color: colors.text, fontWeight: '800', fontSize: 15, marginVertical: 6 }}>Lives marcadas</Text> : null}
+        {marcadas.map((u, i) => (
+          <View key={u.id || i} style={{ backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 8 }}>
+            <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={2}>{u.title}</Text>
+            <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>{[u.host, u.when].filter(Boolean).join(' · ')}</Text>
+          </View>
+        ))}
+        <GlobalResults query={buscou || (achados.length ? '' : busca)} navigate={navigate} title="Também no Realyz" hideEmpty />
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
+      {barra}
       <TouchableOpacity style={[styles.goLiveCard, styles.goLiveSlim]} onPress={onGoLive} activeOpacity={0.9}>
         <View style={[styles.goLiveIcon, styles.goLiveIconSlim]}>
           <Ionicons name="radio" size={17} color="#fff" />

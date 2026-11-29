@@ -4,6 +4,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, useWindowDimensions, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Portal from './portal';
 
 const HOLD_MS = 300; // tempo segurando para "pegar" a janela
 const EDGE = 8; // distância mínima das bordas da tela
@@ -66,8 +67,10 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
 
   // Tela cheia: presa nas quatro bordas (não pela medida da janela, que no giro do celular chega
   // atrasada e deixava uma faixa vazia de um lado). No site, ocupa a janela inteira do navegador.
+  // No site vai direto para o <body> (Portal): dentro da coluna do meio a coluna da direita ficava por cima.
   if (full)
     return (
+      <Portal>
       <Animated.View
         style={[
           style,
@@ -79,6 +82,7 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
       >
         {children}
       </Animated.View>
+      </Portal>
     );
   return (
     <Animated.View

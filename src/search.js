@@ -6,6 +6,7 @@ import { listings, LISTING_KINDS, promos, lives, communityPosts, events, EVENT_G
 import { serviceTypes, isFoodStore } from './data';
 import { foodPromos, barSpots } from './foodData';
 import { members } from './people';
+import { NEWS, NEWS_CATS } from './newsData';
 import { signatureOf } from './userPages';
 import { socialLabel, socialSearchText } from './socialClasses';
 import { allJobs } from './store';
@@ -249,6 +250,15 @@ function buildIndex(state) {
     )
   );
 
+  // Notícias de verdade (Agência Brasil, Olhar Digital): buscar "Coritiba" acha a reportagem do jogo.
+  NEWS.forEach((n) => {
+    const cat = NEWS_CATS.find((c) => c.key === n.cat);
+    add(
+      { id: 'nw-' + n.id, section: 'Notícia', icon: '📰', title: n.title, subtitle: [n.source, n.time].filter(Boolean).join(' · '), photo: n.photo, go: { tab: 'stories', top: 'noticias', news: n.id } },
+      n.title, n.summary, String(n.body || '').slice(0, 1500), n.source || '', cat ? cat.label : '', 'noticia reportagem jornal'
+    );
+  });
+
   members.forEach((m) =>
     add(
       { id: 'u-' + m.id, section: 'Pessoa', icon: '👤', title: m.name, subtitle: [`*${m.handle}`, socialLabel(m.social), m.city].filter(Boolean).join(' · '), where: short(m.city), photo: m.photo, profileId: m.id },
@@ -442,8 +452,14 @@ function editDistance(a, b) {
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
+let VOCAB_SIG = '';
 let VOCAB = null; // todas as palavras que existem no conteúdo do app
 export function fixHeard(text, state) {
+  // As notícias chegam depois (e mudam a cada 10 min): refaz o vocabulário quando elas mudam,
+  // senão "Coritiba" virava outra palavra parecida.
+  const sig = NEWS.length + ':' + (NEWS[0] ? NEWS[0].id : '');
+  if (VOCAB && VOCAB_SIG !== sig) VOCAB = null;
+  VOCAB_SIG = sig;
   if (!VOCAB) VOCAB = new Set(buildIndex(state).flatMap((it) => it.hay).concat(Object.keys(SYN)));
   return String(text)
     .split(/(\s+)/)

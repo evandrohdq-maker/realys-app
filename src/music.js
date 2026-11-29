@@ -228,6 +228,12 @@ export const openArtist = (name, id) => {
   asubs.forEach((fn) => fn(artistOpen));
 };
 export const closeArtist = () => openArtist(null);
+// "Ir para as Músicas" (do playerzinho e do perfil do artista): fecha o artista e abre Play › Músicas.
+// dispatch vem de quem chama (useStore); o App faz a navegação (NAV_REQUEST).
+export const irParaMusicas = (dispatch) => {
+  closeArtist();
+  dispatch({ type: 'NAV_REQUEST', go: { tab: 'stories', top: 'stream', stream: 'musicas' } });
+};
 export function useArtistOpen() {
   const [a, setA] = useState(artistOpen);
   useEffect(() => {

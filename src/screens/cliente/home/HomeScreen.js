@@ -26,6 +26,8 @@ import { Screen, Photo, PostPhoto, ProductThumb, Badge } from '../../../componen
 import { venueOfEvent, freeTable, ticketPrice } from '../../../venueData';
 import { promos, listings, LISTING_KINDS, LISTING_CTA, communityPosts, contacts, lives, events, EVENT_GROUPS } from '../../../homeData';
 import { comprarIngresso } from '../../../serverEvents';
+import { bate } from '../../../textMatch';
+import { SearchBar as PageSearchBar, GlobalResults as PageGlobalResults } from '../../../components/Search';
 import { ChatModal, VideoCallModal, LiveModal } from './Social';
 import LivesTab from './LivesTab';
 import TrendsTab from './TrendsTab';
@@ -144,7 +146,7 @@ export function CommunityExtras({ top, explore, navigate }) {
 
   return (
     <View style={active ? { flex: 1 } : null}>
-      {top === 'eventos' ? <EventsTab group={evGroup} setGroup={setEvGroup} onContact={contactAdvertiser} /> : null}
+      {top === 'eventos' ? <EventsTab group={evGroup} setGroup={setEvGroup} onContact={contactAdvertiser} navigate={navigate} /> : null}
       {top === 'promo' ? <PromoTab /> : null}
       {top === 'anuncios' ? <AdsTab kind={kind} setKind={setKind} onContact={contactAdvertiser} /> : null}
       {top === 'noticias' ? <NewsTab onWatch={(l) => setLive({ live: l, mine: false })} navigate={navigate} explore={explore} /> : null}
@@ -352,8 +354,10 @@ const EVENT_SHORT = { 'festa-promo': 'Festas', 'promo-anuncio': 'Promoções', s
 const EVENT_SHORTCUTS = EVENT_GROUPS.map((g) => ({ key: g.key, label: EVENT_SHORT[g.key] || g.label, ion: g.icon, color: g.highlight ? '#FF3B5C' : colors.primary }));
 const sortEv = (list) => [...list].sort((a, b) => b.sponsored - a.sponsored);
 
-function EventsTab({ group, setGroup, onContact }) {
+function EventsTab({ group, setGroup, onContact, navigate }) {
   const { state: st0 } = useStore();
+  const [q, setQ] = useState('');
+  const [buscou, setBuscou] = useState('');
   // Eventos de verdade (publicados por empresas no servidor) vêm primeiro.
   const reais = st0.serverEvents || [];
   const festas = [...reais, ...sortEv(events.filter((e) => e.group === 'festa-promo'))];
@@ -404,9 +408,22 @@ function EventsTab({ group, setGroup, onContact }) {
   return (
     <Screen>
       <ShopHero title="Eventos e festas" sub="O rolê de hoje: festa com desconto, lista VIP e promo da noite" />
-      <PillTabs items={EVENT_SHORTCUTS} value={group} onPress={setGroup} />
+      {/* Pesquisa nos eventos: nome da festa, casa, cidade, atração… (e no resto do Realyz). */}
+      <PageSearchBar value={q} onChangeText={(t) => (setQ(t), !t && setBuscou(''))} onSubmit={setBuscou} placeholder="Buscar evento, festa, casa ou cidade" voicePrompt="Qual evento você procura?" />
+      {q.trim() ? null : <PillTabs items={EVENT_SHORTCUTS} value={group} onPress={setGroup} />}
 
-      {group === 'destaques' ? (
+      {q.trim() ? (
+        (() => {
+          const achados = [...reais, ...events].filter((e) => bate(q, e.title, e.who, e.place, e.when, e.deal, e.detail, e.tag, e.city));
+          return (
+            <>
+              <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 8 }}>{achados.length ? `${achados.length} evento(s) para "${q.trim()}"` : `Nenhum evento com "${q.trim()}".`}</Text>
+              {achados.map((e) => <EventRow key={e.id} e={withCta(e)} big onAct={() => act(e)} onContact={() => onContact(e)} />)}
+              <PageGlobalResults query={buscou || (achados.length ? '' : q)} navigate={navigate} title="Também no Realyz" hideEmpty />
+            </>
+          );
+        })()
+      ) : group === 'destaques' ? (
         <>
           <SectionHead title="🔥 Festas promocionais" action="Ver todas" onAction={() => setGroup('festa-promo')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 16 }} contentContainerStyle={{ paddingHorizontal: 16 }}>

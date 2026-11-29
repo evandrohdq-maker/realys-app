@@ -8,7 +8,7 @@ import Floating from './Floating';
 import { radioNow, onRadioNow, setRadioNow, playRadio, stopRadio, resolveStream, loadRadios, radioOf, onRadios, radioEnded, allRadios, isFollowing, toggleFollow } from '../radio';
 import { stationCat, openStation } from '../streamCats';
 import { minimizeApp } from '../pip';
-import { openArtist, trackById, artistGets } from '../music';
+import { openArtist, trackById, artistGets, irParaMusicas } from '../music';
 import { useStore } from '../store';
 import { brl } from '../theme';
 import { isVerified } from './BioGate';
@@ -507,6 +507,7 @@ export function RadioHeadChip({ top, left }) {
 //   Música: capa (abre o artista) · curtir · próxima · fechar.
 export function RadioHeaderSlot() {
   const n = useRadioNow();
+  const { dispatch } = useStore();
   const [livre, setLivre] = useState(0);
   const [, tick] = useState(0);
   const playing = !!(n.radio && n.status !== 'parado');
@@ -541,6 +542,11 @@ export function RadioHeaderSlot() {
               <Ionicons name={seguindo ? 'checkmark' : 'person-add'} size={11} color={seguindo ? '#0E0E10' : GOLD} />
             </TouchableOpacity>
           ) : null}
+          {track && cabe(132) ? (
+            <TouchableOpacity onPress={() => irParaMusicas(dispatch)} hitSlop={6} style={st.chipX} accessibilityLabel="Ir para a página das Músicas">
+              <Ionicons name="musical-notes" size={12} color={GOLD} />
+            </TouchableOpacity>
+          ) : null}
           {track && cabe(88) ? (
             <TouchableOpacity onPress={radioEnded} hitSlop={8} style={st.chipX} accessibilityLabel="Próxima música">
               <Ionicons name="play-skip-forward" size={12} color={GOLD} />
@@ -559,6 +565,7 @@ export function RadioHeaderSlot() {
 // e aqui dá para ver o que está tocando, curtir, seguir, parar e abrir a rádio. Não fica por cima de nada.
 export function DeskRadioPlayer() {
   const n = useRadioNow();
+  const { dispatch } = useStore();
   const [, tick] = useState(0);
   if (!n.radio || n.status === 'parado') return null;
   const track = !!n.radio.track;
@@ -592,9 +599,14 @@ export function DeskRadioPlayer() {
             <Ionicons name={seguindo ? 'checkmark' : 'person-add'} size={14} color={seguindo ? '#0E0E10' : GOLD} />
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity onPress={radioEnded} style={st.deskBtn} accessibilityLabel="Próxima música">
-            <Ionicons name="play-skip-forward" size={15} color={GOLD} />
-          </TouchableOpacity>
+          <>
+            <TouchableOpacity onPress={() => irParaMusicas(dispatch)} style={st.deskBtn} accessibilityLabel="Ir para a página das Músicas">
+              <Ionicons name="musical-notes" size={14} color={GOLD} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={radioEnded} style={st.deskBtn} accessibilityLabel="Próxima música">
+              <Ionicons name="play-skip-forward" size={15} color={GOLD} />
+            </TouchableOpacity>
+          </>
         )}
         <TouchableOpacity onPress={stopRadio} style={[st.deskBtn, st.deskStop]} accessibilityLabel={track ? 'Parar a música' : `Parar ${n.radio.name}`}>
           <Ionicons name="stop" size={15} color="#fff" />

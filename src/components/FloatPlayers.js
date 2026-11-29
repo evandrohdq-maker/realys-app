@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Floating from './Floating';
 import { Photo } from './ui';
 import { useStore } from '../store';
-import { tvNow, onTvNow, stopTv, playTv, allTvs } from '../tv';
+import { tvNow, onTvNow, stopTv, playTv, allTvs, tvDocked, onTvDock, onTvFullAsk } from '../tv';
 import { onRadioNow } from '../radio';
 import { usePipState, minimizeApp, useVideoRotate } from '../pip';
 import { useBack } from '../back';
@@ -25,6 +25,15 @@ let EV = null;
 try {
   EV = require('expo-video');
 } catch (e) {}
+
+export const tvVideoOk = !!EV; // o player de vídeo existe neste app
+
+// A página da TV online está aberta (o canal toca no player do meio dela).
+export function useTvDocked() {
+  const [d, setD] = useState(tvDocked());
+  useEffect(() => onTvDock(setD), []);
+  return d;
+}
 
 export function useTvNow() {
   const [n, setN] = useState(tvNow());
@@ -45,7 +54,7 @@ export function hardStopTv() {
 }
 
 // O vídeo do canal. Trocar de canal remonta o player (key = id do canal).
-function TvVideo({ channel, viewRef, ctl, onPlaying, onFail }) {
+export function TvVideo({ channel, viewRef, ctl, onPlaying, onFail }) {
   const player = EV.useVideoPlayer({ uri: channel.url, metadata: { title: channel.name, artist: channel.kind === 'clipe' ? 'Clipe no Realyz' : 'TV no Realyz' } }, (p) => {
     p.staysActiveInBackground = true; // o som continua se a pessoa sair do app
     p.showNowPlayingNotification = true; // controle na barra de notificações
@@ -111,18 +120,24 @@ export function TvFloat({ bottom = 150 }) {
   const rot = useVideoRotate(!!ch);
   const full = rot.full;
   useBack(full, rot.exit); // voltar do celular sai da tela cheia
+  // O player da página da TV pediu tela cheia: quem abre é esta janela (fica na raiz do app).
+  const enterRef = useRef(rot.enter);
+  enterRef.current = rot.enter;
+  useEffect(() => onTvFullAsk(() => enterRef.current && enterRef.current()), []);
+  // Na página da TV online o canal toca no player do meio; aqui só tela cheia e a janelinha do Android.
+  const docked = useTvDocked() && !full && !inPip;
   useEffect(() => {
     setUi(true);
     if (!full) return undefined;
     const t = setTimeout(() => setUi(false), 3500);
     return () => clearTimeout(t);
   }, [full, ch && ch.id]);
-  if (!ch) return null;
+  const ins = useSafeAreaInsets();
+  if (!ch || docked) return null;
   const w = Math.round(Math.min(260, win.width * 0.62));
   const h = Math.round((w * 9) / 16);
   const showUi = !inPip && (!full || ui);
   // Tela cheia vai até o entalhe da câmera: os botões ficam fora dele, em qualquer celular.
-  const ins = useSafeAreaInsets();
   const side = full ? { paddingLeft: Math.max(18, ins.left), paddingRight: Math.max(18, ins.right) } : null;
   // Janelinha por cima dos outros apps: só o vídeo do canal (src/pip.js).
   // Minimizar: o Realyz sai da frente e o vídeo fica numa janelinha; o som continua.

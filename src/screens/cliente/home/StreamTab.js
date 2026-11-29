@@ -2,21 +2,22 @@
 // Rádios: o diretório de rádios do Realyz (o player é um só no app; ver src/radio.js).
 // TV online: canais que indexaram a URL do próprio sinal de vídeo (ver src/tv.js).
 import { EtiquetaChips, EtiquetaBtn, temEtiqueta } from '../../../components/Etiquetas';
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, TouchableOpacity, Alert, Image } from 'react-native';
 import { Text, TextInput } from '../../../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, soft } from '../../../theme';
 import { Screen, Photo } from '../../../components/ui';
 import { SegTabs } from '../../../components/AdKit';
-import { RadioCard, StationLogo, useRadioNow } from '../../../components/RadioKit';
+import { RadioCard, StationLogo, useRadioNow, logoSource } from '../../../components/RadioKit';
 import { CatChips, StationFormExtras, FeaturedStation } from '../../../components/StationKit';
 import { stationCat, catsOf, openStation } from '../../../streamCats';
 import { allRadios, loadRadios, onRadios, stopRadio, playRadio } from '../../../radio';
-import { allTvs, loadTvs, onTvs, saveTv, removeTv, checkTvUrl, playTv, stopTv } from '../../../tv';
+import { allTvs, loadTvs, onTvs, saveTv, removeTv, checkTvUrl, playTv, stopTv, setTvDock, askTvFull } from '../../../tv';
 import { conectado } from '../../../serverShop';
 import { syncStations, publishStation, isServerStation, unpublishStation } from '../../../serverStations';
-import { useTvNow } from '../../../components/FloatPlayers';
+import { useTvNow, TvVideo, tvVideoOk } from '../../../components/FloatPlayers';
+import { useTelaAtiva } from '../../../ritmo';
 import { moderateText } from '../../../moderation';
 import { MY_COMPANY_ID } from '../../../data';
 import { podeTrabalhar, MSG_SEM_CNPJ } from '../../../trabalhoApp';
@@ -159,6 +160,13 @@ function TvList() {
   const [q, setQ] = useState('');
   // Canal no ar: o vídeo fica na janela flutuante do app (FloatPlayers), não nesta tela.
   const on = useTvNow().channel;
+  // Página aberta: a janelinha flutuante some e o canal toca no player do meio.
+  const ativa = useTelaAtiva();
+  useEffect(() => {
+    if (!ativa) return undefined;
+    setTvDock(true);
+    return () => setTvDock(false);
+  }, [ativa]);
   const [form, setForm] = useState(null);
   const [cat, setCat] = useState('todas');
   const [etq, setEtq] = useState(null); // etiqueta escolhida (filtro)
@@ -200,18 +208,9 @@ function TvList() {
 
   return (
     <View>
-      {on ? (
-        <View style={st.nowBox}>
-          <Ionicons name="tv" size={18} color={colors.primary} />
-          <View style={{ flex: 1, marginLeft: 10 }}>
-            <Text style={st.nowName} numberOfLines={1}>No ar: {on.name}</Text>
-            <Text style={st.meta}>O vídeo tá na janelinha. Segura e arrasta pra mudar de canto. O botão de janela (ou sair do app) deixa o canal num cantinho da tela enquanto você usa o celular.</Text>
-          </View>
-          <TouchableOpacity onPress={stopTv} style={st.closeBtn} accessibilityLabel="Fechar o canal">
-            <Ionicons name="close" size={18} color={colors.text} />
-          </TouchableOpacity>
-        </View>
-      ) : null}
+      {/* Player no meio da página (como a rádio no topo da página das rádios): o canal no ar toca
+          aqui; sem nada no ar, mostra o primeiro canal pronto para dar o play. */}
+      <TvStage on={on} first={list[0]} onWatch={watch} />
 
       <SearchBox value={q} onChange={setQ} placeholder="Buscar canal, estilo ou cidade" />
       <EtiquetaChips kind="tv" value={etq} onChange={setEtq} />
@@ -296,7 +295,100 @@ function TvList() {
   );
 }
 
+// Player da página da TV online: o vídeo do canal no ar, em 16:9, com pausar, próximo, tela cheia e fechar.
+function TvStage({ on, first, onWatch }) {
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const ctl = useRef(null);
+  const view = useRef(null);
+  useEffect(() => {
+    setFailed(false);
+    setPlaying(false);
+  }, [on && on.id]);
+  const ch = on || first;
+  if (!ch) return null;
+  const next = () => {
+    const list = allTvs();
+    const same = list.filter((t) => t.cat && t.cat === ch.cat);
+    const pool = same.length > 1 ? same : list;
+    if (pool.length < 2) return;
+    const i = Math.max(0, pool.findIndex((t) => t.id === ch.id));
+    stopRadio();
+    playTv(pool[(i + 1) % pool.length]);
+  };
+  const cover = !on ? logoSource(ch.cover) : null;
+  return (
+    <View style={st.stage}>
+      <View style={st.screen}>
+        {on && tvVideoOk ? (
+          <TvVideo key={on.id} channel={on} viewRef={view} ctl={ctl} onPlaying={setPlaying} onFail={() => setFailed(true)} />
+        ) : on ? (
+          <View style={st.screenMsg}>
+            <Text style={st.screenMsgText}>Atualize o app para assistir TV online.</Text>
+          </View>
+        ) : (
+          <TouchableOpacity style={st.screenMsg} activeOpacity={0.85} onPress={() => onWatch(ch)} accessibilityLabel={`Assistir ${ch.name}`}>
+            {cover ? <Image source={cover} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" /> : null}
+            <View style={st.bigPlay}>
+              <Ionicons name="play" size={30} color="#fff" style={{ marginLeft: 4 }} />
+            </View>
+            <Text style={st.screenMsgText}>Toque para assistir</Text>
+          </TouchableOpacity>
+        )}
+        {on && failed ? (
+          <View style={st.screenMsg}>
+            <Ionicons name="cloud-offline-outline" size={24} color="#fff" />
+            <Text style={st.screenMsgText}>Não consegui abrir o sinal deste canal agora.</Text>
+          </View>
+        ) : null}
+        {on ? (
+          <View style={st.stageBar}>
+            {tvVideoOk && !failed ? (
+              <TouchableOpacity onPress={() => ctl.current && ctl.current.toggle()} style={st.stageBtn} hitSlop={6} accessibilityLabel={playing ? 'Pausar' : 'Continuar'}>
+                <Ionicons name={playing ? 'pause' : 'play'} size={16} color="#fff" />
+              </TouchableOpacity>
+            ) : null}
+            <View style={{ flex: 1 }} />
+            <TouchableOpacity onPress={next} style={st.stageBtn} hitSlop={6} accessibilityLabel="Próximo canal">
+              <Ionicons name="play-skip-forward" size={15} color="#fff" />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={askTvFull} style={st.stageBtn} hitSlop={6} accessibilityLabel="Tela cheia">
+              <Ionicons name="expand" size={15} color="#fff" />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={stopTv} style={st.stageBtn} hitSlop={6} accessibilityLabel="Fechar o canal">
+              <Ionicons name="close" size={17} color="#fff" />
+            </TouchableOpacity>
+          </View>
+        ) : null}
+      </View>
+      <View style={st.stageInfo}>
+        <TouchableOpacity onPress={() => openStation('tv', ch.id)} accessibilityLabel={`Abrir o perfil de ${ch.name}`}>
+          <StationLogo s={ch} kind="tv" size={40} />
+        </TouchableOpacity>
+        <View style={{ flex: 1, marginLeft: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {on ? <View style={st.dot} /> : null}
+            <Text style={on ? st.live : st.stageTag}>{on ? 'NO AR AGORA' : '★ CANAL EM DESTAQUE'}</Text>
+          </View>
+          <Text style={st.name} numberOfLines={1}>{ch.name}</Text>
+          <Text style={st.meta} numberOfLines={1}>{[stationCat('tv', ch).label, ch.city].filter(Boolean).join(' · ')}</Text>
+        </View>
+        <FavHeart kind="tv" item={ch} size={22} color={colors.muted} style={{ padding: 4 }} />
+        <TouchableOpacity onPress={() => onWatch(ch)} style={[st.play, on && { backgroundColor: '#E5484D' }]} accessibilityLabel={on ? `Fechar ${ch.name}` : `Assistir ${ch.name}`}>
+          <Ionicons name={on ? 'stop' : 'play'} size={22} color="#fff" style={on ? null : { marginLeft: 3 }} />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
 const st = StyleSheet.create({
+  stage: { backgroundColor: colors.card, borderRadius: 18, overflow: 'hidden', marginBottom: 14, borderWidth: 1, borderColor: '#EAD7A4', ...soft },
+  stageInfo: { flexDirection: 'row', alignItems: 'center', padding: 12 },
+  stageTag: { color: '#B8860B', fontWeight: '800', fontSize: 10, letterSpacing: 0.6 },
+  stageBar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', padding: 8, backgroundColor: 'rgba(0,0,0,0.35)' },
+  stageBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', marginLeft: 6 },
+  bigPlay: { width: 62, height: 62, borderRadius: 31, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
   searchInput: { flex: 1, marginLeft: 8, color: colors.text, paddingVertical: 0 },
   own: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 16, padding: 14, marginTop: 6, marginBottom: 14 },
