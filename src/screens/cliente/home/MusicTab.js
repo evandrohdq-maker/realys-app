@@ -11,7 +11,8 @@ import { useStore } from '../../../store';
 import * as DocumentPicker from 'expo-document-picker';
 import { uploadMedia, api, API_URL } from '../../../api';
 import { stopRadio, checkUrl, playRadio } from '../../../radio';
-import { useRadioNow } from '../../../components/RadioKit';
+import { useRadioNow, pauseRadio, resumeRadio } from '../../../components/RadioKit';
+import { useTelaAtiva } from '../../../ritmo';
 import { moderateText } from '../../../moderation';
 import { isVerified } from '../../../components/BioGate';
 import { Photo } from '../../../components/ui';
@@ -25,7 +26,8 @@ import { useServerReels, publicarReel } from '../../../serverReels';
 import { useFavs, favList } from '../../../favorites';
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
-  subscribePlan, cancelPlan, planInfo, playTrack, nextTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
+  subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
+  nextTrack, prevTrack, lastTrack, porEstilo, setPagePlayerOn, setPagePlayerMin, usePagePlayer,
 } from '../../../music';
 
 const SEGS = [
@@ -199,36 +201,17 @@ export default function MusicTab() {
   };
 
   const term = q.trim().toLowerCase();
-  const gallery = tracks.filter((t) => (!genre || t.genre === genre) && (!etq || temEtiqueta(state, 'music', t.id, etq)) && (!term || `${t.title} ${t.artist} ${t.genre}`.toLowerCase().includes(term)));
+  // Por estilo e, dentro de cada estilo, em ordem alfabética.
+  const gallery = porEstilo(tracks).filter((t) => (!genre || t.genre === genre) && (!etq || temEtiqueta(state, 'music', t.id, etq)) && (!term || `${t.title} ${t.artist} ${t.genre}`.toLowerCase().includes(term)));
   const mineBought = tracks.filter((t) => bought[t.id]);
   // "Curtidas": as músicas do coração, como uma playlist automática.
   const liked = favList('music').map((x) => x.id).filter((id) => trackById(id));
   const pl = openPl === 'curtidas' ? { id: 'curtidas', name: '❤️ Curtidas', tracks: liked, auto: true } : openPl ? m.playlists.find((p) => p.id === openPl) : null;
 
-  // Música tocando: player no meio da página (como a rádio no topo da página das rádios).
-  const tocando = now.radio && now.radio.track && now.status !== 'parado' ? now.radio : null;
-
   return (
     <View>
-      {tocando ? (
-        <View style={st.nowHero}>
-          <View style={st.nowCover}>
-            <Photo uri={tocando.logo} style={StyleSheet.absoluteFill} fallback={tocando.emoji || '🎵'} />
-          </View>
-          <TouchableOpacity style={{ flex: 1, marginLeft: 12 }} onPress={() => tocando.artist && openArtist(tocando.artist)} accessibilityLabel={`Abrir o artista ${tocando.artist || ''}`}>
-            <Text style={st.nowTag}>{now.status === 'carregando' ? '… CARREGANDO' : now.status === 'pausado' ? '⏸ PAUSADA' : '♪ TOCANDO AGORA'}</Text>
-            <Text style={st.nowTitle} numberOfLines={1}>{tocando.name}</Text>
-            <Text style={st.nowArtist} numberOfLines={1}>{tocando.artist || 'Música no Realyz'}</Text>
-          </TouchableOpacity>
-          <FavHeart kind="music" item={trackById(tocando.id) || tocando} size={22} color={colors.muted} style={{ padding: 4 }} />
-          <TouchableOpacity onPress={() => nextTrack(tocando)} style={st.nowBtn} accessibilityLabel="Próxima música">
-            <Ionicons name="play-skip-forward" size={18} color={colors.text} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={stopRadio} style={[st.nowBtn, st.nowStop]} accessibilityLabel="Parar a música">
-            <Ionicons name="stop" size={18} color="#fff" />
-          </TouchableOpacity>
-        </View>
-      ) : null}
+      {/* Player da página: a música escolhida fica aqui (troca junto quando passa para a próxima). */}
+      <MusicPagePlayer fila={gallery} onPlaylist={setPickFor} />
       {/* Plano: ouvir é grátis com propaganda; o Premium tira a propaganda (3 meses grátis). */}
       <View style={st.plan}>
         <Ionicons name={plan.on ? 'sparkles' : 'megaphone-outline'} size={18} color={colors.text} />
@@ -313,7 +296,16 @@ export default function MusicTab() {
               <Text style={st.h}>Músicas</Text>
             </>
           ) : null}
-          {gallery.slice(0, mostrar).map((t) => Row({ t, list: gallery }))}
+          {gallery.slice(0, mostrar).map((t, i, l) =>
+            !genre && (i === 0 || (l[i - 1].genre || 'Outros') !== (t.genre || 'Outros')) ? (
+              <View key={'g-' + t.id}>
+                <Text style={st.estilo}>{t.genre || 'Outros'}</Text>
+                {Row({ t, list: gallery })}
+              </View>
+            ) : (
+              Row({ t, list: gallery })
+            ),
+          )}
           {gallery.length > mostrar ? (
             <TouchableOpacity style={[st.chip, { alignSelf: 'center', marginVertical: 10 }]} onPress={() => setMostrar((n) => n + POR_VEZ)}>
               <Text style={st.chipText}>Mostrar mais músicas ({gallery.length - mostrar})</Text>
@@ -720,7 +712,7 @@ function BoostEAnuncio({ meu, setMeu, minhas }) {
 function ArtistArea() {
   const { state } = useStore();
   const m = useMusic();
-  const [f, setF] = useState({ title: '', genre: MUSIC_GENRES[0], price: String(MUSIC_ARTIST_SUGGESTED.toFixed(2)).replace('.', ','), url: '', album: '', albumYear: '', albumCover: null });
+  const [f, setF] = useState({ title: '', genre: null, price: String(MUSIC_ARTIST_SUGGESTED.toFixed(2)).replace('.', ','), url: '', album: '', albumYear: '', albumCover: null });
   // Álbuns que eu já publiquei (para escolher em vez de digitar de novo).
   const meusAlbuns = [...new Set((m.server || []).filter((t) => state.user && t.artistId === state.user.serverId && t.album).map((t) => t.album))];
   const [capaSubindo, setCapaSubindo] = useState(false);
@@ -781,6 +773,7 @@ function ArtistArea() {
     const mod = moderateText(f.title);
     if (mod && mod.ok === false) return Alert.alert('Nome não aceito', 'O nome da música não passou na moderação do Realyz.');
     if (enviando) return Alert.alert('Aguarde', 'O arquivo da música ainda está sendo enviado.');
+    if (!f.genre) return Alert.alert('Escolha o estilo', 'Toque no estilo da música (Sertanejo, Funk, Rock…). É ele que coloca a sua música no lugar certo do acervo, para ela não se perder no meio das outras.');
     if (!f.url) return Alert.alert('Falta a música', origem === 'arquivo' ? 'Importe o arquivo de áudio da música.' : 'Cole o link do áudio.');
     const bad = /^https?:\/\/[^/]+\/media\//.test(f.url) ? null : checkUrl(f.url);
     if (bad) return Alert.alert('Confira o endereço do áudio', bad);
@@ -830,6 +823,8 @@ function ArtistArea() {
         )
       ) : null}
       <TextInput value={f.title} onChangeText={(t) => setF({ ...f, title: t })} placeholder="Nome da música" placeholderTextColor={colors.muted} maxLength={50} style={st.field} />
+      {/* Estilo obrigatório: classifica a música no acervo (Galeria por estilo). */}
+      <Text style={{ color: f.genre ? colors.muted : '#B8860B', fontSize: 12, fontWeight: '700', marginTop: 10 }}>{f.genre ? `Estilo: ${f.genre}` : 'Estilo da música (obrigatório)'}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 8 }}>
         {MUSIC_GENRES.map((g) => (
           <TouchableOpacity key={g} style={[st.chip, f.genre === g && st.chipOn]} onPress={() => setF({ ...f, genre: g })}>
@@ -912,14 +907,87 @@ function ArtistArea() {
   );
 }
 
+// Player fixo no topo das Músicas, como o da rádio: a música que a pessoa escolhe sobe para cá e troca
+// junto quando passa para a próxima. Minimizar: ele sai daqui e vira o playerzinho do cabeçalho.
+function MusicPagePlayer({ fila, onPlaylist }) {
+  const n = useRadioNow();
+  const pp = usePagePlayer();
+  const ativa = useTelaAtiva();
+  // Avisa o cabeçalho só enquanto as Músicas estão na frente (a aba guardada atrás não conta).
+  useEffect(() => {
+    setPagePlayerOn(ativa !== false);
+    return () => setPagePlayerOn(false);
+  }, [ativa]);
+  useEffect(() => setPagePlayerMin(false), []); // abriu as Músicas: o player aparece aberto
+  const ehMusica = !!(n.radio && n.radio.track && n.status !== 'parado');
+  const anuncio = !!(n.radio && n.radio.anuncio && n.status !== 'parado');
+  const t = ehMusica ? trackById(n.radio.id) || { id: n.radio.id, title: n.radio.name, artist: n.radio.artist, cover: typeof n.radio.logo === 'string' ? n.radio.logo : null, emoji: '🎵' } : lastTrack() || fila[0];
+  if (!t) return null;
+  if (pp.min) {
+    return (
+      <TouchableOpacity style={st.ppVolta} onPress={() => setPagePlayerMin(false)} accessibilityLabel="Abrir o player aqui na página">
+        <Ionicons name="chevron-down" size={16} color={colors.text} />
+        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12.5, marginLeft: 6 }} numberOfLines={1}>Abrir o player aqui</Text>
+      </TouchableOpacity>
+    );
+  }
+  const tocando = ehMusica && n.status === 'tocando';
+  const pausada = ehMusica && n.status === 'pausado';
+  const carregando = ehMusica && n.status === 'carregando';
+  const tag = anuncio ? 'PROPAGANDA' : !ehMusica ? 'ESCOLHA E OUÇA' : carregando ? 'CONECTANDO…' : pausada ? 'PAUSADA' : n.status === 'erro' ? 'NÃO FOI POSSÍVEL TOCAR' : 'TOCANDO AGORA';
+  const tocarPausar = () => {
+    if (!ehMusica) return playTrack(t, fila.some((x) => x.id === t.id) ? fila : [t]);
+    if (n.status === 'erro') return startTrack(t);
+    return pausada ? resumeRadio() : pauseRadio();
+  };
+  const cur = ehMusica ? n.radio : null;
+  return (
+    <View style={st.pp}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <TouchableOpacity onPress={() => t.artist && openArtist(t.artist, t.artistId)} activeOpacity={0.85} style={st.ppCapa} accessibilityLabel={`Abrir o perfil de ${t.artist || 'artista'}`}>
+          {t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback={t.emoji} /> : <Text style={{ fontSize: 30 }}>{t.emoji || '🎵'}</Text>}
+        </TouchableOpacity>
+        <View style={{ flex: 1, marginLeft: 12, minWidth: 0 }}>
+          <Text style={st.ppTag} numberOfLines={1}>{tag}</Text>
+          <Text style={st.ppNome} numberOfLines={1}>{t.title}</Text>
+          <Text onPress={() => t.artist && openArtist(t.artist, t.artistId)} style={st.ppArtista} numberOfLines={1}>{[t.artist, t.genre].filter(Boolean).join(' · ')}</Text>
+        </View>
+        {/* Minimizar: a música continua e vai para o playerzinho do cabeçalho. */}
+        <TouchableOpacity onPress={() => setPagePlayerMin(true)} style={st.ppMin} hitSlop={8} accessibilityLabel="Minimizar o player">
+          <Ionicons name="chevron-up" size={18} color={colors.text} />
+        </TouchableOpacity>
+      </View>
+      <View style={st.ppCtrl}>
+        <FavHeart kind="music" item={t} size={20} style={st.ppBtn} />
+        <TouchableOpacity onPress={() => cur && prevTrack(cur)} disabled={!cur || anuncio} style={[st.ppBtn, (!cur || anuncio) && { opacity: 0.35 }]} accessibilityLabel="Música anterior">
+          <Ionicons name="play-skip-back" size={22} color={colors.text} />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={tocarPausar} disabled={anuncio} style={[st.ppPlay, anuncio && { opacity: 0.4 }]} accessibilityLabel={tocando || carregando ? `Pausar ${t.title}` : `Tocar ${t.title}`}>
+          <Ionicons name={tocando || carregando ? 'pause' : 'play'} size={26} color="#fff" style={tocando || carregando ? null : { marginLeft: 3 }} />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => cur && nextTrack(cur)} disabled={!cur || anuncio} style={[st.ppBtn, (!cur || anuncio) && { opacity: 0.35 }]} accessibilityLabel="Próxima música">
+          <Ionicons name="play-skip-forward" size={22} color={colors.text} />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => onPlaylist(t)} style={st.ppBtn} accessibilityLabel="Adicionar a uma playlist">
+          <Ionicons name="add-circle-outline" size={22} color={colors.text} />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
 const st = StyleSheet.create({
-  nowHero: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, padding: 12, marginBottom: 12, backgroundColor: '#FFF8E4', borderWidth: 1, borderColor: '#EAD7A4' },
-  nowCover: { width: 64, height: 64, borderRadius: 14, overflow: 'hidden', backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' },
-  nowTag: { color: '#B8860B', fontWeight: '800', fontSize: 11, letterSpacing: 0.6 },
-  nowTitle: { color: colors.text, fontWeight: '800', fontSize: 17, marginTop: 2 },
-  nowArtist: { color: colors.muted, fontSize: 12.5, marginTop: 1 },
-  nowBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: '#EAD7A4', marginLeft: 6 },
-  nowStop: { backgroundColor: '#E5484D', borderColor: '#E5484D' },
+  pp: { backgroundColor: '#FFF8E4', borderRadius: 20, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#EAD7A4' },
+  ppCapa: { width: 72, height: 72, borderRadius: 14, overflow: 'hidden', backgroundColor: '#F6EBCB', alignItems: 'center', justifyContent: 'center' },
+  ppTag: { color: '#B8860B', fontWeight: '800', fontSize: 11, letterSpacing: 0.6 },
+  ppNome: { color: colors.text, fontWeight: '800', fontSize: 18, marginTop: 2 },
+  ppArtista: { color: colors.primaryDark, fontWeight: '700', fontSize: 13, marginTop: 2 },
+  ppMin: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F6EDD6', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  ppCtrl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingHorizontal: 6 },
+  ppBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  ppPlay: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#B8860B', alignItems: 'center', justifyContent: 'center' },
+  ppVolta: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: '#FFF8E4', borderWidth: 1, borderColor: '#EAD7A4', marginBottom: 10 },
+  estilo: { color: '#B8860B', fontWeight: '800', fontSize: 13, letterSpacing: 0.4, marginTop: 12, marginBottom: 4, textTransform: 'uppercase' },
   artista: { width: 92, marginRight: 12, alignItems: 'center' },
   artistaFoto: { width: 84, height: 84, borderRadius: 42, overflow: 'hidden', backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.gold },
   artistaNome: { color: colors.text, fontWeight: '800', fontSize: 12.5, marginTop: 6, textAlign: 'center' },

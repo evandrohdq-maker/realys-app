@@ -82,7 +82,7 @@ export async function loadAcervo() {
   const r = await api('GET', '/acervo');
   data = {
     ...data,
-    acervo: (r.faixas || []).map((f) => ({ id: f.id, acervoId: f.id, title: f.title, artist: f.artist, artistId: f.artistId, genre: f.genre, emoji: '🎵', cover: full(f.cover), price: 0, free: true, license: f.license, source: f.source || null, plays: f.plays, url: full(f.url), album: f.album, albumYear: f.albumYear, acervo: true })),
+    acervo: porEstilo((r.faixas || []).map((f) => ({ id: f.id, acervoId: f.id, title: f.title, artist: f.artist, artistId: f.artistId, genre: f.genre, emoji: '🎵', cover: full(f.cover), price: 0, free: true, license: f.license, source: f.source || null, plays: f.plays, url: full(f.url), album: f.album, albumYear: f.albumYear, acervo: true }))),
     acervoArtistas: (r.artistas || []).map((a) => ({ ...a, foto: full(a.foto), capa: full(a.capa) })),
   };
   save();
@@ -211,7 +211,7 @@ export function countPlay(t) {
 // ---------- Tocar e passar para a próxima sozinho ----------
 // A fila é a lista em que a pessoa tocou a música (Galeria, uma playlist, Compradas). Quando a faixa
 // termina, entra a seguinte; no fim da lista, volta para a primeira.
-let queue = [];
+let queue = []; // as músicas da lista (objetos, não só os ids: não se perdem se a lista mudar)
 let adHook = null; // a tela de Músicas mostra a propaganda (quando está aberta)
 export const setAdHook = (fn) => (adHook = fn);
 // A capa do CD/da música vai junto: aparece no mini player, na janelinha e na barra de notificações.
@@ -242,7 +242,7 @@ export function useArtistOpen() {
   }, []);
   return a;
 }
-export const startTrack = (t) => playRadio(toRadio(t));
+export const startTrack = (t) => (t && (lastId = t.id), playRadio(toRadio(t)));
 // Toca a faixa (com a propaganda antes, quando é a vez dela e a tela de Músicas está aberta).
 // Conta o play no servidor (para as Mais tocadas da galeria do artista).
 const contarNoServidor = (t) => {
@@ -252,7 +252,8 @@ const contarNoServidor = (t) => {
 };
 export function playTrack(t, list) {
   contarNoServidor(t);
-  if (list && list.length) queue = list.map((x) => x.id);
+  if (list && list.length) queue = list.filter(Boolean);
+  if (t) lastId = t.id;
   if (countPlay(t) && adHook) {
     adDue = false;
     stopRadio();
@@ -260,12 +261,70 @@ export function playTrack(t, list) {
   }
   startTrack(t);
 }
+
+// ---------- Ordem: por estilo e, dentro do estilo, em ordem alfabética ----------
+const az = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { sensitivity: 'base' });
+export const porEstilo = (list) => [...list].sort((a, b) => az(a.genre || 'Outros', b.genre || 'Outros') || az(a.title, b.title) || az(a.artist, b.artist));
+// A "pasta" do artista: as músicas dele em ordem alfabética.
+const pastaDo = (artist, genre) => allTracks().filter((t) => t.artist === artist && (!genre || t.genre === genre)).sort((a, b) => az(a.title, b.title));
+// Próximo artista do mesmo estilo (em ordem alfabética, volta ao primeiro no fim).
+function proximoArtista(cur) {
+  const g = cur.genre;
+  if (!g) return null;
+  const nomes = [...new Set(allTracks().filter((t) => t.genre === g && t.artist).map((t) => t.artist))].sort(az);
+  if (nomes.length < 2) return null;
+  const i = nomes.indexOf(cur.artist);
+  const nome = nomes[(i + 1) % nomes.length];
+  const lista = pastaDo(nome, g);
+  return lista.length ? lista : null;
+}
+
+// Próxima música: a seguinte da lista em que a pessoa tocou (pasta do artista, playlist, Galeria).
+// Acabou a lista: passa para o próximo artista do mesmo estilo. Sem outro artista no estilo, volta ao começo.
+let lastId = null;
+export const lastTrack = () => (lastId ? trackById(lastId) : null);
 export function nextTrack(current) {
   if (radioNow().status === 'parado') return; // fechou a música: não passa para a próxima
-  const ids = queue.filter((id) => trackById(id));
-  if (!ids.length) return;
-  const i = ids.indexOf(current && current.id);
-  const next = trackById(ids[(i + 1) % ids.length]);
-  if (next) playTrack(next);
+  if (!current) return;
+  const cur = trackById(current.id) || queue.find((x) => x.id === current.id) || null;
+  if (!cur) return;
+  // Tocou fora de uma lista (carrinho, story…): a lista é a pasta do artista.
+  if (!queue.some((x) => x.id === cur.id)) queue = pastaDo(cur.artist);
+  const i = queue.findIndex((x) => x.id === cur.id);
+  if (i >= 0 && i < queue.length - 1) return playTrack(queue[i + 1]);
+  const outro = proximoArtista(cur);
+  if (outro) return playTrack(outro[0], outro);
+  if (queue.length > 1) return playTrack(queue[0]);
+  startTrack(cur); // só existe esta música: toca de novo
+}
+// Anterior: a de antes na lista; na primeira, recomeça a mesma.
+export function prevTrack(current) {
+  if (!current) return;
+  const cur = trackById(current.id) || queue.find((x) => x.id === current.id) || null;
+  if (!cur) return;
+  const i = queue.findIndex((x) => x.id === cur.id);
+  if (i > 0) return playTrack(queue[i - 1]);
+  startTrack(cur);
+}
+
+// ---------- Player da página de Músicas ----------
+// Com a página de Músicas na frente e o player aberto, a música fica no player da página. Minimizou
+// (ou saiu da página): ela vai para o playerzinho do cabeçalho, em qualquer tela.
+let pp = { on: false, min: false };
+const ppSubs = new Set();
+const ppSet = (patch) => {
+  pp = { ...pp, ...patch };
+  ppSubs.forEach((fn) => fn(pp));
+};
+export const setPagePlayerOn = (on) => pp.on !== on && ppSet({ on });
+export const setPagePlayerMin = (min) => ppSet({ min });
+export function usePagePlayer() {
+  const [v, setV] = useState(pp);
+  useEffect(() => {
+    ppSubs.add(setV);
+    setV(pp);
+    return () => ppSubs.delete(setV);
+  }, []);
+  return v;
 }
 setOnEnded(nextTrack);

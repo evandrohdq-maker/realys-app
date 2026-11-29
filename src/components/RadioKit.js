@@ -8,7 +8,7 @@ import Floating from './Floating';
 import { radioNow, onRadioNow, setRadioNow, playRadio, stopRadio, resolveStream, loadRadios, radioOf, onRadios, radioEnded, allRadios, isFollowing, toggleFollow } from '../radio';
 import { stationCat, openStation } from '../streamCats';
 import { minimizeApp } from '../pip';
-import { openArtist, trackById, artistGets, irParaMusicas } from '../music';
+import { openArtist, trackById, artistGets, irParaMusicas, usePagePlayer } from '../music';
 import { useStore } from '../store';
 import { brl } from '../theme';
 import { isVerified } from './BioGate';
@@ -74,6 +74,25 @@ export function hardStopRadio() {
       livePlayer.staysActiveInBackground = false;
     }
   } catch (e) {}
+}
+
+// Pausar e continuar (player da página de Músicas): o som para sem perder a música.
+export function pauseRadio() {
+  try {
+    if (livePlayer) livePlayer.pause();
+  } catch (e) {}
+  setRadioNow({ status: 'pausado' });
+}
+export function resumeRadio() {
+  const now = radioNow();
+  if (!now.radio) return;
+  try {
+    if (livePlayer) {
+      livePlayer.play();
+      return setRadioNow({ status: 'carregando' });
+    }
+  } catch (e) {}
+  playRadio(now.radio);
 }
 
 // Story com música: a rádio/música que estava tocando dá uma pausa enquanto o story toca
@@ -510,7 +529,10 @@ export function RadioHeaderSlot() {
   const { dispatch } = useStore();
   const [livre, setLivre] = useState(0);
   const [, tick] = useState(0);
-  const playing = !!(n.radio && n.status !== 'parado');
+  const pp = usePagePlayer();
+  // Música com o player da página de Músicas aberto: ela fica lá; aqui só aparece ao minimizar.
+  const naPagina = !!(n.radio && n.radio.track && pp.on && !pp.min);
+  const playing = !!(n.radio && n.status !== 'parado') && !naPagina;
   const track = playing && !!n.radio.track;
   const t = track ? trackById(n.radio.id) : null;
   const open = () => (track ? n.radio.artist && openArtist(n.radio.artist) : openStation('radio', n.radio.id));
