@@ -8,6 +8,7 @@
 // Logo e capa: o app sobe a imagem em PUT /media e manda aqui o endereço (/media/...).
 import { fail, newId, now, str } from '../http.js';
 import { moderateText } from '../moderacaoTexto.js';
+import { makeEstacaoPlano, ESTACAO_PRECOS, ESTACAO_GRATIS_DIAS } from '../estacaoPlano.js';
 
 const AVISO_MIN = 30 * 60000;
 const urlOk = (u) => /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(u) && !/\.(html?|php|aspx?)(\?|$)/i.test(u);
@@ -20,13 +21,18 @@ const midia = (v) => {
   return /^https:\/\//.test(u) ? u.slice(0, 300) : null;
 };
 
-export default function estacoesRoutes(r, { db, hub }) {
+export default function estacoesRoutes(r, { db, hub, wallet }) {
+  const plano = makeEstacaoPlano(db, wallet);
+  const paginaDe = (id) => (id ? db.prepare('SELECT id, name, handle, photo FROM paginas WHERE id = ? AND removed = 0').get(id) : null);
   const seguidores = (id) => db.prepare('SELECT COUNT(*) n FROM estacao_follows WHERE estacao_id = ?').get(id).n;
   const view = (e, user) => ({
     id: e.id, kind: e.kind, name: e.name, url: e.url, genre: e.genre || '', city: e.city || '', cat: e.cat || null, emoji: e.emoji || null,
     logo: e.logo, cover: e.cover, ownerId: e.owner_id, owner: e.owner_name, mine: !!user && e.owner_id === user.id,
     seguidores: seguidores(e.id), seguindo: !!user && !!db.prepare('SELECT 1 FROM estacao_follows WHERE estacao_id = ? AND user_id = ?').get(e.id, user.id),
     aoVivoAt: e.aovivo_at || null, updatedAt: e.updated_at, server: true,
+    pagina: (() => { const p = paginaDe(e.pagina_id); return p ? { id: p.id, nome: p.name, handle: p.handle, foto: p.photo } : null; })(),
+    // O plano só o dono vê.
+    ...(!!user && e.owner_id === user.id ? { plano: plano.view(e) } : {}),
   });
   const SQL = 'SELECT e.*, u.name AS owner_name FROM estacoes e JOIN users u ON u.id = e.owner_id';
   const minha = (id, user) => {
@@ -38,7 +44,34 @@ export default function estacoesRoutes(r, { db, hub }) {
 
   r.get('/estacoes', ({ query, user }) => {
     const kind = query.kind === 'tv' ? 'tv' : query.kind === 'radio' ? 'radio' : null;
-    return db.prepare(`${SQL} WHERE e.status = 'ativa' AND u.status = 'ativo' ${kind ? 'AND e.kind = ?' : ''} ORDER BY e.updated_at DESC LIMIT 300`).all(...(kind ? [kind] : [])).map((e) => view(e, user));
+    plano.cobrarVencidas();
+    // Plano atrasado: fora do ar para os outros (o dono continua vendo a dele, com o aviso).
+    return db.prepare(`${SQL} WHERE e.status = 'ativa' AND u.status = 'ativo' AND (e.plano_status != 'atrasado' OR e.owner_id = ?) ${kind ? 'AND e.kind = ?' : ''} ORDER BY e.updated_at DESC LIMIT 300`).all(user ? user.id : '', ...(kind ? [kind] : [])).map((e) => view(e, user));
+  });
+
+  // Tabela do plano (para a tela de cadastrar a rádio/TV).
+  r.get('/estacoes/planos', () => ({ gratisDias: ESTACAO_GRATIS_DIAS, planos: Object.entries(ESTACAO_PRECOS).map(([id, p]) => ({ id, nome: p.nome, valor: p.cents / 100, dias: p.dias })) }), { auth: false });
+  // As minhas (com o plano de cada uma).
+  r.get('/estacoes/minhas', ({ user }) => {
+    for (const { id } of db.prepare(`SELECT id FROM estacoes WHERE owner_id = ? AND status = 'ativa'`).all(user.id)) plano.cobrar(id);
+    return db.prepare(`${SQL} WHERE e.owner_id = ? AND e.status = 'ativa' ORDER BY e.updated_at DESC`).all(user.id).map((e) => view(e, user));
+  });
+  // Trocar entre mensal e anual (vale a partir do próximo pagamento).
+  r.post('/estacoes/:id/plano', ({ params, user, body }) => {
+    const e = minha(params.id, user);
+    const p = ESTACAO_PRECOS[body.plano] ? body.plano : fail(400, 'Escolha o plano mensal ou anual.');
+    db.prepare('UPDATE estacoes SET plano = ? WHERE id = ?').run(p, e.id);
+    return view(db.prepare(`${SQL} WHERE e.id = ?`).get(e.id), user);
+  });
+  // Pagar agora (plano atrasado): cobra da carteira e a estação volta ao ar.
+  r.post('/estacoes/:id/pagar', ({ params, user }) => {
+    const e = minha(params.id, user);
+    if (e.plano_status !== 'atrasado') return view(e, user);
+    db.prepare('UPDATE estacoes SET pago_ate = ? WHERE id = ?').run(now(), e.id);
+    plano.cobrar(e.id);
+    const depois = db.prepare(`${SQL} WHERE e.id = ?`).get(e.id);
+    if (depois.plano_status === 'atrasado') fail(402, 'Saldo insuficiente na carteira. Coloque saldo pelo Pix e tente de novo.', 'saldo_insuficiente');
+    return view(depois, user);
   });
 
   r.post('/estacoes', ({ body, user }) => {
@@ -51,14 +84,20 @@ export default function estacoesRoutes(r, { db, hub }) {
     if (!m.ok) fail(422, m.why, m.kind);
     const dados = [name, url, genre, str(body.city, 'a cidade', { optional: true, max: 40 }) || '', String(body.cat || '').slice(0, 30) || null, String(body.emoji || '').slice(0, 8) || null, midia(body.logo), midia(body.cover)];
     const t = now();
+    // A rádio/TV fica na página do dono (ex.: a página "Sky Radios"), não no perfil pessoal.
+    const pag = body.paginaId ? db.prepare('SELECT * FROM paginas WHERE id = ? AND removed = 0').get(String(body.paginaId)) : null;
+    if (body.paginaId && (!pag || pag.owner_id !== user.id)) fail(403, 'Escolha uma página sua para a rádio/TV.');
     if (body.id && String(body.id).startsWith('es_')) {
       const e = minha(body.id, user);
-      db.prepare('UPDATE estacoes SET name = ?, url = ?, genre = ?, city = ?, cat = ?, emoji = ?, logo = COALESCE(?, logo), cover = COALESCE(?, cover), updated_at = ? WHERE id = ?').run(...dados, t, e.id);
+      db.prepare('UPDATE estacoes SET name = ?, url = ?, genre = ?, city = ?, cat = ?, emoji = ?, logo = COALESCE(?, logo), cover = COALESCE(?, cover), pagina_id = COALESCE(?, pagina_id), updated_at = ? WHERE id = ?').run(...dados, pag ? pag.id : null, t, e.id);
       return view(db.prepare(`${SQL} WHERE e.id = ?`).get(e.id), user);
     }
+    if (!pag) fail(400, 'Primeiro crie a página da sua rádio/TV (ex.: "Rádio Sua Cidade") e cadastre a rádio nela.', 'precisa_pagina');
+    if (db.prepare(`SELECT 1 FROM estacoes WHERE pagina_id = ? AND status = 'ativa'`).get(pag.id)) fail(409, 'Esta página já tem uma rádio/TV. Crie outra página para a próxima.');
     if (db.prepare(`SELECT COUNT(*) n FROM estacoes WHERE owner_id = ? AND status = 'ativa'`).get(user.id).n >= 5) fail(429, 'Cada conta pode ter até 5 rádios ou TVs.');
     const id = newId('es');
-    db.prepare('INSERT INTO estacoes (id, owner_id, kind, name, url, genre, city, cat, emoji, logo, cover, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, user.id, kind, ...dados, 'ativa', t, t);
+    const p = plano.novo(body.plano);
+    db.prepare('INSERT INTO estacoes (id, owner_id, kind, name, url, genre, city, cat, emoji, logo, cover, status, created_at, updated_at, pagina_id, plano, gratis_ate, pago_ate) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, user.id, kind, ...dados, 'ativa', t, t, pag.id, p.plano, p.gratis_ate, p.pago_ate);
     return view(db.prepare(`${SQL} WHERE e.id = ?`).get(id), user);
   });
 
