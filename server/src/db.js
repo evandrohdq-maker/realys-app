@@ -1584,6 +1584,22 @@ const MIGRATIONS = [
   `,  // Live: o segmento que quem transmite escreveu (ex.: "Radialista", "Sertanejo raiz").
   `
   ALTER TABLE lives ADD COLUMN segmento TEXT;
+  `,  // Galeria do artista: página com capa, história e fotos; músicas agrupadas em álbuns.
+  `
+  CREATE TABLE artista_paginas (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    nome_artistico TEXT,
+    capa TEXT,
+    foto TEXT,
+    historia TEXT,
+    cidade TEXT,
+    desde TEXT,
+    fotos TEXT,
+    updated_at INTEGER NOT NULL
+  );
+  ALTER TABLE tracks ADD COLUMN album TEXT;
+  ALTER TABLE tracks ADD COLUMN album_capa TEXT;
+  ALTER TABLE tracks ADD COLUMN album_ano TEXT;
   `,
 ];
 
