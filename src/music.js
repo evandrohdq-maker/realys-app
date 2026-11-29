@@ -71,7 +71,8 @@ export function useMusic() {
 
 export const allTracks = () => [...data.mine, ...(data.server || []), ...(data.acervo || [])];
 // Crédito das músicas livres que aparecem (o que a licença pede), vindo do servidor.
-export const creditoLivre = () => [...new Set((data.acervoArtistas || []).map((a) => a.credito).filter(Boolean))].join(' · ');
+// Lista (um crédito por item) — a tela mostra num link "Créditos e licenças", não tudo junto.
+export const creditoLivre = () => [...new Set((data.acervoArtistas || []).map((a) => a.credito).filter(Boolean))];
 
 // ---------- Músicas de verdade (servidor do Realyz) ----------
 // Faixas publicadas pelos artistas no servidor: entram na Galeria para todo mundo (id "srv_").
