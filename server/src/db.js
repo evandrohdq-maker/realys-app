@@ -1643,6 +1643,14 @@ const MIGRATIONS = [
   ALTER TABLE acervo_faixas ADD COLUMN descricao TEXT;
   CREATE UNIQUE INDEX acervo_artistas_externo ON acervo_artistas(externo) WHERE externo IS NOT NULL;
   CREATE UNIQUE INDEX acervo_faixas_externo ON acervo_faixas(externo) WHERE externo IS NOT NULL;
+  `,  // Acervo: tira as faixas MIDI (não são gravação e não tocam no celular).
+  `
+  UPDATE acervo_faixas SET ativo = 0 WHERE lower(url) LIKE '%.mid' OR lower(url) LIKE '%.midi';
+  `,  // Acervo de eletrônica, remix, rap/hip hop, funk, pagode, pop e rock (sem clássica e sem as
+  // instrumentais de biblioteca que vinham no app).
+  `
+  UPDATE acervo_faixas SET ativo = 0 WHERE externo LIKE 'commons:%' OR genero NOT IN ('Eletrônica', 'Remix', 'Rap', 'Funk', 'Pagode', 'Pop', 'Rock') OR id IN ('mu1', 'mu2', 'mu4', 'mu5', 'mu7', 'mu8', 'mu9', 'mu10', 'mu11', 'mu12');
+  UPDATE acervo_artistas SET ativo = 0 WHERE NOT EXISTS (SELECT 1 FROM acervo_faixas f WHERE f.artista_id = acervo_artistas.id AND f.ativo = 1);
   `,
 ];
 

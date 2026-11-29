@@ -17,7 +17,7 @@ export const MUSIC_ARTIST_SUGGESTED = TAXAS.musicaVenda.artistaSugerido;
 export const MUSIC_PLAN_PRICE = TAXAS.musicaPremium.valor;
 export const MUSIC_PLAN_FREE_MONTHS = TAXAS.musicaPremium.gratisMeses;
 export const ADS_EVERY = 3; // sem o plano: uma propaganda a cada 3 músicas
-export const MUSIC_GENRES = ['Sertanejo', 'Gospel', 'MPB', 'Rock', 'Pop', 'Rap', 'Eletrônica', 'Remix', 'Pagode', 'Forró', 'Instrumental', 'Clássica', 'Ambiente'];
+export const MUSIC_GENRES = ['Sertanejo', 'Funk', 'Pagode', 'Rap', 'Eletrônica', 'Remix', 'Pop', 'Rock', 'Gospel', 'MPB', 'Forró', 'Instrumental'];
 const r2 = (n) => Math.round(n * 100) / 100;
 // Preço da música = o que o artista quer receber + R$ 0,99 do Realyz.
 export const priceFor = (artistValue) => r2(artistValue + MUSIC_FEE);

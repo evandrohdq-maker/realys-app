@@ -33,18 +33,8 @@ export const ACERVO_INICIAL = [
       'até em projetos comerciais, pedindo só o crédito. Suas faixas estão em milhares de vídeos, ' +
       'filmes independentes, jogos, podcasts e transmissões pelo mundo todo.',
     faixas: [
-      ['Paradise Found', 'Pop', 'Paradise_Found.mp3', 'mu1'],
-      ['Late Night Radio', 'Pop', 'Late Night Radio.mp3', 'mu2'],
       ['Cloud Dancer', 'Eletrônica', 'Cloud Dancer.mp3', 'mu3'],
-      ['Boogie Party', 'Rock', 'Boogie Party.mp3', 'mu4'],
-      ['Pleasant Porridge', 'Rock', 'Pleasant Porridge.mp3', 'mu5'],
       ['Galactic Rap', 'Rap', 'Galactic Rap.mp3', 'mu6'],
-      ['Space Jazz', 'Instrumental', 'Space Jazz.mp3', 'mu7'],
-      ['Vibing Over Venus', 'Instrumental', 'Vibing Over Venus.mp3', 'mu8'],
-      ['Morning', 'Instrumental', 'Morning.mp3', 'mu9'],
-      ['Tiki Bar Mixer', 'Instrumental', 'Tiki Bar Mixer.mp3', 'mu10'],
-      ['Del Rio Bravo', 'Instrumental', 'Del Rio Bravo.mp3', 'mu11'],
-      ['Ether Vox', 'Pop', 'Ether Vox.mp3', 'mu12'],
     ],
   },
 ];
@@ -117,12 +107,16 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetch, p
         feitas++;
       } catch (e) {
         if (e.esperar) esperando.add(e.esperar);
-        else console.warn(`[acervo] não deu para guardar ${rotulo}: ${e.message}`);
+        else {
+          console.warn(`[acervo] não deu para guardar ${rotulo}: ${e.message}`);
+          // Música que não existe mais na fonte (ou não é áudio) sai do acervo, para não ficar muda no app.
+          if (tipo === 'audio' && /HTTP 4\d\d|não é áudio|grande demais|saiu com/.test(e.message)) db.prepare('UPDATE acervo_faixas SET ativo = 0 WHERE id = ?').run(rotulo);
+        }
       }
       await dorme(pausaMs);
     };
     try {
-      for (const f of db.prepare(`SELECT id, url, capa FROM acervo_faixas WHERE ativo = 1 AND (url LIKE 'http%' OR capa LIKE 'http%') ORDER BY created_at`).all()) {
+      for (const f of db.prepare(`SELECT id, url, capa FROM acervo_faixas WHERE ativo = 1 AND (url LIKE 'http%' OR capa LIKE 'http%') ORDER BY (lower(url) LIKE '%.mp3%'), created_at`).all()) {
         await um(f.url, 'audio', (u) => db.prepare('UPDATE acervo_faixas SET url = ? WHERE id = ?').run(u, f.id), f.id);
         await um(f.capa, 'imagem', (u) => db.prepare('UPDATE acervo_faixas SET capa = ? WHERE id = ?').run(u, f.id), f.id);
       }
@@ -141,7 +135,8 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetch, p
   // Busca músicas novas nas fontes livres (ccMixter e Wikimedia Commons) até o limite do acervo.
   // Artista do Wikimedia ganha a biografia (e a foto) da Wikipédia, com o crédito.
   let importando = false;
-  const importar = async ({ fontes = ['ccmixter', 'commons'] } = {}) => {
+  // Só o ccMixter (o Wikimedia trazia clássica, que o Realyz não quer no acervo).
+  const importar = async ({ fontes = ['ccmixter'] } = {}) => {
     if (importando) return { novas: 0, ocupado: true };
     importando = true;
     try {
