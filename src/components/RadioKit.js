@@ -148,7 +148,9 @@ function Host() {
       try {
         player.staysActiveInBackground = true;
         player.showNowPlayingNotification = !notifOk();
-        player.replace({ uri, metadata: { title: n.radio.name, artist: n.radio.track ? n.radio.artist || 'Música no Realyz' : 'Rádio no Realyz', artwork: logoUri(n.radio.logo) } });
+        player.replace({ uri, metadata: { title: n.radio.name, artist: n.radio.track || n.radio.anuncio ? n.radio.artist || 'Música no Realyz' : 'Rádio no Realyz', artwork: logoUri(n.radio.logo) } });
+        // Trecho de anúncio: começa no segundo escolhido pelo artista.
+        if (n.radio.start) player.currentTime = n.radio.start;
         player.play();
       } catch (e) {
         setRadioNow({ status: 'erro', error: 'Não consegui tocar esta rádio.' });
@@ -287,6 +289,11 @@ function WebHost() {
     resolveStream(n.radio.url).then((uri) => {
       if (!alive) return;
       el.src = uri;
+      // Trecho de anúncio: começa no segundo escolhido pelo artista.
+      if (n.radio.start) {
+        const pular = () => { try { el.currentTime = n.radio.start; } catch (e) {} el.removeEventListener('loadedmetadata', pular); };
+        el.addEventListener('loadedmetadata', pular);
+      }
       try {
         if (navigator.mediaSession && window.MediaMetadata) {
           const art = logoUri(n.radio.logo);

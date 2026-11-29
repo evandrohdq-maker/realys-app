@@ -41,6 +41,7 @@ import { members, memberByName } from '../../../people';
 import { PeopleSearchModal, PersonRow } from '../../../components/People';
 import { LaunchStrip } from '../../../components/Launches';
 import SugestoesCarrossel from '../../../components/SugestoesCarrossel';
+import ArtistaPatrocinado from '../../../components/ArtistaPatrocinado';
 import { SHOP_SECTORS, SHOP_SECTOR_KEYS } from '../../../shopSectorsData';
 import { askPix } from '../../../components/PixPay';
 import { useBack } from '../../../back';
@@ -929,7 +930,9 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
           {!feed.length ? <SugestoesCarrossel on={conectado(state)} /> : null}
           {/* Conta nova, feed vazio: o "Como funciona" já aparece para a pessoa conhecer o app. */}
           {!feed.length ? [0, 1, 2, 3].map((k) => <ComoFuncionaCard key={'info-vazio' + k} indice={k} />) : null}
-          {feed.map((it, idx) =>
+          {/* Anúncio de artista (pacote do artista): entra depois do 2º item do feed. */}
+          {feed.length < 2 ? <ArtistaPatrocinado /> : null}
+          {feed.map((it, idx) => [idx === 2 ? <ArtistaPatrocinado key="artista-patrocinado" /> : null,
             it.type === 'sug' ? (
               <SugestoesCarrossel key="sugestoes" on />
             ) : it.type === 'info' ? (
@@ -1099,7 +1102,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                 <Text style={{ color: colors.text, marginTop: 8 }}>{it.p.text}</Text>
               </View>
             )
-          )}
+          ])}
           <CommentsSheet
             visible={!!folhaCmts}
             postId={folhaCmts && folhaCmts.serverId}

@@ -9,8 +9,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, soft, brl } from '../../../theme';
 import { useStore } from '../../../store';
 import * as DocumentPicker from 'expo-document-picker';
-import { uploadMedia, api } from '../../../api';
-import { stopRadio, checkUrl } from '../../../radio';
+import { uploadMedia, api, API_URL } from '../../../api';
+import { stopRadio, checkUrl, playRadio } from '../../../radio';
 import { useRadioNow } from '../../../components/RadioKit';
 import { moderateText } from '../../../moderation';
 import { isVerified } from '../../../components/BioGate';
@@ -45,6 +45,9 @@ export default function MusicTab() {
   const [genre, setGenre] = useState(null);
   const [ad, setAd] = useState(null); // faixa esperando a propaganda terminar
   const [left, setLeft] = useState(AD_SECS);
+  // Anúncio de artista (pacote do artista): trecho de até 30 s da música dele, com "Comprar" e "Ver página".
+  const [adArt, setAdArt] = useState(null);
+  const [adPassou, setAdPassou] = useState(0); // segundos já tocados (pular libera depois de 5 s)
   const [pickFor, setPickFor] = useState(null); // faixa para escolher a playlist
   const [openPl, setOpenPl] = useState(null);
   const [newPl, setNewPl] = useState('');
@@ -61,17 +64,20 @@ export default function MusicTab() {
   const playingId = now.radio && now.status !== 'parado' ? now.radio.id : null;
 
   // Propaganda antes da música (só sem o plano): conta os segundos e toca.
+  const fimDoAnuncio = () => {
+    const t = ad;
+    setAd(null);
+    setAdArt(null);
+    setAdPassou(0);
+    if (t) start(t);
+  };
   useEffect(() => {
     if (!ad) return;
-    if (left <= 0) {
-      const t = ad;
-      setAd(null);
-      start(t);
-      return;
-    }
-    const id = setTimeout(() => setLeft((n) => n - 1), 1000);
+    if (left <= 0) return fimDoAnuncio();
+    const id = setTimeout(() => (setLeft((n) => n - 1), setAdPassou((n) => n + 1)), 1000);
     return () => clearTimeout(id);
   }, [ad, left]);
+  const cheio = (u) => (u && u.startsWith('/') ? API_URL + u : u);
 
   const start = startTrack;
   // Compradas tocam sem propaganda (também nas playlists do ouvinte).
@@ -90,7 +96,18 @@ export default function MusicTab() {
   useEffect(() => {
     setAdHook((t) => {
       setLeft(AD_SECS);
+      setAdPassou(0);
       setAd(t);
+      // Tem artista com pacote? O intervalo vira o anúncio dele: toca o trecho da música (até 30 s).
+      api('GET', `/artistas/anuncio${state.user && state.user.serverId ? `?eu=${state.user.serverId}` : ''}`)
+        .then((r) => {
+          const an = r && r.anuncio;
+          if (!an || !an.faixa || !an.faixa.url) return;
+          setAdArt(an);
+          setLeft(Math.min(30, an.duracao || 30));
+          playRadio({ id: 'anuncio-' + an.faixa.id, name: an.faixa.title, url: cheio(an.faixa.url), logo: cheio(an.faixa.albumCover || an.faixa.cover) || null, artist: an.artista, start: an.inicio || 0, anuncio: true, emoji: '🎵' });
+        })
+        .catch(() => {});
     });
     return () => setAdHook(null);
   }, []);
@@ -370,6 +387,39 @@ export default function MusicTab() {
       {/* Propaganda entre as músicas (só para quem ouve grátis) */}
       <Modal visible={!!ad} transparent animationType="fade" onRequestClose={() => {}}><KeyboardLift style={{ flex: 1 }}>
         <View style={{ flex: 1, backgroundColor: 'rgba(20,18,14,0.75)', justifyContent: 'center', padding: 24 }}>
+          {adArt ? (
+            <View style={{ backgroundColor: colors.card, borderRadius: 22, padding: 20, alignItems: 'center' }}>
+              <Text style={{ color: colors.muted, fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>PUBLICIDADE · ARTISTA EM DESTAQUE</Text>
+              <View style={{ width: 132, height: 132, borderRadius: 16, overflow: 'hidden', marginVertical: 12, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+                {adArt.faixa.albumCover || adArt.faixa.cover || adArt.foto ? <Photo uri={cheio(adArt.faixa.albumCover || adArt.faixa.cover || adArt.foto)} style={StyleSheet.absoluteFill} /> : <Ionicons name="musical-notes" size={44} color={colors.primary} />}
+              </View>
+              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 17, textAlign: 'center' }} numberOfLines={1}>{adArt.faixa.title}</Text>
+              <Text style={{ color: colors.muted, fontSize: 13.5, textAlign: 'center', marginTop: 2 }} numberOfLines={1}>{adArt.artista}</Text>
+              {/* Botão principal: o que o artista escolheu (comprar ou ver a página). */}
+              {[adArt.cta === 'pagina' ? 'pagina' : 'comprar', adArt.cta === 'pagina' ? 'comprar' : 'pagina'].map((k, i) => (
+                <TouchableOpacity
+                  key={k}
+                  style={[i === 0 ? st.planBtn : st.chip, { marginTop: i === 0 ? 14 : 8, marginLeft: 0, marginRight: 0, alignSelf: 'stretch', alignItems: 'center' }]}
+                  onPress={() => {
+                    api('POST', `/artistas/anuncio/${adArt.artistaId}/clique`).catch(() => {});
+                    const an = adArt;
+                    fimDoAnuncio();
+                    if (k === 'comprar') buy({ id: 'srv_' + an.faixa.id, price: an.faixa.price, title: an.faixa.title, artist: an.artista });
+                    else openArtist(an.artista, an.artistaId);
+                  }}>
+                  <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>{k === 'comprar' ? `Comprar esta música · ${brl(adArt.faixa.price)}` : 'Conferir a página do artista'}</Text>
+                </TouchableOpacity>
+              ))}
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+                <Text style={{ color: colors.muted, fontSize: 12.5 }}>Sua música começa em {left} s</Text>
+                {adPassou >= 5 ? (
+                  <TouchableOpacity onPress={fimDoAnuncio} style={{ marginLeft: 12 }}>
+                    <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12.5 }}>Pular ›</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+          ) : (
           <View style={{ backgroundColor: colors.card, borderRadius: 22, padding: 20, alignItems: 'center' }}>
             <Text style={{ color: colors.muted, fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>PROPAGANDA</Text>
             <Ionicons name="megaphone" size={40} color={colors.primary} style={{ marginVertical: 10 }} />
@@ -380,6 +430,7 @@ export default function MusicTab() {
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.text, fontWeight: '800', fontSize: 12.5 }}>Tirar as propagandas · {MUSIC_PLAN_FREE_MONTHS} meses grátis</Text>
             </TouchableOpacity>
           </View>
+          )}
         </View>
       </KeyboardLift></Modal>
     </View>
@@ -387,7 +438,7 @@ export default function MusicTab() {
 }
 
 // Pacote do artista (opcional): divulgação para ficar conhecido. Publicar e vender é grátis.
-function PacoteArtista() {
+function PacoteArtista({ minhas = [] }) {
   const [tabela, setTabela] = useState([]);
   const [meu, setMeu] = useState(null);
   const [aberto, setAberto] = useState(false);
@@ -440,6 +491,7 @@ function PacoteArtista() {
               </View>
             );
           })}
+          {ativo ? <BoostEAnuncio meu={meu} setMeu={setMeu} minhas={minhas} /> : null}
           {ativo && meu.status === 'ativo' ? (
             <TouchableOpacity onPress={cancelar} style={{ marginTop: 10 }}>
               <Text style={{ color: colors.muted, fontSize: 12, textDecorationLine: 'underline' }}>Cancelar a renovação</Text>
@@ -448,6 +500,90 @@ function PacoteArtista() {
           <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 10 }}>Publicar e vender músicas continua grátis: o Realyz só soma R$ 0,99 em cada venda.</Text>
         </View>
       ) : null}
+    </View>
+  );
+}
+
+// Com o pacote: horários de boost (pico) e o anúncio (música, trecho e botão), com os números.
+function BoostEAnuncio({ meu, setMeu, minhas }) {
+  const b = meu.boost || { horas: [], max: 0 };
+  const an = meu.anuncio || {};
+  const [horas, setHoras] = useState(b.horas || []);
+  const [faixa, setFaixa] = useState(an.trackId || null);
+  const [inicio, setInicio] = useState(an.inicio || 0);
+  const [cta, setCta] = useState(an.cta || 'comprar');
+  const [salvando, setSalvando] = useState(false);
+  const alternar = (h) =>
+    setHoras((l) => (l.includes(h) ? l.filter((x) => x !== h) : l.length >= b.max ? (Alert.alert('Limite do pacote', `O pacote ${meu.nome} tem ${b.max} horas de boost por dia.`), l) : [...l, h].sort((x, y) => x - y)));
+  const salvar = async () => {
+    setSalvando(true);
+    try {
+      await api('PUT', '/artistas/eu/pacote/horarios', { horas });
+      const r = await api('PUT', '/artistas/eu/pacote/anuncio', { trackId: faixa ? String(faixa).replace(/^srv_/, '') : undefined, inicio, cta });
+      setMeu(r.pacote);
+      Alert.alert('Salvo ✅', horas.length ? `Boost às ${horas.map((h) => h + 'h').join(', ')} (horário de Brasília).` : 'Anúncio salvo. Escolha os horários de pico para o boost.');
+    } catch (e) {
+      Alert.alert('Não foi possível salvar', e.message);
+    } finally {
+      setSalvando(false);
+    }
+  };
+  // Horários de pico sugeridos (quando mais gente ouve música).
+  const PICO = [7, 8, 12, 13, 18, 19, 20, 21, 22];
+  return (
+    <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, marginTop: 10 }}>
+      <Text style={{ color: colors.text, fontWeight: '800' }}>🚀 Boost · {horas.length}/{b.max} horas por dia</Text>
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Nessas horas você vem em 1º lugar nas Músicas e o seu anúncio toca antes dos outros. Os dourados são horários de pico.</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
+        {Array.from({ length: 24 }, (_, h) => {
+          const on = horas.includes(h);
+          return (
+            <TouchableOpacity key={h} onPress={() => alternar(h)} style={{ width: '16.66%', padding: 2 }}>
+              <View style={{ paddingVertical: 7, borderRadius: 8, alignItems: 'center', backgroundColor: on ? colors.text : PICO.includes(h) ? '#F5E6B8' : colors.cardAlt }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: on ? '#fff' : colors.text }}>{h}h</Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <Text style={{ color: colors.text, fontWeight: '800', marginTop: 14 }}>📣 Seu anúncio nos intervalos</Text>
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Um trecho de até 30 s da sua música toca entre as músicas de quem ouve grátis, com o botão que você escolher.</Text>
+      {minhas.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
+          {minhas.map((t) => {
+            const id = String(t.id).replace(/^srv_/, '');
+            const on = String(faixa || '').replace(/^srv_/, '') === id;
+            return (
+              <TouchableOpacity key={t.id} style={[st.chip, on && st.chipOn]} onPress={() => setFaixa(id)}>
+                <Text numberOfLines={1} style={[st.chipText, on && { color: '#fff' }]}>{t.title}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      ) : (
+        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 6 }}>Publique uma música para ela virar o seu anúncio.</Text>
+      )}
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>O trecho começa em</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+        {[0, 15, 30, 45, 60, 90].map((sg) => (
+          <TouchableOpacity key={sg} style={[st.chip, inicio === sg && st.chipOn]} onPress={() => setInicio(sg)}>
+            <Text style={[st.chipText, inicio === sg && { color: '#fff' }]}>{sg === 0 ? 'Início' : `${Math.floor(sg / 60)}:${String(sg % 60).padStart(2, '0')}`}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>Botão principal</Text>
+      <View style={{ flexDirection: 'row', marginTop: 4 }}>
+        {[['comprar', 'Compre aqui'], ['pagina', 'Confira minha página']].map(([k, l]) => (
+          <TouchableOpacity key={k} style={[st.chip, cta === k && st.chipOn]} onPress={() => setCta(k)}>
+            <Text numberOfLines={1} style={[st.chipText, cta === k && { color: '#fff' }]}>{l}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>Seu anúncio: {an.vistos || 0} vezes tocado · {an.cliques || 0} cliques</Text>
+      <TouchableOpacity style={[st.planBtn, { marginTop: 10, marginLeft: 0, alignItems: 'center' }]} onPress={salvar} disabled={salvando}>
+        <Text style={{ color: colors.text, fontWeight: '800' }}>{salvando ? 'Salvando…' : 'Salvar boost e anúncio'}</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -546,7 +682,7 @@ function ArtistArea() {
           <Text style={{ color: colors.muted, fontSize: 12 }}>Você recebe 100% do seu valor. O Realyz soma só {brl(MUSIC_FEE)} por download.</Text>
         </View>
       </View>
-      {state.user && state.user.serverId ? <PacoteArtista /> : null}
+      {state.user && state.user.serverId ? <PacoteArtista minhas={(m.server || []).filter((t) => t.artistId === state.user.serverId)} /> : null}
       <Text style={st.h}>Publicar música</Text>
       {state.user && state.user.serverId ? (
         paginas.length ? (
