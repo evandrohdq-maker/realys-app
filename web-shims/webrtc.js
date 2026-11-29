@@ -19,17 +19,34 @@ if (has && window.MediaStream && !window.MediaStream.prototype.toURL) {
   };
 }
 
+// muted: o próprio vídeo (câmera de quem transmite) fica mudo para não dar eco; o de quem assiste
+// e o da chamada tocam com som. Se o navegador bloquear começar com som, o vídeo começa mudo e
+// aparece o botão "Toque para ouvir".
 function RTCView({ streamURL, style, objectFit = 'cover', mirror = false, muted = true, pipTag }) {
   const ref = React.useRef(null);
+  const [bloqueado, setBloqueado] = React.useState(false);
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const s = streams.get(streamURL) || null;
     if (el.srcObject !== s) el.srcObject = s;
-    if (s) el.play && el.play().catch(() => {});
-  }, [streamURL]);
+    if (!s || !el.play) return;
+    el.muted = !!muted;
+    el.play().catch((e) => {
+      if (muted || !e || e.name !== 'NotAllowedError') return;
+      el.muted = true;
+      setBloqueado(true);
+      el.play().catch(() => {});
+    });
+  }, [streamURL, muted]);
+  const ouvir = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.muted = false;
+    el.play().then(() => setBloqueado(false)).catch(() => {});
+  };
   const flat = Array.isArray(style) ? Object.assign({}, ...style.filter(Boolean)) : style || {};
-  return React.createElement('video', {
+  const video = React.createElement('video', {
     ref,
     autoPlay: true,
     playsInline: true,
@@ -37,6 +54,24 @@ function RTCView({ streamURL, style, objectFit = 'cover', mirror = false, muted 
     'data-rz-pip': pipTag || undefined,
     style: { ...flat, objectFit, transform: mirror ? 'scaleX(-1)' : undefined, display: 'block', backgroundColor: flat.backgroundColor || '#000' },
   });
+  if (!bloqueado) return video;
+  return React.createElement(
+    'div',
+    { style: { ...flat, position: flat.position || 'relative' } },
+    React.createElement('video', {
+      ref,
+      autoPlay: true,
+      playsInline: true,
+      muted: true,
+      'data-rz-pip': pipTag || undefined,
+      style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit, transform: mirror ? 'scaleX(-1)' : undefined, backgroundColor: '#000' },
+    }),
+    React.createElement(
+      'button',
+      { onClick: ouvir, style: { position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', zIndex: 5, padding: '12px 18px', borderRadius: 24, border: 'none', background: '#F5C331', color: '#0E0E10', fontWeight: 800, fontSize: 15, cursor: 'pointer' } },
+      '🔊 Toque para ouvir'
+    )
+  );
 }
 
 module.exports = has
