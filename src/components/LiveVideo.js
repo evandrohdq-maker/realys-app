@@ -8,18 +8,18 @@ import { View, Modal, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Pl
 import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api, serverOn } from '../api';
+import { api, serverOn, authToken, API_URL } from '../api';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { isDateSubscriber } from '../datePlans';
 import { usePrivateScreen } from '../privacyGuard';
 import { useSomAberto } from '../somAberto';
-import { RTCView, videoStatus, startBroadcast, watchLive, startCall, declineCall, onCallEvents, webrtcOk, openScreen } from '../video';
+import { RTCView, videoStatus, startBroadcast, watchLive, startCall, declineCall, onCallEvents, webrtcOk, openScreen, stopLocal, broadcastsOn, onBroadcasts, stopAllBroadcasts } from '../video';
 import { aCada, useTelaNaFrente } from '../ritmo';
 
 // Fundo de vídeo da live: transmite (mine) ou assiste. onError avisa a tela (ex.: sem permissão).
 // screen: live de jogo, transmite a TELA do celular em vez da câmera.
-export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, withCam, onLink, onSession }) {
+export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, withCam, onLink, onSession, waitId }) {
   // Transmitindo: o "abrir Lotus" para de ouvir, senão ele prende o microfone e a live vai sem som.
   useSomAberto(!!(mine && onAir));
   // Quem transmite: como a imagem está saindo (para a telinha por cima do jogo e o aviso na tela).
@@ -38,6 +38,9 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
   const flip = useRef(null);
   useEffect(() => {
     if (!onAir || !RTCView) return;
+    // Minha live com servidor: espera o número da live chegar antes de pedir a tela ou a câmera.
+    // Antes pedia a tela já (modo demonstração) e, quando o número chegava, pedia DE NOVO.
+    if (mine && !liveId && waitId) return;
     // Sem servidor (demonstração): a tela de jogo é capturada no celular, mas não sai dele.
     if (!liveId && !(mine && screen)) return;
     let alive = true;
@@ -56,8 +59,9 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
         const st = liveId ? await videoStatus(tentativa > 0) : { on: false };
         if (mine && screen && !st.on) {
           const s = await openScreen();
-          session = { stop: () => s.getTracks().forEach((t) => t.stop()) };
-          if (alive) setScreenOn(true);
+          session = { stop: () => stopLocal(s) };
+          if (!alive) return session.stop();
+          setScreenOn(true);
           return;
         }
         if (!st.on) {
@@ -70,6 +74,9 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             withCam: !!(screen && withCam),
             onState: (c) => c === 'failed' && onError && onError('O servidor de vídeo não recebeu a sua imagem. Toque em Encerrar e entre ao vivo de novo.'),
           });
+          // A tela fechou enquanto ligava: não deixa a transmissão rodando escondida.
+          if (!alive) return session.stop();
+          guardarTokenSaida();
           flip.current = session.flip;
           if (sessCb.current) sessCb.current(session);
           // A cada 3 s confere quanto está saindo de verdade para o servidor de vídeo (kbps):
@@ -152,7 +159,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
       setScreenOn(false);
       setCamPrev(null);
     };
-  }, [liveId, mine, onAir, screen, withCam, tentativa]);
+  }, [liveId, mine, onAir, screen, withCam, tentativa, waitId]);
   // Quem transmite a tela não vê a própria tela aqui (seria um espelho infinito): vê um aviso.
   if (mine && screen && (screenOn || loading)) {
     return (
@@ -252,6 +259,44 @@ export async function openRealLive({ title, cat, hostType, source, segmento }) {
   return { id: l.id };
 }
 export const endRealLive = (id) => id && api('POST', `/lives/${id}/end`).catch(() => {});
+
+// Fechou a aba ou o navegador com a live no ar (site): avisa o servidor na saída, senão a live ficava
+// aparecendo "ao vivo" para os outros sem imagem nenhuma.
+let tokenSaida = null;
+export const guardarTokenSaida = () => authToken().then((t) => (tokenSaida = t)).catch(() => {});
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    broadcastsOn().forEach((id) => {
+      try {
+        fetch(`${API_URL}/lives/${id}/end`, { method: 'POST', keepalive: true, headers: tokenSaida ? { Authorization: `Bearer ${tokenSaida}` } : {} });
+      } catch (e) {}
+    });
+  });
+}
+
+// Faixa "Você está ao vivo · Encerrar": aparece em qualquer tela quando uma transmissão minha continua
+// saindo do aparelho com a tela da live fechada. Encerrar para o vídeo e tira a live do ar no servidor.
+export function LiveOnAirBar({ hidden, onOpen }) {
+  const [ids, setIds] = useState(broadcastsOn());
+  useEffect(() => onBroadcasts(() => setIds(broadcastsOn())), []);
+  if (!ids.length || hidden) return null;
+  const encerrar = () => {
+    const lista = broadcastsOn();
+    stopAllBroadcasts();
+    lista.forEach((id) => endRealLive(id));
+  };
+  return (
+    <View style={st.noArBar} accessibilityLiveRegion="polite">
+      <View style={st.noArDot} />
+      <TouchableOpacity style={{ flex: 1 }} onPress={onOpen} disabled={!onOpen} accessibilityLabel="Você está ao vivo. Abrir a transmissão">
+        <Text style={st.noArText} numberOfLines={1}>Você está ao vivo</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={encerrar} style={st.noArBtn} accessibilityLabel="Encerrar a transmissão">
+        <Text style={st.noArBtnT}>Encerrar</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 // ---------- Chamadas de vídeo ----------
 const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -430,6 +475,11 @@ const Btn = ({ icon, on, onPress }) => (
 );
 
 const st = StyleSheet.create({
+  noArBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#E5484D', paddingHorizontal: 12, paddingVertical: 7 },
+  noArDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff', marginRight: 8 },
+  noArText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  noArBtn: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  noArBtnT: { color: '#E5484D', fontWeight: '800', fontSize: 12 },
   camPrev: { width: 240, height: 135, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: '#F5C331', marginBottom: 12, backgroundColor: '#000' },
   waitBox: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0D12', paddingHorizontal: 28 },
   waitText: { color: '#fff', marginTop: 10, textAlign: 'center', lineHeight: 20 },

@@ -7,7 +7,7 @@ import { usePrivateScreen } from '../../../privacyGuard';
 import { registerLive, useVideoRotate } from '../../../pip';
 import { giftPoints } from '../../../rewards';
 import GiftIcon from '../../../components/GiftIcon';
-import { View, StyleSheet, Modal, TouchableOpacity, ScrollView, Platform, Alert, Animated, Easing, PanResponder, Dimensions, AppState } from 'react-native';
+import { View, StyleSheet, Modal, TouchableOpacity, ScrollView, Platform, Alert, Animated, Easing, PanResponder, Dimensions, AppState, ActivityIndicator } from 'react-native';
 import { Text, TextInput } from '../../../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +27,7 @@ import { useLiveFeed, makeLikeSender } from '../../../liveFeed';
 import { overlayOk, overlayAllowed, openOverlayPermission, showOverlay, hideOverlay, overlayVisible, updateOverlay, onOverlayAction } from '../../../liveOverlay';
 import { serverOn, api, connectEvents } from '../../../api';
 import { setOpeningCurtain, onScreenPauseChange, setManualPause } from '../../../screenShare';
-import { webrtcOk, openPip, closePip } from '../../../video';
+import { webrtcOk, openPip, closePip, stopAllBroadcasts, RTCView, openCamera } from '../../../video';
 import { setLiveKeep } from '../../../liveKeep';
 import { useArena, arenaVoiceRooms, arenaRoom, arenaServerOf, joinArenaVoice, leaveArenaVoice, usarServidorArena } from '../../../arena';
 import { aCada } from '../../../ritmo';
@@ -469,6 +469,28 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     setRealId(null);
     onClose();
   };
+  // X com a minha live no ar: pergunta e encerra (câmera, tela e a live no servidor).
+  const fecharMinha = () =>
+    Alert.alert('Encerrar a transmissão?', 'Quem está assistindo vê que a live terminou. A câmera e a tela param de ser enviadas.', [
+      { text: 'Continuar ao vivo', style: 'cancel' },
+      { text: 'Encerrar', style: 'destructive', onPress: close },
+    ]);
+  // Abri a MINHA live pela lista (como quem assiste): também dá para encerrar daqui.
+  const meusIds = [state.user && state.user.serverId, state.user && state.user.id].filter(Boolean);
+  const liveDoDono = !!(!mine && live && live.real && meusIds.includes(live.hostId));
+  const encerrarMinha = () =>
+    Alert.alert('Encerrar a sua transmissão?', 'A live sai do ar para todo mundo e a sua câmera desliga.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Encerrar',
+        style: 'destructive',
+        onPress: () => {
+          stopAllBroadcasts();
+          endRealLive(live.id);
+          onClose();
+        },
+      },
+    ]);
   const start = () => {
     // Live de jogo no celular: a telinha por cima do jogo precisa da permissão "Sobrepor a outros apps".
     if (source === 'tela' && overlayOk() && !overlayAllowed()) {
@@ -499,7 +521,10 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
         // A gravação começa alguns segundos depois, quando a imagem já está chegando no servidor de vídeo.
         if (gravar) setTimeout(() => api('POST', `/lives/${id}/gravar`, { on: true }).catch(() => {}), 8000);
       })
-      .catch((e) => Alert.alert('Transmissão', (e && e.message) || 'Não foi possível abrir a transmissão no servidor.'));
+      .catch((e) => {
+        setDemoReason('offline');
+        Alert.alert('Transmissão', (e && e.message) || 'Não foi possível abrir a transmissão no servidor.');
+      });
   };
 
   useEffect(() => {
@@ -774,7 +799,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           </View>
         ) : null}
         {/* Vídeo de verdade: minha câmera transmitindo, ou a live que estou assistindo. */}
-        <LiveStage liveId={mine ? realId : live && live.real ? live.id : null} mine={mine} onAir={onAir} screen={mine && source === 'tela'} withCam={Platform.OS === 'web' && camOver} viewScreen={!mine && live && live.source === 'tela'} onError={(m) => Alert.alert('Vídeo da transmissão', m)} onLink={setLink} onSession={(se) => (bcast.current = se)} />
+        <LiveStage liveId={mine ? realId : live && live.real ? live.id : null} waitId={!!(mine && onAir && !realId && !demoReason)} mine={mine} onAir={onAir} screen={mine && source === 'tela'} withCam={Platform.OS === 'web' && camOver} viewScreen={!mine && live && live.source === 'tela'} onError={(m) => Alert.alert('Vídeo da transmissão', m)} onLink={setLink} onSession={(se) => (bcast.current = se)} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(3,5,10,0.25)' }]} pointerEvents="none" />
         {/* Tela cheia (celular deitado): só o vídeo, o AO VIVO e o botão de sair da tela cheia. */}
         {full ? (
@@ -858,7 +883,14 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
               <Ionicons name="albums-outline" size={19} color="#FFFFFF" />
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity style={styles.iconBtnDark} onPress={close} accessibilityLabel="Fechar">
+          {/* Minha live no ar: o X encerra de verdade (pergunta antes). Antes fechava a tela e a
+              transmissão podia continuar escondida, sem botão para parar. */}
+          {liveDoDono ? (
+            <TouchableOpacity style={[styles.encerrarBtn, { marginRight: 8 }]} onPress={encerrarMinha} accessibilityLabel="Encerrar a minha transmissão">
+              <Text style={styles.encerrarT}>Encerrar</Text>
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity style={styles.iconBtnDark} onPress={mine && onAir ? fecharMinha : close} accessibilityLabel={mine && onAir ? 'Encerrar a transmissão' : 'Fechar'}>
             <Ionicons name="close" size={22} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
@@ -996,6 +1028,9 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
                 <Text numberOfLines={1} style={{ color: camOver ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: '700', marginLeft: 4 }}>Mostrar minha webcam no canto do jogo</Text>
               </TouchableOpacity>
             ) : null}
+            {/* Prévia da webcam antes de entrar ao vivo: a câmera liga aqui (o navegador pede a câmera, não a
+                tela). A tela do jogo só é pedida uma vez, ao tocar em Entrar ao vivo. */}
+            {source === 'tela' && Platform.OS === 'web' && camOver && !onAir && visible ? <WebcamPrevia /> : null}
             {source === 'tela' && Platform.OS !== 'web' ? (
               <View style={{ marginBottom: 10 }}>
                 <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 2 }}>Esconder a tela ao abrir o jogo</Text>
@@ -1189,7 +1224,41 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   );
 }
 
+// Webcam pequena na preparação da live de tela (computador): mostra como a pessoa vai aparecer no canto.
+function WebcamPrevia() {
+  const [cam, setCam] = useState(null);
+  const [erro, setErro] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    let s = null;
+    if (!webrtcOk()) return undefined;
+    openCamera({ quality: '480p' })
+      .then((st) => {
+        s = st;
+        if (!alive) return st.getTracks().forEach((t) => t.stop());
+        st.getAudioTracks().forEach((t) => t.stop()); // na prévia, só a imagem
+        setCam(st);
+      })
+      .catch(() => alive && setErro('Não consegui abrir a webcam. A live vai só com a tela.'));
+    return () => {
+      alive = false;
+      if (s) s.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+  if (erro) return <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 10 }}>{erro}</Text>;
+  return (
+    <View style={styles.camPrevia}>
+      {cam && RTCView ? <RTCView streamURL={cam.toURL()} style={StyleSheet.absoluteFill} objectFit="cover" mirror /> : <ActivityIndicator color="#fff" />}
+      <Text style={styles.camPreviaT}>Sua webcam</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  camPrevia: { width: 200, height: 112, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000', borderWidth: 2, borderColor: '#F5C331', marginBottom: 10, alignItems: 'center', justifyContent: 'center' },
+  camPreviaT: { position: 'absolute', left: 6, bottom: 4, color: '#fff', fontSize: 10, fontWeight: '800' },
+  encerrarBtn: { backgroundColor: '#E5484D', borderRadius: 999, paddingHorizontal: 14, height: 36, alignItems: 'center', justifyContent: 'center' },
+  encerrarT: { color: '#fff', fontWeight: '800', fontSize: 13 },
   linkBar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginHorizontal: 14, marginTop: 6, backgroundColor: 'rgba(48,160,88,0.85)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '92%' },
   linkWeak: { backgroundColor: 'rgba(200,150,0,0.9)' },
   linkBad: { backgroundColor: 'rgba(229,72,77,0.9)' },
