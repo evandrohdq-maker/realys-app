@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { isServerUserId } from '../../../openPerson';
 import { openServerProfile } from '../../../components/ServerProfile';
 import { KeyboardLift } from '../../../keyboard';
@@ -17,7 +17,7 @@ import { Photo } from '../../../components/ui';
 import { liveComments, lives as LIVES } from '../../../homeData';
 import { useStore } from '../../../store';
 import { HostChip, useOpenHost } from '../../../components/HostChip';
-import { LIVE_CATS, hostOptions, defaultHost, catOf, subOf, HOST_TYPES, missionId, LIVE_MISSION_SECS, LIVE_MISSION_POINTS, liveScore } from '../../../liveData';
+import { sugerirSegmentos, LIVE_CATS, hostOptions, defaultHost, catOf, subOf, HOST_TYPES, missionId, LIVE_MISSION_SECS, LIVE_MISSION_POINTS, liveScore } from '../../../liveData';
 import { members } from '../../../people';
 import { artists } from '../../../extraData';
 import { storeChat, storeOfContact } from '../../../storeTrust';
@@ -394,6 +394,24 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   // Minha live: o assunto e o perfil com que eu transmito (usuário, empresa, prestador, fornecedor, artista).
   const [cat, setCat] = useState('comunidade');
   const [sub, setSub] = useState(null);
+  const [segmento, setSegmento] = useState('');
+  const sugestoes = useMemo(() => sugerirSegmentos(segmento), [segmento]);
+  // Escrevendo: o assunto segue o que mais se encaixa (sem nada parecido, fica Comunidade).
+  const escreverSegmento = (t) => {
+    setSegmento(t);
+    const s1 = sugerirSegmentos(t, 1)[0];
+    setCat(s1 ? s1.cat : 'comunidade');
+    setSub(s1 && s1.label.toLowerCase() === t.trim().toLowerCase() ? s1.sub : null);
+  };
+  const escolherSegmento = (x) => {
+    setSegmento(x.label);
+    setCat(x.cat);
+    setSub(x.sub);
+    if (x.cat === 'gamers') {
+      setSource('tela');
+      setHost(hosts.find((h) => h.type === 'gamer') || null);
+    }
+  };
   const [host, setHost] = useState(null);
   const hosts = hostOptions(state);
   const me = host || defaultHost(state);
@@ -467,13 +485,14 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   };
   const startNow = () => {
     const sb = subOf(cat, sub);
-    const liveTitle = title.trim() || (sb ? sb.label : catOf(cat).title);
-    dispatch({ type: 'LIVE_START', live: { cat, sub: sb ? sb.key : null, hostType: me.type, hostId: me.id, host: me.name, title: liveTitle, viewers: 0, tag: sb ? sb.label : catOf(cat).label, photo: null, sponsored: false } });
+    const seg = segmento.trim();
+    const liveTitle = title.trim() || seg || (sb ? sb.label : catOf(cat).title);
+    dispatch({ type: 'LIVE_START', live: { cat, sub: sb ? sb.key : null, hostType: me.type, hostId: me.id, host: me.name, title: liveTitle, viewers: 0, tag: seg || (sb ? sb.label : catOf(cat).label), photo: null, sponsored: false } });
     setOnAir(true);
     if (team) joinArenaVoice(team.sid, team.cid, myName);
     // Com o servidor de vídeo contratado, abre a live de verdade e a câmera passa a transmitir.
     setDemoReason(null);
-    openRealLive({ title: liveTitle, cat, hostType: me.type, source })
+    openRealLive({ title: liveTitle, cat, hostType: me.type, source, segmento: seg || (sb ? sb.label : undefined) })
       .then(({ id, reason }) => {
         if (!id) return setDemoReason(reason || 'video_off');
         setRealId(id);
@@ -921,29 +940,37 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           <View style={styles.goLive}>
             <Text style={styles.goLiveTitle}>Entrar ao vivo</Text>
             <Text style={{ color: colors.muted, marginBottom: 12 }}>Sua galera recebe o aviso na hora.</Text>
-            <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 6 }}>Sobre o quê?</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-              {LIVE_CATS.filter((c) => c.key !== 'noite').map((c) => {
-                const on = cat === c.key;
-                return (
-                  <TouchableOpacity key={c.key} style={[styles.typeChip, on && styles.typeChipOn]} onPress={() => { setCat(c.key); setSub(null); if (c.key === 'gamers') { setSource('tela'); setHost(hosts.find((h) => h.type === 'gamer') || null); } }}>
-                    <Ionicons name={c.icon} size={14} color={on ? colors.onPrimary : colors.primary} />
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: on ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: '700', marginLeft: 4 }}>{c.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-            <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 6 }}>Qual estilo?</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-              {catOf(cat).subs.map((x) => {
-                const on = sub === x.key;
-                return (
-                  <TouchableOpacity key={x.key} style={[styles.typeChip, on && styles.typeChipOn]} onPress={() => setSub(on ? null : x.key)}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: on ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: '700' }}>{x.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+            {/* Segmento: a pessoa escreve (ex.: Radialista, Sertanejo, Futebol virtual) e, conforme
+                escreve, aparecem os segmentos que se encaixam. Tocou, escolheu; ou fica o que escreveu. */}
+            <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 6 }}>Qual o seu segmento?</Text>
+            <TextInput
+              value={segmento}
+              onChangeText={escreverSegmento}
+              placeholder="Escreva: radialista, sertanejo, culto, jogo…"
+              placeholderTextColor={colors.muted}
+              maxLength={40}
+              style={styles.segInput}
+              accessibilityLabel="Escreva o seu segmento"
+            />
+            {sugestoes.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginTop: 8 }}>
+                {sugestoes.map((x) => {
+                  const on = cat === x.cat && sub === x.sub;
+                  return (
+                    <TouchableOpacity key={x.cat + x.sub} style={[styles.segChip, on && styles.typeChipOn]} onPress={() => escolherSegmento(x)} accessibilityLabel={`${x.label}, em ${x.catLabel}`}>
+                      <Ionicons name={x.icon} size={14} color={on ? colors.onPrimary : colors.primary} />
+                      <View style={{ marginLeft: 5 }}>
+                        <Text numberOfLines={1} style={{ color: on ? colors.onPrimary : colors.text, fontSize: 12.5, fontWeight: '800' }}>{x.label}</Text>
+                        <Text numberOfLines={1} style={{ color: on ? colors.onPrimary : colors.muted, fontSize: 10.5 }}>{x.catLabel}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+            <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6, marginBottom: 12 }}>
+              {segmento.trim() ? `Aparece em ${catOf(cat).label}${subOf(cat, sub) ? ' · ' + subOf(cat, sub).label : ''}. Na sua live fica escrito "${segmento.trim()}".` : 'Quem procura o seu segmento acha a sua live.'}
+            </Text>
             <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 6 }}>O que transmitir</Text>
             <View style={{ flexDirection: 'row', marginBottom: 4 }}>
               {[['camera', 'Câmera', 'videocam-outline'], Platform.OS === 'web' ? ['tela', 'Tela do computador (jogos)', 'desktop-outline'] : ['tela', 'Tela do celular (jogos)', 'phone-portrait-outline']].map(([k, label, icon]) => {
@@ -1276,6 +1303,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     marginRight: 6,
   },
+  segInput: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 10, color: colors.text, fontSize: 15 },
+  segChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, marginRight: 8 },
   typeChipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   goLiveBtn: { minHeight: 52, borderRadius: 16, backgroundColor: '#FF3B5C', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   earned: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F5C331', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4, marginLeft: 8 },

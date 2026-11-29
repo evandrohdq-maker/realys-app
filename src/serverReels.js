@@ -34,7 +34,8 @@ export async function publicarReel(reel, area) {
   if (!v) return avisar(reel.id, reel), reel;
   try {
     const url = /^https?:/.test(v) && v.startsWith(API_URL) ? v : await uploadMedia(v, 'video/mp4');
-    const r = await api('POST', '/reels', { video: url.replace(API_URL, ''), titulo: reel.title || '', area, cta: reel.cta || undefined });
+    const poster = typeof reel.poster === 'string' && reel.poster.startsWith(API_URL) ? reel.poster.replace(API_URL, '') : undefined;
+    const r = await api('POST', '/reels', { video: url.replace(API_URL, ''), poster, titulo: reel.title || '', area, cta: reel.cta || undefined });
     const pronto = { ...reel, ...reelLocal(r) };
     avisar(reel.id, pronto);
     return pronto;

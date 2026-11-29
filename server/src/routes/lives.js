@@ -10,7 +10,7 @@ import { moderateText, antiDesvio } from '../moderacaoTexto.js';
 // Mesmos presentes do app (src/gifts.js), em centavos.
 export const LIVE_GIFTS = { rosa: 100, coracao: 200, aplauso: 500, estrela: 1000, coroa: 5000, foguete: 10000, diamante: 30000, lotus: 50000 };
 // Mesmos segmentos do app (src/liveData.js): o "puxar para cima" vai para a próxima live do mesmo segmento.
-const CATS = ['gamers', 'artistas', 'compras', 'esportes', 'saude', 'fe', 'cursos', 'faculdades', 'tecnologia', 'agro', 'negocios', 'culinaria', 'beleza', 'arte', 'humor', 'podcasts', 'noticias', 'noite', 'comunidade'];
+const CATS = ['gamers', 'artistas', 'compras', 'esportes', 'saude', 'fe', 'cursos', 'faculdades', 'tecnologia', 'agro', 'negocios', 'culinaria', 'beleza', 'arte', 'humor', 'podcasts', 'noticias', 'noite', 'comunidade', 'entretenimento'];
 // Pausa da tela (live de jogo): 'abrindo' = o streamer está saindo do Realyz e abrindo o jogo (a tela
 // inicial do celular não aparece); 'seguranca' = senha, carteira, Pix etc. Fica na memória, como a plateia.
 const PAUSE_MOTIVOS = ['abrindo', 'seguranca'];
@@ -18,7 +18,7 @@ const HOSTS = ['usuario', 'empresa', 'artista', 'prestador', 'fornecedor'];
 
 export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador }) {
   const paused = new Map(); // liveId -> motivo
-  const view = (l) => ({ paused: paused.get(l.id) || null, id: l.id, hostId: l.host_id, hostType: l.host_type, host: l.host_name, cat: l.cat, title: l.title, source: l.source || 'camera', status: l.status, giftsTotal: toReais(l.gifts_total), startedAt: l.started_at, endedAt: l.ended_at, viewers: viewersOf(l.id) });
+  const view = (l) => ({ paused: paused.get(l.id) || null, id: l.id, hostId: l.host_id, hostType: l.host_type, host: l.host_name, cat: l.cat, segmento: l.segmento || null, title: l.title, source: l.source || 'camera', status: l.status, giftsTotal: toReais(l.gifts_total), startedAt: l.started_at, endedAt: l.ended_at, viewers: viewersOf(l.id) });
   const watching = new Map(); // liveId -> Map<userId, lastSeen>
   // Feed ao vivo (comentários, presentes e curtidas) de cada live, na memória: o streamer lê pelo
   // GET /lives/:id/feed, inclusive com o Realyz minimizado e o jogo aberto (a telinha por cima do jogo).
@@ -69,8 +69,14 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     const id = newId('lv');
     // Fonte do vídeo: câmera ou tela do celular (jogos).
     const source = body.source === 'tela' ? 'tela' : 'camera';
-    db.prepare('INSERT INTO lives (id, host_id, host_type, host_name, cat, title, source, status, started_at) VALUES (?,?,?,?,?,?,?,?,?)').run(
-      id, user.id, hostType, company ? company.name : user.name, cat, str(body.title, 'o título', { max: 120 }), source, 'ao_vivo', now()
+    // Segmento escrito por quem transmite (curto e moderado).
+    const segmento = str(body.segmento, 'o segmento', { optional: true, max: 40 }) || null;
+    if (segmento) {
+      const m = moderateText(segmento, 'publico');
+      if (!m.ok) fail(422, m.why, m.kind);
+    }
+    db.prepare('INSERT INTO lives (id, host_id, host_type, host_name, cat, title, source, status, started_at, segmento) VALUES (?,?,?,?,?,?,?,?,?,?)').run(
+      id, user.id, hostType, company ? company.name : user.name, cat, str(body.title, 'o título', { max: 120 }), source, 'ao_vivo', now(), segmento
     );
     const live = view(db.prepare('SELECT * FROM lives WHERE id = ?').get(id));
     // Avisa na hora quem favoritou este streamer e ligou o sininho.

@@ -9,17 +9,17 @@
 const S = (key, label) => ({ key, label });
 export const LIVE_CATS = [
   {
-    key: 'gamers', label: 'Gamers', icon: 'game-controller-outline', tint: '#7B6CF6', title: 'Gamers ao vivo', hint: 'Partidas, campeonatos e gameplay',
+    key: 'gamers', label: 'Gamers', icon: 'game-controller-outline', tint: '#7B6CF6', title: 'Gamers ao vivo', hint: 'Partidas, campeonatos e gameplay', palavras: 'jogo jogos game games gamer jogando stream partida',
     shop: { label: 'Games na loja', sector: 'eletronicos', groups: ['games'], go: { tab: 'eletronicos', group: 'games' } },
     subs: [S('campeonatos', 'Campeonatos e eSports'), S('fps', 'Tiro e FPS'), S('battle', 'Battle Royale'), S('futebol', 'Futebol virtual'), S('moba', 'MOBA'), S('rpg', 'RPG e aventura'), S('corrida', 'Corrida'), S('luta', 'Luta'), S('mobile', 'Jogos de celular'), S('construcao', 'Construção e sobrevivência'), S('estrategia', 'Estratégia'), S('retro', 'Retrô e clássicos'), S('speedrun', 'Speedrun'), S('lancamentos', 'Lançamentos e reviews'), S('setup', 'Setup e hardware gamer')],
   },
   {
-    key: 'artistas', label: 'Artistas', icon: 'mic-outline', tint: '#C2417A', title: 'Artistas ao vivo', hint: 'Shows, ensaios e bate-papo com artistas',
+    key: 'artistas', label: 'Artistas', icon: 'mic-outline', tint: '#C2417A', title: 'Artistas ao vivo', hint: 'Shows, ensaios e bate-papo com artistas', palavras: 'musica cantor cantora banda show cantando violao artista',
     shop: { label: 'Instrumentos e áudio', sector: 'musica', groups: [], go: { tab: 'musica' } },
     subs: [S('gospel', 'Gospel'), S('sertanejo', 'Sertanejo'), S('pagode', 'Pagode e samba'), S('funk', 'Funk'), S('rap', 'Rap e hip hop'), S('rock', 'Rock'), S('mpb', 'MPB'), S('eletronica', 'Eletrônica e DJs'), S('forro', 'Forró e piseiro'), S('pop', 'Pop'), S('instrumental', 'Instrumental'), S('pedidos', 'Pedidos dos fãs'), S('ensaios', 'Ensaios e bastidores')],
   },
   {
-    key: 'compras', label: 'Compras ao vivo', icon: 'bag-handle-outline', tint: '#B8860B', title: 'Compras ao vivo', hint: 'Lojas, restaurantes e fornecedores mostrando produtos',
+    key: 'compras', label: 'Compras ao vivo', icon: 'bag-handle-outline', tint: '#B8860B', title: 'Compras ao vivo', hint: 'Lojas, restaurantes e fornecedores mostrando produtos', palavras: 'venda vendas loja produto produtos oferta promocao',
     subs: [S('lancamentos', 'Lançamentos das lojas'), S('moda', 'Moda'), S('eletronicos', 'Eletrônicos'), S('beleza', 'Beleza'), S('casa', 'Casa e decoração'), S('restaurantes', 'Restaurantes e delivery'), S('mercado', 'Mercado'), S('imoveis', 'Imóveis'), S('veiculos', 'Veículos'), S('atacado', 'Atacado e fornecedores')],
   },
   {
@@ -32,7 +32,7 @@ export const LIVE_CATS = [
     subs: [S('treino', 'Treino em casa'), S('musculacao', 'Musculação'), S('yoga', 'Yoga e pilates'), S('danca', 'Dança fitness'), S('nutricao', 'Nutrição'), S('meditacao', 'Meditação e relaxamento')],
   },
   {
-    key: 'fe', label: 'Fé', icon: 'book-outline', tint: '#2F74D0', title: 'Fé ao vivo', hint: 'Cultos, missas, louvor e oração',
+    key: 'fe', label: 'Fé', icon: 'book-outline', tint: '#2F74D0', title: 'Fé ao vivo', hint: 'Cultos, missas, louvor e oração', palavras: 'igreja culto pastor padre deus biblia oracao',
     subs: [S('cultos', 'Cultos ao vivo'), S('missas', 'Missas'), S('louvor', 'Louvor e adoração'), S('estudo', 'Estudo bíblico'), S('oracao', 'Oração e intercessão'), S('testemunhos', 'Testemunhos'), S('jovens', 'Encontros de jovens')],
   },
   {
@@ -86,12 +86,39 @@ export const LIVE_CATS = [
     subs: [S('festas', 'Festas e baladas'), S('shows', 'Shows das casas'), S('esquenta', 'Esquenta'), S('bares', 'Bares com música ao vivo'), S('eventos', 'Eventos e feiras')],
   },
   {
+    key: 'entretenimento', label: 'Entretenimento', icon: 'radio-outline', tint: '#E0663A', title: 'Entretenimento ao vivo', hint: 'Radialistas, programas, locução e diversão',
+    subs: [S('radialistas', 'Radialista e rádio ao vivo'), S('locucao', 'Locução e narração'), S('programas', 'Programas e apresentações'), S('auditorio', 'Programa de auditório'), S('talkshow', 'Talk show e entrevistas'), S('sorteios', 'Sorteios e brincadeiras'), S('bastidores', 'Bastidores e reality'), S('dj', 'DJ e som ao vivo'), S('karaoke', 'Karaokê'), S('famosos', 'Famosos e novidades')],
+    palavras: 'radio radialista locutor locucao locutora apresentador apresentadora programa entretenimento diversao narrador narracao show auditorio entrevista sorteio karaoke dj',
+  },
+  {
     key: 'comunidade', label: 'Comunidade', icon: 'people-outline', tint: '#B8860B', title: 'Comunidade ao vivo', hint: 'Bate-papo de quem está no Realyz',
     subs: [S('papo', 'Bate-papo'), S('dicas', 'Dicas'), S('bairro', 'Meu bairro'), S('pets', 'Pets'), S('viagens', 'Viagens e passeios')],
   },
 ];
 export const catOf = (k) => LIVE_CATS.find((c) => c.key === k) || LIVE_CATS[LIVE_CATS.length - 1];
 export const subOf = (cat, sub) => (catOf(cat).subs || []).find((s) => s.key === sub) || null;
+
+// Quem vai entrar ao vivo escreve o segmento; conforme escreve, aparecem os que se encaixam
+// (assunto e estilo). Sem acento e sem maiúscula: "radio" acha "Radialista e rádio ao vivo".
+const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export function sugerirSegmentos(texto, max = 8) {
+  const q = semAcento(texto).trim();
+  if (q.length < 2) return [];
+  const partes = q.split(/\s+/).filter(Boolean);
+  const out = [];
+  LIVE_CATS.filter((c) => c.key !== 'noite').forEach((c) => {
+    const base = semAcento(`${c.label} ${c.hint || ''} ${c.palavras || ''}`);
+    (c.subs || []).forEach((s) => {
+      const alvo = semAcento(s.label);
+      const tudo = alvo + ' ' + base;
+      if (!partes.every((p) => tudo.includes(p))) return;
+      // Bate no nome do estilo vale mais que bater só no assunto.
+      const nota = (alvo.startsWith(q) ? 3 : 0) + (partes.every((p) => alvo.includes(p)) ? 2 : 0) + (semAcento(c.label).startsWith(q) ? 1 : 0);
+      out.push({ cat: c.key, sub: s.key, label: s.label, catLabel: c.label, icon: c.icon, nota });
+    });
+  });
+  return out.sort((a, b) => b.nota - a.nota).slice(0, max);
+}
 
 // Engajamento: quem assiste, quem manda presente e quem curte conta para o "Em alta".
 export const liveScore = (l) => (l.viewers || 0) + (l.gifts || 0) * 40 + (l.likes || 0) * 0.5;

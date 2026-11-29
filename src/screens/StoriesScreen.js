@@ -34,6 +34,8 @@ import { MY_COMPANY_ID } from '../data';
 import { myPages } from '../userPages';
 import { minhasPaginas } from '../serverPaginas';
 import { isVerified } from '../components/BioGate';
+import ReelMidia from '../components/ReelCriar';
+import AnelRegistro from '../components/AnelRegistro';
 
 // Página Community (botão "Community" na barra de baixo): stories e comunidade.
 // Em cima, a faixa de bolinhas como no Instagram; embaixo, a Comunidade: feed único de posts e
@@ -170,7 +172,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
             {/* Tocar na sua foto: abre a foto do perfil (e, de lá, o seu story, se tiver). */}
             <TouchableOpacity onPress={() => setFotoAberta(true)} activeOpacity={0.85} accessibilityLabel="Ver a sua foto do perfil">
               <View style={[styles.outer, { width: avMeu + 18, height: avMeu + 18, borderRadius: (avMeu + 18) / 2, borderColor: colors.gold, borderWidth: 2 }]}>
-                <View style={[styles.ring, { width: avMeu + 8, height: avMeu + 8, borderRadius: (avMeu + 8) / 2, borderColor: colors.gold, borderWidth: 3 }]}>
+                <AnelRegistro size={avMeu + 8} novo={!!(myItems && myItems.length)} grosso={3}>
                   {myPhoto ? (
                     <Photo uri={myPhoto} style={{ width: avMeu, height: avMeu, borderRadius: avMeu / 2 }} fallback="🙂" />
                   ) : (
@@ -178,7 +180,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 22 }}>{userName.charAt(0).toUpperCase()}</Text>
                     </View>
                   )}
-                </View>
+                </AnelRegistro>
               </View>
             </TouchableOpacity>
             <TouchableOpacity ref={plusRef} collapsable={false} onPress={abrirMais} style={[styles.mePlus, { width: 28, height: 28, borderRadius: 14, right: Math.max(4, (itemW - avMeu - 18) / 2 - 2), bottom: 22 }]} accessibilityLabel="Adicionar conteúdo">
@@ -192,9 +194,10 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
             return (
               <TouchableOpacity key={g.id} style={[styles.item, { width: itemW }]} onPress={() => open(g)} activeOpacity={0.85} accessibilityLabel={`Registro de ${g.name}`}>
                 <View style={[styles.outer, { width: av + 16, height: av + 16, borderRadius: (av + 16) / 2 }, !g.sponsored && newPostBy[g.name] && styles.outerNew]}>
-                  <View style={[styles.ring, { width: av + 8, height: av + 8, borderRadius: (av + 8) / 2, borderColor: isSeen ? colors.border : g.sponsored ? colors.sponsored : colors.gold, borderWidth: isSeen ? 1.5 : 2.5 }]}>
+                  {/* Registro novo: anel colorido girando; já visto: anel cinza parado. */}
+                  <AnelRegistro size={av + 8} novo={!isSeen} patrocinado={!!g.sponsored}>
                     <Photo uri={g.avatar} style={{ width: av, height: av, borderRadius: av / 2 }} fallback="🙂" />
-                  </View>
+                  </AnelRegistro>
                 </View>
                 <Text numberOfLines={1} style={[styles.name, { maxWidth: itemW - 8 }, isSeen && { color: colors.muted }]}>
                   {g.name.split(' ')[0]}
@@ -400,6 +403,7 @@ function PostComposer({ visible, onClose, onPublish, modoLink }) {
   }, [url, comLink]);
   const [destaque, setDestaque] = useState(DESTAQUE_VAZIO);
   const [ia, setIa] = useState(false);
+  const [mais, setMais] = useState(false); // IA, destaque, botão e impulsionar ficam em "Mais opções"
   useEffect(() => {
     if (!visible) return;
     setIa(false);
@@ -490,6 +494,16 @@ function PostComposer({ visible, onClose, onPublish, modoLink }) {
               <Text numberOfLines={1} style={{ color: colors.primary, fontWeight: '700', marginLeft: 8 }}>Adicionar link</Text>
             </TouchableOpacity>
           )}
+          <TouchableOpacity onPress={() => setMais(!mais)} style={styles.maisOpc} accessibilityLabel={mais ? 'Esconder mais opções' : 'Mais opções'}>
+            <Ionicons name="options-outline" size={18} color={colors.text} />
+            <View style={{ flex: 1, marginLeft: 8 }}>
+              <Text style={{ color: colors.text, fontWeight: '800' }}>Mais opções</Text>
+              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }} numberOfLines={1}>Feito com IA, destaque, botão de compra e impulsionar</Text>
+            </View>
+            <Ionicons name={mais ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
+          </TouchableOpacity>
+          {mais ? (
+            <>
           {/* Feito com IA: vídeos, animes e artes de inteligência artificial (aparece na aba IA do Trends). */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14 }}>
             <Ionicons name="sparkles" size={18} color="#7B6CF6" />
@@ -497,6 +511,8 @@ function PostComposer({ visible, onClose, onPublish, modoLink }) {
             <Switch value={ia} onValueChange={setIa} />
           </View>
           <DestaqueOpcoes value={destaque} onChange={setDestaque} />
+            </>
+          ) : null}
           <Text style={{ color: colors.muted, fontSize: 11, marginTop: 10 }}>Todo mundo no Realyz pode ver e comentar. Para marcar um produto ou turbinar, precisa da biometria.</Text>
           <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6 }}>{PHOTO_RULE}</Text>
         </ScrollView>
@@ -561,6 +577,7 @@ export function ReelComposer({ visible, onClose, onPublish, escolherArea = false
   const [video, setVideo] = useState(null); // { uri, secs }
   const [destaque, setDestaque] = useState(DESTAQUE_VAZIO);
   const [ia, setIa] = useState(false);
+  const [mais, setMais] = useState(false); // IA, destaque, botão e impulsionar ficam em "Mais opções"
   useEffect(() => {
     if (!visible) return;
     setIa(false);
@@ -570,25 +587,12 @@ export function ReelComposer({ visible, onClose, onPublish, escolherArea = false
     setCtaTipo('');
     setCtaAlvo(null);
     setImpulsionar(false);
+    setMais(false);
   }, [visible]);
-  const pick = async () => {
-    try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return Alert.alert('Permissão necessária', 'Autorize o Realyz a ver seus vídeos para publicar um Reel.');
-      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], videoMaxDuration: 60, quality: 0.8 });
-      const a = !res.canceled && res.assets && res.assets[0];
-      if (!a) return;
-      const secs = a.duration ? Math.round(a.duration / 1000) : 0;
-      if (secs > 61) return Alert.alert('Vídeo longo demais', 'O Reel tem até 60 segundos. Escolha um vídeo mais curto.');
-      setVideo({ uri: a.uri, secs });
-    } catch (e) {
-      Alert.alert('Não deu para abrir a galeria', 'Tente de novo em instantes.');
-    }
-  };
   const ok = !!video;
   const publicar = () => {
     const cta = montarCta();
-    const reel = { id: 'r' + Date.now(), title: title.trim() || 'Meu Reel', video: video.uri, likes: 0, views: 0, kind: 'user', ...(ia ? { ia: true } : {}), ...(cta ? { cta } : {}), ...(cta && cta.tipo === 'comprar' ? { productId: cta.produtoId } : {}) };
+    const reel = { id: 'r' + Date.now(), title: title.trim() || 'Meu Reel', video: video.uri, ...(video.poster ? { poster: video.poster } : {}), likes: 0, views: 0, kind: 'user', ...(ia ? { ia: true } : {}), ...(cta ? { cta } : {}), ...(cta && cta.tipo === 'comprar' ? { productId: cta.produtoId } : {}) };
     if (impulsionar) esperando.current = { id: reel.id, title: reel.title, temProduto: !!(cta && cta.tipo === 'comprar') };
     onPublish(reel, destaque, escolherArea ? area : 'comunidade');
   };
@@ -611,11 +615,10 @@ export function ReelComposer({ visible, onClose, onPublish, escolherArea = false
           </TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity style={styles.reelPick} onPress={pick} activeOpacity={0.85} accessibilityLabel={video ? 'Trocar o vídeo' : 'Escolher o vídeo'}>
-            <Ionicons name={video ? 'checkmark-circle' : 'videocam-outline'} size={34} color={video ? colors.success : colors.primary} />
-            <Text style={styles.reelPickTitle}>{video ? 'Vídeo escolhido' : 'Escolher vídeo da galeria'}</Text>
-            <Text style={styles.reelPickSub}>{video ? `${video.secs ? video.secs + ' s · ' : ''}toque para trocar` : 'Vídeo em pé, de até 60 segundos'}</Text>
-          </TouchableOpacity>
+          {/* Começa já escolhendo: gravar, vídeo da galeria ou fotos. Depois, a prévia com som. */}
+          <ReelMidia video={video} onVideo={setVideo} />
+          {ok ? (
+            <>
           {escolherArea ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
               <Text style={{ width: '100%', color: colors.muted, fontSize: 13, marginBottom: 6 }}>Onde o Reel aparece</Text>
@@ -692,7 +695,19 @@ export function ReelComposer({ visible, onClose, onPublish, escolherArea = false
           </View>
           <Text style={{ color: colors.muted, fontSize: 11, marginTop: 10 }}>Todo mundo no Realyz pode ver e comentar. Botão de compra, loja, página e impulsionar precisam da biometria.</Text>
           <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6 }}>{PHOTO_RULE}</Text>
+            </>
+          ) : (
+            <Text style={{ color: colors.muted, fontSize: 12.5, textAlign: 'center', marginTop: 16 }}>Escolha como começar. Depois você escreve a legenda e publica.</Text>
+          )}
         </ScrollView>
+        {ok ? (
+          <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: colors.border }}>
+            <TouchableOpacity onPress={publicar} style={styles.reelPublicar} accessibilityLabel="Publicar o Reel">
+              <Ionicons name="paper-plane" size={18} color={colors.onPrimary} />
+              <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 16, marginLeft: 8 }}>Publicar Reel</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
       </KeyboardLift>
     </Modal>
     </>
@@ -742,6 +757,8 @@ const AV = 62;
 const styles = StyleSheet.create({
   linkInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontSize: 15, backgroundColor: '#fff' },
   linkInfo: { color: colors.muted, fontSize: 11.5, marginTop: 4 },
+  maisOpc: { flexDirection: 'row', alignItems: 'center', marginTop: 16, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  reelPublicar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 48, borderRadius: 24, backgroundColor: colors.primary },
   reelSec: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 18, marginBottom: 8 },
   reelChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, marginRight: 8, marginBottom: 8 },
   reelChipOn: { borderColor: colors.primary, backgroundColor: colors.primaryLight },

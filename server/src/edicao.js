@@ -112,6 +112,8 @@ export function makeEdicao({ db, cfg, wallet, hub, ff }) {
     if (!m || (m.moderacao && m.moderacao !== 'liberado') || !existsSync(join(mediaDir, m.id))) throw new HttpError(400, tipo === 'musica' ? 'Música não encontrada no Realyz.' : 'Um dos vídeos não foi encontrado. Envie de novo.');
     if (tipo === 'clipe' && m.owner_id !== user.id) throw new HttpError(403, 'Use só vídeos seus no editor.');
     if (tipo === 'clipe' && !/^video\//.test(m.mime)) throw new HttpError(400, 'Todos os clipes precisam ser vídeo.');
+    if (tipo === 'foto' && m.owner_id !== user.id) throw new HttpError(403, 'Use só fotos suas no Reel.');
+    if (tipo === 'foto' && !/^image\//.test(m.mime)) throw new HttpError(400, 'Escolha só fotos.');
     if (tipo === 'musica' && !/^audio\//.test(m.mime)) throw new HttpError(400, 'A trilha precisa ser uma música.');
     return join(mediaDir, m.id);
   };
@@ -289,6 +291,64 @@ export function makeEdicao({ db, cfg, wallet, hub, ff }) {
     const naFrente = db.prepare(`SELECT COUNT(*) n FROM edicao_jobs WHERE status IN ('fila','processando') AND created_at < ?`).get(now()).n;
     return { ...jobView(db.prepare('SELECT * FROM edicao_jobs WHERE id = ?').get(id)), naFrente, plano };
   };
+  // ---------- Reel de fotos (grátis, sem a assinatura do editor) ----------
+  // De 1 a 10 fotos, cada uma de 2 a 5 segundos, com um zoom leve e a passagem suave entre elas,
+  // em pé (720x1280), com a música escolhida da galeria do Realyz. Sem música, vai um som ambiente
+  // baixinho para o Reel nunca ficar mudo. Gera na hora (leva poucos segundos) e devolve o MP4.
+  const MAX_FOTOS = 10;
+  let fazendoFotos = 0;
+  const fotosReel = async (user, body) => {
+    if (!(await ff.ok())) throw new HttpError(503, 'O gerador de vídeo está sendo instalado no servidor. Tente de novo em alguns minutos.', 'editor_off');
+    const b = body || {};
+    const lista = (Array.isArray(b.fotos) ? b.fotos : []).slice(0, MAX_FOTOS + 1);
+    if (!lista.length) throw new HttpError(400, 'Escolha pelo menos uma foto.');
+    if (lista.length > MAX_FOTOS) throw new HttpError(400, `Até ${MAX_FOTOS} fotos por Reel.`);
+    const fotos = lista.map((u) => arquivoDe(u, user, 'foto'));
+    const seg = Math.min(5, Math.max(2, Number(b.segundos) || 3));
+    const musica = b.musica && b.musica.url ? { src: fonteMusica(b.musica.url, user), start: Math.max(0, Number(b.musica.start) || 0) } : null;
+    if (fazendoFotos >= 2) throw new HttpError(429, 'Muita gente gerando Reels agora. Tente de novo em alguns segundos.', 'ocupado');
+    fazendoFotos++;
+    const pasta = join(tmpDir, newId('rf'));
+    mkdirSync(pasta, { recursive: true });
+    const saida = join(pasta, 'reel.mp4');
+    const capa = join(pasta, 'capa.jpg');
+    try {
+      const W = 720;
+      const H = 1280;
+      const fade = fotos.length > 1 ? 0.5 : 0;
+      const total = fotos.length * seg - (fotos.length - 1) * fade;
+      const args = ['-y', '-v', 'error'];
+      // Cada foto entra uma vez só; o zoompan estica ela para os segundos dela (seg x 30 quadros).
+      fotos.forEach((f) => args.push('-i', f));
+      if (musica) args.push('-ss', String(musica.start), '-i', musica.src);
+      else args.push('-f', 'lavfi', '-t', String(total), '-i', 'anoisesrc=color=brown:amplitude=0.015:sample_rate=44100');
+      const partes = fotos.map(
+        (_, i) =>
+          `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,` +
+          `zoompan=z='min(zoom+0.0008,1.08)':d=${Math.round(seg * 30)}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H}:fps=30,format=yuv420p[f${i}]`
+      );
+      let atual = 'f0';
+      for (let i = 1; i < fotos.length; i++) {
+        const off = (i * (seg - fade)).toFixed(2);
+        partes.push(`[${atual}][f${i}]xfade=transition=fade:duration=${fade}:offset=${off}[x${i}]`);
+        atual = `x${i}`;
+      }
+      const ia = fotos.length;
+      partes.push(`[${ia}:a]aresample=44100,aformat=channel_layouts=stereo,atrim=duration=${total.toFixed(2)},afade=t=out:st=${Math.max(0, total - 1).toFixed(2)}:d=1[aout]`);
+      args.push('-filter_complex', partes.join(';'), '-map', `[${atual}]`, '-map', '[aout]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-r', '30', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-t', total.toFixed(2), saida);
+      await ff.run(ff.bin, args, { timeoutMs: 3 * 60 * 1000 });
+      await ff.run(ff.bin, ['-y', '-v', 'error', '-i', fotos[0], '-vf', `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2`, '-frames:v', '1', '-q:v', '3', capa], { timeoutMs: 60000 }).catch(() => {});
+      const video = salvarMidia(user.id, saida, 'video/mp4');
+      const poster = existsSync(capa) ? salvarMidia(user.id, capa, 'image/jpeg') : null;
+      return { video, poster, duracao: Math.round(total), comMusica: !!musica };
+    } catch (e) {
+      if (e instanceof HttpError) throw e;
+      throw new HttpError(500, 'Não deu para montar o Reel com essas fotos. Tente de novo.');
+    } finally {
+      fazendoFotos--;
+      rmSync(pasta, { recursive: true, force: true });
+    }
+  };
   const listar = (userId) => db.prepare('SELECT * FROM edicao_jobs WHERE user_id = ? ORDER BY created_at DESC LIMIT 30').all(userId).map(jobView);
   const um = (userId, id) => {
     const j = db.prepare('SELECT * FROM edicao_jobs WHERE id = ? AND user_id = ?').get(id, userId);
@@ -298,5 +358,5 @@ export function makeEdicao({ db, cfg, wallet, hub, ff }) {
   const esperarFila = async () => {
     while (rodando || db.prepare(`SELECT 1 FROM edicao_jobs WHERE status IN ('fila','processando')`).get()) await new Promise((r) => setTimeout(r, 100));
   };
-  return { view, exigir, assinar, cancelar, renovar, criar, listar, um, esperarFila, parar: () => (parado = true), validar };
+  return { view, exigir, assinar, cancelar, renovar, criar, listar, um, esperarFila, parar: () => (parado = true), validar, fotosReel };
 }
