@@ -50,6 +50,8 @@ import logisticaRoutes from './routes/logistica.js';
 import pushRoutes from './routes/push.js';
 import pioneirosRoutes from './routes/pioneiros.js';
 import reelsRoutes from './routes/reels.js';
+import acervoRoutes from './routes/acervo.js';
+import { makeAcervo } from './acervo.js';
 import baixarRoutes from './routes/baixar.js';
 import trabalhoRoutes, { trabalhoAdminRoutes } from './routes/trabalho.js';
 import suporteRoutes from './routes/suporte.js';
@@ -126,6 +128,8 @@ export function createApp(cfg) {
   // Editor de vídeo (fila do ffmpeg, 1º mês grátis) e gravação das lives para cortes.
   deps.ff = cfg.ff || makeFfmpeg(cfg);
   deps.edicao = makeEdicao({ db, cfg, wallet, hub, ff: deps.ff });
+  // Acervo livre (músicas gratuitas e perfis dos artistas, só no servidor).
+  deps.acervo = makeAcervo({ db, cfg });
   deps.gravador = makeGravador({ db, cfg, hub, ff: deps.ff });
   deps.protecao = makeProtecao(deps);
   deps.inteligencia = makeInteligencia(deps);
@@ -142,7 +146,7 @@ export function createApp(cfg) {
   deps.clearLogin = (key) => attempts.delete(key);
   // Hub de Negócios e Arena Gamer (espaços de cada cliente, salas privadas e voz em grupo).
   deps.espacos = espacosRoutes(router, deps);
-  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes].forEach((r) => r(router, deps));
+  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes].forEach((r) => r(router, deps));
   router.get('/health', () => ({ ok: true, name: 'Realyz', time: now() }), { auth: false });
   // O que está ligado agora (o app pergunta ao abrir e mostra o aviso de compras bloqueadas).
   router.get('/status', () => ({
@@ -271,5 +275,5 @@ export function createApp(cfg) {
     } catch (e) {}
   }, 60000);
   if (crmTimer.unref) crmTimer.unref();
-  return { server, db, hub, wallet, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); deps.edicao.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, startPix };
+  return { server, db, hub, wallet, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, startPix };
 }

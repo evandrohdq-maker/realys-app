@@ -21,7 +21,7 @@ import ArtistaPaginaEditor from '../../../components/ArtistaPaginaEditor';
 import { useFavs, favList } from '../../../favorites';
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
-  subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, FREE_CREDIT,
+  subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
 } from '../../../music';
 
 const SEGS = [
@@ -252,7 +252,7 @@ export default function MusicTab() {
           ) : null}
           {gallery.map((t) => <Row key={t.id} t={t} list={gallery} />)}
           {!gallery.length ? <Text style={st.empty}>Nenhuma música encontrada.</Text> : null}
-          {gallery.some((t) => t.free) ? <Text style={[st.empty, { fontSize: 11 }]}>{FREE_CREDIT}</Text> : null}
+          {gallery.some((t) => t.free) ? <Text style={[st.empty, { fontSize: 11 }]}>{creditoLivre() || 'Músicas livres, com licença aberta.'}</Text> : null}
           <Text style={st.note}>Ouvir é livre. Quando uma música acaba, a próxima da lista começa sozinha. Para baixar, compre direto do artista.</Text>
         </>
       ) : null}

@@ -23,30 +23,11 @@ const r2 = (n) => Math.round(n * 100) / 100;
 export const priceFor = (artistValue) => r2(artistValue + MUSIC_FEE);
 export const artistGets = (price) => r2(Math.max(0, price - MUSIC_FEE));
 
-// Faixas livres de verdade: Kevin MacLeod (incompetech.com), licença Creative Commons BY 4.0.
-// Uso gratuito, inclusive comercial, desde que o crédito apareça (fica no nome do artista e no aviso da Galeria).
-// São grátis para ouvir no Realyz (sem venda). Quando o servidor de músicas estiver no ar, o ideal é
-// guardar uma cópia delas lá em vez de puxar do site do autor.
-const IC = (file) => `https://incompetech.com/music/royalty-free/mp3-royaltyfree/${encodeURIComponent(file)}`;
-export const FREE_CREDIT = 'Músicas livres: Kevin MacLeod (incompetech.com) · Licença CC BY 4.0';
-const KM = 'Kevin MacLeod';
-const SEED = [
-  { id: 'mu1', title: 'Paradise Found', genre: 'Pop', emoji: '🏝️', file: 'Paradise_Found.mp3' },
-  { id: 'mu2', title: 'Late Night Radio', genre: 'Pop', emoji: '🌃', file: 'Late Night Radio.mp3' },
-  { id: 'mu3', title: 'Cloud Dancer', genre: 'Eletrônica', emoji: '☁️', file: 'Cloud Dancer.mp3' },
-  { id: 'mu4', title: 'Boogie Party', genre: 'Rock', emoji: '🎸', file: 'Boogie Party.mp3' },
-  { id: 'mu5', title: 'Pleasant Porridge', genre: 'Rock', emoji: '🥣', file: 'Pleasant Porridge.mp3' },
-  { id: 'mu6', title: 'Galactic Rap', genre: 'Rap', emoji: '🪐', file: 'Galactic Rap.mp3' },
-  { id: 'mu7', title: 'Space Jazz', genre: 'Instrumental', emoji: '🎷', file: 'Space Jazz.mp3' },
-  { id: 'mu8', title: 'Vibing Over Venus', genre: 'Instrumental', emoji: '✨', file: 'Vibing Over Venus.mp3' },
-  { id: 'mu9', title: 'Morning', genre: 'Instrumental', emoji: '🌅', file: 'Morning.mp3' },
-  { id: 'mu10', title: 'Tiki Bar Mixer', genre: 'Instrumental', emoji: '🍹', file: 'Tiki Bar Mixer.mp3' },
-  { id: 'mu11', title: 'Del Rio Bravo', genre: 'Instrumental', emoji: '🌵', file: 'Del Rio Bravo.mp3' },
-  { id: 'mu12', title: 'Ether Vox', genre: 'Pop', emoji: '🌙', file: 'Ether Vox.mp3' },
-].map(({ file, ...t }) => ({ ...t, artist: KM, price: 0, free: true, license: 'CC BY 4.0', url: IC(file), cover: `https://picsum.photos/seed/realys-cd-${t.id}/400/400` }));
-
+// Músicas livres (Acervo livre): ficam no servidor do Realyz, com os perfis dos artistas e as
+// biografias. Nada disso vem dentro do aplicativo: o app busca quando abre (GET /acervo) e guarda
+// só a lista (nome, artista, endereço), nunca os arquivos. São grátis para ouvir e nunca são vendidas.
 const KEY = 'realys.music.v1';
-let data = { mine: [], playlists: [], plan: null, sales: 0, earned: 0, heard: 0, server: [] };
+let data = { mine: [], playlists: [], plan: null, sales: 0, earned: 0, heard: 0, server: [], acervo: [], acervoArtistas: [] };
 let loaded = false;
 const subs = new Set();
 const emit = () => subs.forEach((fn) => fn());
@@ -88,13 +69,27 @@ export function useMusic() {
   return data;
 }
 
-export const allTracks = () => [...data.mine, ...(data.server || []), ...SEED];
+export const allTracks = () => [...data.mine, ...(data.server || []), ...(data.acervo || [])];
+// Crédito das músicas livres que aparecem (o que a licença pede), vindo do servidor.
+export const creditoLivre = () => [...new Set((data.acervoArtistas || []).map((a) => a.credito).filter(Boolean))].join(' · ');
 
 // ---------- Músicas de verdade (servidor do Realyz) ----------
 // Faixas publicadas pelos artistas no servidor: entram na Galeria para todo mundo (id "srv_").
 const full = (u) => (u && u.startsWith('/') ? API_URL + u : u);
+export async function loadAcervo() {
+  if (!serverOn()) return;
+  const r = await api('GET', '/acervo');
+  data = {
+    ...data,
+    acervo: (r.faixas || []).map((f) => ({ id: f.id, acervoId: f.id, title: f.title, artist: f.artist, artistId: f.artistId, genre: f.genre, emoji: '🎵', cover: full(f.cover), price: 0, free: true, license: f.license, plays: f.plays, url: full(f.url), album: f.album, albumYear: f.albumYear, acervo: true })),
+    acervoArtistas: (r.artistas || []).map((a) => ({ ...a, foto: full(a.foto), capa: full(a.capa) })),
+  };
+  save();
+  emit();
+}
 export async function loadServerTracks() {
   if (!serverOn()) return;
+  loadAcervo().catch(() => {});
   const list = await api('GET', '/tracks');
   data = { ...data, server: list.map((t) => ({ id: 'srv_' + t.id, serverId: t.id, title: t.title, artist: t.artist, artistId: t.artistId, genre: t.genre, emoji: '🎵', cover: full(t.cover), price: t.price, plays: t.plays, url: full(t.url), real: true, album: t.album || null, albumCover: full(t.albumCover), albumYear: t.albumYear || null })) };
   emit();
@@ -111,16 +106,24 @@ export const serverArtistArea = () => api('GET', '/tracks/artista');
 // ---------- Galeria dos artistas (servidor) ----------
 // Lista dos artistas (para a faixa "Artistas" da Galeria) e a página de um artista:
 // capa, foto, história, fotos, álbuns com as músicas, as mais tocadas e os números.
-const faixaDoServidor = (t) => ({ id: 'srv_' + t.id, serverId: t.id, title: t.title, artist: t.artist, artistId: t.artistId, genre: t.genre, emoji: '🎵', cover: full(t.cover), price: t.price, plays: t.plays, url: full(t.url), real: true, album: t.album || null, albumCover: full(t.albumCover), albumYear: t.albumYear || null });
+const faixaServidor = (t) => ({ id: 'srv_' + t.id, serverId: t.id, title: t.title, artist: t.artist, artistId: t.artistId, genre: t.genre, emoji: '🎵', cover: full(t.cover), price: t.price, plays: t.plays, url: full(t.url), real: true, album: t.album || null, albumCover: full(t.albumCover), albumYear: t.albumYear || null });
 const pagina = (a) => ({ ...a, foto: full(a.foto), capa: full(a.capa), capaAlbum: full(a.capaAlbum), fotos: (a.fotos || []).map(full) });
-export const artistasDaGaleria = () => (serverOn() ? api('GET', '/artistas').then((l) => (l || []).map(pagina)) : Promise.resolve([]));
+const doAcervo = (id) => (data.acervoArtistas || []).some((a) => a.id === id);
+export const artistasDaGaleria = () =>
+  serverOn()
+    ? api('GET', '/artistas').then((l) => [...(l || []).map(pagina), ...(data.acervoArtistas || []).map((a) => ({ ...a, capaAlbum: (data.acervo.find((t) => t.artistId === a.id && t.cover) || {}).cover }))])
+    : Promise.resolve([]);
 export async function paginaDoArtista(id) {
-  const a = await api('GET', `/artistas/${id}`);
+  const a = await api('GET', doAcervo(id) ? `/acervo/artistas/${id}` : `/artistas/${id}`);
   return {
     ...pagina(a),
     albuns: (a.albuns || []).map((g) => ({ ...g, capa: full(g.capa), musicas: g.musicas.map(faixaDoServidor) })),
     maisTocadas: (a.maisTocadas || []).map(faixaDoServidor),
   };
+}
+// Faixa do acervo vem com o id dela (o mesmo da lista); a do artista do Realyz ganha o "srv_".
+function faixaDoServidor(t) {
+  return t.free ? (data.acervo || []).find((x) => x.id === t.id) || { ...t, id: t.id, cover: full(t.cover), url: full(t.url), price: 0, free: true, emoji: '🎵', acervo: true } : faixaServidor(t);
 }
 export const salvarPaginaArtista = (p) => api('PUT', '/artistas/eu', { ...p, capa: rel(p.capa), foto: rel(p.foto), fotos: (p.fotos || []).map(rel) });
 export const trackById = (id) => allTracks().find((t) => t.id === id) || null;
@@ -234,7 +237,14 @@ export function useArtistOpen() {
 }
 export const startTrack = (t) => playRadio(toRadio(t));
 // Toca a faixa (com a propaganda antes, quando é a vez dela e a tela de Músicas está aberta).
+// Conta o play no servidor (para as Mais tocadas da galeria do artista).
+const contarNoServidor = (t) => {
+  if (!serverOn() || !t) return;
+  if (t.acervo) api('POST', `/acervo/faixas/${t.id}/play`).catch(() => {});
+  else if (t.serverId) api('POST', `/tracks/${t.serverId}/play`).catch(() => {});
+};
 export function playTrack(t, list) {
+  contarNoServidor(t);
   if (list && list.length) queue = list.map((x) => x.id);
   if (countPlay(t) && adHook) {
     adDue = false;
