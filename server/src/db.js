@@ -1760,6 +1760,55 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS transit_trips_co ON transit_trips(company_id, status);
   `,
+  // Funcionários da empresa: a empresa convida uma conta pessoal do Realyz para trabalhar na loja dela
+  // (atender, vender). O funcionário aceita o termo e ganha o perfil "Vendedor · Loja" no app.
+  `
+  CREATE TABLE IF NOT EXISTS company_staff (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL REFERENCES companies(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    setor TEXT NOT NULL DEFAULT 'Vendas',
+    perms TEXT NOT NULL DEFAULT '{}',
+    fechar TEXT NOT NULL DEFAULT 'aprovacao',
+    status TEXT NOT NULL DEFAULT 'convidado',
+    termo TEXT,
+    invited_at INTEGER NOT NULL,
+    accepted_at INTEGER,
+    removed_at INTEGER,
+    last_seen INTEGER
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS company_staff_um ON company_staff(company_id, user_id);
+  CREATE INDEX IF NOT EXISTS company_staff_user ON company_staff(user_id, status);
+  CREATE TABLE IF NOT EXISTS staff_aprovacoes (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL REFERENCES companies(id),
+    staff_user_id TEXT NOT NULL REFERENCES users(id),
+    lead_id TEXT NOT NULL,
+    cliente TEXT,
+    dados TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'aguardando',
+    motivo TEXT,
+    decided_by TEXT,
+    created_at INTEGER NOT NULL,
+    decided_at INTEGER
+  );
+  CREATE INDEX IF NOT EXISTS staff_aprov_co ON staff_aprovacoes(company_id, status);
+  CREATE TABLE IF NOT EXISTS staff_atribuicoes (
+    company_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    staff_user_id TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (company_id, client_id)
+  );
+  CREATE TABLE IF NOT EXISTS staff_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id TEXT NOT NULL,
+    staff_user_id TEXT NOT NULL,
+    acao TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS staff_log_co ON staff_log(company_id, at DESC);
+  `,
 ];
 
 export function openDb(file) {
