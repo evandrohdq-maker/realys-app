@@ -548,7 +548,7 @@ export async function authToken() {
 export async function uploadMedia(uri, mime, uso) {
   const file = await fetch(uri);
   const buf = await file.arrayBuffer();
-  const d = await api('PUT', uso === 'privado' ? '/media?uso=privado' : '/media', buf, { 'Content-Type': mime });
+  const d = await api('PUT', uso === 'privado' ? '/media?uso=privado' : uso === 'musica' ? '/media?musica=1' : '/media', buf, { 'Content-Type': mime });
   return API_URL + d.url;
 }
 

@@ -28,6 +28,16 @@ const TYPES = {
   // Música de estúdio (como os artistas exportam): o servidor converte para AAC leve e apaga o original.
   'audio/wav': 'audio', 'audio/x-wav': 'audio', 'audio/wave': 'audio', 'audio/vnd.wave': 'audio',
   'audio/flac': 'audio', 'audio/x-flac': 'audio', 'audio/aiff': 'audio', 'audio/x-aiff': 'audio',
+  // Outros formatos que o artista pode ter (o servidor converte para AAC na hora).
+  'audio/opus': 'audio', 'audio/x-ms-wma': 'audio', 'audio/amr': 'audio', 'audio/3gpp': 'audio', 'audio/x-caf': 'audio',
+};
+// Nomes diferentes para o mesmo formato (cada celular/navegador manda de um jeito).
+const APELIDO = { 'audio/mp3': 'audio/mpeg', 'audio/mpeg3': 'audio/mpeg', 'audio/x-mpeg': 'audio/mpeg', 'audio/x-mp3': 'audio/mpeg', 'audio/x-m4a': 'audio/mp4', 'audio/m4a': 'audio/mp4', 'audio/x-aac': 'audio/aac', 'audio/aacp': 'audio/aac', 'audio/x-wav': 'audio/wav', 'audio/vnd.wav': 'audio/wav' };
+// Música de artista (?musica=1): tudo que não toca em qualquer celular e navegador vira AAC.
+const TOCA_EM_TUDO = new Set(['audio/mpeg', 'audio/mp4', 'audio/aac']);
+const tipoDe = (req) => {
+  const m = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  return APELIDO[m] || m;
 };
 // Formatos de estúdio: pesados (WAV de 4 min ~ 40 MB); viram .m4a AAC 256 kbps (~8 MB).
 export const ESTUDIO = new Set(['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave', 'audio/flac', 'audio/x-flac', 'audio/aiff', 'audio/x-aiff']);
@@ -63,8 +73,9 @@ export default function mediaRoutes(r, { db, cfg, hub, ff }) {
   //   revisar  -> fica escondido até a equipe liberar;
   //   liberar  -> aparece normalmente. Biquíni, maiô e sunga podem.
   r.put('/media', async ({ req, raw, user, query }) => {
-    const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    const mime = tipoDe(req);
     const uso = query && query.uso === 'privado' ? 'privado' : 'publico';
+    const musica = !!(query && query.musica === '1');
     // Arquivo (PDF, Word...): só dentro de conversa. Não passa por conversão nem pela regra de imagem.
     if (DOCS[mime]) {
       if (uso !== 'privado') fail(415, 'Arquivos (PDF, Word, planilha) só podem ser enviados nas conversas.');
@@ -76,7 +87,7 @@ export default function mediaRoutes(r, { db, cfg, hub, ff }) {
       db.prepare('INSERT INTO media (id, owner_id, mime, size, created_at, uso, moderacao, nudez, hash) VALUES (?,?,?,?,?,?,?,?,?)').run(idD, user.id, mime, raw.length, now(), 'privado', 'liberado', null, hashD);
       return { id: idD, url: `/media/${idD}${DOCS[mime]}`, type: 'arquivo', size: raw.length };
     }
-    if (!TYPES[mime]) fail(415, 'Tipo de arquivo não aceito. Envie foto (JPG, PNG, WEBP), vídeo (MP4), música (MP3) ou, nas conversas, PDF, Word, Excel ou PowerPoint.');
+    if (!TYPES[mime]) fail(415, 'Tipo de arquivo não aceito. Envie foto (JPG, PNG, WEBP), vídeo (MP4), música (MP3, M4A, WAV, FLAC, AIFF, OGG, OPUS, WMA) ou, nas conversas, PDF, Word, Excel ou PowerPoint.');
     if (!raw.length) fail(400, 'Arquivo vazio.');
     const id = newId('md');
     const file = join(dir, id);
@@ -102,7 +113,7 @@ export default function mediaRoutes(r, { db, cfg, hub, ff }) {
       writeFileSync(file, raw);
       // WAV/FLAC/AIFF: converte na hora (uns segundos) para AAC leve e apaga o original pesado.
       // Sem ffmpeg no servidor, guarda como veio (o celular toca WAV também).
-      if (ESTUDIO.has(mime) && (await fx.ok())) {
+      if ((ESTUDIO.has(mime) || (musica && TYPES[mime] === 'audio' && !TOCA_EM_TUDO.has(mime))) && (await fx.ok())) {
         try {
           size = await fx.audioLeve(file);
           mimeFinal = 'audio/mp4';
@@ -133,7 +144,7 @@ export default function mediaRoutes(r, { db, cfg, hub, ff }) {
     // pelo endereço que é vídeo/som e já abrem no player certo (foto fica sem extensão, como antes).
     const ext = TYPES[mime] === 'video' ? '.mp4' : EXT[mimeFinal] || '';
     return { id, url: `/media/${id}${ext}`, type: TYPES[mime], size, moderacao, convertido: mimeFinal !== mime ? mimeFinal : undefined, repetido: ligado };
-  }, { raw: true, status: 201, limitMb: (req) => (ESTUDIO.has(String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase()) ? cfg.maxAudioMb || 150 : cfg.maxUploadMb) });
+  }, { raw: true, status: 201, limitMb: (req) => (ESTUDIO.has(tipoDe(req)) || /musica=1/.test(req.url || '') ? cfg.maxAudioMb || 150 : cfg.maxUploadMb) });
 
   // Fila de revisão humana (só o administrador): liberar ou remover.
   r.get('/admin/moderacao', () => ({
