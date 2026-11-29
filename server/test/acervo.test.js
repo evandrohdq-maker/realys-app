@@ -104,3 +104,24 @@ test('cópias: uma por vez, se identificando; com 429 para aquele site e tenta d
   assert.ok(pedidos < 2 + 40, `pedidos ${pedidos}`);
   assert.ok(r.feitas > 0);
 });
+
+test('site que bloqueia o download (403 ou página no lugar do MP3) não apaga a música', async () => {
+  const { makeAcervo } = await import('../src/acervo.js');
+  const { estiloDe } = await import('../src/acervoFontes.js');
+  assert.equal(estiloDe('trap gospel'), 'Gospel');
+  assert.equal(estiloDe('sertanejo modao'), 'Sertanejo');
+  assert.equal(estiloDe('dark_trap mafia'), 'Rap');
+  app.db.prepare(`UPDATE acervo_faixas SET url = 'https://incompetech.com/x.mp3', ativo = 1 WHERE id = 'mu3'`).run();
+  app.db.prepare(`UPDATE acervo_faixas SET url = 'https://bloqueia.example/y.mp3', ativo = 1 WHERE id = 'mu6'`).run();
+  const baixar = async (url) => {
+    if (url.includes('incompetech')) return new Response('', { status: 403 });
+    if (url.includes('bloqueia')) return new Response('<html>robô</html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    return new Response(Buffer.from('img'), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+  };
+  const ac = makeAcervo({ db: app.db, cfg: { dataDir: dir }, buscar: async () => [], baixar, pausaMs: 0 });
+  const r = await ac.baixarCopias();
+  assert.ok(r.esperando.includes('incompetech.com') && r.esperando.includes('bloqueia.example'));
+  const ativas = app.db.prepare(`SELECT COUNT(*) n FROM acervo_faixas WHERE id IN ('mu3', 'mu6') AND ativo = 1`).get().n;
+  assert.equal(ativas, 2);
+  assert.equal((await call('GET', '/acervo', null, null)).faixas.length >= 2, true);
+});

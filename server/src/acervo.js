@@ -65,10 +65,13 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetch, p
   const guardar = async (url, tipo) => {
     // Com calma e se identificando (os sites de origem bloqueiam quem baixa sem nome e rápido demais).
     const res = await baixar(url, { redirect: 'follow', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(60000) });
-    if (res.status === 429 || res.status === 503) throw Object.assign(new Error(`HTTP ${res.status}`), { esperar: new URL(url).hostname });
+    // 401/403 (o site bloqueou o robô), 429 e 5xx: não é a música que sumiu, é o site que pediu
+    // para esperar. Para de baixar dele nesta rodada e tenta de novo mais tarde; a faixa continua.
+    if ([401, 403, 429].includes(res.status) || res.status >= 500) throw Object.assign(new Error(`HTTP ${res.status}`), { esperar: new URL(url).hostname });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const mime = String(res.headers.get('content-type') || '').split(';')[0].trim();
-    if (tipo === 'audio' && !/^audio\//.test(mime)) throw new Error('não é áudio');
+    // Página no lugar do arquivo (bloqueio do site): também é "esperar", não "sumiu".
+    if (tipo === 'audio' && !/^audio\//.test(mime)) throw Object.assign(new Error('não é áudio'), { esperar: new URL(url).hostname });
     if (tipo === 'imagem' && !/^image\//.test(mime)) throw new Error('não é imagem');
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > 60 * 1024 * 1024) throw new Error('arquivo grande demais');
@@ -109,8 +112,9 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetch, p
         if (e.esperar) esperando.add(e.esperar);
         else {
           console.warn(`[acervo] não deu para guardar ${rotulo}: ${e.message}`);
-          // Música que não existe mais na fonte (ou não é áudio) sai do acervo, para não ficar muda no app.
-          if (tipo === 'audio' && /HTTP 4\d\d|não é áudio|grande demais|saiu com/.test(e.message)) db.prepare('UPDATE acervo_faixas SET ativo = 0 WHERE id = ?').run(rotulo);
+          // Só sai do acervo a música que não existe mais na fonte (404/410) ou que é grande demais.
+          // Se não deu para guardar a cópia por outro motivo, ela continua tocando pelo link da fonte.
+          if (tipo === 'audio' && /HTTP 40[4]|HTTP 410|grande demais/.test(e.message)) db.prepare('UPDATE acervo_faixas SET ativo = 0 WHERE id = ?').run(rotulo);
         }
       }
       await dorme(pausaMs);
@@ -171,7 +175,7 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetch, p
 
   semear();
   // Produção: busca músicas novas e baixa as cópias um pouco depois de ligar (sem atrasar a
-  // subida do servidor) e de novo uma vez por semana.
+  // subida do servidor) e de novo todo dia.
   const timers = [];
   const rodar = async () => {
     if (cfg.acervoImportar) await importar().catch((e) => console.warn(`[acervo] importar: ${e.message}`));
@@ -179,7 +183,7 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetch, p
   };
   if (cfg.acervoImportar || cfg.acervoBaixar) {
     const t1 = setTimeout(rodar, 20000);
-    const t2 = setInterval(rodar, 7 * 86400000);
+    const t2 = setInterval(rodar, 86400000); // todo dia
     // O que ficou faltando (site pediu para esperar): tenta de novo a cada hora.
     const t3 = setInterval(() => cfg.acervoBaixar && baixarCopias().catch(() => {}), 3600000);
     [t1, t2, t3].forEach((t) => t.unref && t.unref());

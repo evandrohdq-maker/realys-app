@@ -1651,6 +1651,20 @@ const MIGRATIONS = [
   `
   UPDATE acervo_faixas SET ativo = 0 WHERE externo LIKE 'commons:%' OR genero NOT IN ('Eletrônica', 'Remix', 'Rap', 'Funk', 'Pagode', 'Pop', 'Rock') OR id IN ('mu1', 'mu2', 'mu4', 'mu5', 'mu7', 'mu8', 'mu9', 'mu10', 'mu11', 'mu12');
   UPDATE acervo_artistas SET ativo = 0 WHERE NOT EXISTS (SELECT 1 FROM acervo_faixas f WHERE f.artista_id = acervo_artistas.id AND f.ativo = 1);
+  `,  // Acervo: religa as faixas dos estilos do Realyz que foram desligadas por engano (o site de
+  // origem bloqueou o download da cópia e o servidor achou que a música tinha sumido).
+  `
+  UPDATE acervo_faixas SET ativo = 1 WHERE ativo = 0
+    AND genero IN ('Eletrônica', 'Remix', 'Rap', 'Funk', 'Pagode', 'Pop', 'Rock', 'Sertanejo', 'Gospel')
+    AND (externo IS NULL OR externo NOT LIKE 'commons:%')
+    AND id NOT IN ('mu1', 'mu2', 'mu4', 'mu5', 'mu7', 'mu8', 'mu9', 'mu10', 'mu11', 'mu12')
+    AND lower(url) NOT LIKE '%.mid' AND lower(url) NOT LIKE '%.midi'
+    AND lower(titulo || ' ' || COALESCE(descricao, '')) NOT LIKE '%instrumental%'
+    AND lower(titulo || ' ' || COALESCE(descricao, '')) NOT LIKE '%piano%'
+    AND lower(titulo || ' ' || COALESCE(descricao, '')) NOT LIKE '%cinematic%'
+    AND lower(titulo || ' ' || COALESCE(descricao, '')) NOT LIKE '%classical%';
+  UPDATE acervo_faixas SET url = 'https://' || substr(url, 8) WHERE url LIKE 'http://%';
+  UPDATE acervo_artistas SET ativo = 1 WHERE EXISTS (SELECT 1 FROM acervo_faixas f WHERE f.artista_id = acervo_artistas.id AND f.ativo = 1);
   `,
 ];
 
