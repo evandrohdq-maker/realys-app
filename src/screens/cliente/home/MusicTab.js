@@ -48,6 +48,7 @@ export default function MusicTab() {
   const [genre, setGenre] = useState(null);
   // Mostra as músicas aos poucos (30 de cada vez): abrir e sair das Músicas fica rápido.
   const [mostrar, setMostrar] = useState(POR_VEZ);
+  const [creditosOpen, setCreditosOpen] = useState(false);
   useEffect(() => setMostrar(POR_VEZ), [q, genre]);
   const [ad, setAd] = useState(null); // faixa esperando a propaganda terminar
   const [left, setLeft] = useState(AD_SECS);
@@ -292,7 +293,30 @@ export default function MusicTab() {
             </TouchableOpacity>
           ) : null}
           {!gallery.length ? <Text style={st.empty}>Nenhuma música encontrada.</Text> : null}
-          {gallery.some((t) => t.free) ? <Text style={[st.empty, { fontSize: 11 }]}>{creditoLivre() || 'Músicas livres, com licença aberta.'}</Text> : null}
+          {gallery.some((t) => t.free) ? (
+            // Créditos das músicas livres: em vez do paredão de nomes, um link que abre a lista (um artista por linha).
+            <TouchableOpacity style={{ alignSelf: 'center', paddingVertical: 8 }} onPress={() => setCreditosOpen(true)} accessibilityLabel="Ver créditos e licenças das músicas livres">
+              <Text style={{ color: colors.muted, fontSize: 12, textDecorationLine: 'underline' }}>Créditos e licenças{creditoLivre().length ? ` (${creditoLivre().length})` : ''}</Text>
+            </TouchableOpacity>
+          ) : null}
+          <Modal visible={creditosOpen} animationType="slide" transparent onRequestClose={() => setCreditosOpen(false)}>
+            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }}>
+              <View style={{ backgroundColor: colors.bg || '#fff', borderTopLeftRadius: 18, borderTopRightRadius: 18, maxHeight: '80%', padding: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                  <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16, flex: 1 }}>Créditos e licenças</Text>
+                  <TouchableOpacity onPress={() => setCreditosOpen(false)} accessibilityLabel="Fechar créditos">
+                    <Ionicons name="close" size={24} color={colors.text} />
+                  </TouchableOpacity>
+                </View>
+                <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 10 }}>Músicas livres do Acervo, com licença aberta (Creative Commons). Grátis para ouvir, não são vendidas.</Text>
+                <ScrollView>
+                  {creditoLivre().length ? creditoLivre().map((c) => (
+                    <Text key={c} style={{ color: colors.text, fontSize: 13, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border || '#ddd' }}>{c}</Text>
+                  )) : <Text style={{ color: colors.muted, fontSize: 13 }}>Músicas livres, com licença aberta.</Text>}
+                </ScrollView>
+              </View>
+            </View>
+          </Modal>
           <Text style={st.note}>Ouvir é livre. Quando uma música acaba, a próxima da lista começa sozinha. Para baixar, compre direto do artista.</Text>
         </>
       ) : null}
