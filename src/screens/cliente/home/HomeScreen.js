@@ -1,6 +1,7 @@
 import { openProduct } from '../../../components/ProductSheet';
 import { ComoFuncionaCard } from '../../../components/ComoFunciona';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import LinkCard from '../../../components/LinkCard';
 import { openMedia } from '../../../components/MediaViewer';
 import { openServerProfile } from '../../../components/ServerProfile';
 import { mediaUrl } from '../../../api';
@@ -994,6 +995,8 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                     <PostPhoto uri={it.p.image} style={styles.postImg} />
                   </TouchableOpacity>
                 ) : null}
+                {/* Link de fora (vídeo de outra rede, foto do Facebook...): cartão com imagem, site e título. */}
+                {it.p.link ? <LinkCard link={it.p.link} /> : null}
                 {it.p.video ? (
                   <TouchableOpacity activeOpacity={0.92} onPress={() => openMedia([{ video: it.p.video, title: it.p.author, sub: it.p.text }])} style={[styles.postImg, { backgroundColor: '#14120E', alignItems: 'center', justifyContent: 'center' }]} accessibilityLabel={`Ver o vídeo de ${it.p.author}`}>
                     <Ionicons name="play-circle" size={56} color="#F5C331" />

@@ -1,4 +1,5 @@
 // Parte social: perfis, amizades, posts, stories, depoimentos (como no Orkut), mensagens e denúncias.
+import { previaDoLink, limparUrl } from '../linkPrevia.js';
 import { moderateText, antiDesvio } from '../moderacaoTexto.js';
 import { fail, newId, now, str, oneOf } from '../http.js';
 import { makePaginas } from '../paginas.js';
@@ -45,9 +46,19 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     return JSON.stringify({ id: t(m.id, 60), title: t(m.title, 120), artist: t(m.artist, 120), cover: m.cover ? t(m.cover, 300) : null, url: t(url, 300), start: Math.max(0, Number(m.start) || 0), len: Math.max(0, Math.min(90, Number(m.len) || 0)) });
   };
   // Post de página: a autora é a página (página anônima nunca mostra o dono).
+  const VENDA_FORA = 'Link de venda de produto de fora não é permitido no Realyz. Para vender, cadastre o produto na sua loja do Realyz (Estoque ou Vitrine). Vídeos, fotos e posts de outras redes podem.';
+  const linkDe = (j) => {
+    if (!j) return null;
+    try {
+      return JSON.parse(j);
+    } catch (e) {
+      return null;
+    }
+  };
   const postView = (p) => ({
     id: p.id, kind: p.kind, text: p.text, media: p.media, mediaType: tipoMidia(p.media), bg: p.bg || null, visibility: p.visibility, flagged: !!p.flagged, createdAt: p.created_at, expiresAt: p.expires_at,
     musica: musicaDe(p.musica),
+    link: linkDe(p.link),
     author: p.pagina_id ? { id: p.pagina_id, name: p.pg_name, username: p.pg_handle, photo: p.pg_photo || p.pg_cover || null, pagina: true } : { id: p.author_id, name: p.author_name, username: p.author_username, photo: p.author_photo },
     pagina: p.pagina_id ? { id: p.pagina_id, name: p.pg_name, handle: p.pg_handle, anon: !!p.pg_anon } : null,
   });
@@ -215,24 +226,47 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
   );
 
   // ── Posts e stories ──
-  r.post('/posts', ({ body, user }) => {
+  // Prévia do link antes de publicar (o app mostra o cartão com título, imagem e site).
+  r.get('/link/previa', async ({ query }) => {
+    if (!limparUrl(query.url)) fail(400, 'Link inválido. Use um endereço que comece com https://');
+    const p = await previaDoLink(query.url);
+    if (!p) fail(400, 'Esse link não pode ser usado.');
+    if (p.venda) fail(422, VENDA_FORA, 'venda_fora');
+    return p;
+  });
+
+  r.post('/posts', async ({ body, user }) => {
     const kind = body.kind === 'story' ? 'story' : 'post';
     const text = str(body.text, 'o texto', { optional: true, max: 2200 });
     const media = str(body.media, 'a mídia', { optional: true, max: 300 }) || null;
-    if (!text && !media) fail(400, 'Escreva algo ou escolha uma foto ou vídeo.');
+    // Link de fora (vídeo, post de outra rede, loja, propaganda): só no post do feed.
+    let link = null;
+    if (body.link && kind === 'post') {
+      if (!limparUrl(body.link)) fail(400, 'Link inválido. Use um endereço que comece com https://');
+      link = await previaDoLink(body.link);
+      if (!link) fail(400, 'Esse link não pode ser usado.');
+      if (link.venda) fail(422, VENDA_FORA, 'venda_fora');
+      delete link.venda;
+    }
+    if (!text && !media && !link) fail(400, 'Escreva algo, escolha uma foto ou cole um link.');
     const m = moderateText(text, 'publico');
     if (!m.ok) fail(422, m.why, m.kind);
+    if (link) {
+      const ml = moderateText(`${link.title} ${link.desc}`, 'publico');
+      if (!ml.ok) fail(422, 'O conteúdo desse link não é permitido no Realyz.', ml.kind);
+    }
     // Proteção Realyz: golpe escancarado não é publicado; suspeita de golpe ou fake news vai para a fila.
-    const barra = protecao && text ? protecao.barrarPost(text) : null;
+    const conteudo = [text, link && `${link.url} ${link.title} ${link.desc}`].filter(Boolean).join(' ');
+    const barra = protecao && conteudo ? protecao.barrarPost(conteudo) : null;
     if (barra) fail(422, barra, 'golpe');
     const id = newId('ps');
     const t = now();
     const bg = typeof body.bg === 'string' && /^#[0-9a-f]{6}$/i.test(body.bg) ? body.bg : null;
     const musica = musicaSalvar(body.musica);
-    db.prepare('INSERT INTO posts (id, author_id, kind, text, media, visibility, created_at, expires_at, bg, musica) VALUES (?,?,?,?,?,?,?,?,?,?)').run(
-      id, user.id, kind, text, media, body.visibility === 'amigos' ? 'amigos' : 'todos', t, kind === 'story' ? t + 86400000 : null, bg, musica
+    db.prepare('INSERT INTO posts (id, author_id, kind, text, media, visibility, created_at, expires_at, bg, musica, link) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(
+      id, user.id, kind, text, media, body.visibility === 'amigos' ? 'amigos' : 'todos', t, kind === 'story' ? t + 86400000 : null, bg, musica, link ? JSON.stringify(link) : null
     );
-    if (protecao && text) protecao.post(id, text);
+    if (protecao && conteudo) protecao.post(id, conteudo);
     return postView(db.prepare(`${POST_SQL} WHERE p.id = ?`).get(id));
   }, { status: 201 });
 

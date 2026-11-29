@@ -15,6 +15,8 @@ import { stories, contacts } from '../homeData';
 import { useServerFeed, storyGroups, myServerStories } from '../serverSocial';
 import { openServerProfile } from '../components/ServerProfile';
 import { api } from '../api';
+import LinkCard from '../components/LinkCard';
+import { medirAncora } from '../ancora';
 import { conectado } from '../serverShop';
 import { StoryViewer, StoryComposer } from './cliente/home/Stories';
 import { CommunityHub, CommunityExtras, TopTabs, COMMUNITY_TOP, COMMUNITY_TOP_KEYS } from './cliente/home/HomeScreen';
@@ -45,11 +47,12 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
   const [anchor, setAnchor] = useState(null); // onde fica o "+" na tela (o menu abre logo abaixo dele)
   const [fotoAberta, setFotoAberta] = useState(false); // ver a própria foto do perfil
   const plusRef = useRef(null);
-  const abrirMais = () => {
-    const n = plusRef.current;
-    if (n && n.measureInWindow) n.measureInWindow((x, y, w, h) => { setAnchor({ x, y, w, h }); setAdding(true); });
-    else { setAnchor(null); setAdding(true); }
-  };
+  // O menu de publicar abre flutuando colado ao "+": no computador, do lado direito dele.
+  const abrirMais = () =>
+    medirAncora(plusRef, (anc) => {
+      setAnchor(anc);
+      setAdding(true);
+    }, Platform.OS === 'web' ? { side: 'right' } : {});
   const [posting, setPosting] = useState(false);
   const [writingDep, setWritingDep] = useState(false);
   const [reeling, setReeling] = useState(false); // publicar um Reel (vídeo curto)
@@ -248,13 +251,15 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
         onPick={(k) => {
           setAdding(false);
           if (k === 'post') setPosting(true);
+          if (k === 'link') setPosting('link');
           if (k === 'reel') setReeling(true);
           if (k === 'story') setComposing(true);
           if (k === 'dep') setWritingDep(true);
         }}
       />
       <PostComposer
-        visible={posting}
+        visible={!!posting}
+        modoLink={posting === 'link'}
         onClose={() => setPosting(false)}
         onPublish={(post, destaque) => {
           dispatch({ type: 'POST_PUBLISH', post: { ...post, author: userName } });
@@ -308,7 +313,8 @@ function AddSheet({ visible, onClose, onPick, anchor }) {
   const opts = [
     ['story', 'Registro', 'aperture-outline'],
     ['reel', 'Reel', 'play-circle-outline'],
-    ['post', 'Publicação', 'create-outline'],
+    ['post', 'Foto ou texto', 'image-outline'],
+    ['link', 'Link', 'link-outline'],
     ['dep', 'Depoimento', 'chatbox-ellipses-outline'],
   ];
   const W = 176;
@@ -367,10 +373,31 @@ function FotoPerfil({ visible, photo, name, temStory, onClose, onStory, onAdd })
 }
 
 // Nova publicação no feed: texto e, se quiser, uma foto do celular.
-function PostComposer({ visible, onClose, onPublish }) {
+// modoLink: abre já com o campo do link (vídeo de outra rede, foto do Facebook, post...).
+function PostComposer({ visible, onClose, onPublish, modoLink }) {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [image, setImage] = useState(null);
+  const [comLink, setComLink] = useState(false);
+  const [url, setUrl] = useState('');
+  const [previa, setPrevia] = useState(null); // { url, site, title, desc, image }
+  const [linkErro, setLinkErro] = useState('');
+  const [buscando, setBuscando] = useState(false);
+  // Colou o link: o servidor monta a prévia (título, imagem e site) e confere as regras.
+  useEffect(() => {
+    setPrevia(null);
+    setLinkErro('');
+    const u = url.trim();
+    if (!comLink || !/\S+\.\S+/.test(u)) return undefined;
+    const t = setTimeout(() => {
+      setBuscando(true);
+      api('GET', `/link/previa?url=${encodeURIComponent(u)}`)
+        .then((p) => setPrevia(p))
+        .catch((e) => setLinkErro((e && e.message) || 'Não deu para ler esse link.'))
+        .finally(() => setBuscando(false));
+    }, 700);
+    return () => clearTimeout(t);
+  }, [url, comLink]);
   const [destaque, setDestaque] = useState(DESTAQUE_VAZIO);
   const [ia, setIa] = useState(false);
   useEffect(() => {
@@ -379,7 +406,11 @@ function PostComposer({ visible, onClose, onPublish }) {
     setText('');
     setImage(null);
     setDestaque(DESTAQUE_VAZIO);
-  }, [visible]);
+    setComLink(!!modoLink);
+    setUrl('');
+    setPrevia(null);
+    setLinkErro('');
+  }, [visible, modoLink]);
   const pick = async () => {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -392,7 +423,8 @@ function PostComposer({ visible, onClose, onPublish }) {
       Alert.alert('Não deu para abrir a galeria', 'Tente de novo em instantes.');
     }
   };
-  const ok = text.trim() || image;
+  const linkPronto = comLink && previa && !linkErro;
+  const ok = (text.trim() || image || linkPronto) && !(comLink && url.trim() && !linkPronto);
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <KeyboardLift style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -403,7 +435,7 @@ function PostComposer({ visible, onClose, onPublish }) {
           <Text style={styles.sheetTitle}>Nova publicação</Text>
           <TouchableOpacity
             disabled={!ok}
-            onPress={() => onPublish({ id: 'n' + Date.now(), text: text.trim(), image, likes: 0, comments: 0, time: 'agora', ...(ia ? { ia: true } : {}) }, destaque)}
+            onPress={() => onPublish({ id: 'n' + Date.now(), text: text.trim(), image, likes: 0, comments: 0, time: 'agora', ...(ia ? { ia: true } : {}), ...(linkPronto ? { link: previa } : {}) }, destaque)}
             style={[styles.publishBtn, !ok && { opacity: 0.4 }]}
           >
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '800' }}>Publicar</Text>
@@ -413,10 +445,10 @@ function PostComposer({ visible, onClose, onPublish }) {
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="Compartilhe algo com a comunidade…"
+            placeholder={comLink ? 'Escreva algo sobre o link (opcional)…' : 'Compartilhe algo com a comunidade…'}
             placeholderTextColor={colors.muted}
             multiline
-            autoFocus
+            autoFocus={!modoLink}
             style={styles.postInput}
           />
           {/* Emojis para pôr no texto da publicação */}
@@ -433,6 +465,31 @@ function PostComposer({ visible, onClose, onPublish }) {
             <Ionicons name="image-outline" size={18} color={colors.primary} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', marginLeft: 8 }}>{image ? 'Trocar foto' : 'Adicionar foto'}</Text>
           </TouchableOpacity>
+          {/* Link de fora: vídeo de comédia, foto do Facebook, post de outra rede... Venda de produto de fora não pode. */}
+          {comLink ? (
+            <View style={{ marginTop: 12 }}>
+              <TextInput
+                value={url}
+                onChangeText={setUrl}
+                placeholder="Cole o link (ex.: https://...)"
+                placeholderTextColor={colors.muted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                autoFocus={!!modoLink}
+                style={styles.linkInput}
+              />
+              {buscando ? <Text style={styles.linkInfo}>Lendo o link…</Text> : null}
+              {linkErro ? <Text style={[styles.linkInfo, { color: '#B42318' }]}>{linkErro}</Text> : null}
+              {previa ? <LinkCard link={previa} onRemove={() => (setUrl(''), setPrevia(null))} /> : null}
+              <Text style={[styles.linkInfo, { marginTop: 6 }]}>Pode: vídeos, fotos e posts de outras redes, notícias. Não pode: venda de produto de fora (para vender, cadastre o produto na sua loja do Realyz).</Text>
+            </View>
+          ) : (
+            <TouchableOpacity style={styles.photoBtn} onPress={() => setComLink(true)}>
+              <Ionicons name="link-outline" size={18} color={colors.primary} />
+              <Text numberOfLines={1} style={{ color: colors.primary, fontWeight: '700', marginLeft: 8 }}>Adicionar link</Text>
+            </TouchableOpacity>
+          )}
           {/* Feito com IA: vídeos, animes e artes de inteligência artificial (aparece na aba IA do Trends). */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14 }}>
             <Ionicons name="sparkles" size={18} color="#7B6CF6" />
@@ -683,6 +740,8 @@ function Grid({ title, groups, onOpen, seen }) {
 
 const AV = 62;
 const styles = StyleSheet.create({
+  linkInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontSize: 15, backgroundColor: '#fff' },
+  linkInfo: { color: colors.muted, fontSize: 11.5, marginTop: 4 },
   reelSec: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 18, marginBottom: 8 },
   reelChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, marginRight: 8, marginBottom: 8 },
   reelChipOn: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
