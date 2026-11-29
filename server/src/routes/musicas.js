@@ -6,8 +6,10 @@ import { exigirTrabalho } from '../trabalho.js';
 import { fail, newId, now, str, money, toReais } from '../http.js';
 import { tx } from '../db.js';
 import { moderateText } from '../moderacaoTexto.js';
+import { makeArtistaPacote, PACOTES_ARTISTA } from '../artistaPacote.js';
 
 export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
+  const pacote = makeArtistaPacote(db, wallet);
   const FEE = () => Math.round((cfg.musicFee ?? 0.99) * 100);
   const view = (t) => ({
     id: t.id, artistId: t.artist_id, artist: t.artist_name, title: t.title, genre: t.genre, url: t.url, cover: t.cover,
@@ -58,7 +60,9 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
 
   r.get('/tracks', ({ query }) => {
     const g = query.genre ? String(query.genre) : null;
-    return db.prepare(`${SQL} WHERE t.active = 1 ${g ? 'AND t.genre = ?' : ''} ORDER BY t.created_at DESC LIMIT 200`).all(...(g ? [g] : [])).map(view);
+    pacote.renovarTodos();
+    // Pacote Turnê: as músicas do artista vêm primeiro na Galeria.
+    return db.prepare(`${SQL} WHERE t.active = 1 ${g ? 'AND t.genre = ?' : ''} ORDER BY COALESCE((SELECT 1 FROM artista_pacotes ap WHERE ap.user_id = t.artist_id AND ap.pacote = 'turne' AND ap.status IN ('ativo','cancelado') AND ap.pago_ate > ?), 0) DESC, t.created_at DESC LIMIT 200`).all(now(), ...(g ? [g] : [])).map(view);
   }, { auth: false });
 
   r.delete('/tracks/:id', ({ user, params }) => {
@@ -134,12 +138,32 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
       FROM users u
       WHERE u.id IN (SELECT artist_id FROM tracks WHERE active = 1) OR u.id IN (SELECT user_id FROM artista_paginas)
       ORDER BY plays DESC, ult DESC LIMIT 60`).all();
-    return rows.map((x) => {
+    pacote.renovarTodos();
+    const lista = rows.map((x) => {
       const p = db.prepare('SELECT * FROM artista_paginas WHERE user_id = ?').get(x.id);
       const capa = db.prepare('SELECT COALESCE(album_capa, cover) AS c FROM tracks WHERE artist_id = ? AND active = 1 AND COALESCE(album_capa, cover) IS NOT NULL ORDER BY created_at DESC LIMIT 1').get(x.id);
-      return { ...paginaView(x, p), musicas: x.n, plays: x.plays || 0, capaAlbum: capa ? capa.c : null };
+      const nivel = pacote.nivel(x.id);
+      return { ...paginaView(x, p), musicas: x.n, plays: x.plays || 0, capaAlbum: capa ? capa.c : null, destaque: nivel > 0, _nivel: nivel };
     });
+    // Pacote Turnê aparece antes dos outros (a ordem do resto não muda).
+    return lista.map((a, i) => [a, i]).sort((x, y) => (y[0]._nivel >= 2) - (x[0]._nivel >= 2) || x[1] - y[1]).map(([{ _nivel, ...a }]) => a);
   }, { auth: false });
+
+  // Artistas em destaque (pacote Destaque ou Turnê): a fila do topo das Músicas.
+  r.get('/artistas/destaque', () => {
+    pacote.renovarTodos();
+    return db.prepare(`SELECT u.id, u.name, u.photo, ap.pacote FROM artista_pacotes ap JOIN users u ON u.id = ap.user_id WHERE ap.status IN ('ativo','cancelado') AND ap.pago_ate > ? AND u.status = 'ativo' ORDER BY CASE ap.pacote WHEN 'turne' THEN 0 ELSE 1 END, ap.desde`).all(now())
+      .map((x) => ({ ...paginaView(x, db.prepare('SELECT * FROM artista_paginas WHERE user_id = ?').get(x.id)), destaque: true, pacote: x.pacote }));
+  }, { auth: false });
+
+  // Pacote do artista: tabela, o meu, contratar e cancelar.
+  r.get('/artistas/pacotes', () => ({ pacotes: Object.entries(PACOTES_ARTISTA).map(([id, p]) => ({ id, nome: p.nome, valor: p.cents / 100, itens: p.itens })), aviso: 'Publicar e vender músicas é grátis. O pacote é só para divulgação.' }), { auth: false });
+  r.get('/artistas/eu/pacote', ({ user }) => ({ pacote: pacote.view(pacote.renovar(user.id) || null) }));
+  r.post('/artistas/eu/pacote', ({ user, body, roles }) => {
+    exigirTrabalho(db, user, 'artista', roles, cfg);
+    return { pacote: pacote.contratar(user.id, String((body || {}).pacote || '')) };
+  });
+  r.post('/artistas/eu/pacote/cancelar', ({ user }) => ({ pacote: pacote.cancelar(user.id) }));
   r.get('/artistas/:id', ({ params }) => {
     const u = db.prepare(`SELECT id, name, photo FROM users WHERE id = ? AND kind != 'sistema'`).get(String(params.id || '').slice(0, 64));
     if (!u) fail(404, 'Artista não encontrado.');

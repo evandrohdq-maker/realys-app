@@ -1677,6 +1677,15 @@ const MIGRATIONS = [
   `,  // Músicas: o artista publica pela página dele (não pelo perfil social).
   `
   ALTER TABLE tracks ADD COLUMN pagina_id TEXT;
+  `,  // Pacote do artista (divulgação, opcional): Destaque ou Turnê, mensal pela carteira.
+  `
+  CREATE TABLE artista_pacotes (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    pacote TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'ativo',
+    desde INTEGER NOT NULL,
+    pago_ate INTEGER NOT NULL
+  );
   `,
 ];
 

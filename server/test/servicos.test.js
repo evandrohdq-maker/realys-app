@@ -206,3 +206,23 @@ test('cliente fiel: visita mais barata da 2ª vez em diante, e a taxa do Realyz 
   // O Realyz fica com os mesmos R$ 9 (15% de 60); o prestador recebe 30 - 9 = 21.
   assert.equal(await saldo(pre.accessToken), 51 + 21);
 });
+
+test('pacote do artista: opcional, cobra da carteira, põe em destaque e a Turnê vem primeiro', async () => {
+  const art = await signup('Leo Cantor', '27449473003', 'leocantor');
+  const pag = await call('POST', '/paginas', art.accessToken, { name: 'Leo Som', category: 'arte' });
+  const t = await call('POST', '/tracks', art.accessToken, { title: 'Chão Batido', genre: 'Sertanejo', artistValue: 2, url: '/media/lc1', paginaId: pag.id });
+  const tabela = await call('GET', '/artistas/pacotes');
+  assert.deepEqual(tabela.pacotes.map((p) => p.valor), [49.9, 99.9]);
+  await assert.rejects(call('POST', '/artistas/eu/pacote', art.accessToken, { pacote: 'turne' }), /402/); // sem saldo
+  await call('POST', '/wallet/deposit', art.accessToken, { amount: 150 });
+  const p = await call('POST', '/artistas/eu/pacote', art.accessToken, { pacote: 'turne' });
+  assert.equal(p.pacote.status, 'ativo');
+  assert.equal(await saldo(art.accessToken), 50.1);
+  assert.ok((await call('GET', '/artistas/destaque')).some((a) => a.id === art.user.id));
+  const lista = await call('GET', '/artistas');
+  assert.equal(lista[0].id, art.user.id);
+  assert.equal(lista[0].destaque, true);
+  assert.equal((await call('GET', '/tracks'))[0].id, t.id);
+  // Cancelar: vale até o fim do mês pago.
+  assert.equal((await call('POST', '/artistas/eu/pacote/cancelar', art.accessToken)).pacote.status, 'ate_o_fim');
+});
