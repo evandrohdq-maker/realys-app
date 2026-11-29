@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { newId, now } from './http.js';
-import { buscarCcmixter, buscarCommons, biografiaWikipedia, gravarNoAcervo, buscarJson, UA } from './acervoFontes.js';
+import { buscarCcmixter, buscarCommons, biografiaWikipedia, gravarNoAcervo, buscarJson, fetchOuCurl, UA } from './acervoFontes.js';
 
 const IC = (file) => `https://incompetech.com/music/royalty-free/mp3-royaltyfree/${encodeURIComponent(file)}`;
 const CAPA = (id) => `https://picsum.photos/seed/realys-cd-${id}/600/600`;
@@ -42,7 +42,7 @@ export const ACERVO_INICIAL = [
 // Licenças aceitas no acervo: só as que deixam usar num app com propaganda (uso comercial).
 export const LICENCAS_ACERVO = ['CC0', 'Domínio público', 'CC BY 4.0', 'CC BY 3.0', 'CC BY-SA 4.0', 'CC BY-SA 3.0'];
 
-export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetch, pausaMs = 1500 }) {
+export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetchOuCurl, pausaMs = 1500 }) {
   const mediaDir = join(cfg.dataDir, 'media');
   mkdirSync(mediaDir, { recursive: true });
 
@@ -69,11 +69,14 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetch, p
     // para esperar. Para de baixar dele nesta rodada e tenta de novo mais tarde; a faixa continua.
     if ([401, 403, 429].includes(res.status) || res.status >= 500) throw Object.assign(new Error(`HTTP ${res.status}`), { esperar: new URL(url).hostname });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const mime = String(res.headers.get('content-type') || '').split(';')[0].trim();
+    let mime = String(res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const buf = Buffer.from(await res.arrayBuffer());
+    // Site antigo que manda o MP3 como "arquivo qualquer": confere pelo começo do próprio arquivo.
+    const pareceMp3 = buf.length > 1000 && (buf.slice(0, 3).toString() === 'ID3' || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0));
+    if (tipo === 'audio' && !/^audio\//.test(mime) && pareceMp3) mime = 'audio/mpeg';
     // Página no lugar do arquivo (bloqueio do site): também é "esperar", não "sumiu".
     if (tipo === 'audio' && !/^audio\//.test(mime)) throw Object.assign(new Error('não é áudio'), { esperar: new URL(url).hostname });
     if (tipo === 'imagem' && !/^image\//.test(mime)) throw new Error('não é imagem');
-    const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > 60 * 1024 * 1024) throw new Error('arquivo grande demais');
     const id = newId('md');
     const arq = join(mediaDir, id);

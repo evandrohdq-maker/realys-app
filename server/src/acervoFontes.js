@@ -8,13 +8,50 @@
 //     A biografia do artista vem da Wikipédia (licença CC BY-SA), com o crédito.
 //
 // Tudo passa por um "buscador" (fetch) injetável, para os testes rodarem sem internet.
+import { execFile } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { newId, now } from './http.js';
 
 export const UA = 'RealyzAcervo/1.0 (https://realyz.com.br; acervo livre de musicas com credito)';
+
+// Baixa pelo curl do sistema. Serve para sites com servidor muito antigo (como o ccMixter), em que
+// o fetch do Node recusa a conexão segura ("fetch failed") mas o curl consegue.
+export function viaCurl(url, { headers = {}, timeoutMs = 60000 } = {}) {
+  const arq = join(tmpdir(), 'realyz-curl-' + newId('c'));
+  const args = ['-sS', '-L', '--max-time', String(Math.ceil(timeoutMs / 1000)), '-o', arq, '-w', '%{http_code} %{content_type}'];
+  for (const [k, v] of Object.entries(headers)) args.push('-H', `${k}: ${v}`);
+  args.push(url);
+  return new Promise((resolve, reject) => {
+    execFile('curl', args, { timeout: timeoutMs + 5000 }, (err, out) => {
+      if (err) {
+        rmSync(arq, { force: true });
+        return reject(new Error(`curl: ${String(err.message).split('\n')[0]}`));
+      }
+      const [status, ...tipo] = String(out).trim().split(' ');
+      let corpo = Buffer.alloc(0);
+      try {
+        corpo = readFileSync(arq);
+      } catch (e) {}
+      rmSync(arq, { force: true });
+      resolve(new Response(corpo, { status: Number(status) || 502, headers: { 'content-type': tipo.join(' ') || 'application/octet-stream' } }));
+    });
+  });
+}
+// fetch normal; se a conexão falhar (não é erro de HTTP, é o site que não conversa), tenta pelo curl.
+export async function fetchOuCurl(url, op = {}) {
+  try {
+    return await fetch(url, op);
+  } catch (e) {
+    if (op.signal && op.signal.aborted && /timeout/i.test(String(op.signal.reason))) throw e;
+    return viaCurl(url, { headers: op.headers || {} });
+  }
+}
 export const buscarJson = async (url) => {
-  const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+  const res = await fetchOuCurl(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`HTTP ${res.status} em ${new URL(url).hostname}`);
-  return res.json();
+  return JSON.parse(await res.text());
 };
 
 const semHtml = (t) => String(t || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
