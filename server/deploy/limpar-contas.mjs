@@ -7,7 +7,9 @@ import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const arquivo = process.argv[2] || 'data/realys.db';
-const executar = process.argv[3] === '--apagar';
+const executar = process.argv.includes('--apagar');
+// --conta=usuario: apaga só essa conta (admin, analista e contas de teste nunca saem).
+const conta = (process.argv.find((a) => a.startsWith('--conta=')) || '').slice(8).replace(/^[*@]/, '').toLowerCase();
 const db = new DatabaseSync(arquivo);
 
 const todos = db.prepare('SELECT id, name, username, kind, roles, teste FROM users').all();
@@ -16,7 +18,8 @@ const fica = (u) => {
   return u.kind === 'sistema' || u.teste || roles.includes('admin') || roles.includes('analista');
 };
 const ficam = todos.filter(fica);
-const saem = todos.filter((u) => !fica(u));
+const saem = todos.filter((u) => !fica(u) && (!conta || String(u.username || '').toLowerCase() === conta));
+if (conta && !saem.length) console.log(`Nenhuma conta *${conta} para apagar.`);
 console.log(`Ficam ${ficam.length}: ${ficam.map((u) => '*' + (u.username || u.name)).join(', ')}`);
 console.log(`Saem ${saem.length}: ${saem.map((u) => '*' + (u.username || u.name)).join(', ') || '(nenhuma)'}`);
 if (!executar || !saem.length) process.exit(0);

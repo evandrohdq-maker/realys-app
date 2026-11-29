@@ -52,6 +52,21 @@ export const onInstallStatus = (fn) => {
   return () => sub && sub.remove && sub.remove();
 };
 
+// Manda ao servidor o motivo do último fechamento inesperado (se houver), para descobrir na hora
+// o que derrubou o app em vez de adivinhar. Silencioso: sem servidor, não faz nada.
+export function reportarUltimoFechamento() {
+  try {
+    if (!Native || !Native.ultimoFechamento || !API_URL) return;
+    const txt = Native.ultimoFechamento();
+    if (!txt) return;
+    fetch(`${API_URL}/app/erro`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ build: CURRENT_BUILD, texto: String(txt).slice(0, 8000), aparelho: `${Platform.constants && Platform.constants.Model} Android ${Platform.Version}` }),
+    }).catch(() => {});
+  } catch (e) {}
+}
+
 export const REPO = 'evandrohdq-maker/realys-app';
 export const CURRENT_BUILD = Number(BUILD.build) || 0;
 export const VERSION_LABEL = CURRENT_BUILD ? `versão ${CURRENT_BUILD}` : 'versão de desenvolvimento';
@@ -60,44 +75,92 @@ export const VERSION_LABEL = CURRENT_BUILD ? `versão ${CURRENT_BUILD}` : 'vers�
 const APK_NAME = 'realys-update.apk';
 const apkFile = () => new File(Paths.cache, APK_NAME);
 
-// Tag publicada pelo GitHub: "demo-12" -> 12
-const buildFromTag = (tag) => {
-  const m = String(tag || '').match(/(\d+)\s*$/);
-  return m ? Number(m[1]) : 0;
-};
 
+// Código fixo deste celular (sorteado uma vez): o servidor usa para liberar a versão nova aos poucos
+// (5%, 25%… 100%), sempre para os mesmos aparelhos primeiro.
+let _id = null;
+async function idDoAparelho() {
+  if (_id) return _id;
+  const arq = (Legacy.documentDirectory || '') + 'realyz-aparelho.txt';
+  try {
+    const t = (await Legacy.readAsStringAsync(arq)).trim();
+    if (t) return (_id = t);
+  } catch (e) {}
+  _id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  try {
+    await Legacy.writeAsStringAsync(arq, _id);
+  } catch (e) {}
+  return _id;
+}
+
+// Quem decide se tem versão nova é só o servidor do Realyz: é lá que o admin pausa uma versão com
+// bug ou libera aos poucos. Sem resposta do servidor, o app segue na versão que tem (antes caía no
+// GitHub, que passaria por cima da pausa).
 export async function checkForUpdate() {
-  // Primeiro o servidor do Realyz (funciona com o repositório privado); se ele ainda não tiver o APK, o GitHub.
-  if (API_URL) {
-    try {
-      // Resposta em até 4 s; servidor lento não segura a verificação.
-      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const t = setTimeout(() => ctl && ctl.abort(), 4000);
-      const r = await fetch(`${API_URL}/app/versao`, { headers: { Accept: 'application/json' }, signal: ctl ? ctl.signal : undefined }).finally(() => clearTimeout(t));
-      if (r.ok) {
-        const v = await r.json();
-        return { available: !!v.url && v.build > CURRENT_BUILD, latest: v.build, current: CURRENT_BUILD, url: v.url, size: v.size || 0, notes: (v.notes || '').trim(), name: v.name || `Realyz ${v.build}` };
-      }
-    } catch (e) {
-      // sem servidor agora: tenta o GitHub
+  if (!API_URL) return { available: false, current: CURRENT_BUILD };
+  const id = await idDoAparelho();
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = setTimeout(() => ctl && ctl.abort(), 4000);
+  const r = await fetch(`${API_URL}/app/versao?id=${encodeURIComponent(id)}`, { headers: { Accept: 'application/json' }, signal: ctl ? ctl.signal : undefined }).finally(() => clearTimeout(t));
+  if (!r.ok) throw new Error('servidor respondeu ' + r.status);
+  const v = await r.json();
+  return { available: !!v.url && v.build > CURRENT_BUILD, latest: v.build, current: CURRENT_BUILD, url: v.url, size: v.size || 0, notes: (v.notes || '').trim(), name: v.name || `Realyz ${v.build}` };
+}
+
+// ── Trava "o app sempre abre" ──
+// Antes de baixar, o app deixa uma marca com a versão que está instalando. Se a atualização der
+// certo, o app reabre já na versão nova e a marca é apagada. Se o app FECHAR no meio (bug, falta de
+// memória), a marca fica: na abertura seguinte o app vê que a última tentativa morreu, pula a
+// atualização e abre normal. Só tenta essa mesma versão de novo depois de 24 h (ou pelo Perfil →
+// Verificar atualizações). Assim um bug na atualização nunca deixa o cliente sem conseguir entrar.
+const MARCA = () => (Legacy.documentDirectory || '') + 'realyz-atualizando.json';
+const ESPERA_DEPOIS_DE_CAIR = 24 * 60 * 60 * 1000;
+
+export async function marcarTentativa(build) {
+  try {
+    await Legacy.writeAsStringAsync(MARCA(), JSON.stringify({ build, em: Date.now(), de: CURRENT_BUILD }));
+  } catch (e) {}
+}
+export async function limparTentativa() {
+  try {
+    await Legacy.deleteAsync(MARCA(), { idempotent: true });
+  } catch (e) {}
+}
+// true = a última tentativa de instalar essa versão derrubou o app há pouco: não tenta agora.
+export async function tentativaCaiu(build) {
+  try {
+    const m = JSON.parse(await Legacy.readAsStringAsync(MARCA()));
+    if (!m || !m.build) return false;
+    // A marca é de uma versão que já está instalada (deu certo) ou mais velha: apaga.
+    if (m.build <= CURRENT_BUILD) {
+      await limparTentativa();
+      return false;
     }
+    if (build && m.build !== build) return false; // versão nova diferente: pode tentar
+    return Date.now() - (m.caiuEm || m.em) < ESPERA_DEPOIS_DE_CAIR;
+  } catch (e) {
+    return false;
   }
-  const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-    headers: { Accept: 'application/vnd.github+json' },
-  });
-  if (!res.ok) throw new Error('GitHub respondeu ' + res.status);
-  const rel = await res.json();
-  const latest = buildFromTag(rel.tag_name);
-  const apk = (rel.assets || []).find((a) => String(a.name).toLowerCase().endsWith('.apk'));
-  return {
-    available: !!apk && latest > CURRENT_BUILD,
-    latest,
-    current: CURRENT_BUILD,
-    url: apk ? apk.browser_download_url : null,
-    size: apk ? apk.size : 0,
-    notes: (rel.body || '').trim(),
-    name: rel.name || rel.tag_name,
-  };
+}
+// Abertura do app: se sobrou marca de uma versão que não chegou a instalar, a tentativa caiu.
+// Grava quando caiu (para contar as 24 h) e manda o aviso ao servidor junto com o diagnóstico.
+export async function conferirTentativaAnterior() {
+  try {
+    const m = JSON.parse(await Legacy.readAsStringAsync(MARCA()));
+    if (!m || !m.build) return;
+    if (m.build <= CURRENT_BUILD) return limparTentativa();
+    if (!m.caiuEm) {
+      m.caiuEm = Date.now();
+      await Legacy.writeAsStringAsync(MARCA(), JSON.stringify(m));
+      if (API_URL) {
+        fetch(`${API_URL}/app/erro`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ build: CURRENT_BUILD, texto: `A atualização para a versão ${m.build} fechou o app no meio. O app pulou a atualização e abriu normal.` }),
+        }).catch(() => {});
+      }
+    }
+  } catch (e) {}
 }
 
 // Apaga o APK que ficou da última atualização. Roda toda vez que o app abre:

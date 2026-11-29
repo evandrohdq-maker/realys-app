@@ -92,6 +92,13 @@ class RealysUpdaterModule : Module() {
     Events("onInstallStatus", "onPipChange", "onLiveOverlay", "onRadioNotif")
 
     OnCreate {
+      // Diagnóstico: se o app cair por erro, guarda o motivo num arquivo para mandar ao servidor
+      // na próxima abertura (o administrador vê em /app/erros).
+      try {
+        val ctx = context.applicationContext
+        val antes = Thread.getDefaultUncaughtExceptionHandler()
+        if (antes !is CapturaErro) Thread.setDefaultUncaughtExceptionHandler(CapturaErro(ctx, antes))
+      } catch (e: Throwable) {}
       InstallResultReceiver.listener = { status, message ->
         sendEvent("onInstallStatus", mapOf("status" to status, "message" to (message ?: "")))
       }
@@ -337,6 +344,33 @@ class RealysUpdaterModule : Module() {
       LiveOverlay.onAction = null
     }
 
+    // Por que o app fechou da última vez: erro guardado pelo CapturaErro e, no Android 11+, o motivo que
+    // o próprio Android registrou (falta de memória, travou, erro nativo). Entrega uma vez só.
+    Function("ultimoFechamento") {
+      val partes = mutableListOf<String>()
+      try {
+        val f = File(context.filesDir, "realyz-erro.txt")
+        if (f.exists()) {
+          partes.add(f.readText().take(6000))
+          f.delete()
+        }
+      } catch (e: Throwable) {}
+      try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+          val prefs = context.getSharedPreferences("realyz-diag", Context.MODE_PRIVATE)
+          val visto = prefs.getLong("saida", 0L)
+          val r = am.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull()
+          if (r != null && r.timestamp > visto) {
+            prefs.edit().putLong("saida", r.timestamp).apply()
+            val nomes = mapOf(1 to "saiu normal", 2 to "sinal", 3 to "FALTA DE MEMÓRIA", 4 to "ERRO (Java)", 5 to "ERRO NATIVO", 6 to "TRAVOU (ANR)", 7 to "erro ao iniciar", 8 to "permissão mudou", 9 to "memória demais", 10 to "fechado pela pessoa", 11 to "dependência", 12 to "outro", 13 to "congelado", 14 to "pacote mudou/atualizado")
+            partes.add("Android: " + (nomes[r.reason] ?: "motivo ${r.reason}") + " | ${r.description ?: ""} | importância ${r.importance} | memória ${r.pss / 1024} MB | quando ${r.timestamp}")
+          }
+        }
+      } catch (e: Throwable) {}
+      partes.joinToString("\n---\n")
+    }
+
     Function("supportsSilentUpdate") { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
 
     // A chave "Instalar apps desconhecidos" do Re@lys está ligada?
@@ -390,5 +424,17 @@ class RealysUpdaterModule : Module() {
       }
       sessionId
     }
+  }
+}
+
+// Guarda o erro que derrubou o app (com o caminho no código) antes de o Android fechar.
+class CapturaErro(private val ctx: Context, private val antes: Thread.UncaughtExceptionHandler?) : Thread.UncaughtExceptionHandler {
+  override fun uncaughtException(t: Thread, e: Throwable) {
+    try {
+      val sw = java.io.StringWriter()
+      e.printStackTrace(java.io.PrintWriter(sw))
+      File(ctx.filesDir, "realyz-erro.txt").writeText("Thread ${t.name}: " + sw.toString().take(6000))
+    } catch (x: Throwable) {}
+    antes?.uncaughtException(t, e)
   }
 }
