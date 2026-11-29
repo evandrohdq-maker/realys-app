@@ -24,6 +24,7 @@ import eventosRoutes from './routes/eventos.js';
 import musicasRoutes from './routes/musicas.js';
 import livesRoutes from './routes/lives.js';
 import transporteRoutes from './routes/transporte.js';
+import equipeRoutes, { makeEquipe } from './routes/equipe.js';
 import mediaRoutes from './routes/media.js';
 import adminRoutes from './routes/admin.js';
 import { exigirBiometria, exigirPrazoBiometria } from './bioGate.js';
@@ -118,7 +119,17 @@ export function createApp(cfg) {
   hub.offline = push.aviso;
   // Contas de teste: dinheiro fictício nunca chega a conta real, ao caixa nem às notas (src/teste.js).
   protegerDinheiroDeTeste(db, wallet, fiscal);
-  const deps = { db, cfg, wallet, hub, userById, publicUser, cipher, matcher, biometria, fiscal, pix, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
+  // Funcionários da empresa: mensagem de cliente e venda nova também avisam quem está trabalhando
+  // pela empresa agora (routes/equipe.js).
+  const equipe = makeEquipe({ db, hub, cfg });
+  const enviar = hub.send.bind(hub);
+  hub.send = (userId, type, data) => {
+    enviar(userId, type, data);
+    try {
+      equipe.espelhar(userId, type, data);
+    } catch (e) {}
+  };
+  const deps = { db, cfg, wallet, hub, equipe, userById, publicUser, cipher, matcher, biometria, fiscal, pix, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
   // IA do Realyz (atendente das empresas e copiloto de vendas).
   deps.ia = cfg.ia || makeIA(cfg);
   deps.planos = makePlanos(db);
@@ -147,7 +158,7 @@ export function createApp(cfg) {
   deps.clearLogin = (key) => attempts.delete(key);
   // Hub de Negócios e Arena Gamer (espaços de cada cliente, salas privadas e voz em grupo).
   deps.espacos = espacosRoutes(router, deps);
-  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, transporteRoutes].forEach((r) => r(router, deps));
+  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, transporteRoutes, equipeRoutes].forEach((r) => r(router, deps));
   router.get('/health', () => ({ ok: true, name: 'Realyz', time: now() }), { auth: false });
   // O que está ligado agora (o app pergunta ao abrir e mostra o aviso de compras bloqueadas).
   router.get('/status', () => ({
@@ -220,6 +231,16 @@ export function createApp(cfg) {
         }
         // Compras temporariamente bloqueadas (src/comprasGate.js).
         exigirComprasLiberadas(cfg, route, req.method, ctx.roles, ctx.user);
+        // Funcionário trabalhando pela empresa (perfil "Vendedor · Loja"): responde como a empresa,
+        // só nas rotas liberadas (routes/equipe.js).
+        const comoEmpresa = req.headers['x-realyz-empresa'];
+        if (comoEmpresa) {
+          const { dono, staff } = equipe.agirComo(ctx.user, comoEmpresa, req.method, url.pathname);
+          ctx.staffUser = ctx.user;
+          ctx.staff = staff;
+          ctx.user = dono;
+          ctx.roles = JSON.parse(dono.roles);
+        }
       }
       if (route.opts.raw) ctx.raw = await readBody(req, (route.opts.limitMb ? route.opts.limitMb(req) : cfg.maxUploadMb) * 1024 * 1024);
       else if (req.method !== 'GET' && req.method !== 'DELETE') {
@@ -231,6 +252,10 @@ export function createApp(cfg) {
         }
       } else ctx.body = {};
 
+      // Funcionário não marca "fechado" direto quando a empresa pede aprovação: usa "Fechar negócio".
+      if (ctx.staff && req.method === 'PATCH' && /^\/crm\/leads\//.test(url.pathname) && ctx.body && ctx.body.stage === 'fechado' && (!ctx.staff.p.fechar || ctx.staff.fechar !== 'direto')) {
+        throw new HttpError(403, ctx.staff.p.fechar ? 'Na sua empresa o fechamento passa por aprovação: use "Fechar negócio".' : 'A empresa não liberou fechar negócio para o seu setor.', 'precisa_aprovacao');
+      }
       const out = await rodarComoTeste(ctx.user, () => route.handler(ctx));
       if (res.headersSent) return; // a rota já respondeu sozinha (ex.: arquivo de mídia)
       sendJson(res, route.opts.status || 200, out === undefined ? { ok: true } : out, cors);

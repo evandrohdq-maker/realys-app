@@ -93,7 +93,7 @@ export function sendJson(res, status, data, cors) {
 
 export const corsHeaders = (origin) => ({
   'Access-Control-Allow-Origin': origin,
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match, X-Realyz-Empresa, Cache-Control',
   'Access-Control-Expose-Headers': 'ETag',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
   // Site no computador: o navegador guarda a permissão por 2 h (antes perguntava antes de cada pedido).

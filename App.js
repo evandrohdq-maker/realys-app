@@ -99,6 +99,8 @@ import ProviderProfile from './src/screens/cliente/ProviderProfile';
 import { ProviderPreviewModal } from './src/components/ProviderPreview';
 import TransitScreen from './src/screens/cliente/TransitScreen';
 import TransporteEmpresaScreen from './src/screens/empresa/TransporteEmpresaScreen';
+import TrabalhoEmpresaScreen from './src/screens/cliente/TrabalhoEmpresaScreen';
+import { ConviteEquipeHost, MaletaTrabalho } from './src/components/EquipeKit';
 import SosScreen from './src/screens/cliente/SosScreen';
 import ArtistsScreen from './src/screens/cliente/ArtistsScreen';
 import PageScreen from './src/screens/empresa/PageScreen';
@@ -195,6 +197,8 @@ const TABS = {
     // Date: sem botão na barra. Abre pelo coraçãozinho discreto do Perfil (e pelo menu ⋮ e pela Lotus).
     { key: 'encontros', label: 'Date', icon: 'heart-outline', Comp: EncontrosScreen, hidden: true },
     { key: 'transporte', label: 'Transporte', icon: 'bus-outline', Comp: TransitScreen, hidden: true },
+    // Trabalho na empresa: o painel do funcionário que uma empresa liberou (maleta no topo).
+    { key: 'trabalho', label: 'Trabalho', icon: 'briefcase-outline', Comp: TrabalhoEmpresaScreen, hidden: true },
     { key: 'socorro', label: 'Socorro', icon: 'medkit-outline', Comp: SosScreen, hidden: true },
     { key: 'artistas', label: 'Artistas', icon: 'musical-notes-outline', Comp: ArtistsScreen, hidden: true },
     { key: 'vagas', label: 'Empregos', icon: 'briefcase-outline', Comp: JobsScreen, hidden: true },
@@ -788,6 +792,8 @@ function Shell({ inviteTick }) {
               </TouchableOpacity>
               {/* Pedidos e carrinho, ao lado de mensagens (saiu da barra de baixo). */}
               {canOpen('pedidos') ? <PedidosIcon style={styles.iconBtn} active={current.key === 'pedidos'} onPress={() => pick({ tab: 'pedidos' })} /> : null}
+              {/* Maleta: trabalhar pela empresa que me contratou (só aparece para funcionários). */}
+              {canOpen('trabalho') ? <MaletaTrabalho style={styles.iconBtn} active={current.key === 'trabalho'} onPress={() => pick({ tab: 'trabalho' })} /> : null}
             </>
           ) : null}
           {/* Fotinha do perfil: toque abre o Perfil social; no Perfil, tocar de novo abre o PAINEL do perfil de trabalho
@@ -822,6 +828,8 @@ function Shell({ inviteTick }) {
       <ScreenShareBar />
       {/* Minha live ainda saindo do aparelho (em qualquer tela): faixa vermelha com Encerrar. */}
       <LiveOnAirBar />
+      {/* Convite de trabalho de uma empresa: termo do funcionário e onde fica o painel novo. */}
+      <ConviteEquipeHost navigate={pick} />
       <View style={styles.subHeader}>
         <AlertPill />
         <VenuePill style={[styles.idPill, { marginRight: 6 }]} textStyle={styles.idText} />

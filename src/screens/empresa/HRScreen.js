@@ -3,6 +3,7 @@
 // - Currículo completo do candidato, entrevista marcada com dia, hora e formato (na empresa ou por vídeo).
 // - Banco de talentos: pessoas abertas a propostas perto da empresa, para convidar para a vaga.
 // - Nova vaga com benefícios, habilidades, "aceita sem experiência" e destaque.
+import { EquipeEmpresa } from '../../components/EquipeKit';
 import React, { useState } from 'react';
 import { KeyboardLift } from '../../keyboard';
 import { View, StyleSheet, TouchableOpacity, Alert, ScrollView, Modal, Switch } from 'react-native';
@@ -94,6 +95,8 @@ export default function HRScreen() {
   return (
     <Screen>
       <Title sub="Anuncie vagas e contrate pessoas verificadas">RH</Title>
+      {/* Quem a empresa contratou trabalha pelo painel dela no Realyz (convite + termo + biometria). */}
+      <EquipeEmpresa />
 
       <View style={styles.stats}>
         {[

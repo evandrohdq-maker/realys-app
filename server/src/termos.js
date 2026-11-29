@@ -150,12 +150,12 @@ export const TERMO_ADESAO = {
 
 // Termo da empresa prestadora. A empresa aceita este termo antes de colocar qualquer colaborador para prestar serviço
 // pelo Realyz. Quando o texto mudar, a versão muda.
-export const TERMO_EMPRESA_VERSAO = '2026-11-empresa-v5';
+export const TERMO_EMPRESA_VERSAO = '2026-11-empresa-v6';
 
 export const TERMO_EMPRESA = {
   versao: TERMO_EMPRESA_VERSAO,
   titulo: 'Termo de Responsabilidade da Empresa Prestadora',
-  atualizado: '28 de novembro de 2026',
+  atualizado: '29 de novembro de 2026',
   itens: [
     {
       titulo: '1. Objeto',
@@ -167,7 +167,7 @@ export const TERMO_EMPRESA = {
     },
     {
       titulo: '3. Cadastro dos colaboradores',
-      texto: 'A empresa cadastra cada colaborador com dados verdadeiros e vincula-o à sua estrutura. Só presta serviço pelo Realyz o colaborador cadastrado e vinculado à empresa. Isso vale também para os funcionários de atendimento (equipe do CRM): o perfil de cada um é criado pelo responsável da empresa, que escolhe a classe (função) e o que ele pode fazer, e só passa a atender depois de cadastrar a própria biometria. A empresa responde pelos atendimentos, propostas e fechamentos feitos pelos seus funcionários e deve desligar no Realyz quem deixar a empresa.',
+      texto: 'A empresa cadastra cada colaborador com dados verdadeiros e vincula-o à sua estrutura. Só presta serviço pelo Realyz o colaborador cadastrado e vinculado à empresa. Isso vale também para os funcionários de atendimento (equipe do CRM): o perfil de cada um é criado pelo responsável da empresa, que escolhe a classe (função) e o que ele pode fazer, e só passa a atender depois de cadastrar a própria biometria. A empresa responde pelos atendimentos, propostas e fechamentos feitos pelos seus funcionários e deve desligar no Realyz quem deixar a empresa. A empresa pode liberar o painel dela para os funcionários que contratou: ela convida a conta pessoal de cada um pelo *usuário do Realyz, escolhe o setor, o que cada um pode fazer e se o fechamento de negócio é direto ou passa pela aprovação de um setor da empresa. O funcionário aceita o termo do funcionário e trabalha em nome da empresa, sem pagar plano ao Realyz (o uso está coberto por este termo e pelo plano da empresa). A biometria aprovada é obrigatória para todo funcionário, sem exceção. O vínculo de trabalho (contrato, salário, comissão e horário) é só entre a empresa e o funcionário: o Realyz fornece a ferramenta e não é empregador de ninguém. Tudo o que o funcionário faz pelo painel fica registrado com o nome dele, e a empresa pode tirar o acesso a qualquer momento.',
     },
     {
       titulo: '4. Verificação facial dos colaboradores',
