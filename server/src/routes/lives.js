@@ -53,9 +53,16 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
   // Sinal de vida de quem transmite: o app manda a cada 30 s enquanto a imagem está saindo.
   // Fechou a aba/o app sem encerrar: depois de 90 s sem sinal, a live sai do ar sozinha (antes ficava
   // "ao vivo" para sempre, e quem entrava via só "a imagem ainda não chegou").
-  // Só vale para lives que já mandaram sinal (apps antigos, que não mandam, não são derrubados).
+  // Vale para toda live: a que travou antes de a imagem sair (nunca mandou sinal) também cai, com
+  // folga de 3 min desde que abriu. Ao religar o servidor, as lives abertas ganham 90 s para voltar
+  // a mandar sinal; sem isso, ficavam "ao vivo" para sempre (live fantasma com 0 assistindo).
   const pings = new Map(); // liveId -> último sinal
   const SEM_SINAL_MS = 90000;
+  const FOLGA_INICIO_MS = 90000;
+  {
+    const t = now();
+    for (const l of db.prepare(`SELECT id FROM lives WHERE status = 'ao_vivo'`).all()) pings.set(l.id, t);
+  }
   const encerrarParadas = () => {
     const t = now();
     for (const [id, last] of pings) {
@@ -109,6 +116,8 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     db.prepare('INSERT INTO lives (id, host_id, host_type, host_name, cat, title, source, status, started_at, segmento) VALUES (?,?,?,?,?,?,?,?,?,?)').run(
       id, user.id, hostType, company ? company.name : user.name, cat, str(body.title, 'o título', { max: 120 }), source, 'ao_vivo', now(), segmento
     );
+    // Relógio do sinal começa ao abrir (com folga para câmera/permissões); se nunca pingar, cai sozinha.
+    pings.set(id, now() + FOLGA_INICIO_MS);
     const live = view(db.prepare('SELECT * FROM lives WHERE id = ?').get(id));
     // Avisa na hora quem favoritou este streamer e ligou o sininho.
     for (const f of db.prepare('SELECT user_id FROM streamer_favs WHERE host_id = ? AND notify = 1 AND user_id != ?').all(user.id, user.id)) hub.send(f.user_id, 'live-favorito', { ...live, hostName: live.host });
