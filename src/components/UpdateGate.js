@@ -12,7 +12,7 @@ import { colors } from '../theme';
 import { checkForUpdate, installUpdate, cleanupOldUpdate, supportsAutoUpdate, hasInstallPermission, openInstallPermission, onInstallStatus } from '../updates';
 
 const CHECK_TIMEOUT_MS = 6000; // sem resposta do GitHub nesse tempo: segue para o app
-const STUCK_MS = 4 * 60 * 1000; // baixando há mais que isso: segue para o app
+const STUCK_MS = 90 * 1000; // sem avançar nada por esse tempo (já com as novas tentativas): segue para o app
 
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('tempo')), ms))]);
 
@@ -87,12 +87,13 @@ export default function UpdateGate({ children }) {
     return () => sub.remove();
   }, [phase]);
 
-  // Nunca prende a pessoa: se travar baixando, segue para o app.
+  // Nunca prende a pessoa: se ficar sem chegar nada por um tempo, segue para o app. Enquanto o
+  // download avança (mesmo devagar no 4G), a tela fica: antes fechava com 4 min fixos, no meio.
   useEffect(() => {
     if (phase !== 'downloading' && phase !== 'installing') return undefined;
-    const t = setTimeout(go, STUCK_MS);
+    const t = setTimeout(go, phase === 'downloading' ? STUCK_MS : 4 * 60 * 1000);
     return () => clearTimeout(t);
-  }, [phase]);
+  }, [phase, phase === 'downloading' ? pct : 0]);
 
   // Enquanto pergunta se tem versão nova, o app já abre e já busca os dados da conta (antes a pessoa
   // ficava até 6 s olhando "Procurando atualização…" toda vez que abria). Só se tiver versão nova é que

@@ -67,6 +67,14 @@ fi
 /usr/local/bin/realys-backup >/dev/null 2>&1 || true
 git -C "$REPO" merge -q --ff-only "$NOVA" || { log "não deu para avançar para $NOVA (mudança local no servidor?)"; exit 1; }
 chown -R realys:realys "$REPO/server"
+# Alguém baixando a atualização do app agora? Espera terminar (até 10 min) antes de reiniciar:
+# reiniciar no meio cortava o download e o celular desistia da atualização.
+for i in $(seq 1 60); do
+  N=$(curl -fsS -m 3 http://127.0.0.1:8080/baixar/ativos 2>/dev/null | grep -oE '[0-9]+' | head -1)
+  [ "${N:-0}" -gt 0 ] || break
+  [ "$i" = 1 ] && log "esperando $N download(s) do APK terminar antes de reiniciar"
+  sleep 10
+done
 systemctl restart realys
 for i in 1 2 3 4 5 6 7 8 9 10; do
   sleep 3

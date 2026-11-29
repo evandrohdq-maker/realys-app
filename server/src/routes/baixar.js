@@ -6,6 +6,27 @@ import { existsSync, statSync, readFileSync, createReadStream } from 'node:fs';
 import { join } from 'node:path';
 import { fail } from '../http.js';
 
+// Quantos downloads do APK estão em andamento agora. A atualização automática do servidor
+// (deploy/auto-update.sh) espera eles terminarem antes de reiniciar, para não cortar no meio.
+let ativos = 0;
+function contar(res, stream) {
+  ativos++;
+  let fim = false;
+  const sai = () => {
+    if (!fim) {
+      fim = true;
+      ativos = Math.max(0, ativos - 1);
+    }
+  };
+  res.on('close', sai);
+  res.on('finish', sai);
+  stream.on('error', () => {
+    sai();
+    res.destroy();
+  });
+  stream.pipe(res);
+}
+
 export default function baixarRoutes(r, { cfg }) {
   const dir = join(cfg.dataDir, 'baixar');
   const apk = join(dir, 'realyz.apk');
@@ -36,9 +57,11 @@ export default function baixarRoutes(r, { cfg }) {
         return res.end();
       }
       res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
-      return createReadStream(apk, { start, end }).pipe(res);
+      return contar(res, createReadStream(apk, { start, end }));
     }
     res.writeHead(200, { ...headers, 'Content-Length': size });
-    createReadStream(apk).pipe(res);
+    contar(res, createReadStream(apk));
   }, { auth: false });
+
+  r.get('/baixar/ativos', () => ({ ativos }), { auth: false });
 }

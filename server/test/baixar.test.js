@@ -34,3 +34,11 @@ test('sem APK publicado: 404; com APK: versão e download inteiro e em pedaços'
   assert.equal(parte.status, 206);
   assert.equal(await parte.text(), '456789');
 });
+
+test('downloads em andamento: contador volta a zero quando termina', async () => {
+  const r = await fetch(base + '/baixar/realyz.apk');
+  await r.arrayBuffer();
+  await new Promise((ok) => setTimeout(ok, 50));
+  const a = await (await fetch(base + '/baixar/ativos')).json();
+  assert.equal(a.ativos, 0);
+});
