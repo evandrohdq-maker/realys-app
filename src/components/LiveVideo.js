@@ -210,7 +210,7 @@ export function useRealLives(active = true) {
     let alive = true;
     const load = () =>
       api('GET', '/lives')
-        .then((list) => alive && setLives((list || []).map((l) => ({ ...l, real: true, photo: null, tag: 'Ao vivo', viewers: l.viewers || 0 }))))
+        .then((list) => alive && setLives((list || []).map((l) => ({ ...l, real: true, photo: null, tag: l.segmento || 'Ao vivo', viewers: l.viewers || 0 }))))
         .catch(() => {});
     load();
     const t = aCada(load, 20000, naFrente);
@@ -228,7 +228,7 @@ export async function realLivesOf(cat) {
   if (!serverOn() || !cat) return [];
   try {
     const list = await api('GET', `/lives?cat=${encodeURIComponent(cat)}`);
-    return (list || []).map((l) => ({ ...l, real: true, photo: null, tag: 'Ao vivo', viewers: l.viewers || 0 }));
+    return (list || []).map((l) => ({ ...l, real: true, photo: null, tag: l.segmento || 'Ao vivo', viewers: l.viewers || 0 }));
   } catch (e) {
     return [];
   }
@@ -243,12 +243,12 @@ export const LIVE_OFF_REASON = {
   offline: 'Sem ligação com o servidor do Realyz agora. Confira a internet.',
   video_off: 'O servidor de vídeo do Realyz está desligado.',
 };
-export async function openRealLive({ title, cat, hostType, source }) {
+export async function openRealLive({ title, cat, hostType, source, segmento }) {
   if (!serverOn()) return { id: null, reason: 'sem_servidor' };
   if (!webrtcOk()) return { id: null, reason: 'sem_componente' };
   const st = await videoStatus(true);
   if (!st.on) return { id: null, reason: st.reason || 'video_off' };
-  const l = await api('POST', '/lives', { title, cat, hostType, source });
+  const l = await api('POST', '/lives', { title, cat, hostType, source, segmento });
   return { id: l.id };
 }
 export const endRealLive = (id) => id && api('POST', `/lives/${id}/end`).catch(() => {});

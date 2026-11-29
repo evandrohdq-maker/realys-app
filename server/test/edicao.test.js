@@ -132,3 +132,29 @@ test('gravação da live vira vídeo para cortes (7 dias) e some depois', { skip
   app.gravador.limpar();
   assert.equal((await call('GET', '/edicao/gravacoes')).length, 0);
 });
+
+test('Reel de fotos: grátis, em pé, com som (música ou som ambiente) e capa; só fotos da própria pessoa', { skip: !temFfmpeg }, async () => {
+  const foto = (cor, tam) => gerar(['-f', 'lavfi', '-i', `color=${cor}:s=${tam}`, '-frames:v', '1'], join(dir, `${cor}.jpg`));
+  const f1 = await call('PUT', '/media', foto('red', '1200x900'), { 'Content-Type': 'image/jpeg' });
+  const f2 = await call('PUT', '/media', foto('blue', '600x1000'), { 'Content-Type': 'image/jpeg' });
+  const f3 = await call('PUT', '/media', foto('green', '800x800'), { 'Content-Type': 'image/jpeg' });
+  const mus = await call('PUT', '/media', gerar(['-f', 'lavfi', '-i', 'sine=frequency=500:duration=30'], join(dir, 'mf.mp3')), { 'Content-Type': 'audio/mpeg' });
+  const r = await call('POST', '/reels/fotos', { fotos: [f1.url, f2.url, f3.url], segundos: 3, musica: { url: mus.url, start: 1 } });
+  assert.match(r.video, /^\/media\/.+\.mp4$/);
+  assert.ok(r.poster);
+  assert.equal(r.comMusica, true);
+  const info = await makeFfmpeg({}).probe(join(dir, 'media', r.video.split('/')[2].replace('.mp4', '')));
+  assert.equal(info.width, 720);
+  assert.equal(info.height, 1280);
+  assert.ok(info.hasAudio, 'Reel tem som');
+  assert.ok(Math.abs(info.duration - 8) < 0.6, `duração ${info.duration}`);
+  // Sem música: mesmo assim vai som (baixinho), nunca mudo.
+  const s = await call('POST', '/reels/fotos', { fotos: [f1.url] });
+  const i2 = await makeFfmpeg({}).probe(join(dir, 'media', s.video.split('/')[2].replace('.mp4', '')));
+  assert.ok(i2.hasAudio);
+  // Publica como Reel normal.
+  const reel = await call('POST', '/reels', { video: r.video, poster: r.poster, titulo: 'Minhas fotos' });
+  assert.equal(reel.poster, r.poster);
+  await assert.rejects(call('POST', '/reels/fotos', { fotos: [] }), /400/);
+  await assert.rejects(call('POST', '/reels/fotos', { fotos: [mus.url] }), /400/);
+});

@@ -27,7 +27,7 @@ const lerCta = (s) => {
   }
 };
 
-export default function reelsRoutes(r, { db, userById, protecao }) {
+export default function reelsRoutes(r, { db, userById, protecao, edicao }) {
   const view = (x) => {
     const a = userById(x.author_id) || {};
     return { id: x.id, area: x.area, titulo: x.titulo, video: x.video, poster: x.poster, anuncio: !!x.anuncio, views: x.views, criadoEm: x.created_at, cta: lerCta(x.cta), autor: { id: a.id, nome: a.name, foto: a.photo || null, empresa: a.kind === 'empresa' } };
@@ -50,6 +50,9 @@ export default function reelsRoutes(r, { db, userById, protecao }) {
     db.prepare('INSERT INTO reels (id, author_id, area, titulo, video, poster, anuncio, created_at, cta) VALUES (?,?,?,?,?,?,?,?,?)').run(id, user.id, area, titulo, video, poster, u && u.kind === 'empresa' ? 1 : 0, now(), ctaDe(b.cta));
     return view(db.prepare('SELECT * FROM reels WHERE id = ?').get(id));
   }, { status: 201 });
+
+  // Reel de fotos: o servidor monta o vídeo (fotos em sequência + música) e devolve para publicar.
+  r.post('/reels/fotos', ({ body, user }) => edicao.fotosReel(user, body));
 
   // Lista de uma área (ou de todas). Turbinados ativos primeiro, depois os mais novos.
   r.get('/reels', ({ query }) => {

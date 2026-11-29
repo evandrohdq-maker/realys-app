@@ -1581,6 +1581,9 @@ const MIGRATIONS = [
   `,  // Post com link de fora (prévia: endereço, título, descrição, imagem e site, em JSON).
   `
   ALTER TABLE posts ADD COLUMN link TEXT;
+  `,  // Live: o segmento que quem transmite escreveu (ex.: "Radialista", "Sertanejo raiz").
+  `
+  ALTER TABLE lives ADD COLUMN segmento TEXT;
   `,
 ];
 

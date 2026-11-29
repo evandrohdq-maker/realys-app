@@ -81,3 +81,11 @@ test('feed da live: comentários, curtidas e quem assiste chegam ao streamer', a
   assert.equal((await api('POST', `/lives/${live.id}/comments`, { who: 'Fã', body: { text: 'tchau' } })).status, 404);
   assert.equal((await api('GET', `/lives/${live.id}/feed`, { who: 'Fã' })).data.status, 'encerrada');
 });
+
+test('live com segmento escrito por quem transmite (radialista no Entretenimento)', async () => {
+  const live = (await api('POST', '/lives', { who: 'Gamer', body: { title: 'Programa da tarde', cat: 'entretenimento', segmento: 'Radialista' } })).data;
+  assert.equal(live.cat, 'entretenimento');
+  assert.equal(live.segmento, 'Radialista');
+  const lista = (await api('GET', '/lives?cat=entretenimento', { who: 'Fã' })).data;
+  assert.ok(lista.some((l) => l.id === live.id && l.segmento === 'Radialista'));
+});
