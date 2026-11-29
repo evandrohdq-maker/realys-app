@@ -9,14 +9,14 @@ import { ReelsViewer } from './Reels';
 
 const views = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',')} mil` : String(n));
 
-export default function ReelsStrip({ reels }) {
+export default function ReelsStrip({ reels, title = 'Reels' }) {
   const [open, setOpen] = useState(null);
   if (!reels || !reels.length) return null;
   return (
     <View style={st.box}>
       <View style={st.head}>
         <Ionicons name="play-circle-outline" size={18} color={colors.text} />
-        <Text style={st.title}>Reels</Text>
+        <Text style={st.title}>{title}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         {reels.map((r, i) => {

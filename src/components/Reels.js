@@ -110,6 +110,12 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
   const abrirCta = () => {
     if (!cta) return;
     onClose && onClose();
+    // Reel de artista: "Comprar a música" vai para o carrinho (a compra é confirmada lá).
+    if (cta.tipo === 'musica') {
+      if (state.user && state.user.verified === false) return dispatch({ type: 'BIO_GATE' });
+      dispatch({ type: 'ADD_MUSIC_CART', track: { id: 'srv_' + cta.trackId, price: cta.preco, title: cta.nome, artist: cta.artista || reel.user } });
+      return dispatch({ type: 'OPEN_CART' });
+    }
     if (cta.tipo === 'pagina') {
       if (cta.srv) return require('../serverPaginas').abrirPagina(cta.paginaId);
       return dispatch({ type: 'OPEN_USER_PAGE', id: cta.paginaId });
@@ -330,11 +336,14 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
           <View style={styles.prodBox}>
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700' }}>{cta.nome || (cta.tipo === 'pagina' ? 'Página' : 'Loja')}</Text>
-              {cta.tipo === 'comprar' && cta.preco != null ? <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 2 }}>{brl(cta.preco)}</Text> : null}
+              {(cta.tipo === 'comprar' || cta.tipo === 'musica') && cta.preco != null ? <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 2 }}>{brl(cta.preco)}</Text> : null}
+              {cta.tipo === 'musica' ? (
+                <Text onPress={() => (onClose && onClose(), require('../music').openArtist(cta.artista || reel.user, cta.artistaId))} style={{ color: colors.primaryDark || colors.text, fontWeight: '700', fontSize: 12, marginTop: 2 }}>Ver o artista ›</Text>
+              ) : null}
             </View>
-            <TouchableOpacity style={styles.buy} onPress={abrirCta} accessibilityLabel={cta.tipo === 'pagina' ? 'Ver página' : cta.tipo === 'loja' ? 'Ver loja' : 'Compre agora'}>
-              <Ionicons name={cta.tipo === 'pagina' ? 'albums' : cta.tipo === 'loja' ? 'storefront' : 'cart'} size={15} color="#fff" />
-              <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{cta.tipo === 'pagina' ? 'Ver página' : cta.tipo === 'loja' ? 'Ver loja' : 'Compre agora'}</Text>
+            <TouchableOpacity style={styles.buy} onPress={abrirCta} accessibilityLabel={cta.tipo === 'pagina' ? 'Ver página' : cta.tipo === 'loja' ? 'Ver loja' : cta.tipo === 'musica' ? 'Comprar a música' : 'Compre agora'}>
+              <Ionicons name={cta.tipo === 'pagina' ? 'albums' : cta.tipo === 'loja' ? 'storefront' : cta.tipo === 'musica' ? 'musical-notes' : 'cart'} size={15} color="#fff" />
+              <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{cta.tipo === 'pagina' ? 'Ver página' : cta.tipo === 'loja' ? 'Ver loja' : cta.tipo === 'musica' ? 'Comprar a música' : 'Compre agora'}</Text>
             </TouchableOpacity>
           </View>
         ) : null}

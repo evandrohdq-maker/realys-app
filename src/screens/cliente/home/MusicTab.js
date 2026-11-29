@@ -19,6 +19,8 @@ import { FavHeart } from '../../../components/FavKit';
 import * as ImagePicker from 'expo-image-picker';
 import ArtistaPaginaEditor from '../../../components/ArtistaPaginaEditor';
 import { usePublicarComo } from '../../../serverPaginas';
+import ReelsStrip from '../../../components/ReelsStrip';
+import { useServerReels, publicarReel } from '../../../serverReels';
 import { useFavs, favList } from '../../../favorites';
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
@@ -54,6 +56,7 @@ export default function MusicTab() {
   const [downloaded, setDownloaded] = useState({});
   // Galeria dos artistas: quem tem música no Realyz, com foto (ou a capa do último álbum).
   const [artistas, setArtistas] = useState([]);
+  const reelsArtistas = useServerReels('musica');
   const [tipoArt, setTipoArt] = useState(null); // filtro da faixa Artistas (só os tipos que existem)
   useEffect(() => {
     artistasDaGaleria().then(setArtistas).catch(() => {});
@@ -230,6 +233,8 @@ export default function MusicTab() {
 
       {seg === 'galeria' ? (
         <>
+          {/* Reels dos artistas: vídeos curtos com a música deles (quem tem pacote aparece mais). */}
+          {!q.trim() ? <ReelsStrip title="Reels dos artistas" reels={reelsArtistas} /> : null}
           <View style={st.search}>
             <Ionicons name="search-outline" size={17} color={colors.muted} />
             <TextInput value={q} onChangeText={setQ} placeholder="Buscar música, artista ou estilo" placeholderTextColor={colors.muted} style={st.searchInput} />
@@ -433,6 +438,61 @@ export default function MusicTab() {
           )}
         </View>
       </KeyboardLift></Modal>
+    </View>
+  );
+}
+
+// Publicar um Reel de artista: vídeo curto (em pé) com o botão "Comprar a música".
+function ReelDoArtista({ minhas = [] }) {
+  const [video, setVideo] = useState(null);
+  const [faixa, setFaixa] = useState(null);
+  const [legenda, setLegenda] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  if (!minhas.length) return null;
+  const escolher = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) return Alert.alert('Permissão necessária', 'Autorize o Realyz a ver seus vídeos.');
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], videoMaxDuration: 90, quality: 1 });
+      const a = !r.canceled && r.assets && r.assets[0];
+      if (a) setVideo(a.uri);
+    } catch (e) {
+      Alert.alert('Vídeo', e.message || 'Não deu para abrir os vídeos.');
+    }
+  };
+  const t = minhas.find((x) => x.id === faixa) || minhas[0];
+  const publicar = () => {
+    if (!video) return Alert.alert('Falta o vídeo', 'Escolha o vídeo do Reel (em pé, até 90 s).');
+    setEnviando(true);
+    publicarReel({ id: 'rl-' + Date.now(), video, title: legenda.trim(), cta: { tipo: 'musica', trackId: String(t.id).replace(/^srv_/, ''), nome: t.title, preco: t.price, artista: t.artist } }, 'musica')
+      .then(() => (setVideo(null), setLegenda(''), Alert.alert('Reel publicado ✅', 'Ele já aparece em "Reels dos artistas", nas Músicas, com o botão para comprar a sua música.')))
+      .catch((e) => Alert.alert('Reel não publicado', e.message))
+      .finally(() => setEnviando(false));
+  };
+  return (
+    <View style={[st.plan, { flexDirection: 'column', alignItems: 'stretch', marginTop: 10 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Ionicons name="film-outline" size={18} color={colors.text} />
+        <View style={{ flex: 1, marginLeft: 10 }}>
+          <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13.5 }}>Reel do artista</Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>Vídeo curto nas Músicas, com o botão para comprar a sua música</Text>
+        </View>
+      </View>
+      <TouchableOpacity style={[st.chip, { alignSelf: 'flex-start', marginTop: 8 }]} onPress={escolher} disabled={enviando}>
+        <Text numberOfLines={1} style={st.chipText}>{video ? 'Vídeo escolhido ✓ (trocar)' : 'Escolher vídeo'}</Text>
+      </TouchableOpacity>
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 6 }}>Música do botão</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 4 }}>
+        {minhas.map((x) => (
+          <TouchableOpacity key={x.id} style={[st.chip, t.id === x.id && st.chipOn]} onPress={() => setFaixa(x.id)}>
+            <Text numberOfLines={1} style={[st.chipText, t.id === x.id && { color: '#fff' }]}>{x.title}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+      <TextInput value={legenda} onChangeText={setLegenda} placeholder="Legenda (ex.: Lançamento hoje! 🔥)" placeholderTextColor={colors.muted} maxLength={150} style={st.field} />
+      <TouchableOpacity style={[st.planBtn, { marginTop: 10, marginLeft: 0, alignItems: 'center' }]} onPress={publicar} disabled={enviando}>
+        <Text style={{ color: colors.text, fontWeight: '800' }}>{enviando ? 'Enviando o vídeo…' : 'Publicar Reel'}</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -683,6 +743,7 @@ function ArtistArea() {
         </View>
       </View>
       {state.user && state.user.serverId ? <PacoteArtista minhas={(m.server || []).filter((t) => t.artistId === state.user.serverId)} /> : null}
+      {state.user && state.user.serverId ? <ReelDoArtista minhas={(m.server || []).filter((t) => t.artistId === state.user.serverId)} /> : null}
       <Text style={st.h}>Publicar música</Text>
       {state.user && state.user.serverId ? (
         paginas.length ? (
