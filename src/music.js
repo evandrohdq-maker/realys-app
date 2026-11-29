@@ -96,17 +96,33 @@ const full = (u) => (u && u.startsWith('/') ? API_URL + u : u);
 export async function loadServerTracks() {
   if (!serverOn()) return;
   const list = await api('GET', '/tracks');
-  data = { ...data, server: list.map((t) => ({ id: 'srv_' + t.id, serverId: t.id, title: t.title, artist: t.artist, artistId: t.artistId, genre: t.genre, emoji: '🎵', cover: full(t.cover), price: t.price, plays: t.plays, url: full(t.url), real: true })) };
+  data = { ...data, server: list.map((t) => ({ id: 'srv_' + t.id, serverId: t.id, title: t.title, artist: t.artist, artistId: t.artistId, genre: t.genre, emoji: '🎵', cover: full(t.cover), price: t.price, plays: t.plays, url: full(t.url), real: true, album: t.album || null, albumCover: full(t.albumCover), albumYear: t.albumYear || null })) };
   emit();
 }
 // Artista com a conta ligada: publica no servidor (o valor é o que ele quer receber).
-export async function publishServerTrack({ title, genre, artistValue, url }) {
-  const rel = url && url.startsWith(API_URL) ? url.slice(API_URL.length) : url;
-  const t = await api('POST', '/tracks', { title, genre, artistValue, url: rel });
+const rel = (u) => (u && u.startsWith(API_URL) ? u.slice(API_URL.length) : u || undefined);
+export async function publishServerTrack({ title, genre, artistValue, url, cover, album, albumCover, albumYear }) {
+  const t = await api('POST', '/tracks', { title, genre, artistValue, url: rel(url), cover: rel(cover), album: album || undefined, albumCover: rel(albumCover), albumYear: albumYear || undefined });
   await loadServerTracks().catch(() => {});
   return t;
 }
 export const serverArtistArea = () => api('GET', '/tracks/artista');
+
+// ---------- Galeria dos artistas (servidor) ----------
+// Lista dos artistas (para a faixa "Artistas" da Galeria) e a página de um artista:
+// capa, foto, história, fotos, álbuns com as músicas, as mais tocadas e os números.
+const faixaDoServidor = (t) => ({ id: 'srv_' + t.id, serverId: t.id, title: t.title, artist: t.artist, artistId: t.artistId, genre: t.genre, emoji: '🎵', cover: full(t.cover), price: t.price, plays: t.plays, url: full(t.url), real: true, album: t.album || null, albumCover: full(t.albumCover), albumYear: t.albumYear || null });
+const pagina = (a) => ({ ...a, foto: full(a.foto), capa: full(a.capa), capaAlbum: full(a.capaAlbum), fotos: (a.fotos || []).map(full) });
+export const artistasDaGaleria = () => (serverOn() ? api('GET', '/artistas').then((l) => (l || []).map(pagina)) : Promise.resolve([]));
+export async function paginaDoArtista(id) {
+  const a = await api('GET', `/artistas/${id}`);
+  return {
+    ...pagina(a),
+    albuns: (a.albuns || []).map((g) => ({ ...g, capa: full(g.capa), musicas: g.musicas.map(faixaDoServidor) })),
+    maisTocadas: (a.maisTocadas || []).map(faixaDoServidor),
+  };
+}
+export const salvarPaginaArtista = (p) => api('PUT', '/artistas/eu', { ...p, capa: rel(p.capa), foto: rel(p.foto), fotos: (p.fotos || []).map(rel) });
 export const trackById = (id) => allTracks().find((t) => t.id === id) || null;
 
 // ---------- Artista ----------
@@ -202,8 +218,9 @@ const toRadio = (t) => ({ id: t.id, name: t.title, url: t.url, emoji: t.emoji, l
 export const artistTracks = (name) => allTracks().filter((t) => t.artist === name);
 let artistOpen = null;
 const asubs = new Set();
-export const openArtist = (name) => {
-  artistOpen = name || null;
+// Abre a galeria do artista. id (opcional): o artista no servidor; sem ele, acha pelas músicas.
+export const openArtist = (name, id) => {
+  artistOpen = name || id ? { name: name || '', id: id || (allTracks().find((t) => t.artist === name && t.artistId) || {}).artistId || null } : null;
   asubs.forEach((fn) => fn(artistOpen));
 };
 export const closeArtist = () => openArtist(null);

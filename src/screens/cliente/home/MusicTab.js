@@ -16,10 +16,12 @@ import { moderateText } from '../../../moderation';
 import { isVerified } from '../../../components/BioGate';
 import { Photo } from '../../../components/ui';
 import { FavHeart } from '../../../components/FavKit';
+import * as ImagePicker from 'expo-image-picker';
+import ArtistaPaginaEditor from '../../../components/ArtistaPaginaEditor';
 import { useFavs, favList } from '../../../favorites';
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
-  subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, FREE_CREDIT,
+  subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, FREE_CREDIT,
 } from '../../../music';
 
 const SEGS = [
@@ -46,6 +48,11 @@ export default function MusicTab() {
   const [openPl, setOpenPl] = useState(null);
   const [newPl, setNewPl] = useState('');
   const [downloaded, setDownloaded] = useState({});
+  // Galeria dos artistas: quem tem música no Realyz, com foto (ou a capa do último álbum).
+  const [artistas, setArtistas] = useState([]);
+  useEffect(() => {
+    artistasDaGaleria().then(setArtistas).catch(() => {});
+  }, [m.server && m.server.length]);
   const plan = planInfo();
   const bought = state.boughtMedia || {};
   const tracks = allTracks();
@@ -127,7 +134,7 @@ export default function MusicTab() {
           <Text style={{ color: on ? colors.primary : colors.text, fontWeight: '800' }} numberOfLines={1}>{t.title}</Text>
           <Text style={{ color: colors.muted, fontSize: 12.5 }} numberOfLines={1}>
             {/* Tocar no nome do artista abre o perfil dele */}
-            <Text onPress={() => openArtist(t.artist)} style={{ color: colors.primaryDark, fontWeight: '700' }}>{t.artist}</Text> · {t.genre}{t.plays ? ` · ${short(t.plays)} plays` : ''}
+            <Text onPress={() => openArtist(t.artist, t.artistId)} style={{ color: colors.primaryDark, fontWeight: '700' }}>{t.artist}</Text> · {t.genre}{t.plays ? ` · ${short(t.plays)} plays` : ''}
           </Text>
         </TouchableOpacity>
         {!own ? (
@@ -215,6 +222,23 @@ export default function MusicTab() {
               </TouchableOpacity>
             ))}
           </ScrollView>
+          {!term && !genre ? (
+            <>
+              <Text style={st.h}>Artistas</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 6 }}>
+                {[...artistas, ...[...new Set(tracks.filter((t) => !t.real).map((t) => t.artist))].filter((n) => !artistas.some((a) => a.nome === n)).map((n) => ({ id: null, nome: n, capaAlbum: (tracks.find((t) => t.artist === n && t.cover) || {}).cover }))].map((a) => (
+                  <TouchableOpacity key={a.id || a.nome} style={st.artista} onPress={() => openArtist(a.nome, a.id)} accessibilityLabel={`Abrir a galeria de ${a.nome}`}>
+                    <View style={st.artistaFoto}>
+                      {a.foto || a.capaAlbum ? <Photo uri={a.foto || a.capaAlbum} style={StyleSheet.absoluteFill} /> : <Ionicons name="mic" size={28} color={colors.primary} />}
+                    </View>
+                    <Text style={st.artistaNome} numberOfLines={1}>{a.nome}</Text>
+                    {a.musicas ? <Text style={{ color: colors.muted, fontSize: 11 }}>{a.musicas} música{a.musicas === 1 ? '' : 's'}</Text> : null}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+              <Text style={st.h}>Músicas</Text>
+            </>
+          ) : null}
           {gallery.map((t) => <Row key={t.id} t={t} list={gallery} />)}
           {!gallery.length ? <Text style={st.empty}>Nenhuma música encontrada.</Text> : null}
           {gallery.some((t) => t.free) ? <Text style={[st.empty, { fontSize: 11 }]}>{FREE_CREDIT}</Text> : null}
@@ -354,7 +378,26 @@ export default function MusicTab() {
 function ArtistArea() {
   const { state } = useStore();
   const m = useMusic();
-  const [f, setF] = useState({ title: '', genre: MUSIC_GENRES[0], price: String(MUSIC_ARTIST_SUGGESTED.toFixed(2)).replace('.', ','), url: '' });
+  const [f, setF] = useState({ title: '', genre: MUSIC_GENRES[0], price: String(MUSIC_ARTIST_SUGGESTED.toFixed(2)).replace('.', ','), url: '', album: '', albumYear: '', albumCover: null });
+  // Álbuns que eu já publiquei (para escolher em vez de digitar de novo).
+  const meusAlbuns = [...new Set((m.server || []).filter((t) => state.user && t.artistId === state.user.serverId && t.album).map((t) => t.album))];
+  const [capaSubindo, setCapaSubindo] = useState(false);
+  const escolherCapa = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) return Alert.alert('Permissão necessária', 'Autorize o Realyz a ver suas fotos.');
+      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
+      const a = !res.canceled && res.assets && res.assets[0];
+      if (!a) return;
+      setCapaSubindo(true);
+      const url = await uploadMedia(a.uri, 'image/jpeg');
+      setF((x) => ({ ...x, albumCover: url }));
+    } catch (e) {
+      Alert.alert('Capa não enviada', e.message || 'Tente de novo.');
+    } finally {
+      setCapaSubindo(false);
+    }
+  };
   // O artista digita quanto quer receber; o cliente paga isso + R$ 0,99 do Realyz.
   const mine = Number(String(f.price).replace(',', '.')) || 0;
   // Enviar a música do celular (MP3, M4A ou WAV/FLAC/AIFF de estúdio) para o servidor do Realyz.
@@ -388,9 +431,10 @@ function ArtistArea() {
     if (mine < MUSIC_ARTIST_MIN) return Alert.alert('Valor', `O mínimo para você receber é ${brl(MUSIC_ARTIST_MIN)} por música.`);
     // Conta ligada ao servidor: a música vai para a Galeria de todo mundo e as vendas caem no saldo de verdade.
     if (state.user && state.user.serverId) {
-      return publishServerTrack({ title: f.title.trim(), genre: f.genre, artistValue: mine, url: f.url.trim() })
+      return publishServerTrack({ title: f.title.trim(), genre: f.genre, artistValue: mine, url: f.url.trim(), cover: f.albumCover, album: f.album.trim(), albumCover: f.albumCover, albumYear: f.albumYear })
         .then(() => {
-          setF({ title: '', genre: f.genre, price: f.price, url: '' });
+          // Continua no mesmo álbum, para publicar a próxima faixa dele.
+          setF({ ...f, title: '', url: '' });
           Alert.alert('Música publicada ✅', `Ela já está na Galeria do Realyz. A cada venda, você recebe ${brl(mine)} e o cliente paga ${brl(price)}.`);
         })
         .catch((e) => Alert.alert('Música não publicada', e.message));
@@ -423,6 +467,30 @@ function ArtistArea() {
         </TouchableOpacity>
       ) : null}
       <TextInput value={f.url} onChangeText={(t) => setF({ ...f, url: t })} placeholder="Endereço do áudio (link do MP3)" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="url" style={[st.field, { marginTop: 0 }]} />
+      {state.user && state.user.serverId ? (
+        <View style={{ marginTop: 4 }}>
+          {/* Álbum (opcional): as faixas do mesmo álbum aparecem juntas, com a capa, na sua galeria. */}
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TouchableOpacity style={st.capaAlbum} onPress={escolherCapa} accessibilityLabel="Escolher a capa do álbum ou da música">
+              {f.albumCover ? <Photo uri={f.albumCover} style={StyleSheet.absoluteFill} /> : <Ionicons name={capaSubindo ? 'hourglass-outline' : 'image-outline'} size={22} color={colors.muted} />}
+            </TouchableOpacity>
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <TextInput value={f.album} onChangeText={(t) => setF({ ...f, album: t })} placeholder="Álbum (deixe vazio para single)" placeholderTextColor={colors.muted} maxLength={80} style={[st.field, { marginTop: 0 }]} />
+              <TextInput value={f.albumYear} onChangeText={(t) => setF({ ...f, albumYear: t.replace(/\D/g, '').slice(0, 4) })} placeholder="Ano" placeholderTextColor={colors.muted} keyboardType="number-pad" style={[st.field, { width: 90, marginTop: 6 }]} />
+            </View>
+          </View>
+          {meusAlbuns.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
+              {meusAlbuns.map((a) => (
+                <TouchableOpacity key={a} style={[st.chip, f.album === a && st.chipOn]} onPress={() => setF({ ...f, album: f.album === a ? '' : a })}>
+                  <Text numberOfLines={1} style={[st.chipText, f.album === a && { color: '#fff' }]}>{a}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : null}
+          <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 2 }}>Capa quadrada. Mesma capa e ano valem para todas as músicas do álbum.</Text>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
         <Text style={{ color: colors.text, fontWeight: '700' }}>Você recebe R$</Text>
         <TextInput value={f.price} onChangeText={(t) => setF({ ...f, price: t })} keyboardType="decimal-pad" maxLength={6} style={[st.field, { width: 84, marginTop: 0, marginLeft: 8, textAlign: 'center' }]} />
@@ -432,6 +500,7 @@ function ArtistArea() {
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800' }}>Publicar e pôr à venda</Text>
       </TouchableOpacity>
       <Text style={st.note}>A música entra na Galeria para ouvir com propaganda. O download só é liberado para quem comprar.</Text>
+      {state.user && state.user.serverId ? <ArtistaPaginaEditor userId={state.user.serverId} nome={state.user.name} /> : null}
 
       {m.mine.length ? <Text style={st.h}>Minhas músicas</Text> : null}
       {m.mine.map((t) => (
@@ -454,6 +523,10 @@ function ArtistArea() {
 }
 
 const st = StyleSheet.create({
+  artista: { width: 92, marginRight: 12, alignItems: 'center' },
+  artistaFoto: { width: 84, height: 84, borderRadius: 42, overflow: 'hidden', backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.gold },
+  artistaNome: { color: colors.text, fontWeight: '800', fontSize: 12.5, marginTop: 6, textAlign: 'center' },
+  capaAlbum: { width: 86, height: 86, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderStrong },
   plan: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   planBtn: { minHeight: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   seg: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent', paddingHorizontal: 2 },

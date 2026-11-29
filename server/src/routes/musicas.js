@@ -5,13 +5,29 @@ import { exigirParceiroDeTeste } from '../teste.js';
 import { exigirTrabalho } from '../trabalho.js';
 import { fail, newId, now, str, money, toReais } from '../http.js';
 import { tx } from '../db.js';
+import { moderateText } from '../moderacaoTexto.js';
 
 export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
   const FEE = () => Math.round((cfg.musicFee ?? 0.99) * 100);
   const view = (t) => ({
     id: t.id, artistId: t.artist_id, artist: t.artist_name, title: t.title, genre: t.genre, url: t.url, cover: t.cover,
     artistValue: toReais(t.price), price: toReais(t.price + FEE()), plays: t.plays, sales: t.sales, createdAt: t.created_at,
+    album: t.album || null, albumCover: t.album_capa || null, albumYear: t.album_ano || null,
   });
+  const MIDIA = /^\/media\/[\w.-]+$/;
+  const foto = (v, nome) => {
+    const u = str(v, nome, { optional: true, max: 300 }) || null;
+    if (u && !MIDIA.test(u)) fail(400, `Envie ${nome} pelo app.`);
+    return u;
+  };
+  const texto = (v, nome, max) => {
+    const t = str(v, nome, { optional: true, max }) || null;
+    if (t) {
+      const m = moderateText(t, 'publico');
+      if (!m.ok) fail(422, m.why, m.kind);
+    }
+    return t;
+  };
   const SQL = 'SELECT t.*, u.name AS artist_name FROM tracks t JOIN users u ON u.id = t.artist_id';
 
   r.post('/tracks', ({ user, body, roles }) => {
@@ -19,10 +35,18 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
     const url = str(body.url, 'o áudio', { max: 400 });
     if (!/^(\/media\/|https:\/\/)/.test(url)) fail(400, 'O áudio precisa ser um arquivo enviado pelo app ou um link https.');
     const id = newId('mu');
-    db.prepare('INSERT INTO tracks (id, artist_id, title, genre, price, url, cover, plays, sales, active, created_at) VALUES (?,?,?,?,?,?,?,0,0,1,?)').run(
+    // Álbum (opcional): músicas com o mesmo nome de álbum aparecem juntas na galeria do artista.
+    const album = texto(body.album, 'o nome do álbum', 80);
+    const albumCapa = album ? foto(body.albumCover, 'a capa do álbum') : null;
+    const albumAno = album ? str(body.albumYear, 'o ano do álbum', { optional: true, max: 4 }) || null : null;
+    if (albumAno && !/^(19|20)\d\d$/.test(albumAno)) fail(400, 'Ano do álbum inválido.');
+    db.prepare('INSERT INTO tracks (id, artist_id, title, genre, price, url, cover, plays, sales, active, created_at, album, album_capa, album_ano) VALUES (?,?,?,?,?,?,?,0,0,1,?,?,?,?)').run(
       id, user.id, str(body.title, 'o nome da música', { min: 1, max: 90 }), str(body.genre, 'o gênero', { optional: true, max: 30 }) || 'Outros',
-      money(body.artistValue ?? body.price, 'valor da música', { min: cfg.musicArtistMin ?? 0.5, max: 500 }), url, str(body.cover, 'a capa', { optional: true, max: 400 }) || null, now()
+      money(body.artistValue ?? body.price, 'valor da música', { min: cfg.musicArtistMin ?? 0.5, max: 500 }), url, str(body.cover, 'a capa', { optional: true, max: 400 }) || null, now(),
+      album, albumCapa, albumAno
     );
+    // Mesmo álbum: a capa e o ano novos valem para todas as músicas dele.
+    if (album && (albumCapa || albumAno)) db.prepare('UPDATE tracks SET album_capa = COALESCE(?, album_capa), album_ano = COALESCE(?, album_ano) WHERE artist_id = ? AND album = ?').run(albumCapa, albumAno, user.id, album);
     return view(db.prepare(`${SQL} WHERE t.id = ?`).get(id));
   }, { status: 201 });
 
@@ -79,5 +103,69 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
     const tracks = db.prepare(`${SQL} WHERE t.artist_id = ? ORDER BY t.created_at DESC`).all(user.id).map(view);
     const s = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(s.price),0) AS v FROM track_sales s JOIN tracks t ON t.id = s.track_id WHERE t.artist_id = ?').get(user.id);
     return { tracks, sales: s.n, earned: toReais(s.v) };
+  });
+
+  // ---------- Galeria do artista ----------
+  // Página do artista, aberta para todos: capa grande, foto, história, fotos, álbuns (com as músicas
+  // para ouvir e comprar), as mais tocadas e os números. Músicas sem álbum ficam em "Singles".
+  const paginaView = (u, p) => ({
+    id: u.id,
+    nome: (p && p.nome_artistico) || u.name,
+    foto: (p && p.foto) || u.photo || null,
+    capa: (p && p.capa) || null,
+    historia: (p && p.historia) || null,
+    cidade: (p && p.cidade) || null,
+    desde: (p && p.desde) || null,
+    fotos: p && p.fotos ? JSON.parse(p.fotos) : [],
+  });
+  r.get('/artistas', () => {
+    const rows = db.prepare(`SELECT u.id, u.name, u.photo, COUNT(t.id) AS n, SUM(t.plays) AS plays, MAX(t.created_at) AS ult FROM tracks t JOIN users u ON u.id = t.artist_id WHERE t.active = 1 GROUP BY u.id ORDER BY plays DESC, ult DESC LIMIT 60`).all();
+    return rows.map((x) => {
+      const p = db.prepare('SELECT * FROM artista_paginas WHERE user_id = ?').get(x.id);
+      const capa = db.prepare('SELECT COALESCE(album_capa, cover) AS c FROM tracks WHERE artist_id = ? AND active = 1 AND COALESCE(album_capa, cover) IS NOT NULL ORDER BY created_at DESC LIMIT 1').get(x.id);
+      return { ...paginaView(x, p), musicas: x.n, plays: x.plays || 0, capaAlbum: capa ? capa.c : null };
+    });
+  }, { auth: false });
+  r.get('/artistas/:id', ({ params }) => {
+    const u = db.prepare(`SELECT id, name, photo FROM users WHERE id = ? AND kind != 'sistema'`).get(String(params.id || '').slice(0, 64));
+    if (!u) fail(404, 'Artista não encontrado.');
+    const p = db.prepare('SELECT * FROM artista_paginas WHERE user_id = ?').get(u.id);
+    const tracks = db.prepare(`${SQL} WHERE t.artist_id = ? AND t.active = 1 ORDER BY t.created_at ASC`).all(u.id).map(view);
+    const grupos = new Map();
+    for (const t of tracks) {
+      const k = t.album || '';
+      if (!grupos.has(k)) grupos.set(k, { nome: t.album || 'Singles', single: !t.album, capa: null, ano: null, musicas: [], criadoEm: t.createdAt });
+      const g = grupos.get(k);
+      g.capa = g.capa || t.albumCover || t.cover;
+      g.ano = g.ano || t.albumYear;
+      g.musicas.push(t);
+      g.criadoEm = Math.max(g.criadoEm, t.createdAt);
+    }
+    const albuns = [...grupos.values()].sort((a, b) => b.criadoEm - a.criadoEm);
+    const s = db.prepare('SELECT COUNT(*) AS n FROM track_sales s JOIN tracks t ON t.id = s.track_id WHERE t.artist_id = ?').get(u.id);
+    return {
+      ...paginaView(u, p),
+      albuns,
+      maisTocadas: [...tracks].sort((a, b) => b.plays - a.plays).slice(0, 5),
+      numeros: { musicas: tracks.length, plays: tracks.reduce((n, t) => n + (t.plays || 0), 0), vendas: s.n },
+    };
+  }, { auth: false });
+  // O artista edita a página dele (nome artístico, capa, foto, história, cidade, desde e até 12 fotos).
+  r.put('/artistas/eu', ({ user, body, roles }) => {
+    exigirTrabalho(db, user, 'artista', roles, cfg);
+    const b = body || {};
+    const fotos = (Array.isArray(b.fotos) ? b.fotos : []).slice(0, 13);
+    if (fotos.length > 12) fail(400, 'Até 12 fotos na galeria.');
+    fotos.forEach((f) => {
+      if (typeof f !== 'string' || !MIDIA.test(f)) fail(400, 'Envie as fotos pelo app.');
+    });
+    const desde = str(b.desde, 'o ano de início', { optional: true, max: 4 }) || null;
+    if (desde && !/^(19|20)\d\d$/.test(desde)) fail(400, 'Ano de início inválido.');
+    db.prepare(`INSERT INTO artista_paginas (user_id, nome_artistico, capa, foto, historia, cidade, desde, fotos, updated_at) VALUES (?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(user_id) DO UPDATE SET nome_artistico = excluded.nome_artistico, capa = excluded.capa, foto = excluded.foto, historia = excluded.historia, cidade = excluded.cidade, desde = excluded.desde, fotos = excluded.fotos, updated_at = excluded.updated_at`).run(
+      user.id, texto(b.nomeArtistico, 'o nome artístico', 60), foto(b.capa, 'a capa'), foto(b.foto, 'a foto'), texto(b.historia, 'a história', 3000), texto(b.cidade, 'a cidade', 60), desde, JSON.stringify(fotos), now()
+    );
+    const u = db.prepare('SELECT id, name, photo FROM users WHERE id = ?').get(user.id);
+    return paginaView(u, db.prepare('SELECT * FROM artista_paginas WHERE user_id = ?').get(user.id));
   });
 }
