@@ -8,6 +8,9 @@ import { tx } from '../db.js';
 import { moderateText } from '../moderacaoTexto.js';
 import { makeArtistaPacote, PACOTES_ARTISTA, ANUNCIO_MAX_SEG } from '../artistaPacote.js';
 
+// Estilos das músicas dos artistas (iguais a MUSIC_GENRES em src/music.js).
+const ESTILOS_MUSICA = ['Sertanejo', 'Funk', 'Pagode', 'Rap', 'Eletrônica', 'Remix', 'Pop', 'Rock', 'Gospel', 'MPB', 'Forró', 'Instrumental'];
+
 export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
   const pacote = makeArtistaPacote(db, wallet);
   const FEE = () => Math.round((cfg.musicFee ?? 0.99) * 100);
@@ -42,6 +45,9 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
     if (pag.owner_id !== user.id) fail(403, 'Escolha uma página sua para publicar a música.');
     const url = str(body.url, 'o áudio', { max: 400 });
     if (!/^(\/media\/|https:\/\/)/.test(url)) fail(400, 'O áudio precisa ser um arquivo enviado pelo app ou um link https.');
+    // Estilo obrigatório (o mesmo da lista do app): a música entra classificada no acervo dos artistas.
+    const estilo = String(body.genre || '').trim();
+    if (!ESTILOS_MUSICA.includes(estilo)) fail(400, 'Escolha o estilo da música (Sertanejo, Funk, Rock…) para ela entrar no lugar certo do acervo.', 'precisa_estilo');
     const id = newId('mu');
     // Álbum (opcional): músicas com o mesmo nome de álbum aparecem juntas na galeria do artista.
     const album = texto(body.album, 'o nome do álbum', 80);
@@ -49,7 +55,7 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
     const albumAno = album ? str(body.albumYear, 'o ano do álbum', { optional: true, max: 4 }) || null : null;
     if (albumAno && !/^(19|20)\d\d$/.test(albumAno)) fail(400, 'Ano do álbum inválido.');
     db.prepare('INSERT INTO tracks (id, artist_id, title, genre, price, url, cover, plays, sales, active, created_at, album, album_capa, album_ano, pagina_id) VALUES (?,?,?,?,?,?,?,0,0,1,?,?,?,?,?)').run(
-      id, user.id, str(body.title, 'o nome da música', { min: 1, max: 90 }), str(body.genre, 'o gênero', { optional: true, max: 30 }) || 'Outros',
+      id, user.id, str(body.title, 'o nome da música', { min: 1, max: 90 }), estilo,
       money(body.artistValue ?? body.price, 'valor da música', { min: cfg.musicArtistMin ?? 0.5, max: 500 }), url, str(body.cover, 'a capa', { optional: true, max: 400 }) || null, now(),
       album, albumCapa, albumAno, pag.id
     );

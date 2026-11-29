@@ -104,6 +104,9 @@ test('músicas: artista recebe 100% do valor dele, Realyz soma R$ 0,99 e ningué
   // Sem página de artista não publica (o perfil social não publica música).
   await assert.rejects(call('POST', '/tracks', art.accessToken, { title: 'Sem página', genre: 'Sertanejo', artistValue: 2, url: '/media/abc' }), /400/);
   const pag = await call('POST', '/paginas', art.accessToken, { name: 'Duda Cantora Som', category: 'arte' });
+  // Sem estilo (ou estilo fora da lista) não publica: a música entra classificada no acervo.
+  await assert.rejects(call('POST', '/tracks', art.accessToken, { title: 'Sem estilo', artistValue: 2, url: '/media/abz', paginaId: pag.id }), /400/);
+  await assert.rejects(call('POST', '/tracks', art.accessToken, { title: 'Estilo errado', genre: 'Qualquer', artistValue: 2, url: '/media/aby', paginaId: pag.id }), /400/);
   const t = await call('POST', '/tracks', art.accessToken, { title: 'Estrada de Chão', genre: 'Sertanejo', artistValue: 2, url: '/media/abc', paginaId: pag.id });
   assert.equal(t.artist, 'Duda Cantora Som'); // aparece com o nome da página
   assert.equal(t.price, 2.99);
