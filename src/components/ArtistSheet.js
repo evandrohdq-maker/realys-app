@@ -7,7 +7,7 @@
 // Tocar num álbum abre a página do álbum: capa grande no meio, Tocar/Aleatório, Comprar o álbum
 // e as faixas numeradas. Comprar só põe no carrinho: a compra é confirmada lá.
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, useWindowDimensions, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, useWindowDimensions, Image, Linking } from 'react-native';
 import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -323,6 +323,19 @@ function ArtistSheet({ name, id }) {
           </>
         ) : null}
 
+        {/* Acervo livre: crédito e licença (o que a licença pede) e o link de onde a música veio. */}
+        {pag.acervo ? (
+          <View style={st.licenca}>
+            <Text style={st.licencaT}>Música livre · grátis para ouvir · não é vendida</Text>
+            <Text style={st.licencaSub}>{pag.credito}</Text>
+            {pag.site ? (
+              <TouchableOpacity onPress={() => Linking.openURL(pag.site)} accessibilityLabel="Abrir a página de origem do artista">
+                <Text style={{ color: GOLD, fontWeight: '800', marginTop: 6 }}>Ver a fonte</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+
         <View style={{ paddingHorizontal: 16, marginTop: 18 }}>
           <HireButton artist={allArtists().find((a) => a.nome === name || a.nome === nome)} before={closeArtist} />
         </View>
@@ -379,5 +392,8 @@ const st = StyleSheet.create({
   albumArtista: { color: GOLD, fontSize: 18, fontWeight: '800', marginTop: 4 },
   albumMeta: { color: 'rgba(255,255,255,0.55)', fontSize: 13, marginTop: 4 },
   comprarAlbum: { flexDirection: 'row', alignItems: 'center', marginTop: 12, paddingHorizontal: 16, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: GOLD },
+  licenca: { marginHorizontal: 16, marginTop: 18, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#2A2721' },
+  licencaT: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  licencaSub: { color: 'rgba(255,255,255,0.6)', fontSize: 12, marginTop: 4 },
   rodape: { color: 'rgba(255,255,255,0.5)', fontSize: 12, textAlign: 'center', marginTop: 14, paddingHorizontal: 24 },
 });

@@ -129,7 +129,7 @@ export function createApp(cfg) {
   deps.ff = cfg.ff || makeFfmpeg(cfg);
   deps.edicao = makeEdicao({ db, cfg, wallet, hub, ff: deps.ff });
   // Acervo livre (músicas gratuitas e perfis dos artistas, só no servidor).
-  deps.acervo = makeAcervo({ db, cfg });
+  deps.acervo = makeAcervo({ db, cfg, ff: deps.ff });
   deps.gravador = makeGravador({ db, cfg, hub, ff: deps.ff });
   deps.protecao = makeProtecao(deps);
   deps.inteligencia = makeInteligencia(deps);

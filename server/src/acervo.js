@@ -9,6 +9,7 @@
 import { mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { newId, now } from './http.js';
+import { buscarCcmixter, buscarCommons, biografiaWikipedia, gravarNoAcervo, buscarJson } from './acervoFontes.js';
 
 const IC = (file) => `https://incompetech.com/music/royalty-free/mp3-royaltyfree/${encodeURIComponent(file)}`;
 const CAPA = (id) => `https://picsum.photos/seed/realys-cd-${id}/600/600`;
@@ -51,7 +52,7 @@ export const ACERVO_INICIAL = [
 // Licenças aceitas no acervo: só as que deixam usar num app com propaganda (uso comercial).
 export const LICENCAS_ACERVO = ['CC0', 'Domínio público', 'CC BY 4.0', 'CC BY 3.0', 'CC BY-SA 4.0', 'CC BY-SA 3.0'];
 
-export function makeAcervo({ db, cfg }) {
+export function makeAcervo({ db, cfg, ff, buscar = buscarJson }) {
   const mediaDir = join(cfg.dataDir, 'media');
   mkdirSync(mediaDir, { recursive: true });
 
@@ -78,11 +79,18 @@ export function makeAcervo({ db, cfg }) {
     if (tipo === 'audio' && !/^audio\//.test(mime)) throw new Error('não é áudio');
     if (tipo === 'imagem' && !/^image\//.test(mime)) throw new Error('não é imagem');
     const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 40 * 1024 * 1024) throw new Error('arquivo grande demais');
+    if (buf.length > 60 * 1024 * 1024) throw new Error('arquivo grande demais');
     const id = newId('md');
-    writeFileSync(join(mediaDir, id), buf);
-    db.prepare(`INSERT INTO media (id, owner_id, mime, size, created_at, uso, moderacao) VALUES (?,?,?,?,?,'publico','liberado')`).run(id, 'realys', mime, statSync(join(mediaDir, id)).size, now());
-    return `/media/${id}`;
+    const arq = join(mediaDir, id);
+    writeFileSync(arq, buf);
+    let mimeFinal = mime;
+    // OGG, FLAC, WAV (comuns no Wikimedia): vira AAC leve, que toca em todo celular e navegador.
+    if (tipo === 'audio' && !/audio\/(mpeg|mp3|mp4|aac|x-m4a)/.test(mime) && ff && (await ff.ok())) {
+      await ff.audioLeve(arq);
+      mimeFinal = 'audio/mp4';
+    }
+    db.prepare(`INSERT INTO media (id, owner_id, mime, size, created_at, uso, moderacao) VALUES (?,?,?,?,?,'publico','liberado')`).run(id, 'realys', mimeFinal, statSync(arq).size, now());
+    return `/media/${id}${mimeFinal === 'audio/mp4' ? '.m4a' : ''}`;
   };
   let baixando = false;
   const baixarCopias = async () => {
@@ -113,12 +121,55 @@ export function makeAcervo({ db, cfg }) {
     return { feitas, pendentes: db.prepare(`SELECT COUNT(*) n FROM acervo_faixas WHERE url LIKE 'http%'`).get().n };
   };
 
+  // Busca músicas novas nas fontes livres (ccMixter e Wikimedia Commons) até o limite do acervo.
+  // Artista do Wikimedia ganha a biografia (e a foto) da Wikipédia, com o crédito.
+  let importando = false;
+  const importar = async ({ fontes = ['ccmixter', 'commons'] } = {}) => {
+    if (importando) return { novas: 0, ocupado: true };
+    importando = true;
+    try {
+      const total = () => db.prepare('SELECT COUNT(*) n FROM acervo_faixas WHERE ativo = 1').get().n;
+      const max = cfg.acervoMaxFaixas || 400;
+      let novas = 0;
+      const porFonte = {};
+      for (const fonte of fontes) {
+        if (total() >= max) break;
+        const itens = fonte === 'ccmixter' ? await buscarCcmixter({ buscar }) : await buscarCommons({ buscar });
+        const cabem = Math.max(0, max - total());
+        const n = gravarNoAcervo(db, itens.slice(0, cabem * 2)) ;
+        porFonte[fonte] = n;
+        novas += n;
+      }
+      // Corta o que passou do limite (as mais novas saem) e completa as biografias que faltam.
+      const passou = total() - max;
+      if (passou > 0) db.prepare(`UPDATE acervo_faixas SET ativo = 0 WHERE id IN (SELECT id FROM acervo_faixas WHERE ativo = 1 AND externo IS NOT NULL ORDER BY created_at DESC LIMIT ?)`).run(passou);
+      for (const a of db.prepare(`SELECT id, nome FROM acervo_artistas WHERE bio IS NULL AND externo LIKE 'commons:%' LIMIT 60`).all()) {
+        const w = await biografiaWikipedia(a.nome, { buscar });
+        if (w) db.prepare('UPDATE acervo_artistas SET bio = ?, foto = COALESCE(foto, ?), site = COALESCE(site, ?) WHERE id = ?').run(w.bio, w.foto, w.site, a.id);
+        else db.prepare('UPDATE acervo_artistas SET bio = ? WHERE id = ?').run(`${a.nome}: gravação livre do acervo do Wikimedia Commons, com licença aberta.`, a.id);
+      }
+      // Artista sem nenhuma faixa ativa não aparece.
+      db.prepare(`UPDATE acervo_artistas SET ativo = CASE WHEN EXISTS (SELECT 1 FROM acervo_faixas f WHERE f.artista_id = acervo_artistas.id AND f.ativo = 1) THEN 1 ELSE 0 END`).run();
+      console.log(`[acervo] ${novas} música(s) nova(s) ${JSON.stringify(porFonte)}; acervo com ${total()}.`);
+      return { novas, porFonte, total: total() };
+    } finally {
+      importando = false;
+    }
+  };
+
   semear();
-  // Produção: baixa as cópias um pouco depois de ligar (sem atrasar a subida do servidor).
-  let timer = null;
-  if (cfg.acervoBaixar) {
-    timer = setTimeout(() => baixarCopias().catch(() => {}), 15000);
-    if (timer.unref) timer.unref();
+  // Produção: busca músicas novas e baixa as cópias um pouco depois de ligar (sem atrasar a
+  // subida do servidor) e de novo uma vez por semana.
+  const timers = [];
+  const rodar = async () => {
+    if (cfg.acervoImportar) await importar().catch((e) => console.warn(`[acervo] importar: ${e.message}`));
+    if (cfg.acervoBaixar) await baixarCopias().catch(() => {});
+  };
+  if (cfg.acervoImportar || cfg.acervoBaixar) {
+    const t1 = setTimeout(rodar, 20000);
+    const t2 = setInterval(rodar, 7 * 86400000);
+    [t1, t2].forEach((t) => t.unref && t.unref());
+    timers.push(t1, t2);
   }
-  return { semear, baixarCopias, parar: () => timer && clearTimeout(timer) };
+  return { semear, baixarCopias, importar, parar: () => timers.forEach((t) => clearTimeout(t)) };
 }

@@ -1636,6 +1636,13 @@ const MIGRATIONS = [
     created_at INTEGER NOT NULL
   );
   CREATE INDEX acervo_faixas_artista ON acervo_faixas(artista_id, ativo);
+  `,  // Acervo livre: de onde veio (ccMixter, Wikimedia), sem repetir, e a descrição da faixa.
+  `
+  ALTER TABLE acervo_artistas ADD COLUMN externo TEXT;
+  ALTER TABLE acervo_faixas ADD COLUMN externo TEXT;
+  ALTER TABLE acervo_faixas ADD COLUMN descricao TEXT;
+  CREATE UNIQUE INDEX acervo_artistas_externo ON acervo_artistas(externo) WHERE externo IS NOT NULL;
+  CREATE UNIQUE INDEX acervo_faixas_externo ON acervo_faixas(externo) WHERE externo IS NOT NULL;
   `,
 ];
 

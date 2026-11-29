@@ -11,7 +11,7 @@ export default function acervoRoutes(r, { db, acervo }) {
   });
   const faixaView = (f, a) => ({
     id: f.id, title: f.titulo, genre: f.genero || 'Outros', album: f.album || null, albumYear: f.album_ano || null, cover: f.capa || null, url: f.url,
-    plays: f.plays || 0, license: f.licenca, source: f.fonte_url || null, artist: a ? a.nome : null, artistId: f.artista_id, free: true, createdAt: f.created_at,
+    plays: f.plays || 0, license: f.licenca, description: f.descricao || null, source: f.fonte_url || null, artist: a ? a.nome : null, artistId: f.artista_id, free: true, createdAt: f.created_at,
   });
   const artistas = () => db.prepare('SELECT * FROM acervo_artistas WHERE ativo = 1 ORDER BY created_at').all();
 
@@ -93,4 +93,11 @@ export default function acervoRoutes(r, { db, acervo }) {
   }, { auth: 'admin' });
   // Guardar no servidor as cópias que ainda estão no site de origem.
   r.post('/admin/acervo/baixar', () => acervo.baixarCopias(), { auth: 'admin' });
+  // Buscar agora nas fontes livres (ccMixter e Wikimedia Commons).
+  r.post('/admin/acervo/importar', async ({ body }) => {
+    const fontes = (Array.isArray(body && body.fontes) ? body.fontes : ['ccmixter', 'commons']).filter((f) => ['ccmixter', 'commons'].includes(f));
+    const r1 = await acervo.importar({ fontes });
+    acervo.baixarCopias().catch(() => {});
+    return r1;
+  }, { auth: 'admin' });
 }

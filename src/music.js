@@ -17,7 +17,7 @@ export const MUSIC_ARTIST_SUGGESTED = TAXAS.musicaVenda.artistaSugerido;
 export const MUSIC_PLAN_PRICE = TAXAS.musicaPremium.valor;
 export const MUSIC_PLAN_FREE_MONTHS = TAXAS.musicaPremium.gratisMeses;
 export const ADS_EVERY = 3; // sem o plano: uma propaganda a cada 3 músicas
-export const MUSIC_GENRES = ['Sertanejo', 'Gospel', 'MPB', 'Rock', 'Pop', 'Rap', 'Eletrônica', 'Pagode', 'Forró', 'Instrumental'];
+export const MUSIC_GENRES = ['Sertanejo', 'Gospel', 'MPB', 'Rock', 'Pop', 'Rap', 'Eletrônica', 'Remix', 'Pagode', 'Forró', 'Instrumental', 'Clássica', 'Ambiente'];
 const r2 = (n) => Math.round(n * 100) / 100;
 // Preço da música = o que o artista quer receber + R$ 0,99 do Realyz.
 export const priceFor = (artistValue) => r2(artistValue + MUSIC_FEE);
@@ -81,7 +81,7 @@ export async function loadAcervo() {
   const r = await api('GET', '/acervo');
   data = {
     ...data,
-    acervo: (r.faixas || []).map((f) => ({ id: f.id, acervoId: f.id, title: f.title, artist: f.artist, artistId: f.artistId, genre: f.genre, emoji: '🎵', cover: full(f.cover), price: 0, free: true, license: f.license, plays: f.plays, url: full(f.url), album: f.album, albumYear: f.albumYear, acervo: true })),
+    acervo: (r.faixas || []).map((f) => ({ id: f.id, acervoId: f.id, title: f.title, artist: f.artist, artistId: f.artistId, genre: f.genre, emoji: '🎵', cover: full(f.cover), price: 0, free: true, license: f.license, source: f.source || null, plays: f.plays, url: full(f.url), album: f.album, albumYear: f.albumYear, acervo: true })),
     acervoArtistas: (r.artistas || []).map((a) => ({ ...a, foto: full(a.foto), capa: full(a.capa) })),
   };
   save();

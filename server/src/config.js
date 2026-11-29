@@ -48,6 +48,10 @@ export function loadConfig(overrides = {}) {
     // Acervo livre: o servidor guarda uma cópia das músicas livres (e capas) no próprio disco.
     // Em produção liga sozinho; nos testes fica desligado (sem internet).
     acervoBaixar: bool(env.ACERVO_BAIXAR, production),
+    // Buscar músicas novas no ccMixter e no Wikimedia Commons (ao ligar e uma vez por semana),
+    // até o limite de faixas do acervo (para não lotar o disco).
+    acervoImportar: bool(env.ACERVO_IMPORTAR, production),
+    acervoMaxFaixas: num(env.ACERVO_MAX_FAIXAS, 400),
     // Conta sem biometria aprovada é só perfil social: não compra, não contrata e não usa a carteira.
     // Em produção já vem ligado; nos testes locais fica desligado para não travar a demonstração.
     exigirBiometria: bool(env.EXIGIR_BIOMETRIA, production),
