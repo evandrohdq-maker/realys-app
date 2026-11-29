@@ -18,7 +18,7 @@ import { useLiveNews } from '../../../liveNews';
 import ClimaCard from '../../../components/ClimaCard';
 import { SearchBar, GlobalResults } from '../../../components/Search';
 import { bate } from '../../../textMatch';
-import { transitLines, trips, transitCompanies } from '../../../extraData';
+import { useTransit } from '../../../serverTransit';
 import { brl } from '../../../theme';
 
 const fmt = (n) => n.toLocaleString('pt-BR');
@@ -193,9 +193,10 @@ const BUS_ABAS = [
   { key: 'intermunicipal', label: 'Entre cidades', icon: 'git-compare-outline' },
   { key: 'interestadual', label: 'Entre estados', icon: 'map-outline' },
 ];
-const empresa = (id) => (transitCompanies.find((c) => c.id === id) || {}).name || '';
 function BusPanel({ navigate }) {
   const [aba, setAba] = useState('municipal');
+  // Linhas e viagens das empresas de ônibus no Realyz; sem nenhuma cadastrada ainda, as de exemplo.
+  const { linhas: transitLines, viagens: trips, empresa, exemplo } = useTransit();
   const go = (scope) => navigate && navigate({ tab: 'transporte', scope });
   const viagens = trips.filter((t) => t.scope === aba).slice(0, 4);
   return (
@@ -238,7 +239,7 @@ function BusPanel({ navigate }) {
               </TouchableOpacity>
             </View>
           ))}
-      <Text style={[styles.meta, { marginTop: 6 }]}>Linhas, horários e preços de exemplo. Quando a empresa de ônibus da sua cidade entrar no Realyz, aparecem os de verdade, com o ônibus ao vivo no mapa.</Text>
+      {exemplo ? <Text style={[styles.meta, { marginTop: 6 }]}>Linhas, horários e preços de exemplo. Quando a empresa de ônibus da sua cidade entrar no Realyz, aparecem os de verdade, com o ônibus ao vivo no mapa.</Text> : null}
     </View>
   );
 }
