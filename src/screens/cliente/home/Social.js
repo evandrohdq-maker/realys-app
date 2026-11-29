@@ -28,7 +28,8 @@ import { overlayOk, overlayAllowed, openOverlayPermission, showOverlay, hideOver
 import { serverOn, api, connectEvents } from '../../../api';
 import { setOpeningCurtain, onScreenPauseChange, setManualPause } from '../../../screenShare';
 import { webrtcOk, openPip, closePip, stopAllBroadcasts, RTCView, openCamera } from '../../../video';
-import { setLiveKeep } from '../../../liveKeep';
+import { setLiveKeep, setLiveOculta } from '../../../liveKeep';
+import { mudo as mutarVozSala } from '../../../vozGrupo';
 import { useArena, arenaVoiceRooms, arenaRoom, arenaServerOf, joinArenaVoice, leaveArenaVoice, usarServidorArena } from '../../../arena';
 import { aCada } from '../../../ritmo';
 
@@ -418,6 +419,10 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   const type = cat === 'cursos' || cat === 'faculdades' ? 'aula' : cat === 'compras' ? 'venda' : 'papo';
   // Live de verdade (servidor de vídeo contratado): id da live no servidor.
   const [realId, setRealId] = useState(null);
+  // Id da minha live no servidor (sempre o mais novo) e se a tela já foi fechada: se o servidor
+  // responder depois de fechar, a live é encerrada na hora (antes ficava aberta, sem ninguém).
+  const realIdRef = useRef(null);
+  const fechouRef = useRef(false);
   // Minha live NÃO está saindo do aparelho (modo demonstração): o motivo, para avisar com clareza.
   const [demoReason, setDemoReason] = useState(null);
   // Como a minha imagem está chegando ao servidor de vídeo: { conn: 'ok'|'fraco'|'caiu', kbps }.
@@ -453,7 +458,19 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     usarServidorArena(serverOn() && !!(state.user && state.user.serverId));
   }, [state.user && state.user.serverId]);
   const [team, setTeam] = useState(null); // { sid, cid }
-  const [teamMic, setTeamMic] = useState(true);
+  // Para onde vai a minha voz com a live no ar e a sala da Arena aberta: 'live', 'sala' ou 'ambos'.
+  const [vozEm, setVozEmState] = useState('ambos');
+  const vozEmRef = useRef('ambos');
+  const aplicarVoz = (v) => {
+    vozEmRef.current = v;
+    setVozEmState(v);
+    const liveMudo = v === 'sala';
+    setMuted(liveMudo);
+    if (bcast.current) bcast.current.mute(liveMudo);
+    try {
+      mutarVozSala(v === 'live');
+    } catch (e) {}
+  };
   const myName = (state.user && state.user.name) || 'Você';
   const teamRooms = mine && !onAir ? arenaVoiceRooms(myName).slice(0, 6) : [];
   const teamRoom = mine && onAir && team ? arenaRoom(arena.voice) : null;
@@ -465,7 +482,11 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     setLiveKeep(false);
     if (mine && onAir && team) leaveArenaVoice(myName);
     if (mine && onAir) dispatch({ type: 'LIVE_END' });
-    if (realId) endRealLive(realId);
+    if (mine) fechouRef.current = true;
+    if (mine) setLiveOculta(false);
+    const id = realId || realIdRef.current;
+    if (id) endRealLive(id);
+    realIdRef.current = null;
     setRealId(null);
     onClose();
   };
@@ -485,12 +506,27 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
         text: 'Encerrar',
         style: 'destructive',
         onPress: () => {
+          setLiveOculta(false);
           stopAllBroadcasts();
           endRealLive(live.id);
           onClose();
         },
       },
     ]);
+  // Encerrar (e o voltar do celular): com a minha live no ar, tira do ar, mesmo abrindo pela lista.
+  // Ocultar: a tela da live some e a transmissão continua por trás (filmando/gravando). Volta pela
+  // faixa vermelha "Você está ao vivo · Voltar". Só o Encerrar (ou o voltar do celular) tira do ar.
+  const podeOcultar = !!((mine && onAir && realId) || liveDoDono);
+  const ocultar = () => {
+    if (liveDoDono) return close();
+    setLiveOculta(true);
+    if (mini) closePip();
+    setMini(false);
+    setLiveKeep(false);
+    onClose();
+    Alert.alert('Sua live continua no ar', 'Para voltar aos comentários, toque em Voltar na faixa vermelha "Você está ao vivo". Para terminar, toque em Encerrar.');
+  };
+  const fecharX = () => (mine && onAir ? fecharMinha() : liveDoDono ? encerrarMinha() : close());
   const start = () => {
     // Live de jogo no celular: a telinha por cima do jogo precisa da permissão "Sobrepor a outros apps".
     if (source === 'tela' && overlayOk() && !overlayAllowed()) {
@@ -510,6 +546,10 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     const seg = segmento.trim();
     const liveTitle = title.trim() || seg || (sb ? sb.label : catOf(cat).title);
     dispatch({ type: 'LIVE_START', live: { cat, sub: sb ? sb.key : null, hostType: me.type, hostId: me.id, host: me.name, title: liveTitle, viewers: 0, tag: seg || (sb ? sb.label : catOf(cat).label), photo: null, sponsored: false } });
+    // Uma live por conta: se ainda havia outra minha saindo deste aparelho, para antes (o servidor
+    // também encerra a anterior ao abrir a nova).
+    setLiveOculta(false);
+    stopAllBroadcasts();
     setOnAir(true);
     if (team) joinArenaVoice(team.sid, team.cid, myName);
     // Com o servidor de vídeo contratado, abre a live de verdade e a câmera passa a transmitir.
@@ -517,6 +557,9 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     openRealLive({ title: liveTitle, cat, hostType: me.type, source, segmento: seg || (sb ? sb.label : undefined) })
       .then(({ id, reason }) => {
         if (!id) return setDemoReason(reason || 'video_off');
+        // Fechou a tela antes de o servidor responder: encerra já, nada de live aberta sem ninguém.
+        if (fechouRef.current) return endRealLive(id);
+        realIdRef.current = id;
         setRealId(id);
         // A gravação começa alguns segundos depois, quando a imagem já está chegando no servidor de vídeo.
         if (gravar) setTimeout(() => api('POST', `/lives/${id}/gravar`, { on: true }).catch(() => {}), 8000);
@@ -530,6 +573,10 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   useEffect(() => {
     if (!visible) return;
     setOnAir(!mine);
+    fechouRef.current = false;
+    realIdRef.current = null;
+    vozEmRef.current = 'ambos';
+    setVozEmState('ambos');
     setRealId(null);
     setDemoReason(null);
     setLink(null);
@@ -789,7 +836,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   };
 
   return (
-    <Modal videoHost deskFull={full} deskHidden={mini} visible={visible} animationType="slide" supportedOrientations={['portrait', 'landscape']} onRequestClose={full ? rot.exit : close}><KeyboardLift style={{ flex: 1, backgroundColor: deskLive ? '#F1EBDD' : '#03050A' }}>
+    <Modal videoHost deskFull={full} deskHidden={mini} visible={visible} animationType="slide" supportedOrientations={['portrait', 'landscape']} onRequestClose={full ? rot.exit : fecharX}><KeyboardLift style={{ flex: 1, backgroundColor: deskLive ? '#F1EBDD' : '#03050A' }}>
       <Animated.View style={[{ flex: 1, backgroundColor: '#03050A', transform: [{ translateY: slide }] }, deskLive && styles.liveDesk]} {...(mine || full ? {} : swipe.panHandlers)}>
         {live ? <Photo uri={live.photo ? live.photo.replace('800/500', '800/1400') : null} style={StyleSheet.absoluteFill} fallback="🎥" /> : null}
         {mine ? (
@@ -799,7 +846,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           </View>
         ) : null}
         {/* Vídeo de verdade: minha câmera transmitindo, ou a live que estou assistindo. */}
-        <LiveStage liveId={mine ? realId : live && live.real ? live.id : null} waitId={!!(mine && onAir && !realId && !demoReason)} mine={mine} onAir={onAir} screen={mine && source === 'tela'} withCam={Platform.OS === 'web' && camOver} viewScreen={!mine && live && live.source === 'tela'} onError={(m) => Alert.alert('Vídeo da transmissão', m)} onLink={setLink} onSession={(se) => (bcast.current = se)} />
+        <LiveStage liveId={mine ? realId : live && live.real ? live.id : null} waitId={!!(mine && onAir && !realId && !demoReason)} mine={mine} onAir={onAir} screen={mine && source === 'tela'} withCam={Platform.OS === 'web' && camOver} viewScreen={!mine && live && live.source === 'tela'} onError={(m) => Alert.alert('Vídeo da transmissão', m)} onLink={setLink} onSession={(se) => ((bcast.current = se), se && vozEmRef.current === 'sala' && se.mute(true))} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(3,5,10,0.25)' }]} pointerEvents="none" />
         {/* Tela cheia (celular deitado): só o vídeo, o AO VIVO e o botão de sair da tela cheia. */}
         {full ? (
@@ -883,16 +930,22 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
               <Ionicons name="albums-outline" size={19} color="#FFFFFF" />
             </TouchableOpacity>
           ) : null}
-          {/* Minha live no ar: o X encerra de verdade (pergunta antes). Antes fechava a tela e a
-              transmissão podia continuar escondida, sem botão para parar. */}
-          {liveDoDono ? (
-            <TouchableOpacity style={[styles.encerrarBtn, { marginRight: 8 }]} onPress={encerrarMinha} accessibilityLabel="Encerrar a minha transmissão">
-              <Text style={styles.encerrarT}>Encerrar</Text>
+          {/* Minha live no ar: dois botões com nome, sem X (ninguém fecha achando que encerrou).
+              Ocultar = continua transmitindo por trás; Encerrar = tira do ar (pergunta antes). */}
+          {podeOcultar ? (
+            <TouchableOpacity style={[styles.encerrarBtn, styles.ocultarBtn, { marginRight: 8 }]} onPress={ocultar} accessibilityLabel="Ocultar a tela da live: a transmissão continua">
+              <Text style={styles.encerrarT}>Ocultar</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity style={styles.iconBtnDark} onPress={mine && onAir ? fecharMinha : close} accessibilityLabel={mine && onAir ? 'Encerrar a transmissão' : 'Fechar'}>
-            <Ionicons name="close" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          {(mine && onAir) || liveDoDono ? (
+            <TouchableOpacity style={styles.encerrarBtn} onPress={fecharX} accessibilityLabel="Encerrar a minha transmissão">
+              <Text style={styles.encerrarT}>Encerrar</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.iconBtnDark} onPress={close} accessibilityLabel="Fechar">
+              <Ionicons name="close" size={22} color="#FFFFFF" />
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Minha live: está saindo de verdade? (antes parecia transmitir mesmo no modo demonstração) */}
@@ -930,9 +983,21 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
               <Text style={styles.teamTitle} numberOfLines={1}>{teamRoom.room} · {teamRoom.server}</Text>
               <Text style={styles.teamSub} numberOfLines={1}>{teamRoom.people.length > 1 ? teamRoom.people.map((n) => (n === myName ? 'Você' : n.split(' ')[0])).join(', ') : 'Só você na sala por enquanto'}</Text>
             </View>
-            <TouchableOpacity onPress={() => setTeamMic((v) => !v)} style={[styles.teamMic, !teamMic && { backgroundColor: '#E5484D' }]} hitSlop={8} accessibilityLabel={teamMic ? 'Desligar meu microfone na sala' : 'Ligar meu microfone na sala'}>
-              <Ionicons name={teamMic ? 'mic' : 'mic-off'} size={16} color="#fff" />
-            </TouchableOpacity>
+          </View>
+        ) : null}
+        {/* Microfone: escolher onde a minha voz vai (só a live, só a sala da Arena ou os dois). */}
+        {teamRoom ? (
+          <View style={styles.vozRow} accessibilityRole="radiogroup" accessibilityLabel="Onde a sua voz vai">
+            <Ionicons name="mic" size={15} color="#fff" style={{ marginRight: 6 }} />
+            {[
+              ['live', 'Live'],
+              ['sala', 'Arena'],
+              ['ambos', 'Os dois'],
+            ].map(([k, label]) => (
+              <TouchableOpacity key={k} onPress={() => aplicarVoz(k)} style={[styles.vozOpt, vozEm === k && styles.vozOptOn]} accessibilityRole="radio" accessibilityState={{ selected: vozEm === k }} accessibilityLabel={k === 'live' ? 'Falar só na live' : k === 'sala' ? 'Falar só na sala da Arena' : 'Falar na live e na sala'}>
+                <Text numberOfLines={1} style={[styles.vozOptT, vozEm === k && styles.vozOptTOn]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
         ) : null}
 
@@ -1259,6 +1324,7 @@ const styles = StyleSheet.create({
   camPreviaT: { position: 'absolute', left: 6, bottom: 4, color: '#fff', fontSize: 10, fontWeight: '800' },
   encerrarBtn: { backgroundColor: '#E5484D', borderRadius: 999, paddingHorizontal: 14, height: 36, alignItems: 'center', justifyContent: 'center' },
   encerrarT: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  ocultarBtn: { backgroundColor: 'rgba(255,255,255,0.22)' },
   linkBar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginHorizontal: 14, marginTop: 6, backgroundColor: 'rgba(48,160,88,0.85)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '92%' },
   linkWeak: { backgroundColor: 'rgba(200,150,0,0.9)' },
   linkBad: { backgroundColor: 'rgba(229,72,77,0.9)' },
@@ -1334,6 +1400,11 @@ const styles = StyleSheet.create({
   // Sala de voz do time (Arena Gamer) durante a minha live
   teamBar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '88%', marginHorizontal: 16, marginTop: 12, backgroundColor: 'rgba(88,101,242,0.9)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
   teamTitle: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  vozRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginHorizontal: 16, marginTop: 8, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, padding: 4, paddingLeft: 10 },
+  vozOpt: { paddingHorizontal: 12, height: 30, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  vozOptOn: { backgroundColor: '#F5C331' },
+  vozOptT: { color: '#fff', fontWeight: '700', fontSize: 12.5 },
+  vozOptTOn: { color: '#0B1124' },
   teamSub: { color: 'rgba(255,255,255,0.85)', fontSize: 11, marginTop: 1 },
   teamMic: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
   serverBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'rgba(88,101,242,0.9)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7, marginTop: 8 },
