@@ -10,7 +10,7 @@
 // Tudo passa por um "buscador" (fetch) injetável, para os testes rodarem sem internet.
 import { newId, now } from './http.js';
 
-const UA = 'RealyzAcervo/1.0 (https://realyz.com.br; acervo livre de musicas com credito)';
+export const UA = 'RealyzAcervo/1.0 (https://realyz.com.br; acervo livre de musicas com credito)';
 export const buscarJson = async (url) => {
   const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`HTTP ${res.status} em ${new URL(url).hostname}`);

@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { newId, now } from './http.js';
-import { buscarCcmixter, buscarCommons, biografiaWikipedia, gravarNoAcervo, buscarJson } from './acervoFontes.js';
+import { buscarCcmixter, buscarCommons, biografiaWikipedia, gravarNoAcervo, buscarJson, UA } from './acervoFontes.js';
 
 const IC = (file) => `https://incompetech.com/music/royalty-free/mp3-royaltyfree/${encodeURIComponent(file)}`;
 const CAPA = (id) => `https://picsum.photos/seed/realys-cd-${id}/600/600`;
@@ -52,7 +52,7 @@ export const ACERVO_INICIAL = [
 // Licenças aceitas no acervo: só as que deixam usar num app com propaganda (uso comercial).
 export const LICENCAS_ACERVO = ['CC0', 'Domínio público', 'CC BY 4.0', 'CC BY 3.0', 'CC BY-SA 4.0', 'CC BY-SA 3.0'];
 
-export function makeAcervo({ db, cfg, ff, buscar = buscarJson }) {
+export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetch, pausaMs = 1500 }) {
   const mediaDir = join(cfg.dataDir, 'media');
   mkdirSync(mediaDir, { recursive: true });
 
@@ -73,7 +73,9 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson }) {
 
   // Cópia no próprio servidor: baixa a música/capa e grava como mídia do Realyz.
   const guardar = async (url, tipo) => {
-    const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(60000) });
+    // Com calma e se identificando (os sites de origem bloqueiam quem baixa sem nome e rápido demais).
+    const res = await baixar(url, { redirect: 'follow', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(60000) });
+    if (res.status === 429 || res.status === 503) throw Object.assign(new Error(`HTTP ${res.status}`), { esperar: new URL(url).hostname });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const mime = String(res.headers.get('content-type') || '').split(';')[0].trim();
     if (tipo === 'audio' && !/^audio\//.test(mime)) throw new Error('não é áudio');
@@ -93,32 +95,47 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson }) {
     return `/media/${id}${mimeFinal === 'audio/mp4' ? '.m4a' : ''}`;
   };
   let baixando = false;
+  const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Uma cópia por vez, com uma pausa entre elas. Se um site pedir para esperar (429), para de
+  // baixar dele nesta rodada; o que faltar é tentado de novo mais tarde (a cada hora).
   const baixarCopias = async () => {
-    if (baixando) return { pendentes: 0 };
+    if (baixando) return { pendentes: -1 };
     baixando = true;
+    const esperando = new Set();
     let feitas = 0;
+    const host = (u) => {
+      try {
+        return new URL(u).hostname;
+      } catch (e) {
+        return '';
+      }
+    };
+    const um = async (url, tipo, gravar, rotulo) => {
+      if (!/^http/.test(url || '') || esperando.has(host(url))) return;
+      try {
+        gravar(await guardar(url, tipo));
+        feitas++;
+      } catch (e) {
+        if (e.esperar) esperando.add(e.esperar);
+        else console.warn(`[acervo] não deu para guardar ${rotulo}: ${e.message}`);
+      }
+      await dorme(pausaMs);
+    };
     try {
-      for (const f of db.prepare(`SELECT id, url, capa FROM acervo_faixas WHERE url LIKE 'http%' OR capa LIKE 'http%'`).all()) {
-        try {
-          if (/^http/.test(f.url)) db.prepare('UPDATE acervo_faixas SET url = ? WHERE id = ?').run(await guardar(f.url, 'audio'), f.id);
-          if (/^http/.test(f.capa || '')) db.prepare('UPDATE acervo_faixas SET capa = ? WHERE id = ?').run(await guardar(f.capa, 'imagem'), f.id);
-          feitas++;
-        } catch (e) {
-          console.warn(`[acervo] não deu para guardar ${f.id}: ${e.message}`);
-        }
+      for (const f of db.prepare(`SELECT id, url, capa FROM acervo_faixas WHERE ativo = 1 AND (url LIKE 'http%' OR capa LIKE 'http%') ORDER BY created_at`).all()) {
+        await um(f.url, 'audio', (u) => db.prepare('UPDATE acervo_faixas SET url = ? WHERE id = ?').run(u, f.id), f.id);
+        await um(f.capa, 'imagem', (u) => db.prepare('UPDATE acervo_faixas SET capa = ? WHERE id = ?').run(u, f.id), f.id);
       }
       for (const a of db.prepare(`SELECT id, capa, foto FROM acervo_artistas WHERE capa LIKE 'http%' OR foto LIKE 'http%'`).all()) {
-        try {
-          if (/^http/.test(a.capa || '')) db.prepare('UPDATE acervo_artistas SET capa = ? WHERE id = ?').run(await guardar(a.capa, 'imagem'), a.id);
-          if (/^http/.test(a.foto || '')) db.prepare('UPDATE acervo_artistas SET foto = ? WHERE id = ?').run(await guardar(a.foto, 'imagem'), a.id);
-        } catch (e) {
-          console.warn(`[acervo] não deu para guardar a imagem de ${a.id}: ${e.message}`);
-        }
+        await um(a.capa, 'imagem', (u) => db.prepare('UPDATE acervo_artistas SET capa = ? WHERE id = ?').run(u, a.id), a.id);
+        await um(a.foto, 'imagem', (u) => db.prepare('UPDATE acervo_artistas SET foto = ? WHERE id = ?').run(u, a.id), a.id);
       }
     } finally {
       baixando = false;
     }
-    return { feitas, pendentes: db.prepare(`SELECT COUNT(*) n FROM acervo_faixas WHERE url LIKE 'http%'`).get().n };
+    const pendentes = db.prepare(`SELECT COUNT(*) n FROM acervo_faixas WHERE ativo = 1 AND url LIKE 'http%'`).get().n;
+    if (feitas || esperando.size) console.log(`[acervo] ${feitas} cópia(s) guardada(s); faltam ${pendentes}${esperando.size ? ` (esperando: ${[...esperando].join(', ')})` : ''}.`);
+    return { feitas, pendentes, esperando: [...esperando] };
   };
 
   // Busca músicas novas nas fontes livres (ccMixter e Wikimedia Commons) até o limite do acervo.
@@ -168,8 +185,10 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson }) {
   if (cfg.acervoImportar || cfg.acervoBaixar) {
     const t1 = setTimeout(rodar, 20000);
     const t2 = setInterval(rodar, 7 * 86400000);
-    [t1, t2].forEach((t) => t.unref && t.unref());
-    timers.push(t1, t2);
+    // O que ficou faltando (site pediu para esperar): tenta de novo a cada hora.
+    const t3 = setInterval(() => cfg.acervoBaixar && baixarCopias().catch(() => {}), 3600000);
+    [t1, t2, t3].forEach((t) => t.unref && t.unref());
+    timers.push(t1, t2, t3);
   }
   return { semear, baixarCopias, importar, parar: () => timers.forEach((t) => clearTimeout(t)) };
 }
