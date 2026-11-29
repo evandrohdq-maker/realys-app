@@ -413,20 +413,28 @@ function ArtistArea() {
   const mine = Number(String(f.price).replace(',', '.')) || 0;
   // Enviar a música do celular (MP3, M4A ou WAV/FLAC/AIFF de estúdio) para o servidor do Realyz.
   const [enviando, setEnviando] = useState(false);
+  // Dois jeitos de pôr a música: importar o arquivo do celular/computador (padrão) ou colar um link.
+  const [origem, setOrigem] = useState('arquivo');
+  const [arquivoNome, setArquivoNome] = useState('');
   const escolherAudio = async () => {
+    if (!(state.user && state.user.serverId)) return Alert.alert('Entre na sua conta', 'Para importar o arquivo da música, entre com a sua conta do Realyz.');
     try {
-      const r = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true });
+      const r = await DocumentPicker.getDocumentAsync({ type: ['audio/*', 'application/octet-stream'], copyToCacheDirectory: true });
       if (r.canceled || !r.assets || !r.assets[0]) return;
-      setEnviando(true);
-      // MP3, M4A ou arquivo de estúdio (WAV, FLAC, AIFF): o servidor converte o de estúdio para um
-      // formato leve com qualidade alta e apaga o original pesado.
+      // Qualquer formato de áudio: MP3 e M4A ficam como estão; WAV, FLAC, AIFF, OGG, OPUS, WMA e
+      // outros o servidor converte para um formato leve, com qualidade alta, que toca em todo celular.
       const a = r.assets[0];
       const ext = String(a.name || a.uri || '').toLowerCase().split('.').pop();
-      const porExt = { wav: 'audio/wav', wave: 'audio/wav', flac: 'audio/flac', aif: 'audio/aiff', aiff: 'audio/aiff', m4a: 'audio/mp4', mp3: 'audio/mpeg', aac: 'audio/aac', ogg: 'audio/ogg' }[ext];
-      const mime = a.mimeType && a.mimeType !== 'application/octet-stream' && a.mimeType !== 'audio/*' ? a.mimeType : porExt || 'audio/mpeg';
-      const url = await uploadMedia(a.uri, mime);
+      const porExt = { wav: 'audio/wav', wave: 'audio/wav', flac: 'audio/flac', aif: 'audio/aiff', aiff: 'audio/aiff', aifc: 'audio/aiff', m4a: 'audio/mp4', mp4: 'audio/mp4', mp3: 'audio/mpeg', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/opus', webm: 'audio/webm', wma: 'audio/x-ms-wma', amr: 'audio/amr', '3gp': 'audio/3gpp', caf: 'audio/x-caf' }[ext];
+      const tipoOk = a.mimeType && /^audio\//.test(a.mimeType) && a.mimeType !== 'audio/*';
+      const mime = porExt || (tipoOk ? a.mimeType : null);
+      if (!mime) return Alert.alert('Formato não aceito', 'Escolha um arquivo de áudio (MP3, M4A, WAV, FLAC, AIFF, OGG, OPUS, WMA…).');
+      setEnviando(true);
+      setArquivoNome(a.name || 'música');
+      const url = await uploadMedia(a.uri, mime, 'musica');
       setF((x) => ({ ...x, url }));
     } catch (e) {
+      setArquivoNome('');
       Alert.alert('Áudio não enviado', e.message || 'Tente de novo.');
     } finally {
       setEnviando(false);
@@ -437,7 +445,9 @@ function ArtistArea() {
     if (!f.title.trim()) return Alert.alert('Falta o nome', 'Escreva o nome da música.');
     const mod = moderateText(f.title);
     if (mod && mod.ok === false) return Alert.alert('Nome não aceito', 'O nome da música não passou na moderação do Realyz.');
-    const bad = checkUrl(f.url);
+    if (enviando) return Alert.alert('Aguarde', 'O arquivo da música ainda está sendo enviado.');
+    if (!f.url) return Alert.alert('Falta a música', origem === 'arquivo' ? 'Importe o arquivo de áudio da música.' : 'Cole o link do áudio.');
+    const bad = /^https?:\/\/[^/]+\/media\//.test(f.url) ? null : checkUrl(f.url);
     if (bad) return Alert.alert('Confira o endereço do áudio', bad);
     if (mine < MUSIC_ARTIST_MIN) return Alert.alert('Valor', `O mínimo para você receber é ${brl(MUSIC_ARTIST_MIN)} por música.`);
     // Conta ligada ao servidor: a música vai para a Galeria de todo mundo e as vendas caem no saldo de verdade.
@@ -446,6 +456,7 @@ function ArtistArea() {
         .then(() => {
           // Continua no mesmo álbum, para publicar a próxima faixa dele.
           setF({ ...f, title: '', url: '' });
+          setArquivoNome('');
           Alert.alert('Música publicada ✅', `Ela já está na Galeria do Realyz. A cada venda, você recebe ${brl(mine)} e o cliente paga ${brl(price)}.`);
         })
         .catch((e) => Alert.alert('Música não publicada', e.message));
@@ -472,12 +483,26 @@ function ArtistArea() {
           </TouchableOpacity>
         ))}
       </ScrollView>
-      {state.user && state.user.serverId ? (
-        <TouchableOpacity style={[st.chip, { alignSelf: 'flex-start', marginTop: 4 }]} onPress={escolherAudio} accessibilityLabel="Enviar arquivo de áudio">
-          <Text numberOfLines={1} style={st.chipText}>{enviando ? 'Enviando o áudio…' : f.url ? 'Áudio enviado ✓ (trocar)' : 'Enviar música (MP3 ou WAV)'}</Text>
+      {/* Como pôr a música: importar o arquivo (padrão) ou colar um link. */}
+      <View style={st.origemAbas}>
+        {[['arquivo', 'Importar arquivo', 'cloud-upload-outline'], ['link', 'Colar link', 'link-outline']].map(([k, label, icon]) => (
+          <TouchableOpacity key={k} style={[st.origemAba, origem === k && st.origemAbaOn]} onPress={() => { if (k !== origem) { setOrigem(k); setArquivoNome(''); setF((x) => ({ ...x, url: '' })); } }} accessibilityLabel={label}>
+            <Ionicons name={icon} size={15} color={origem === k ? colors.text : colors.muted} />
+            <Text numberOfLines={1} style={[st.origemAbaTxt, origem === k && { color: colors.text }]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      {origem === 'arquivo' ? (
+        <TouchableOpacity style={st.importar} onPress={escolherAudio} disabled={enviando} accessibilityLabel="Importar arquivo de áudio">
+          <Ionicons name={enviando ? 'hourglass-outline' : f.url ? 'checkmark-circle' : 'musical-notes-outline'} size={26} color={f.url && !enviando ? '#16A34A' : colors.primary} />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text numberOfLines={1} style={st.importarTit}>{enviando ? 'Enviando o arquivo…' : f.url ? arquivoNome || 'Arquivo enviado' : 'Escolher arquivo de áudio'}</Text>
+            <Text numberOfLines={1} style={st.importarSub}>{f.url && !enviando ? 'Toque para trocar' : 'MP3, M4A, WAV, FLAC, AIFF, OGG, OPUS, WMA'}</Text>
+          </View>
         </TouchableOpacity>
-      ) : null}
-      <TextInput value={f.url} onChangeText={(t) => setF({ ...f, url: t })} placeholder="Endereço do áudio (link do MP3)" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="url" style={[st.field, { marginTop: 0 }]} />
+      ) : (
+        <TextInput value={f.url} onChangeText={(t) => setF({ ...f, url: t })} placeholder="Link do áudio (ex.: https://…/musica.mp3)" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="url" style={[st.field, { marginTop: 0 }]} />
+      )}
       {state.user && state.user.serverId ? (
         <View style={{ marginTop: 4 }}>
           {/* Álbum (opcional): as faixas do mesmo álbum aparecem juntas, com a capa, na sua galeria. */}
@@ -537,6 +562,13 @@ const st = StyleSheet.create({
   artista: { width: 92, marginRight: 12, alignItems: 'center' },
   artistaFoto: { width: 84, height: 84, borderRadius: 42, overflow: 'hidden', backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.gold },
   artistaNome: { color: colors.text, fontWeight: '800', fontSize: 12.5, marginTop: 6, textAlign: 'center' },
+  origemAbas: { flexDirection: 'row', marginTop: 6, marginBottom: 8 },
+  origemAba: { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, marginRight: 8, backgroundColor: colors.cardAlt },
+  origemAbaOn: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary },
+  origemAbaTxt: { marginLeft: 6, fontSize: 13, fontWeight: '700', color: colors.muted },
+  importar: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.card },
+  importarTit: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  importarSub: { color: colors.muted, fontSize: 12, marginTop: 2 },
   capaAlbum: { width: 86, height: 86, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderStrong },
   plan: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   planBtn: { minHeight: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
