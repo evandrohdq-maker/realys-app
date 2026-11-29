@@ -27,6 +27,10 @@ webrtcLocalUDPAddress: :8189
 # Também por TCP na mesma porta: redes que bloqueiam UDP (operadora, Wi-Fi de empresa) não deixavam a
 # imagem de quem transmite chegar ao servidor. O firewall já libera 8189/tcp (setup-video.sh).
 webrtcLocalTCPAddress: :8189
+# Tempo para a imagem de quem transmite começar a chegar depois de conectar. O padrão (2 s) é curto
+# para celular: a câmera e o codificador de vídeo do Android demoram um pouco para soltar o primeiro
+# quadro, e o servidor fechava antes ("deadline exceeded while waiting tracks").
+webrtcTrackGatherTimeout: 15s
 webrtcAdditionalHosts: [__PUBLIC_IP__]
 
 # HLS: fica pronto para quando entrar uma rede de entrega (CDN) com muita gente assistindo.

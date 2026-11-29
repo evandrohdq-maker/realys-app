@@ -692,7 +692,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
       : !link || link.kbps == null
       ? 'Ligando a transmissão…'
       : link.conn === 'caiu'
-      ? 'A transmissão caiu. Confira a internet.'
+      ? 'A transmissão parou. Volte ao Realyz e entre ao vivo de novo.'
       : link.conn === 'fraco'
       ? `Internet fraca · ${link.kbps} kbps`
       : `Transmitindo · ${(link.kbps / 1000).toFixed(1)} Mbps`;
@@ -856,7 +856,9 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
                 : !link || link.kbps == null
                 ? 'Ligando a transmissão…'
                 : link.conn === 'caiu'
-                ? 'A transmissão caiu. Confira a internet e abra a transmissão de novo.'
+                ? link.enviou
+                  ? 'A ligação com o servidor de vídeo caiu. Toque em Encerrar e entre ao vivo de novo.'
+                  : 'O servidor de vídeo não recebeu a sua imagem. Toque em Encerrar e entre ao vivo de novo.'
                 : link.conn === 'fraco'
                 ? `Internet fraca: a imagem pode travar (${link.kbps} kbps)`
                 : `Transmitindo para o Realyz · ${(link.kbps / 1000).toFixed(1)} Mbps${muted ? ' · microfone mudo' : ''}`}
