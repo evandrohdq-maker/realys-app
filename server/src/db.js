@@ -1603,6 +1603,39 @@ const MIGRATIONS = [
   `,  // Tipo de artista escrito por ele (até 3: ex.: Cantor, Comediante, Ator), em JSON.
   `
   ALTER TABLE artista_paginas ADD COLUMN tipos TEXT;
+  `,  // Acervo livre: músicas gratuitas de licença aberta (nunca à venda) e os perfis dos artistas.
+  `
+  CREATE TABLE acervo_artistas (
+    id TEXT PRIMARY KEY,
+    nome TEXT NOT NULL,
+    foto TEXT,
+    capa TEXT,
+    bio TEXT,
+    cidade TEXT,
+    desde TEXT,
+    tipos TEXT,
+    site TEXT,
+    licenca TEXT NOT NULL,
+    credito TEXT NOT NULL,
+    ativo INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE acervo_faixas (
+    id TEXT PRIMARY KEY,
+    artista_id TEXT NOT NULL REFERENCES acervo_artistas(id),
+    titulo TEXT NOT NULL,
+    genero TEXT,
+    album TEXT,
+    album_ano TEXT,
+    capa TEXT,
+    url TEXT NOT NULL,
+    fonte_url TEXT,
+    licenca TEXT NOT NULL,
+    plays INTEGER NOT NULL DEFAULT 0,
+    ativo INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX acervo_faixas_artista ON acervo_faixas(artista_id, ativo);
   `,
 ];
 
