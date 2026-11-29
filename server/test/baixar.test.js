@@ -42,3 +42,9 @@ test('downloads em andamento: contador volta a zero quando termina', async () =>
   const a = await (await fetch(base + '/baixar/ativos')).json();
   assert.equal(a.ativos, 0);
 });
+
+test('celular manda o motivo de ter fechado; só o admin lê', async () => {
+  const r = await fetch(base + '/app/erro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ build: 496, texto: 'Android: FALTA DE MEMÓRIA', aparelho: 'X Android 14' }) });
+  assert.equal(r.status, 200);
+  assert.equal((await fetch(base + '/app/erros')).status, 401);
+});

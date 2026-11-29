@@ -9,7 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Image, Platform, AppState, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Text } from '../responsive';
 import { colors } from '../theme';
-import { checkForUpdate, installUpdate, cleanupOldUpdate, supportsAutoUpdate, hasInstallPermission, openInstallPermission, onInstallStatus } from '../updates';
+import { checkForUpdate, installUpdate, cleanupOldUpdate, supportsAutoUpdate, hasInstallPermission, openInstallPermission, onInstallStatus, reportarUltimoFechamento } from '../updates';
 
 const CHECK_TIMEOUT_MS = 6000; // sem resposta do GitHub nesse tempo: segue para o app
 const STUCK_MS = 90 * 1000; // sem avançar nada por esse tempo (já com as novas tentativas): segue para o app
@@ -51,6 +51,7 @@ export default function UpdateGate({ children }) {
 
   useEffect(() => {
     if (!android) return undefined;
+    reportarUltimoFechamento();
     cleanupOldUpdate();
     let alive = true;
     withTimeout(checkForUpdate(), CHECK_TIMEOUT_MS)

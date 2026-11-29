@@ -52,6 +52,21 @@ export const onInstallStatus = (fn) => {
   return () => sub && sub.remove && sub.remove();
 };
 
+// Manda ao servidor o motivo do último fechamento inesperado (se houver), para descobrir na hora
+// o que derrubou o app em vez de adivinhar. Silencioso: sem servidor, não faz nada.
+export function reportarUltimoFechamento() {
+  try {
+    if (!Native || !Native.ultimoFechamento || !API_URL) return;
+    const txt = Native.ultimoFechamento();
+    if (!txt) return;
+    fetch(`${API_URL}/app/erro`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ build: CURRENT_BUILD, texto: String(txt).slice(0, 8000), aparelho: `${Platform.constants && Platform.constants.Model} Android ${Platform.Version}` }),
+    }).catch(() => {});
+  } catch (e) {}
+}
+
 export const REPO = 'evandrohdq-maker/realys-app';
 export const CURRENT_BUILD = Number(BUILD.build) || 0;
 export const VERSION_LABEL = CURRENT_BUILD ? `versão ${CURRENT_BUILD}` : 'versão de desenvolvimento';

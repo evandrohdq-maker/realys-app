@@ -2,7 +2,7 @@
 // quando o repositório é privado). O deploy/publicar-site.sh baixa o APK novo para data/baixar/.
 //   GET /baixar/realyz.apk   → o arquivo (aceita "Range", para continuar download que caiu)
 //   GET /app/versao          → { build, url, size } para o app saber se tem atualização
-import { existsSync, statSync, readFileSync, createReadStream } from 'node:fs';
+import { existsSync, statSync, readFileSync, createReadStream, appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fail } from '../http.js';
 
@@ -62,6 +62,26 @@ export default function baixarRoutes(r, { cfg }) {
     res.writeHead(200, { ...headers, 'Content-Length': size });
     contar(res, createReadStream(apk));
   }, { auth: false });
+
+  // Motivo de o app ter fechado sozinho (mandado pelo celular na abertura seguinte). Só o admin lê.
+  const errosLog = join(cfg.dataDir, 'erros-app.log');
+  r.post('/app/erro', ({ body }) => {
+    const b = body || {};
+    const linha = JSON.stringify({ em: new Date().toISOString(), build: Number(b.build) || 0, aparelho: String(b.aparelho || '').slice(0, 120), texto: String(b.texto || '').slice(0, 8000) });
+    try {
+      if (existsSync(errosLog) && statSync(errosLog).size > 2 * 1024 * 1024) return { ok: true }; // não enche o disco
+      mkdirSync(cfg.dataDir, { recursive: true });
+      appendFileSync(errosLog, linha + '\n');
+    } catch (e) {}
+    return { ok: true };
+  }, { auth: false });
+  r.get('/app/erros', () => {
+    try {
+      return { erros: readFileSync(errosLog, 'utf8').trim().split('\n').slice(-30).reverse().map((l) => JSON.parse(l)) };
+    } catch (e) {
+      return { erros: [] };
+    }
+  }, { auth: 'admin' });
 
   r.get('/baixar/ativos', () => ({ ativos }), { auth: false });
 }
