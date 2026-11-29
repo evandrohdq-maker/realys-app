@@ -51,3 +51,13 @@ journalctl -u mediamtx -n 40 --no-pager
 No log, uma transmissão chegando aparece como `is publishing to path 'live/...'`.
 Se aparecer `deadline exceeded` ou nada, a imagem não está chegando: confira o firewall da Hetzner
 (Cloud Console › Firewalls) liberando 8189 TCP e UDP, e 3478 TCP e UDP.
+
+## "deadline exceeded while waiting tracks" (a imagem do celular não começa)
+
+O celular conecta, mas a câmera demora mais de 2 s para mandar o primeiro quadro e o servidor fechava.
+O `mediamtx.yml` agora espera até 15 s (`webrtcTrackGatherTimeout`). Em servidor já instalado:
+
+```
+grep -q webrtcTrackGatherTimeout /etc/realys-video/mediamtx.yml || sed -i '/^webrtcLocalTCPAddress/a webrtcTrackGatherTimeout: 15s' /etc/realys-video/mediamtx.yml
+systemctl restart mediamtx; sleep 2; systemctl is-active mediamtx
+```

@@ -65,7 +65,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
           session = await startBroadcast(liveId, {
             screen,
             withCam: !!(screen && withCam),
-            onState: (c) => c === 'failed' && onError && onError('Sua imagem não está chegando ao servidor de vídeo. Confira a internet e abra a transmissão de novo.'),
+            onState: (c) => c === 'failed' && onError && onError('O servidor de vídeo não recebeu a sua imagem. Toque em Encerrar e entre ao vivo de novo.'),
           });
           flip.current = session.flip;
           if (sessCb.current) sessCb.current(session);
@@ -73,6 +73,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
           // "ok" = chegando bem, "fraco" = pouco sinal, "caiu" = a ligação caiu ou nada está saindo.
           let lastBytes = null;
           let lastAt = 0;
+          let enviou = false;
           const medir = async () => {
             const pc = session && session.pc;
             if (!pc || !alive) return;
@@ -90,8 +91,10 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             lastBytes = bytes;
             lastAt = t;
             const st = pc.connectionState;
+            if (kbps) enviou = true;
             const conn = st === 'failed' || st === 'disconnected' || st === 'closed' ? 'caiu' : kbps == null ? 'ok' : kbps < 150 ? 'fraco' : 'ok';
-            if (linkCb.current) linkCb.current({ conn, kbps, state: st });
+            // enviou: a imagem chegou a sair do celular alguma vez (se não, o problema não é a internet).
+            if (linkCb.current) linkCb.current({ conn, kbps, state: st, enviou });
           };
           const statsTimer = setInterval(medir, 3000);
           const stop0 = session.stop;
