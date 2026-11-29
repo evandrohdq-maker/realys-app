@@ -36,6 +36,7 @@ const SEGS = [
 ];
 const short = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace('.0', '').replace('.', ',')} mil` : String(n));
 const AD_SECS = 5;
+const POR_VEZ = 30;
 
 export default function MusicTab() {
   const { state, dispatch } = useStore();
@@ -45,6 +46,9 @@ export default function MusicTab() {
   const [seg, setSeg] = useState('galeria');
   const [q, setQ] = useState('');
   const [genre, setGenre] = useState(null);
+  // Mostra as músicas aos poucos (30 de cada vez): abrir e sair das Músicas fica rápido.
+  const [mostrar, setMostrar] = useState(POR_VEZ);
+  useEffect(() => setMostrar(POR_VEZ), [q, genre]);
   const [ad, setAd] = useState(null); // faixa esperando a propaganda terminar
   const [left, setLeft] = useState(AD_SECS);
   // Anúncio de artista (pacote do artista): trecho de até 30 s da música dele, com "Comprar" e "Ver página".
@@ -136,11 +140,13 @@ export default function MusicTab() {
     Alert.alert('Música baixada ✅', `"${t.title}" fica guardada no app para ouvir sem internet.`);
   };
 
+  // Linha da música. É uma função (não um componente) para as linhas não serem recriadas do zero a
+  // cada atualização da tela (com centenas de músicas isso travava os toques por vários segundos).
   const Row = ({ t, extra, list }) => {
     const on = playingId === t.id;
     const own = !!bought[t.id] || t.mine;
     return (
-      <View style={st.row}>
+      <View style={st.row} key={t.id}>
         <TouchableOpacity style={[st.cover, { overflow: 'hidden' }, on && { backgroundColor: colors.text }]} onPress={() => play(t, list)} accessibilityLabel={on ? `Parar ${t.title}` : `Ouvir ${t.title}`}>
           {/* Capa do CD/da música */}
           {t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback={t.emoji} /> : null}
@@ -233,12 +239,18 @@ export default function MusicTab() {
 
       {seg === 'galeria' ? (
         <>
-          {/* Reels dos artistas: vídeos curtos com a música deles (quem tem pacote aparece mais). */}
-          {!q.trim() ? <ReelsStrip title="Reels dos artistas" reels={reelsArtistas} /> : null}
+          {/* Pesquisa logo no topo: pelo nome da música, do artista ou pelo estilo. */}
           <View style={st.search}>
             <Ionicons name="search-outline" size={17} color={colors.muted} />
-            <TextInput value={q} onChangeText={setQ} placeholder="Buscar música, artista ou estilo" placeholderTextColor={colors.muted} style={st.searchInput} />
+            <TextInput value={q} onChangeText={setQ} placeholder="Pesquisar música pelo nome, artista ou estilo" placeholderTextColor={colors.muted} style={st.searchInput} returnKeyType="search" />
+            {q ? (
+              <TouchableOpacity onPress={() => setQ('')} accessibilityLabel="Limpar a pesquisa">
+                <Ionicons name="close-circle" size={18} color={colors.muted} />
+              </TouchableOpacity>
+            ) : null}
           </View>
+          {/* Reels dos artistas: vídeos curtos com a música deles (quem tem pacote aparece mais). */}
+          {!q.trim() ? <ReelsStrip title="Reels dos artistas" reels={reelsArtistas} /> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 8 }}>
             {[null, ...MUSIC_GENRES].map((g) => (
               <TouchableOpacity key={g || 'todos'} style={[st.chip, genre === g && st.chipOn]} onPress={() => setGenre(g)}>
@@ -260,7 +272,7 @@ export default function MusicTab() {
                 </ScrollView>
               ) : null}
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 6 }}>
-                {[...artistas, ...[...new Set(tracks.filter((t) => !t.real).map((t) => t.artist))].filter((n) => !artistas.some((a) => a.nome === n)).map((n) => ({ id: null, nome: n, capaAlbum: (tracks.find((t) => t.artist === n && t.cover) || {}).cover }))].filter((a) => !tipoArt || (a.tipos || []).includes(tipoArt)).map((a) => (
+                {[...artistas, ...[...new Set(tracks.filter((t) => !t.real).map((t) => t.artist))].filter((n) => !artistas.some((a) => a.nome === n)).map((n) => ({ id: null, nome: n, capaAlbum: (tracks.find((t) => t.artist === n && t.cover) || {}).cover }))].filter((a) => !tipoArt || (a.tipos || []).includes(tipoArt)).slice(0, 40).map((a) => (
                   <TouchableOpacity key={a.id || a.nome} style={st.artista} onPress={() => openArtist(a.nome, a.id)} accessibilityLabel={`Abrir a galeria de ${a.nome}`}>
                     <View style={st.artistaFoto}>
                       {a.foto || a.capaAlbum ? <Photo uri={a.foto || a.capaAlbum} style={StyleSheet.absoluteFill} /> : <Ionicons name="mic" size={28} color={colors.primary} />}
@@ -273,7 +285,12 @@ export default function MusicTab() {
               <Text style={st.h}>Músicas</Text>
             </>
           ) : null}
-          {gallery.map((t) => <Row key={t.id} t={t} list={gallery} />)}
+          {gallery.slice(0, mostrar).map((t) => Row({ t, list: gallery }))}
+          {gallery.length > mostrar ? (
+            <TouchableOpacity style={[st.chip, { alignSelf: 'center', marginVertical: 10 }]} onPress={() => setMostrar((n) => n + POR_VEZ)}>
+              <Text style={st.chipText}>Mostrar mais músicas ({gallery.length - mostrar})</Text>
+            </TouchableOpacity>
+          ) : null}
           {!gallery.length ? <Text style={st.empty}>Nenhuma música encontrada.</Text> : null}
           {gallery.some((t) => t.free) ? <Text style={[st.empty, { fontSize: 11 }]}>{creditoLivre() || 'Músicas livres, com licença aberta.'}</Text> : null}
           <Text style={st.note}>Ouvir é livre. Quando uma música acaba, a próxima da lista começa sozinha. Para baixar, compre direto do artista.</Text>
@@ -289,11 +306,11 @@ export default function MusicTab() {
               <Text style={{ color: colors.muted, fontSize: 12 }}>{pl.tracks.length} músicas</Text>
             </TouchableOpacity>
             {pl.tracks.map(trackById).filter(Boolean).map((t) => (
-              <Row key={t.id} t={t} list={pl.tracks.map(trackById).filter(Boolean)} extra={pl.auto ? null :
+              Row({ t, list: pl.tracks.map(trackById).filter(Boolean), extra: pl.auto ? null : (
                 <TouchableOpacity style={st.iconBtn} onPress={() => togglePlaylistTrack(pl.id, t.id)} accessibilityLabel="Tirar da playlist">
                   <Ionicons name="remove-circle-outline" size={22} color={colors.muted} />
                 </TouchableOpacity>
-              } />
+              ) })
             ))}
             {pl.tracks.length ? (
               <TouchableOpacity style={st.offBtn} onPress={() => (plan.on ? savePlaylistOffline(pl) : askPremium())} accessibilityLabel="Guardar a playlist para ouvir offline">
@@ -339,7 +356,7 @@ export default function MusicTab() {
 
       {seg === 'compradas' ? (
         <>
-          {mineBought.map((t) => <Row key={t.id} t={t} list={mineBought} />)}
+          {mineBought.map((t) => Row({ t, list: mineBought }))}
           {!mineBought.length ? <Text style={st.empty}>Você ainda não comprou músicas. As compradas ficam aqui para baixar e ouvir sem propaganda.</Text> : null}
         </>
       ) : null}
@@ -358,7 +375,7 @@ export default function MusicTab() {
               </Text>
             </TouchableOpacity>
           )}
-          {offList.map((t) => <Row key={t.id} t={t} list={offList} />)}
+          {offList.map((t) => Row({ t, list: offList }))}
           {!offList.length ? <Text style={st.empty}>Nenhuma música offline. Na Galeria ou numa playlist, toque na nuvem para guardar.</Text> : null}
         </>
       ) : null}
