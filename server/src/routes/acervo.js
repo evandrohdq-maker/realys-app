@@ -16,7 +16,9 @@ export default function acervoRoutes(r, { db, acervo }) {
   const artistas = () => db.prepare('SELECT * FROM acervo_artistas WHERE ativo = 1 ORDER BY created_at').all();
   // Só aparece o que toca em todo celular e navegador: a cópia já guardada no Realyz (MP3/AAC) ou
   // um MP3 na fonte. OGG, FLAC e WAV esperam a conversão do servidor para aparecer.
-  const TOCA = `(url LIKE '/media/%' OR lower(url) LIKE '%.mp3' OR lower(url) LIKE '%.mp3?%')`;
+  // O ccMixter tem um servidor tão antigo que o celular recusa a conexão (a música fica muda):
+  // as de lá só aparecem depois que o Realyz guarda a cópia dela aqui.
+  const TOCA = `(url LIKE '/media/%' OR ((lower(url) LIKE '%.mp3' OR lower(url) LIKE '%.mp3?%') AND url NOT LIKE '%ccmixter.org%'))`;
 
   r.get('/acervo', () => {
     const lista = artistas();

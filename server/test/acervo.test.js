@@ -72,6 +72,9 @@ test('fontes livres: ccMixter (só CC BY/CC0) e Wikimedia (com biografia da Wiki
   assert.equal(r.novas, 1, JSON.stringify(r)); // a "não comercial" e a clássica ficaram de fora
   const de2 = await ac.importar();
   assert.equal(de2.novas, 0); // não repete
+  // As do ccMixter só aparecem depois da cópia guardada no Realyz (o celular não toca direto de lá).
+  assert.ok(!(await call('GET', '/acervo', null, null)).artistas.some((a) => a.nome === 'DJ Teste'));
+  app.db.prepare(`UPDATE acervo_faixas SET url = '/media/md_copia_teste' WHERE externo LIKE 'ccmixter:%'`).run();
   const lista = await call('GET', '/acervo', null, null);
   const dj = lista.artistas.find((a) => a.nome === 'DJ Teste');
   assert.ok(dj && dj.credito.includes('ccMixter') && dj.licenca === 'CC BY 3.0');
@@ -124,4 +127,20 @@ test('site que bloqueia o download (403 ou página no lugar do MP3) não apaga a
   const ativas = app.db.prepare(`SELECT COUNT(*) n FROM acervo_faixas WHERE id IN ('mu3', 'mu6') AND ativo = 1`).get().n;
   assert.equal(ativas, 2);
   assert.equal((await call('GET', '/acervo', null, null)).faixas.length >= 2, true);
+});
+
+test('ccMixter: site antigo que o fetch recusa vai pelo curl; MP3 como arquivo qualquer vira cópia', async () => {
+  const { fetchOuCurl } = await import('../src/acervoFontes.js');
+  // Conexão recusada no fetch: cai no curl (aqui, um endereço local que não existe → erro do curl, não trava).
+  await assert.rejects(fetchOuCurl('https://127.0.0.1:1/x.mp3', { headers: {} }), /curl/);
+  const { makeAcervo } = await import('../src/acervo.js');
+  app.db.prepare(`UPDATE acervo_faixas SET url = 'https://ccmixter.org/content/dj/dj_-_x.mp3', ativo = 1 WHERE id = 'mu3'`).run();
+  // Antes da cópia, a do ccMixter não aparece (o celular não toca direto de lá).
+  assert.ok(!(await call('GET', '/acervo', null, null)).faixas.some((f) => f.id === 'mu3'));
+  const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(2000)]);
+  const baixar = async (url) => (url.includes('ccmixter') ? new Response(mp3, { status: 200, headers: { 'content-type': 'application/octet-stream' } }) : new Response('', { status: 404 }));
+  const ac = makeAcervo({ db: app.db, cfg: { dataDir: dir }, buscar: async () => [], baixar, pausaMs: 0 });
+  await ac.baixarCopias();
+  const f = (await call('GET', '/acervo', null, null)).faixas.find((x) => x.id === 'mu3');
+  assert.ok(f && /^\/media\//.test(f.url));
 });
