@@ -10,17 +10,19 @@ import { colors } from '../theme';
 import { uploadMedia } from '../api';
 import { Photo } from './ui';
 import { paginaDoArtista, salvarPaginaArtista, openArtist } from '../music';
+import { completarTipo } from '../artistaTipos';
 
 const MAX_FOTOS = 12;
 
 export default function ArtistaPaginaEditor({ userId, nome }) {
-  const [p, setP] = useState({ nomeArtistico: '', cidade: '', desde: '', historia: '', capa: null, foto: null, fotos: [] });
+  const [p, setP] = useState({ nomeArtistico: '', cidade: '', desde: '', historia: '', capa: null, foto: null, fotos: [], tipos: [] });
+  const [tipo, setTipo] = useState(''); // o que está escrevendo no campo Tipo de artista
   const [subindo, setSubindo] = useState('');
   const [salvando, setSalvando] = useState(false);
   useEffect(() => {
     if (!userId) return;
     paginaDoArtista(userId)
-      .then((a) => setP({ nomeArtistico: a.nome && a.nome !== nome ? a.nome : '', cidade: a.cidade || '', desde: a.desde || '', historia: a.historia || '', capa: a.capa, foto: a.foto && a.foto.includes('/media/') ? a.foto : null, fotos: a.fotos || [] }))
+      .then((a) => setP({ nomeArtistico: a.nome && a.nome !== nome ? a.nome : '', cidade: a.cidade || '', desde: a.desde || '', historia: a.historia || '', capa: a.capa, foto: a.foto && a.foto.includes('/media/') ? a.foto : null, fotos: a.fotos || [], tipos: a.tipos || [] }))
       .catch(() => {});
   }, [userId]);
   const escolher = async (campo, varias) => {
@@ -42,6 +44,8 @@ export default function ArtistaPaginaEditor({ userId, nome }) {
     }
   };
   const salvar = () => {
+    // Se deixou escrito sem escolher, conta como tipo.
+    if (tipo.trim() && p.tipos.length < 3) p.tipos = [...p.tipos, tipo.trim().slice(0, 30)];
     if (p.desde && !/^(19|20)\d\d$/.test(p.desde)) return Alert.alert('Ano', 'Escreva o ano com 4 números, por exemplo 2015.');
     setSalvando(true);
     salvarPaginaArtista(p)
@@ -55,6 +59,14 @@ export default function ArtistaPaginaEditor({ userId, nome }) {
       .finally(() => setSalvando(false));
   };
   const set = (k) => (v) => setP((x) => ({ ...x, [k]: v }));
+  const sugestoes = completarTipo(tipo, p.tipos);
+  const addTipo = (nome) => {
+    const n = String(nome || '').trim().slice(0, 30);
+    if (!n) return;
+    if (p.tipos.length >= 3) return Alert.alert('Até 3 tipos', 'Tire um para colocar outro.');
+    if (!p.tipos.some((t) => t.toLowerCase() === n.toLowerCase())) setP((x) => ({ ...x, tipos: [...x.tipos, n] }));
+    setTipo('');
+  };
   return (
     <View>
       <Text style={st.h}>Minha galeria de artista</Text>
@@ -74,6 +86,44 @@ export default function ArtistaPaginaEditor({ userId, nome }) {
           <TextInput value={p.nomeArtistico} onChangeText={set('nomeArtistico')} placeholder={`Nome artístico (se não for ${nome})`} placeholderTextColor={colors.muted} maxLength={60} style={st.campo} />
         </View>
       </View>
+      {/* Tipo de artista: escreve e o Realyz completa (cantor, comediante, ator, mágico…). Até 3. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
+        {p.tipos.map((t) => (
+          <TouchableOpacity key={t} style={st.tipo} onPress={() => setP((x) => ({ ...x, tipos: x.tipos.filter((y) => y !== t) }))} accessibilityLabel={`Tirar o tipo ${t}`}>
+            <Text style={st.tipoT}>{t}</Text>
+            <Ionicons name="close" size={13} color={colors.primaryDark} />
+          </TouchableOpacity>
+        ))}
+      </View>
+      {p.tipos.length < 3 ? (
+        <TextInput
+          value={tipo}
+          onChangeText={setTipo}
+          onSubmitEditing={() => addTipo(sugestoes[0] ? sugestoes[0].nome : tipo)}
+          returnKeyType="done"
+          placeholder={p.tipos.length ? 'Mais um tipo (opcional)' : 'Tipo de artista (ex.: cantor, comediante, ator)'}
+          placeholderTextColor={colors.muted}
+          maxLength={30}
+          style={st.campo}
+          accessibilityLabel="Tipo de artista"
+        />
+      ) : null}
+      {tipo.trim().length >= 2 ? (
+        <View style={st.completar}>
+          {sugestoes.map((x) => (
+            <TouchableOpacity key={x.nome} style={st.completarL} onPress={() => addTipo(x.nome)} accessibilityLabel={`Escolher ${x.nome}`}>
+              <Ionicons name="sparkles-outline" size={14} color={colors.primary} />
+              <Text style={{ color: colors.text, fontWeight: '700', marginLeft: 8 }}>{x.nome}</Text>
+            </TouchableOpacity>
+          ))}
+          {!sugestoes.some((x) => x.nome.toLowerCase() === tipo.trim().toLowerCase()) ? (
+            <TouchableOpacity style={st.completarL} onPress={() => addTipo(tipo)} accessibilityLabel={`Usar ${tipo.trim()}`}>
+              <Ionicons name="add" size={14} color={colors.muted} />
+              <Text style={{ color: colors.muted, marginLeft: 8 }}>Usar "{tipo.trim()}"</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row' }}>
         <TextInput value={p.cidade} onChangeText={set('cidade')} placeholder="Cidade" placeholderTextColor={colors.muted} maxLength={60} style={[st.campo, { flex: 1 }]} />
         <TextInput value={p.desde} onChangeText={(t) => set('desde')(t.replace(/\D/g, '').slice(0, 4))} placeholder="Canta desde (ano)" placeholderTextColor={colors.muted} keyboardType="number-pad" style={[st.campo, { width: 150, marginLeft: 8 }]} />
@@ -116,5 +166,9 @@ const st = StyleSheet.create({
   mini: { width: 76, height: 76, borderRadius: 10 },
   mais: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong },
   x: { position: 'absolute', right: 4, top: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  tipo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, height: 30, borderRadius: 15, backgroundColor: colors.primaryLight, marginRight: 6, marginBottom: 4 },
+  tipoT: { color: colors.primaryDark, fontWeight: '800', marginRight: 4 },
+  completar: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 12, marginTop: 4 },
+  completarL: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10 },
   salvar: { minHeight: 46, borderRadius: 12, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', marginTop: 14 },
 });

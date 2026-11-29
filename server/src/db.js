@@ -1600,6 +1600,9 @@ const MIGRATIONS = [
   ALTER TABLE tracks ADD COLUMN album TEXT;
   ALTER TABLE tracks ADD COLUMN album_capa TEXT;
   ALTER TABLE tracks ADD COLUMN album_ano TEXT;
+  `,  // Tipo de artista escrito por ele (até 3: ex.: Cantor, Comediante, Ator), em JSON.
+  `
+  ALTER TABLE artista_paginas ADD COLUMN tipos TEXT;
   `,
 ];
 
