@@ -277,8 +277,13 @@ export const LIVE_OFF_REASON = {
   offline: 'Sem ligação com o servidor do Realyz agora. Confira a internet.',
   video_off: 'O servidor de vídeo do Realyz está desligado.',
 };
-export async function openRealLive({ title, cat, hostType, source, segmento }) {
+export async function openRealLive({ title, cat, hostType, source, segmento, link }) {
   if (!serverOn()) return { id: null, reason: 'sem_servidor' };
+  // Console: o vídeo vem do YouTube/Twitch; não precisa do servidor de vídeo nem da câmera.
+  if (source === 'console') {
+    const l = await api('POST', '/lives', { title, cat, hostType, source, segmento, link });
+    return { id: l.id, embed: l.embed };
+  }
   if (!webrtcOk()) return { id: null, reason: 'sem_componente' };
   const st = await videoStatus(true);
   if (!st.on) return { id: null, reason: st.reason || 'video_off' };

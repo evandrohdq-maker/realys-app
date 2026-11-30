@@ -39,6 +39,7 @@
     "expo-video": "*",
     "react": "*",
     "react-native": "*",
+    "react-native-webview": "*",
     "react-native-safe-area-context": "*",
     "react-native-webrtc": "*",
     "realys-updater": "file:./modules/realys-updater"

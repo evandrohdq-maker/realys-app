@@ -65,7 +65,8 @@ export function makeLiveMonitor({ db, cfg, hub, mod }) {
     if (busy) return;
     busy = true;
     try {
-      for (const l of db.prepare(`SELECT id, host_id FROM lives WHERE status = 'ao_vivo'`).all()) await check(l).catch(() => null);
+      // Console (vídeo pelo YouTube/Twitch): a moderação de lá cuida da imagem; aqui não há vídeo para olhar.
+      for (const l of db.prepare(`SELECT id, host_id, source FROM lives WHERE status = 'ao_vivo' AND source != 'console'`).all()) await check(l).catch(() => null);
     } finally {
       busy = false;
     }

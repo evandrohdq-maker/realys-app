@@ -34,6 +34,7 @@ import { useArena, arenaVoiceRooms, arenaRoom, arenaServerOf, joinArenaVoice, le
 import { aCada } from '../../../ritmo';
 import { ReacoesFlutuantes, PainelReacoes } from '../../../components/LiveReacoes';
 import EstudioPainel from '../../../components/EstudioPainel';
+import ConsolePlayer from '../../../components/ConsolePlayer';
 
 const now = () => {
   const d = new Date();
@@ -454,6 +455,9 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   };
   // Fonte da live: câmera ou a tela do celular (lives de jogos).
   const [source, setSource] = useState('camera');
+  // Console (PlayStation/Xbox): link da live no YouTube/Twitch e o player que volta do servidor.
+  const [consoleLink, setConsoleLink] = useState('');
+  const [meuEmbed, setMeuEmbed] = useState(null);
   // Live de tela no computador: a webcam vai num cantinho por cima do jogo (dá para desligar).
   const [camOver, setCamOver] = useState(true);
   const podePip = !!(mine && onAir && realId && (source === 'camera' || (source === 'tela' && camOver)) && openPip && Platform.OS === 'web' && Dimensions.get('window').width >= 1000);
@@ -553,6 +557,9 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     startNow();
   };
   const startNow = () => {
+    if (source === 'console' && !/(youtu\.?be|twitch\.tv)/i.test(consoleLink)) {
+      return Alert.alert('Link da live', 'Comece a transmitir no console (YouTube ou Twitch) e cole aqui o link da live.');
+    }
     const sb = subOf(cat, sub);
     const seg = segmento.trim();
     const liveTitle = title.trim() || seg || (sb ? sb.label : catOf(cat).title);
@@ -565,9 +572,11 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     if (team) joinArenaVoice(team.sid, team.cid, myName);
     // Com o servidor de vídeo contratado, abre a live de verdade e a câmera passa a transmitir.
     setDemoReason(null);
-    openRealLive({ title: liveTitle, cat, hostType: me.type, source, segmento: seg || (sb ? sb.label : undefined) })
-      .then(({ id, reason }) => {
+    setMeuEmbed(null);
+    openRealLive({ title: liveTitle, cat, hostType: me.type, source, segmento: seg || (sb ? sb.label : undefined), link: source === 'console' ? consoleLink.trim() : undefined })
+      .then(({ id, reason, embed }) => {
         if (!id) return setDemoReason(reason || 'video_off');
+        if (embed) setMeuEmbed(embed);
         // Fechou a tela antes de o servidor responder: encerra já, nada de live aberta sem ninguém.
         if (fechouRef.current) return endRealLive(id);
         realIdRef.current = id;
@@ -879,11 +888,14 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           </View>
         ) : null}
         {/* Vídeo de verdade: minha câmera transmitindo, ou a live que estou assistindo. */}
+        {(mine && source === 'console' && meuEmbed) || (!mine && live && live.source === 'console' && live.embed) ? (
+          <ConsolePlayer embed={mine ? meuEmbed : live.embed} mudo={mine} />
+        ) : null}
         <LiveStage
-          liveId={mine ? realId : live && live.real ? live.id : null}
+          liveId={(mine && source === 'console') || (!mine && live && live.source === 'console') ? null : mine ? realId : live && live.real ? live.id : null}
           waitId={!!(mine && onAir && !realId && !demoReason)}
           // Realyz Estúdio: quem envia é o OBS; aqui o streamer só assiste a própria live (prévia, sem som).
-          mine={mine && source !== 'estudio'}
+          mine={mine && source !== 'estudio' && source !== 'console'}
           mudo={mine && source === 'estudio'}
           esperaTexto={mine && source === 'estudio' ? 'Abra o atalho "Realyz Estúdio" na área de trabalho. Quando o OBS começar a enviar, a sua live aparece aqui.' : null}
           onAir={onAir}
@@ -1121,6 +1133,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
                 ['camera', 'Câmera', 'videocam-outline'],
                 Platform.OS === 'web' ? ['tela', 'Tela do computador', 'desktop-outline'] : ['tela', 'Tela do celular (jogos)', 'phone-portrait-outline'],
                 ...(Platform.OS === 'web' ? [['estudio', 'Realyz Estúdio (qualquer jogo)', 'game-controller-outline']] : []),
+                ['console', 'Console (PlayStation/Xbox)', 'logo-playstation'],
               ].map(([k, label, icon]) => {
                 const on = source === k;
                 return (
@@ -1132,6 +1145,25 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
               })}
             </View>
             {source === 'estudio' ? <EstudioPainel /> : null}
+            {source === 'console' ? (
+              <View style={{ marginBottom: 10 }}>
+                <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16, marginBottom: 6 }}>
+                  1. No PS5/PS4: botão Criar › Transmitir. No Xbox: Guia › Capturar e compartilhar › Transmitir. Escolha o YouTube ou a Twitch.{'\n'}
+                  2. Cole aqui o link da live (YouTube: Compartilhar › Copiar link · Twitch: twitch.tv/seu_canal).{'\n'}
+                  3. Toque em Entrar ao vivo: o vídeo do console aparece no Realyz e os comentários, reações e presentes ficam aqui.
+                </Text>
+                <TextInput
+                  value={consoleLink}
+                  onChangeText={setConsoleLink}
+                  placeholder="youtube.com/live/… ou twitch.tv/seu_canal"
+                  placeholderTextColor={colors.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={styles.segInput}
+                  accessibilityLabel="Link da live do console no YouTube ou na Twitch"
+                />
+              </View>
+            ) : null}
             {source === 'tela' ? (
               <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 10 }}>
                 {Platform.OS === 'web'
