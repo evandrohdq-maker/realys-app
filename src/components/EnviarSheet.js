@@ -16,7 +16,8 @@ import { api, mediaUrl } from '../api';
 import { conectado } from '../serverShop';
 import { useServerFriends } from '../serverFriends';
 
-export default function EnviarSheet({ visible, onClose, titulo, texto }) {
+// midia: { media, mediaType } para encaminhar uma foto ou vídeo da conversa (vai o mesmo arquivo).
+export default function EnviarSheet({ visible, onClose, titulo, texto, midia }) {
   const { state } = useStore();
   const insets = useSafeAreaInsets();
   const on = conectado(state);
@@ -64,7 +65,7 @@ export default function EnviarSheet({ visible, onClose, titulo, texto }) {
     let ok = 0;
     for (const id of escolhidos) {
       try {
-        await api('POST', '/messages', { toId: id, text: msg });
+        await api('POST', '/messages', midia ? { toId: id, text: texto || '', media: midia.media, mediaType: midia.mediaType } : { toId: id, text: msg });
         ok += 1;
       } catch (e) {}
     }

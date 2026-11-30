@@ -75,3 +75,30 @@ test('transcrição: só áudio, quem está na conversa guarda e os dois leem', 
   const conv = (await api('GET', `/messages/${S.Ana.id}`, { who: 'Beto' })).data;
   assert.equal(conv.find((x) => x.id === m.id).transcricao, 'Oi Ana, tudo bem?');
 });
+
+test('mensagem: estrela, apagar para mim, apagar para todos e denunciar', async () => {
+  const m1 = (await api('POST', '/messages', { who: 'Ana', body: { toId: S.Beto.id, text: 'mensagem para apagar' } })).data;
+  const m2 = (await api('POST', '/messages', { who: 'Ana', body: { toId: S.Beto.id, text: 'mensagem para mim' } })).data;
+  // Estrela: só de quem marcou.
+  assert.equal((await api('POST', `/messages/${m2.id}/estrela`, { who: 'Beto', body: { on: true } })).data.estrela, true);
+  let beto = (await api('GET', `/messages/${S.Ana.id}`, { who: 'Beto' })).data;
+  assert.equal(beto.find((m) => m.id === m2.id).estrela, true);
+  let ana = (await api('GET', `/messages/${S.Beto.id}`, { who: 'Ana' })).data;
+  assert.ok(!ana.find((m) => m.id === m2.id).estrela);
+  // Apagar para mim: some só do Beto.
+  await api('POST', `/messages/${m2.id}/apagar`, { who: 'Beto', body: {} });
+  beto = (await api('GET', `/messages/${S.Ana.id}`, { who: 'Beto' })).data;
+  assert.ok(!beto.find((m) => m.id === m2.id));
+  ana = (await api('GET', `/messages/${S.Beto.id}`, { who: 'Ana' })).data;
+  assert.ok(ana.find((m) => m.id === m2.id));
+  // Para todos: só quem mandou.
+  assert.equal((await api('POST', `/messages/${m1.id}/apagar`, { who: 'Beto', body: { todos: true } })).status, 403);
+  await api('POST', `/messages/${m1.id}/apagar`, { who: 'Ana', body: { todos: true } });
+  beto = (await api('GET', `/messages/${S.Ana.id}`, { who: 'Beto' })).data;
+  const ap = beto.find((m) => m.id === m1.id);
+  assert.equal(ap.apagada, true);
+  assert.equal(ap.text, '');
+  // Denunciar: só mensagem recebida.
+  assert.equal((await api('POST', `/messages/${m1.id}/denunciar`, { who: 'Ana', body: {} })).status, 400);
+  assert.equal((await api('POST', `/messages/${m1.id}/denunciar`, { who: 'Beto', body: { reason: 'golpe' } })).status, 201);
+});
