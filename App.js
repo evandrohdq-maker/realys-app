@@ -165,7 +165,9 @@ const AbaGuardada = React.memo(
   },
   (antes, depois) => !antes.ativa && !depois.ativa && antes.Comp === depois.Comp
 );
-const NAO_GUARDAR = ['reels', 'stories', 'arena', 'salas', 'encontros', 'radios', 'socorro', 'prestar'];
+// A Community (Início) agora fica guardada: os vídeos do feed pausam quando ela vai para trás
+// (FeedVideo usa useAtivo) e Ao vivo/Trends fecham sozinhos (HomeScreen.js, CommunityExtras).
+const NAO_GUARDAR = ['reels', 'arena', 'salas', 'encontros', 'radios', 'socorro', 'prestar'];
 const TABS = {
   admin: [
     { key: 'geral', label: 'Geral', icon: 'shield-checkmark-outline', Comp: AdminOverview },
@@ -566,7 +568,7 @@ function Shell({ inviteTick }) {
   useEffect(() => onLiveKeep((v) => setKeepTab(v ? curRef.current : null)), []);
   // Abas recentes ficam abertas em memória (escondidas): voltar para elas é na hora, sem recarregar
   // a tela nem buscar tudo de novo no servidor. Até 3 por perfil. Telas com vídeo ao vivo, voz,
-  // câmera ou GPS (Community, Reels, Arena, Salas, Date, Rádios, Socorro, Corridas) não ficam: fecham
+  // câmera ou GPS (Reels, Arena, Salas, Date, Rádios, Socorro, Corridas) não ficam: fecham
   // ao sair, como antes. Tela escondida para de consultar o servidor e pausa os vídeos (src/ritmo.js).
   const [recentes, setRecentes] = useState([]);
   const recKey = state.activeRole + ':' + current.key;

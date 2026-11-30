@@ -7,6 +7,7 @@
 // Enquanto a condição for verdadeira, o voltar executa a função antes de trocar de aba.
 // Janelas (Modal) já fecham sozinhas com o voltar pelo onRequestClose.
 import React, { createContext, useContext, useEffect, useRef } from 'react';
+import { useTelaAtiva } from './ritmo';
 
 const BackContext = createContext(null);
 
@@ -16,14 +17,18 @@ export function BackProvider({ value, children }) {
 
 export function useBack(active, onBack) {
   const ctx = useContext(BackContext);
+  // Tela guardada escondida (aberta em memória atrás de outra): o voltar dela fica desligado,
+  // senão ela "roubaria" o voltar da tela que está na frente.
+  const naFrente = useTelaAtiva();
   const fn = useRef(onBack);
   fn.current = onBack;
+  const ligado = !!active && naFrente !== false;
   useEffect(() => {
-    if (!ctx || !active) return undefined;
+    if (!ctx || !ligado) return undefined;
     const entry = { run: () => fn.current() };
     ctx.push(entry);
     return () => ctx.remove(entry);
-  }, [ctx, active]);
+  }, [ctx, ligado]);
 }
 
 // Pilha de "voltares" internos das telas: a última registrada é a primeira a responder.

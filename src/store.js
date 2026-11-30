@@ -5,7 +5,7 @@ import { moderateAction } from './moderation';
 import { DESAPEGO_DEMO } from './desapego';
 import { ongsDemo, podeNovaCampanha, faltaNaCampanha, mesDe, campanhaAtual } from './ongs';
 import { MANDADOS_DEMO } from './empresaDemo';
-import { Alert, AppState, Platform } from 'react-native';
+import { Alert, AppState, Platform, View } from 'react-native';
 import React, { createContext, useContext, useReducer, useEffect, useRef } from 'react';
 import { unitPriceOf } from './supplierShop';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -36,7 +36,7 @@ import { teleDoCarrinho, somarGasto } from './teleGratis';
 import { DEMO_PAGES, MAX_PAGES, pagePrice, nextIsWorkPage } from './userPages';
 import { sampleAgenda, DEFAULT_HOURS, parseWhen } from './agenda';
 import { negPlano, custoLiberar } from './negocios';
-import { appVisivel } from './ritmo';
+import { appVisivel, TelaAtivaProvider } from './ritmo';
 
 const StoreContext = createContext(null);
 
@@ -2558,6 +2558,22 @@ export function StoreCongelada({ ativa, children }) {
   if (ativa) visto.current = atual;
   return <StoreContext.Provider value={ativa ? atual : visto.current}>{children}</StoreContext.Provider>;
 }
+
+// Parte de uma tela guardada aberta e escondida (ex.: o feed da Community enquanto o Play está na
+// frente): não redesenha enquanto está atrás, pausa vídeos e consultas (TelaAtiva) e o voltar dela
+// fica desligado. Voltou para a frente: aparece na hora, sem montar tudo de novo.
+export const Guardada = React.memo(
+  function Guardada({ ativa, children }) {
+    return (
+      <View style={ativa ? { flex: 1 } : { display: 'none' }}>
+        <StoreCongelada ativa={ativa}>
+          <TelaAtivaProvider ativa={ativa}>{children}</TelaAtivaProvider>
+        </StoreCongelada>
+      </View>
+    );
+  },
+  (antes, depois) => !antes.ativa && !depois.ativa
+);
 
 // Seletores úteis
 export const myProducts = (state) => state.products.filter((p) => p.storeId === D.MY_COMPANY_ID);
