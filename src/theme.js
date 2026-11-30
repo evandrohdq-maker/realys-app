@@ -1,11 +1,12 @@
 // Tema claro do Realyz: fundo marfim luminoso, dourado brilhante combinando com preto.
 // Os fundos continuam claros; o preto fica nas letras e nos ícones, e o dourado nos destaques.
 export const colors = {
-  primary: '#B8860B', // dourado (botões e letras douradas)
+  primary: '#946C00', // dourado (botões e letras douradas). Mais firme que o antigo #B8860B: letra branca
+  // em cima e letra dourada no fundo marfim ficam fáceis de ler (contraste 4,5 ou mais).
   primaryDark: '#7A5806',
   primaryLight: '#FBF1D6',
   onPrimary: '#FFFFFF',
-  accent: '#2F74D0', // azul-céu
+  accent: '#1B2D52', // azul-escuro (antes azul-céu): menos cores misturadas
   dark: '#14120E', // preto
   navy: '#0F1E3D', // azul-escuro dos painéis de trabalho (empresa, prestador)
   navySoft: '#1B2D52',
@@ -21,7 +22,7 @@ export const colors = {
   cardAlt: '#F5EFE2',
   danger: '#D9534F',
   success: '#1E9E63',
-  sponsored: '#6C5CE7',
+  sponsored: '#6B655A', // selo Patrocinado discreto (antes roxo)
   violet: '#7B6CF6',
   gold: '#F5C331', // dourado brilhante (item selecionado dos menus, anéis dos stories, destaques)
 };

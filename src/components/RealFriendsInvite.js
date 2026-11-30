@@ -39,7 +39,7 @@ export default function RealFriendsInvite({ makeText, title = 'Seus amigos no Re
             {u.photo ? (
               <Photo uri={u.photo} style={st.av} fallback="🙂" />
             ) : (
-              <View style={[st.av, { backgroundColor: '#B8860B', alignItems: 'center', justifyContent: 'center' }]}>
+              <View style={[st.av, { backgroundColor: '#946C00', alignItems: 'center', justifyContent: 'center' }]}>
                 <Text style={{ color: '#fff', fontWeight: '800' }}>{first.charAt(0).toUpperCase()}</Text>
               </View>
             )}
@@ -61,7 +61,7 @@ const st = StyleSheet.create({
   label: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5, marginTop: 14, marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 7 },
   av: { width: 38, height: 38, borderRadius: 19 },
-  btn: { backgroundColor: '#B8860B', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
+  btn: { backgroundColor: '#946C00', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
   btnDone: { backgroundColor: '#F4F0E4' },
   btnTxt: { color: '#fff', fontWeight: '800', fontSize: 12.5 },
 });

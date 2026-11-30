@@ -191,13 +191,13 @@ export function CommunityExtras({ top, explore, navigate }) {
 // Atalhos do Shop: ícones pequenos dentro de um círculo, com o nome embaixo.
 // Tecnologia e Agro (que se conversam: agro é tech) e os setores com subgrupos, incluindo Vários.
 const SHOP_SHORTCUTS = [
-  { key: 'tecnologia', label: 'Tecnologia', ion: 'hardware-chip-outline', color: colors.accent },
-  { key: 'agro', label: 'Agro', ion: 'leaf-outline', color: '#2E8B57' },
+  { key: 'tecnologia', label: 'Tecnologia', ion: 'hardware-chip-outline', color: colors.primary },
+  { key: 'agro', label: 'Agro', ion: 'leaf-outline', color: colors.primary },
   ...SHOP_SECTOR_KEYS.map((k) => ({
     key: k,
     label: { casa: 'Utensílios', eletrodomesticos: 'Eletrodomésticos', moveis: 'Móveis' }[k] || SHOP_SECTORS[k].title,
     ion: SHOP_SECTORS[k].ion,
-    color: SHOP_SECTORS[k].color,
+    color: colors.primary, // uma cor só nos atalhos (visual clean)
   })),
 ];
 
@@ -481,7 +481,7 @@ function EventPromoCard({ e, onPress }) {
         </View>
         {e.sponsored ? (
           <View style={styles.adSponsored}>
-            <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>PATROCINADO</Text>
+            <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>Patrocinado</Text>
           </View>
         ) : null}
       </View>
@@ -512,7 +512,7 @@ function EventRow({ e, big, onAct, onContact }) {
         ) : null}
         {e.sponsored ? (
           <View style={styles.adSponsored}>
-            <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>PATROCINADO</Text>
+            <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>Patrocinado</Text>
           </View>
         ) : null}
       </View>
@@ -622,7 +622,7 @@ function AdsTab({ kind, setKind, onContact }) {
             </View>
             {l.sponsored ? (
               <View style={styles.adSponsored}>
-                <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>PATROCINADO</Text>
+                <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>Patrocinado</Text>
               </View>
             ) : null}
           </View>

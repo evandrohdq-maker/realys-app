@@ -233,7 +233,7 @@ const st = StyleSheet.create({
   order: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border },
   orderName: { color: colors.text, fontWeight: '700', fontSize: 14.5 },
   lotusBox: { backgroundColor: '#FFF8E4', borderColor: '#EAD7A4' },
-  lotusBig: { color: '#B8860B', fontSize: 22, fontWeight: '800' },
+  lotusBig: { color: '#946C00', fontSize: 22, fontWeight: '800' },
   short: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 10, borderRadius: 12 },
   shortText: { marginLeft: 12, fontSize: 15, color: colors.text, fontWeight: '600' },
   walletRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },

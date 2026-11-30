@@ -313,44 +313,28 @@ export const CATEGORIES = [
 const ROLE_ICON = { cliente: 'person-outline', empresa: 'storefront-outline', prestador: 'construct-outline', fornecedor: 'cube-outline', admin: 'shield-checkmark-outline' };
 
 // Cor de cada classe no menu (o ícone ganha um fundo da mesma cor, bem clarinho).
-const TINT = {
-  servicos: '#B8860B',
-  restaurantes: '#E4572E',
-  lojas: '#6C5CE7',
-  transporte: '#2F74D0',
-  socorro: '#D9534F',
-  tecnologia: '#0E8BC9',
-  agro: '#1E9E63',
-  empresa: '#14120E',
-  empregos: '#7B6CF6',
-  eventos: '#D9468F',
-  social: '#2F74D0',
-  artistas: '#C77D0A',
-  aulas: '#0D9488',
-  imoveis: '#7A5806',
-  locacao: '#55607A',
-  arena: '#7B6CF6',
-  radios: '#C77D0A',
-  desapego: '#1E9E63',
-  ongs: '#1E9E63',
-};
-const tintOf = (key) => TINT[key] || '#6C5CE7';
+// Cores das classes no menu: uma só (o dourado do Realyz), para o menu ficar limpo. Só o SOS e a
+// Saúde ficam em vermelho (urgência) e Minha empresa no azul-escuro dos painéis de trabalho.
+const OURO = colors.primary;
+const TINT = { socorro: colors.danger, empresa: colors.navy };
+['servicos', 'restaurantes', 'lojas', 'transporte', 'tecnologia', 'agro', 'empregos', 'eventos', 'social', 'artistas', 'aulas', 'imoveis', 'locacao', 'arena', 'radios', 'desapego', 'ongs'].forEach((k) => (TINT[k] = OURO));
+const tintOf = (key) => TINT[key] || OURO;
 
 // Classes maiores do menu: cada classe do app fica em UMA delas. O que não estiver aqui cai em "Mais".
 // Tocar numa classe maior mostra as classes dela; se ela tiver uma só, já abre direto.
 const MEGA = [
-  { key: 'compras', title: 'Compras', hint: 'Lojas, todos os setores e desapego', icon: 'bag-handle', tint: '#6C5CE7', keys: ['lojas', ...SHOP_SECTOR_KEYS, 'desapego'] },
-  { key: 'comida', title: 'Comida', hint: 'Restaurantes, bares, delivery e mercado', icon: 'restaurant', tint: '#E4572E', keys: ['restaurantes'] },
-  { key: 'servicos', title: 'Serviços e aluguéis', hint: 'Profissionais, imóveis, veículos e transporte', icon: 'construct', tint: '#B8860B', keys: ['servicos', 'imoveis', 'locacao', 'transporte'] },
-  { key: 'lazer', title: 'Lazer e diversão', hint: 'Festas, transmissões, gamers, rádios e artistas', icon: 'sparkles', tint: '#D9468F', keys: ['eventos', 'social', 'arena', 'radios', 'artistas'] },
-  { key: 'trabalho', title: 'Trabalho e estudo', hint: 'Vagas, cursos, tecnologia e agro', icon: 'school', tint: '#0D9488', keys: ['empregos', 'aulas', 'tecnologia', 'agro'] },
-  { key: 'saude', title: 'Saúde, segurança e solidariedade', hint: 'SOS, hospitais, SAMU e ONGs', icon: 'medkit', tint: '#D9534F', keys: ['socorro', 'ongs'] },
-  { key: 'empresa', title: 'Minha empresa', hint: 'Estoque, caixa, vendas, RH e negociações', icon: 'business', tint: '#14120E', keys: ['empresa'] },
+  { key: 'compras', title: 'Compras', hint: 'Lojas, todos os setores e desapego', icon: 'bag-handle', tint: OURO, keys: ['lojas', ...SHOP_SECTOR_KEYS, 'desapego'] },
+  { key: 'comida', title: 'Comida', hint: 'Restaurantes, bares, delivery e mercado', icon: 'restaurant', tint: OURO, keys: ['restaurantes'] },
+  { key: 'servicos', title: 'Serviços e aluguéis', hint: 'Profissionais, imóveis, veículos e transporte', icon: 'construct', tint: OURO, keys: ['servicos', 'imoveis', 'locacao', 'transporte'] },
+  { key: 'lazer', title: 'Lazer e diversão', hint: 'Festas, transmissões, gamers, rádios e artistas', icon: 'sparkles', tint: OURO, keys: ['eventos', 'social', 'arena', 'radios', 'artistas'] },
+  { key: 'trabalho', title: 'Trabalho e estudo', hint: 'Vagas, cursos, tecnologia e agro', icon: 'school', tint: OURO, keys: ['empregos', 'aulas', 'tecnologia', 'agro'] },
+  { key: 'saude', title: 'Saúde, segurança e solidariedade', hint: 'SOS, hospitais, SAMU e ONGs', icon: 'medkit', tint: colors.danger, keys: ['socorro', 'ongs'] },
+  { key: 'empresa', title: 'Minha empresa', hint: 'Estoque, caixa, vendas, RH e negociações', icon: 'business', tint: colors.navy, keys: ['empresa'] },
 ];
 const megaWithRest = () => {
   const used = new Set(MEGA.flatMap((m) => m.keys));
   const rest = CATEGORIES.filter((c) => !used.has(c.key)).map((c) => c.key);
-  return rest.length ? [...MEGA, { key: 'mais', title: 'Mais', hint: 'Outras áreas do app', icon: 'apps', tint: '#55607A', keys: rest }] : MEGA;
+  return rest.length ? [...MEGA, { key: 'mais', title: 'Mais', hint: 'Outras áreas do app', icon: 'apps', tint: OURO, keys: rest }] : MEGA;
 };
 
 // Atalhos de um toque, no topo do menu.
@@ -493,8 +477,8 @@ export default function CategoryMenu({ visible, onClose, onPick, roles = [], act
                     {!mega ? <View style={styles.shortcuts}>
                       {SHORTCUTS.map((s) => (
                         <TouchableOpacity key={s.label} style={styles.shortcut} onPress={() => onPick(s.go)} accessibilityLabel={`Abrir ${s.label}`}>
-                          <View style={[styles.shortIcon, { backgroundColor: s.tint }]}>
-                            <Ionicons name={s.icon} size={22} color="#FFFFFF" />
+                          <View style={[styles.shortIcon, { backgroundColor: s.tint + '1A' }]}>
+                            <Ionicons name={s.icon} size={20} color={s.tint} />
                           </View>
                           <Text style={styles.shortLabel} numberOfLines={1}>
                             {s.label}
@@ -658,7 +642,7 @@ const styles = StyleSheet.create({
   roleTxt: { color: colors.primary, fontWeight: '700', fontSize: 12, marginLeft: 5 },
   shortcuts: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18 },
   shortcut: { alignItems: 'center', width: '16%' },
-  shortIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  shortIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   shortLabel: { color: colors.text, fontSize: 11, fontWeight: '700', marginTop: 5 },
   grid3: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, marginBottom: 8 },
   catTile: {

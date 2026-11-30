@@ -739,7 +739,7 @@ function Grid({ title, groups, onOpen, seen }) {
               </View>
               {g.sponsored ? (
                 <View style={styles.sponsored}>
-                  <Text style={{ color: '#fff', fontSize: 9, fontWeight: '700' }}>PATROCINADO</Text>
+                  <Text style={{ color: '#fff', fontSize: 9, fontWeight: '700' }}>Patrocinado</Text>
                 </View>
               ) : null}
               <View style={styles.cardFoot}>

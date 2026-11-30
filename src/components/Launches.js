@@ -79,6 +79,6 @@ const styles = StyleSheet.create({
   store: { fontSize: 11, color: colors.accent, fontWeight: '700', marginTop: 2 },
   note: { fontSize: 11, color: colors.muted, marginTop: 4, minHeight: 28 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
-  price: { fontWeight: '800', color: '#B8860B', fontSize: 15 },
+  price: { fontWeight: '800', color: '#946C00', fontSize: 15 },
   add: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });

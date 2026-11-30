@@ -99,7 +99,7 @@ export const PAGE_RULES = [
 
 // ---------- Aparência da página (edição estilo blog) ----------
 // O dono escolhe cor de destaque, fundo, letra e formato dos posts. Fica em pg.style.
-export const PAGE_ACCENTS = ['#14120E', '#B8860B', '#2F74D0', '#1E9E63', '#D9534F', '#7B6CF6', '#E8590C', '#C2185B'];
+export const PAGE_ACCENTS = ['#14120E', '#946C00', '#2F74D0', '#1E9E63', '#D9534F', '#7B6CF6', '#E8590C', '#C2185B'];
 export const PAGE_BACKGROUNDS = [
   { key: 'claro', label: 'Claro', bg: '#FBF8F1', card: '#FFFFFF', text: '#14120E', muted: '#5B564B', line: '#F0E9DA' },
   { key: 'papel', label: 'Papel', bg: '#F1E8D8', card: '#FAF4E8', text: '#2B2620', muted: '#6B6255', line: '#E2D6BF' },

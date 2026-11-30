@@ -63,7 +63,7 @@ export default function DashboardScreen({ goTo, navigate }) {
       <AtendenteIA />
       <PainelInteligencia />
 
-      {/* Atalhos em bolinhas (visual clean): Hub de Negócios, anúncios, reel de anúncio e presentear clientes. */}
+      {/* Atalhos pequenos (visual clean): Hub de Negócios, anúncios, reel de anúncio e presentear clientes. */}
       <View style={dash.atalhos}>
         {[
           { icon: 'headset-outline', label: 'Hub', go: () => (navigate ? navigate({ tab: 'salas' }) : goTo && goTo('salas')) },
@@ -74,7 +74,7 @@ export default function DashboardScreen({ goTo, navigate }) {
         ].map((a) => (
           <TouchableOpacity key={a.label} style={dash.atalho} onPress={a.go} activeOpacity={0.8} accessibilityLabel={a.label}>
             <View style={dash.bola}>
-              <Ionicons name={a.icon} size={22} color={colors.onNavy} />
+              <Ionicons name={a.icon} size={19} color={colors.navy} />
             </View>
             <Text numberOfLines={1} style={dash.atalhoTxt}>{a.label}</Text>
           </TouchableOpacity>
@@ -86,7 +86,7 @@ export default function DashboardScreen({ goTo, navigate }) {
         escolherArea
         onPublish={(reel, destaque, area) => {
           setReeling(false);
-          const nome = (state.user && state.user.name) || 'Mercadinho Bom Preço';
+          const nome = minha.name || (state.user && state.user.name) || 'Minha empresa';
           dispatch({ type: 'PUBLISH_REEL', reel: { ...reel, ad: true, user: nome } });
           publicarReel(reel, area).then((r) => r && r.serverId && dispatch({ type: 'REEL_SYNC', id: reel.id, reel: { ...r, ad: true, user: nome } })).catch((e) => Alert.alert('Reel', `Ficou só neste celular: ${e.message}`));
           Alert.alert('Reel de anúncio publicado ✅', 'Ele aparece nos Reels do Realyz com a marca da sua empresa.');
@@ -201,6 +201,6 @@ function Metric({ label, value }) {
 const dash = StyleSheet.create({
   atalhos: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 14, marginTop: 2 },
   atalho: { alignItems: 'center', width: 72 },
-  bola: { width: 54, height: 54, borderRadius: 27, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  atalhoTxt: { color: colors.text, fontSize: 12, marginTop: 5, fontWeight: '600' },
+  bola: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.navy + '12', alignItems: 'center', justifyContent: 'center' },
+  atalhoTxt: { color: colors.muted, fontSize: 11.5, marginTop: 4, fontWeight: '600' },
 });

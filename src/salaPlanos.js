@@ -23,7 +23,7 @@ export const SALA_PLANOS = {
 };
 export const LIMITES = [5, 10, 25, 50, 100, 250, 500];
 export const CLASSES_PADRAO = ['Admin', 'Moderador', 'Membro'];
-export const PAINEL_CORES = ['#B8860B', '#2F74D0', '#2FB463', '#8B5CF6', '#E5484D', '#0F9B8E'];
+export const PAINEL_CORES = ['#946C00', '#2F74D0', '#2FB463', '#8B5CF6', '#E5484D', '#0F9B8E'];
 
 const KEY = 'realyz.salaPlano';
 let plano = 'gratis';

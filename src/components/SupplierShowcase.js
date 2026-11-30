@@ -18,7 +18,7 @@ try {
   EV = require('expo-video');
 } catch (e) {}
 
-const C = { text: '#14120E', muted: '#5B564B', gold: '#B8860B', bright: '#F5C331', line: '#F0E9DA', soft: '#FBF8F1', red: '#D9363E', green: '#1E9E63', white: '#FFFFFF' };
+const C = { text: '#14120E', muted: '#5B564B', gold: '#946C00', bright: '#F5C331', line: '#F0E9DA', soft: '#FBF8F1', red: '#D9363E', green: '#1E9E63', white: '#FFFFFF' };
 
 function LoopVideo({ uri }) {
   const player = EV.useVideoPlayer({ uri }, (pl) => {

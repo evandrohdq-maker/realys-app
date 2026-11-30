@@ -31,7 +31,7 @@ export function installFor(name) {
 // ───────────── 2. Score Realyz ─────────────
 export const SCORE_TIERS = [
   { min: 850, key: 'diamante', label: 'Diamante', color: '#2F74D0', icon: 'diamond' },
-  { min: 700, key: 'ouro', label: 'Ouro', color: '#B8860B', icon: 'medal' },
+  { min: 700, key: 'ouro', label: 'Ouro', color: '#946C00', icon: 'medal' },
   { min: 500, key: 'prata', label: 'Prata', color: '#5B564B', icon: 'ribbon' },
   { min: 0, key: 'bronze', label: 'Bronze', color: '#B0703A', icon: 'shield-half' },
 ];

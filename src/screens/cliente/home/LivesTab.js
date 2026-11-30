@@ -377,7 +377,7 @@ function LiveCard({ l, big, onWatch, openHost }) {
           ) : null}
           {l.sponsored ? (
             <View style={[styles.liveViewers, { backgroundColor: colors.sponsored }]}>
-              <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>PATROCINADO</Text>
+              <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>Patrocinado</Text>
             </View>
           ) : null}
         </View>

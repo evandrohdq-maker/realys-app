@@ -17,7 +17,7 @@ try {
   EV = require('expo-video');
 } catch (e) {}
 
-const C = { text: '#1B1B1F', muted: '#7A7468', gold: '#B8860B', line: '#EFE6CC', soft: '#FAF7EF', red: '#E5484D', green: '#2FB463' };
+const C = { text: '#1B1B1F', muted: '#7A7468', gold: '#946C00', line: '#EFE6CC', soft: '#FAF7EF', red: '#E5484D', green: '#2FB463' };
 
 // Abrir de qualquer lugar: openProduct(produto) / closeProduct().
 let current = null;

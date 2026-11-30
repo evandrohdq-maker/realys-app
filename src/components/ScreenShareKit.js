@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useScreenShare, stopScreenShare, watchScreen, RTCView, PAUSE_LABEL } from '../screenShare';
 import { CamCorner } from './CamBubble';
 
-const C = { red: '#E5484D', gold: '#B8860B', text: '#1B1B1F', muted: '#7A7468', amber: '#E0A92B' };
+const C = { red: '#E5484D', gold: '#946C00', text: '#1B1B1F', muted: '#7A7468', amber: '#E0A92B' };
 const mmss = (ms) => {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;

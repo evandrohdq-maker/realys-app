@@ -17,7 +17,7 @@ export const PLANO_ESTACAO = { gratisDias: 30, mensal: 99.9, anual: 899.1 };
 const reais = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
 const dataBR = (ms) => (ms ? new Date(ms).toLocaleDateString('pt-BR') : '');
 
-const C = { text: '#1B1B1F', muted: '#7A7468', gold: '#B8860B', line: '#EFE6CC', soft: '#FAF7EF' };
+const C = { text: '#1B1B1F', muted: '#7A7468', gold: '#946C00', line: '#EFE6CC', soft: '#FAF7EF' };
 
 export function CatChips({ kind, value, onChange, counts = {} }) {
   const cats = catsOf(kind);
@@ -184,7 +184,7 @@ const st = StyleSheet.create({
   coverBox: { flex: 1, height: 72, marginLeft: 12, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line, borderStyle: 'dashed' },
   // Claro e dourado (sem fundo preto).
   hero: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, padding: 14, marginBottom: 14, overflow: 'hidden', backgroundColor: '#FFF8E4', borderWidth: 1, borderColor: '#EAD7A4' },
-  heroTag: { color: '#B8860B', fontWeight: '800', fontSize: 11, letterSpacing: 0.6 },
+  heroTag: { color: '#946C00', fontWeight: '800', fontSize: 11, letterSpacing: 0.6 },
   heroName: { color: C.text, fontWeight: '800', fontSize: 20, marginTop: 2 },
   heroMeta: { color: C.muted, fontSize: 12.5, marginTop: 2 },
   heroPlay: { width: 54, height: 54, borderRadius: 27, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },

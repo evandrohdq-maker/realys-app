@@ -11,7 +11,7 @@ import { useStore } from '../store';
 import { useArena, arenaPref, setArenaPref, arenaKick } from '../arena';
 import { memberByName } from '../people';
 
-const D = { text: '#1B1B1F', muted: '#7A7468', gold: '#B8860B', red: '#E5484D', line: '#EEE8D8', soft: '#F4F0E4', green: '#2FB463' };
+const D = { text: '#1B1B1F', muted: '#7A7468', gold: '#946C00', red: '#E5484D', line: '#EEE8D8', soft: '#F4F0E4', green: '#2FB463' };
 const ROLE_LABEL = { dono: 'Dono', mod: 'Moderador', membro: 'Membro' };
 const VOL_STEPS = [0, 25, 50, 75, 100, 125, 150, 175, 200];
 

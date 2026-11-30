@@ -14,7 +14,7 @@ const m = (min) => now - min * 60000;
 // Servidores de exemplo (guardados enquanto o app está aberto).
 const SEED = [
   {
-    id: 'sv-realys', name: 'Realyz Gamers', emoji: '🎮', tint: '#B8860B',
+    id: 'sv-realys', name: 'Realyz Gamers', emoji: '🎮', tint: '#946C00',
     members: [
       { name: 'Diego Ramos', role: 'dono', status: 'online', game: 'Futebol virtual' },
       { name: 'Ana Souza', role: 'mod', status: 'online', game: 'Tiro tático' },
@@ -267,7 +267,7 @@ const idDoNome = (name, sid) => {
 };
 const mapear = (c) => {
   const d = detalhes[c.id];
-  const base = { id: c.id, server: true, name: c.name, emoji: c.emoji || '🎮', tint: c.tint || '#B8860B', meuCargo: c.meuCargo, codigo: c.codigo, membrosQtd: c.membros };
+  const base = { id: c.id, server: true, name: c.name, emoji: c.emoji || '🎮', tint: c.tint || '#946C00', meuCargo: c.meuCargo, codigo: c.codigo, membrosQtd: c.membros };
   if (!d) return { ...base, members: [], channels: [], cfg: { id: c.codigo || '', visivel: c.visivel !== false, senha: c.temSenha ? '•' : '', max: 0, plano: 'gratis', cargos: {}, silenciados: [], banidos: [] }, parcial: true };
   const cargos = {};
   const silenciados = [];
@@ -408,7 +408,7 @@ export function arenaCriar({ name, emoji, me, cfg }) {
   if (real) return api('POST', '/espacos', { kind: 'arena', name, emoji }).then((d) => guardar(d).id);
   const id = 'sv-' + Date.now();
   servers = [...servers, {
-    id, name, emoji: emoji || '🎮', tint: '#B8860B', cfg,
+    id, name, emoji: emoji || '🎮', tint: '#946C00', cfg,
     members: [{ name: me, role: 'dono', status: 'online', game: null }],
     channels: [
       { id: 'c1', kind: 'text', name: 'geral', msgs: [{ who: me, text: `Servidor ${name} criado! Convide a galera. 🎉`, at: Date.now() }] },
