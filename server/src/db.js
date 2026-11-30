@@ -1808,6 +1808,15 @@ const MIGRATIONS = [
     at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS staff_log_co ON staff_log(company_id, at DESC);
+  `,  // Registros (stories): quem viu cada um (o dono vê a lista, como no Facebook).
+  `
+  CREATE TABLE IF NOT EXISTS story_views (
+    post_id TEXT NOT NULL REFERENCES posts(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (post_id, user_id)
+  );
+  CREATE INDEX IF NOT EXISTS story_views_post ON story_views(post_id, created_at DESC);
   `,
 ];
 

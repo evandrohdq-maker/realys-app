@@ -18,6 +18,7 @@ import StoryFrame, { storyDesk } from '../../../components/StoryFrame';
 import { ShowStoryCard } from '../../../components/ArtistBooking';
 import { abrirDestacar } from '../../../components/Destacar';
 import EnviarSheet from '../../../components/EnviarSheet';
+import { api, mediaUrl } from '../../../api';
 import { useServerProfileOpen } from '../../../profileOpen';
 import { beautify } from '../../../beautify';
 
@@ -165,6 +166,19 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
     if (visible && group) onSeen && onSeen(group.id);
     setSent(false);
   }, [visible, gi]);
+  // Registro do servidor: avisa que vi (o dono vê quem viu). No meu, busca quem viu (fotos e total).
+  const [vistos, setVistos] = useState(null);
+  const atual = cur && cur.serverId ? cur.serverId : null;
+  useEffect(() => {
+    setVistos(null);
+    if (!visible || !atual || !group) return;
+    let vivo = true;
+    if (group.mine) api('GET', `/stories/${atual}/vistos`).then((r) => vivo && setVistos(r)).catch(() => {});
+    else api('POST', `/stories/${atual}/visto`).catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [visible, atual, group && group.mine]);
 
   const next = () => {
     const { gi: g, ii: i } = pos.current;
@@ -309,7 +323,6 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
           {group.mine && item.video && onShareReel ? (
             <TouchableOpacity style={styles.latBtn} onPress={() => (setPaused(true), onShareReel(item, group))} accessibilityLabel="Publicar este registro nos Reels">
               <Ionicons name="film-outline" size={24} color={ink} />
-              <Text style={[styles.latT, claro && { color: ink, textShadowRadius: 0 }]}>Reels</Text>
             </TouchableOpacity>
           ) : null}
           {group.mine && item.time !== 'destaque' && !item.ref ? (
@@ -322,18 +335,15 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
               accessibilityLabel="Destacar este registro"
             >
               <Ionicons name="star-outline" size={24} color={ink} />
-              <Text style={[styles.latT, claro && { color: ink, textShadowRadius: 0 }]}>Destacar</Text>
             </TouchableOpacity>
           ) : null}
           {group.mine && onSharePost && !item.showCard ? (
             <TouchableOpacity style={styles.latBtn} onPress={() => (setPaused(true), onSharePost(item, group))} accessibilityLabel="Compartilhar como post">
               <Ionicons name="share-social-outline" size={24} color={ink} />
-              <Text style={[styles.latT, claro && { color: ink, textShadowRadius: 0 }]}>Compartilhar</Text>
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity style={styles.latBtn} onPress={() => setEnviar(true)} accessibilityLabel="Enviar este registro para amigos">
             <Ionicons name="paper-plane-outline" size={24} color={ink} />
-            <Text style={[styles.latT, claro && { color: ink, textShadowRadius: 0 }]}>Enviar</Text>
           </TouchableOpacity>
         </View>
 
@@ -348,21 +358,27 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
           {group.mine ? (
             <View style={styles.meuRodape}>
               {/* Quem viu, à esquerda; Adicionar novo e Compartilhar como post, à direita. */}
-              <View style={{ flex: 1 }} accessibilityLabel={`${item.views || 0} visualizadores`}>
-                <Ionicons name="chevron-up" size={18} color="#fff" />
-                <Text style={styles.vistosN}>{item.views || 0}</Text>
-                <Text style={styles.vistosT}>visualizadores</Text>
-              </View>
+              {(() => {
+                const total = vistos ? vistos.total : item.views || 0;
+                const fotos = vistos ? vistos.pessoas.slice(0, 3) : [];
+                return (
+                  <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={`${total} visualizadores`}>
+                    <Ionicons name="eye-outline" size={20} color="#fff" />
+                    <Text style={styles.vistosN}>{total}</Text>
+                    {fotos.map((u, k) => (
+                      <Photo key={u.id} uri={u.photo ? mediaUrl(u.photo) : null} style={[styles.vistoFoto, { marginLeft: k ? -8 : 8 }]} fallback="🙂" />
+                    ))}
+                  </View>
+                );
+              })()}
               {onAdd ? (
                 <TouchableOpacity style={styles.rodBtn} onPress={() => (onClose(), setTimeout(onAdd, 250))} accessibilityLabel="Adicionar novo registro">
-                  <Ionicons name="add-circle-outline" size={26} color="#fff" />
-                  <Text numberOfLines={1} style={styles.rodBtnT}>Adicionar novo</Text>
+                  <Ionicons name="add-circle-outline" size={28} color="#fff" />
                 </TouchableOpacity>
               ) : null}
               {onSharePost && !item.showCard ? (
                 <TouchableOpacity style={styles.rodBtn} onPress={() => (setPaused(true), onSharePost(item, group))} accessibilityLabel="Compartilhar este registro como post">
-                  <Ionicons name="arrow-redo-outline" size={26} color="#fff" />
-                  <Text numberOfLines={1} style={styles.rodBtnT}>Compartilhar como post</Text>
+                  <Ionicons name="arrow-redo-outline" size={28} color="#fff" />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -630,13 +646,12 @@ const styles = StyleSheet.create({
   headTime: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '400' },
   headMusic: { color: '#fff', fontSize: 12.5, marginTop: 2, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 },
   lateral: { position: 'absolute', right: 10, alignItems: 'center' },
-  latBtn: { alignItems: 'center', marginBottom: 16, minWidth: 56 },
+  latBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.28)', marginBottom: 12 },
   latT: { color: '#fff', fontSize: 10.5, fontWeight: '600', marginTop: 3, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },
-  meuRodape: { flexDirection: 'row', alignItems: 'flex-end' },
-  vistosN: { color: '#fff', fontSize: 17, fontWeight: '800', marginTop: 2 },
-  vistosT: { color: '#fff', fontSize: 13, textDecorationLine: 'underline' },
-  rodBtn: { alignItems: 'center', marginLeft: 14, maxWidth: 120 },
-  rodBtnT: { color: '#fff', fontSize: 12, fontWeight: '600', marginTop: 4 },
+  meuRodape: { flexDirection: 'row', alignItems: 'center' },
+  vistosN: { color: '#fff', fontSize: 16, fontWeight: '800', marginLeft: 6 },
+  vistoFoto: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: '#000' },
+  rodBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)', marginLeft: 10 },
   destacarBtn: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.35)', marginLeft: 8 },
   close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14 },
