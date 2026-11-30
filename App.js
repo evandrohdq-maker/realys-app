@@ -1019,7 +1019,8 @@ function Shell({ inviteTick }) {
             closeBox();
             return voiceGo(nav);
           }
-          setWakeCmd({ text, at: Date.now() });
+          // Só "Lotus" (sem pedido): a caixa abre ouvindo na hora.
+          setWakeCmd({ text, at: Date.now(), ...(text ? {} : { ouvir: true }) });
           setVoice(true);
         }}
         onFatal={(msg) => {
