@@ -41,14 +41,26 @@ export function PlanosIA() {
   }, [on]);
   if (!on || !d) return null;
   const a = d.atual;
-  const pedir = async (plano) => {
-    try {
-      const r = await api('POST', '/planos/pedir', { plano, ciclo: anual ? 'anual' : 'mensal' });
-      setD(r);
-      Alert.alert('Pedido recebido ✅', r.aviso);
-    } catch (e) {
-      Alert.alert('Não deu certo', e.message);
-    }
+  // Contratar pagando com a carteira: ativa na hora e renova sozinho (mensal ou anual).
+  const pedir = (plano) => {
+    const p = (d.planos || []).find((x) => x.id === plano) || {};
+    const valor = anual ? p.anual : p.mensal;
+    const preco = valor != null ? ` por R$ ${Number(valor).toFixed(2).replace('.', ',')}` : '';
+    Alert.alert(`Plano ${p.nome || plano}`, `Pagar com o saldo da carteira${preco} (${anual ? 'anual' : 'mensal'})? Renova sozinho; dá para cancelar quando quiser.`, [
+      { text: 'Agora não', style: 'cancel' },
+      {
+        text: 'Pagar e ativar',
+        onPress: async () => {
+          try {
+            const r = await api('POST', '/planos/contratar', { plano, ciclo: anual ? 'anual' : 'mensal' });
+            setD(r);
+            Alert.alert('Plano ativo ✅', r.aviso);
+          } catch (e) {
+            Alert.alert('Não deu certo', e.message);
+          }
+        },
+      },
+    ]);
   };
   const situacao = a.teste
     ? `Teste grátis com tudo do Pro até ${dataBr(a.ate)}`

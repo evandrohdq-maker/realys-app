@@ -43,6 +43,9 @@ import { makeAtendente } from './ia/atendente.js';
 import iaRoutes from './routes/ia.js';
 import planosRoutes from './routes/planos.js';
 import { makePlanos } from './planos.js';
+import { makeCobrancas } from './cobrancas.js';
+import { makeEstacaoPlano } from './estacaoPlano.js';
+import { makeArtistaPacote } from './artistaPacote.js';
 import { makeProtecao } from './protecao.js';
 import { makeInteligencia } from './inteligencia.js';
 import noticiasRoutes from './routes/noticias.js';
@@ -137,6 +140,19 @@ export function createApp(cfg) {
   deps.taxaPioneiro = makeTaxaPioneiro(db);
   // Mensalidade das páginas (2ª em diante: R$ 14,90 por mês do saldo).
   deps.paginasCobranca = makeCobrancaPaginas(db, wallet);
+  // Cobranças mensais num lugar só (Date+, planos Realyz/Pro, páginas, rádios/TVs e pacote do artista).
+  const estacaoCob = makeEstacaoPlano(db, wallet);
+  const artistaCob = makeArtistaPacote(db, wallet);
+  deps.cobrancas = makeCobrancas({
+    db,
+    wallet,
+    hub,
+    extras: [
+      ['paginas', () => deps.paginasCobranca.varrer()],
+      ['estacoes', () => estacaoCob.cobrarVencidas()],
+      ['artistas', () => artistaCob.renovarTodos()],
+    ],
+  });
   // Editor de vídeo (fila do ffmpeg, 1º mês grátis) e gravação das lives para cortes.
   deps.ff = cfg.ff || makeFfmpeg(cfg);
   deps.edicao = makeEdicao({ db, cfg, wallet, hub, ff: deps.ff });
@@ -199,6 +215,8 @@ export function createApp(cfg) {
   }, { auth: 'admin' });
   router.get('/admin/manutencao', () => maintenance.history(), { auth: 'admin' });
   router.post('/admin/manutencao/:job', ({ params }) => maintenance.run(params.job), { auth: 'admin' });
+  // Rodar as cobranças mensais agora (o servidor já roda sozinho a cada minuto).
+  router.post('/admin/cobrancas/rodar', () => deps.cobrancas.varrer(), { auth: 'admin' });
 
   const server = createServer(async (req, res) => {
     const cors = cfg.corsOrigin;
@@ -294,12 +312,12 @@ export function createApp(cfg) {
     try {
       deps.crm.lembretes();
       deps.negocios.reembolsos();
-      deps.paginasCobranca.varrer();
+      deps.cobrancas.varrer();
       deps.edicao.renovar();
       deps.gravador.limpar();
       deps.espacos.limpar();
     } catch (e) {}
   }, 60000);
   if (crmTimer.unref) crmTimer.unref();
-  return { server, db, hub, wallet, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, startPix };
+  return { server, db, hub, wallet, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, startPix };
 }

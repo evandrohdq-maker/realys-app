@@ -2,7 +2,7 @@
 import { fail, oneOf, toReais } from '../http.js';
 import { tabelaPlanos, PLANOS } from '../planos.js';
 
-export default function planosRoutes(r, { db, planos, inteligencia, userById, publicUser }) {
+export default function planosRoutes(r, { db, planos, inteligencia, userById, publicUser, cobrancas }) {
   const A = { auth: 'admin' };
   const vende = (user) => user.kind === 'empresa' || !!db.prepare('SELECT 1 FROM providers WHERE user_id = ?').get(user.id);
   const meuPlano = (user) => {
@@ -19,6 +19,14 @@ export default function planosRoutes(r, { db, planos, inteligencia, userById, pu
     const ciclo = oneOf(body.ciclo || 'mensal', 'o ciclo', ['mensal', 'anual']);
     planos.pedir(user.id, plano, ciclo);
     return { ...meuPlano(user), aviso: 'Pedido recebido. O pagamento abre assim que as compras do Realyz forem liberadas; até lá o que você já tem continua valendo.' };
+  });
+  // Contratar pagando com a carteira: ativa na hora e renova sozinho todo mês (ou ano).
+  r.post('/planos/contratar', ({ user, body }) => {
+    if (!vende(user)) fail(403, 'Os planos são para empresas e prestadores.');
+    const plano = oneOf(body.plano, 'o plano', ['realyz', 'pro']);
+    const ciclo = oneOf(body.ciclo || 'mensal', 'o ciclo', ['mensal', 'anual']);
+    cobrancas.contratarPlano(user.id, plano, ciclo);
+    return { ...meuPlano(user), aviso: 'Plano ativo. Renova sozinho pela carteira; dá para cancelar quando quiser.' };
   });
   r.post('/planos/cancelar', ({ user }) => {
     planos.cancelar(user.id);
