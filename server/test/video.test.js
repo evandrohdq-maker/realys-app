@@ -139,3 +139,26 @@ test('tela na sala: só os convidados assistem; o dono tira alguém e o passe pa
   // Sem servidor de vídeo: avisa e o app fica na demonstração.
   assert.equal((await api(offBase, 'POST', '/salas/tela', { who: undefined, body: { sala: 'x' } })).status, 401);
 });
+
+test('Realyz Estúdio: código de ligação, passe da conta, live pelo Estúdio e desligar', async () => {
+  const auth = (body) => api(base, 'POST', `/video/auth?k=${SECRET}`, { body });
+  const c = await api(base, 'POST', '/estudio/codigo', { who: 'Streamer' });
+  assert.equal(c.data.codigo.length, 6);
+  assert.equal((await api(base, 'POST', '/estudio/parear', { body: { codigo: '000000' } })).status, 400);
+  const p = await api(base, 'POST', '/estudio/parear', { body: { codigo: c.data.codigo } });
+  assert.equal(p.status, 200, JSON.stringify(p.data));
+  const path = `estudio/${S.Streamer.id}`;
+  assert.equal(p.data.whip, `https://video.teste/${path}/whip`);
+  assert.equal((await api(base, 'POST', '/estudio/parear', { body: { codigo: c.data.codigo } })).status, 400); // código vale uma vez
+  // O OBS pode enviar a qualquer hora; ver só com live aberta pelo Estúdio.
+  assert.equal((await auth({ action: 'publish', path, token: p.data.token })).status, 200);
+  const live = (await api(base, 'POST', '/lives', { who: 'Streamer', body: { title: 'RubinOT', cat: 'gamers', source: 'estudio' } })).data;
+  const w = await api(base, 'GET', `/lives/${live.id}/watch`, { who: 'Fã' });
+  assert.equal(w.data.whep, `https://video.teste/${path}/whep`);
+  assert.equal((await auth({ action: 'read', path, token: w.data.token })).status, 200);
+  await api(base, 'POST', `/lives/${live.id}/end`, { who: 'Streamer' });
+  assert.equal((await auth({ action: 'read', path, token: w.data.token })).status, 401);
+  // Desligar o Estúdio invalida o passe do OBS.
+  await api(base, 'POST', '/estudio/desligar', { who: 'Streamer' });
+  assert.equal((await auth({ action: 'publish', path, token: p.data.token })).status, 401);
+});

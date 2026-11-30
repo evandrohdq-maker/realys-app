@@ -33,6 +33,7 @@ import { mudo as mutarVozSala } from '../../../vozGrupo';
 import { useArena, arenaVoiceRooms, arenaRoom, arenaServerOf, joinArenaVoice, leaveArenaVoice, usarServidorArena } from '../../../arena';
 import { aCada } from '../../../ritmo';
 import { ReacoesFlutuantes, PainelReacoes } from '../../../components/LiveReacoes';
+import EstudioPainel from '../../../components/EstudioPainel';
 
 const now = () => {
   const d = new Date();
@@ -875,7 +876,17 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           </View>
         ) : null}
         {/* Vídeo de verdade: minha câmera transmitindo, ou a live que estou assistindo. */}
-        <LiveStage liveId={mine ? realId : live && live.real ? live.id : null} waitId={!!(mine && onAir && !realId && !demoReason)} mine={mine} onAir={onAir} screen={mine && source === 'tela'} withCam={Platform.OS === 'web' && camOver} viewScreen={!mine && live && live.source === 'tela'} onError={(m) => Alert.alert('Vídeo da transmissão', m)} onLink={setLink} onSession={(se) => ((bcast.current = se), se && vozEmRef.current === 'sala' && se.mute(true))} />
+        <LiveStage
+          liveId={mine ? realId : live && live.real ? live.id : null}
+          waitId={!!(mine && onAir && !realId && !demoReason)}
+          // Realyz Estúdio: quem envia é o OBS; aqui o streamer só assiste a própria live (prévia, sem som).
+          mine={mine && source !== 'estudio'}
+          mudo={mine && source === 'estudio'}
+          esperaTexto={mine && source === 'estudio' ? 'Abra o atalho "Realyz Estúdio" na área de trabalho. Quando o OBS começar a enviar, a sua live aparece aqui.' : null}
+          onAir={onAir}
+          screen={mine && source === 'tela'}
+          withCam={Platform.OS === 'web' && camOver}
+          viewScreen={(!mine && live && (live.source === 'tela' || live.source === 'estudio')) || (mine && source === 'estudio')} onError={(m) => Alert.alert('Vídeo da transmissão', m)} onLink={setLink} onSession={(se) => ((bcast.current = se), se && vozEmRef.current === 'sala' && se.mute(true))} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(3,5,10,0.25)' }]} pointerEvents="none" />
         {/* Tela cheia (celular deitado): só o vídeo, o AO VIVO e o botão de sair da tela cheia. */}
         {full ? (
@@ -1102,8 +1113,12 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
               {segmento.trim() ? `Aparece em ${catOf(cat).label}${subOf(cat, sub) ? ' · ' + subOf(cat, sub).label : ''}. Na sua live fica escrito "${segmento.trim()}".` : 'Quem procura o seu segmento acha a sua live.'}
             </Text>
             <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 6 }}>O que transmitir</Text>
-            <View style={{ flexDirection: 'row', marginBottom: 4 }}>
-              {[['camera', 'Câmera', 'videocam-outline'], Platform.OS === 'web' ? ['tela', 'Tela do computador (jogos)', 'desktop-outline'] : ['tela', 'Tela do celular (jogos)', 'phone-portrait-outline']].map(([k, label, icon]) => {
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 4 }}>
+              {[
+                ['camera', 'Câmera', 'videocam-outline'],
+                Platform.OS === 'web' ? ['tela', 'Tela do computador', 'desktop-outline'] : ['tela', 'Tela do celular (jogos)', 'phone-portrait-outline'],
+                ...(Platform.OS === 'web' ? [['estudio', 'Realyz Estúdio (qualquer jogo)', 'game-controller-outline']] : []),
+              ].map(([k, label, icon]) => {
                 const on = source === k;
                 return (
                   <TouchableOpacity key={k} style={[styles.typeChip, on && styles.typeChipOn]} onPress={() => setSource(k)} accessibilityLabel={`Transmitir ${label}`}>
@@ -1113,6 +1128,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
                 );
               })}
             </View>
+            {source === 'estudio' ? <EstudioPainel /> : null}
             {source === 'tela' ? (
               <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 10 }}>
                 {Platform.OS === 'web'

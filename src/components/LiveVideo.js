@@ -20,7 +20,9 @@ import { liveOcultaAgora, setLiveOculta } from '../liveKeep';
 
 // Fundo de vídeo da live: transmite (mine) ou assiste. onError avisa a tela (ex.: sem permissão).
 // screen: live de jogo, transmite a TELA do celular em vez da câmera.
-export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, withCam, onLink, onSession, waitId }) {
+// mudo + esperaTexto: o streamer pelo Realyz Estúdio assiste a própria live como prévia (sem som, para
+// não ouvir o jogo duas vezes) e vê o que fazer enquanto o OBS ainda não começou a enviar.
+export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, withCam, onLink, onSession, waitId, mudo, esperaTexto }) {
   // Transmitindo: o "abrir Lotus" para de ouvir, senão ele prende o microfone e a live vai sem som.
   useSomAberto(!!(mine && onAir));
   // Quem transmite: como a imagem está saindo (para a telinha por cima do jogo e o aviso na tela).
@@ -211,12 +213,12 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
   if (!RTCView || (!stream && !esperando)) return null;
   return (
     <View style={StyleSheet.absoluteFill}>
-      {stream ? <RTCView streamURL={stream.toURL()} muted={!!mine} pipTag={mine && !screen ? 'minha-live' : undefined} style={[StyleSheet.absoluteFill, viewScreen && { backgroundColor: '#000' }]} objectFit={viewScreen ? 'contain' : 'cover'} mirror={!!mine && !screen} /> : null}
+      {stream ? <RTCView streamURL={stream.toURL()} muted={!!mine || !!mudo} pipTag={mine && !screen ? 'minha-live' : undefined} style={[StyleSheet.absoluteFill, viewScreen && { backgroundColor: '#000' }]} objectFit={viewScreen ? 'contain' : 'cover'} mirror={!!mine && !screen} /> : null}
       {esperando ? (
         // Fundo escuro por inteiro: o aviso não fica por cima do ícone da live.
         <View style={[StyleSheet.absoluteFill, st.waitBox]}>
           <ActivityIndicator color="#fff" />
-          <Text style={st.waitText}>{mine ? 'Ligando a transmissão…' : aviso || 'Conectando à transmissão…'}</Text>
+          <Text style={st.waitText}>{mine ? 'Ligando a transmissão…' : esperaTexto || aviso || 'Conectando à transmissão…'}</Text>
           {!mine && aviso ? (
             <TouchableOpacity onPress={() => setTentativa((n) => n + 1)} style={st.waitBtn} accessibilityLabel="Tentar agora">
               <Text style={{ color: '#fff', fontWeight: '800' }}>Tentar agora</Text>
