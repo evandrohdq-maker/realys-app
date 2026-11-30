@@ -58,7 +58,7 @@ const ROLE_ICON = { cliente: '🛍️', empresa: '🏪', prestador: '🛵', forn
 
 // Opção do menu ⋮ do Perfil (aba "Minha conta"): quadrinho com o ícone num círculo colorido.
 // Abre o painel logo abaixo, na largura toda (ou vai para outra tela, com onPress).
-const TILE_TINTS = ['#B8860B', '#6C5CE7', '#0E8BC9', '#1E9E63', '#D9468F', '#E4572E', '#0D9488', '#55607A'];
+const TILE_TINTS = ['#946C00', '#6C5CE7', '#0E8BC9', '#1E9E63', '#D9468F', '#E4572E', '#0D9488', '#55607A'];
 const tintFor = (t) => TILE_TINTS[[...String(t)].reduce((a, c) => a + c.charCodeAt(0), 0) % TILE_TINTS.length];
 function Item({ k, icon, title, sub, onPress, children, danger, open, onToggle }) {
   const isOpen = open === k;

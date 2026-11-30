@@ -151,7 +151,7 @@ function MuralCard({ it, th, mine, onEdit }) {
   return (
     <TouchableOpacity activeOpacity={0.9} onLongPress={canEdit ? onEdit : undefined} delayLongPress={350} style={[st.card, { backgroundColor: bg, borderColor: th.line }, it.big && st.cardBig]}>
       <View style={st.cardHead}>
-        <Ionicons name={icon} size={13} color={note ? '#B8860B' : th.accent} />
+        <Ionicons name={icon} size={13} color={note ? '#946C00' : th.accent} />
         <Text style={[st.cardKind, { color: sub }]} numberOfLines={1}>
           {head}
           {it.pinned ? ' · fixado' : ''} · {it.time}

@@ -53,7 +53,7 @@ export function FoodHighlights({ filter, onOpenStore, onAdd, only }) {
                     </View>
                     {p.sponsored ? (
                       <View style={styles.sponsored}>
-                        <Text style={styles.sponsoredText}>PATROCINADO</Text>
+                        <Text style={styles.sponsoredText}>Patrocinado</Text>
                       </View>
                     ) : null}
                   </View>
@@ -88,7 +88,7 @@ export function FoodHighlights({ filter, onOpenStore, onAdd, only }) {
                   </View>
                   {b.sponsored ? (
                     <View style={styles.sponsored}>
-                      <Text style={styles.sponsoredText}>PATROCINADO</Text>
+                      <Text style={styles.sponsoredText}>Patrocinado</Text>
                     </View>
                   ) : null}
                 </View>

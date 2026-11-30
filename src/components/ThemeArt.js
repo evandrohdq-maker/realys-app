@@ -12,7 +12,7 @@ export const FUTURE_THEMES = [
   { key: 'cyber', label: 'Cyber', from: '#050505', to: '#141A12', glows: [['#B6FF3B', 88, 85, 200]], pattern: 'circuit', card: 'rgba(182,255,59,0.07)', text: '#F2FFE0', muted: '#AEBF98', line: 'rgba(182,255,59,0.22)', accent: '#B6FF3B' },
   { key: 'holo', label: 'Holograma', from: '#E9F1FF', to: '#F6E9FF', glows: [['#7DD3FC', 12, 15, 220], ['#F0ABFC', 88, 30, 220], ['#A7F3D0', 50, 90, 220]], pattern: 'beams', card: 'rgba(255,255,255,0.72)', text: '#161A2B', muted: '#535B78', line: 'rgba(22,26,43,0.10)', accent: '#6D5BFF' },
   { key: 'galaxia', label: 'Galáxia', from: '#03030C', to: '#1A1140', glows: [['#8B5CF6', 75, 25, 230], ['#2563EB', 15, 70, 200]], pattern: 'stars', card: 'rgba(255,255,255,0.08)', text: '#F3F0FF', muted: '#B8B2DA', line: 'rgba(255,255,255,0.14)', accent: '#A78BFA' },
-  { key: 'ouro', label: 'Ouro digital', from: '#0B0A07', to: '#2A2110', glows: [['#F5C331', 85, 15, 220], ['#B8860B', 10, 85, 200]], pattern: 'grid', card: 'rgba(245,195,49,0.08)', text: '#FFF7DF', muted: '#CDBE95', line: 'rgba(245,195,49,0.22)', accent: '#F5C331' },
+  { key: 'ouro', label: 'Ouro digital', from: '#0B0A07', to: '#2A2110', glows: [['#F5C331', 85, 15, 220], ['#946C00', 10, 85, 200]], pattern: 'grid', card: 'rgba(245,195,49,0.08)', text: '#FFF7DF', muted: '#CDBE95', line: 'rgba(245,195,49,0.22)', accent: '#F5C331' },
 ];
 export const futureTheme = (key) => FUTURE_THEMES.find((t) => t.key === key) || null;
 

@@ -188,8 +188,8 @@ export default function ProductForm({ onSave, onCancel, food = false, categoria 
         ))}
         {photos.length < MAX_PHOTOS ? (
           <TouchableOpacity style={[styles.ph, styles.phAdd]} onPress={addPhotos} accessibilityLabel="Adicionar fotos do produto">
-            <Ionicons name="add" size={26} color="#B8860B" />
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#B8860B', fontSize: 9, fontWeight: '800' }}>FOTO</Text>
+            <Ionicons name="add" size={26} color="#946C00" />
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#946C00', fontSize: 9, fontWeight: '800' }}>FOTO</Text>
           </TouchableOpacity>
         ) : null}
       </ScrollView>
@@ -197,15 +197,15 @@ export default function ProductForm({ onSave, onCancel, food = false, categoria 
       <Text style={styles.k}>VÍDEO CURTO · ATÉ {MAX_VIDEO_SEC} SEGUNDOS</Text>
       {video ? (
         <View style={styles.videoRow}>
-          <Ionicons name="videocam" size={20} color="#B8860B" />
+          <Ionicons name="videocam" size={20} color="#946C00" />
           <Text style={{ flex: 1, marginLeft: 8, color: colors.text, fontWeight: '700' }} numberOfLines={1}>Vídeo de {String(video.sec).replace('.', ',')} s pronto</Text>
           <TouchableOpacity onPress={addVideo} hitSlop={8}><Text style={styles.chg}>trocar</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setVideo(null)} hitSlop={8} style={{ marginLeft: 12 }}><Text style={[styles.chg, { color: colors.danger }]}>tirar</Text></TouchableOpacity>
         </View>
       ) : (
         <TouchableOpacity style={[styles.videoRow, styles.phAdd, { flexDirection: 'row' }]} onPress={addVideo} accessibilityLabel="Adicionar vídeo de 5 segundos do produto">
-          <Ionicons name="videocam-outline" size={20} color="#B8860B" />
-          <Text style={{ marginLeft: 8, color: '#B8860B', fontWeight: '800', fontSize: 12.5 }} numberOfLines={1}>Adicionar vídeo do produto</Text>
+          <Ionicons name="videocam-outline" size={20} color="#946C00" />
+          <Text style={{ marginLeft: 8, color: '#946C00', fontWeight: '800', fontSize: 12.5 }} numberOfLines={1}>Adicionar vídeo do produto</Text>
         </TouchableOpacity>
       )}
 
@@ -352,7 +352,7 @@ export default function ProductForm({ onSave, onCancel, food = false, categoria 
                   {COLORS.map((c) => {
                     const on = g.values.some((v) => v.label === c.label);
                     return (
-                      <TouchableOpacity key={c.label} onPress={() => toggleVal(gi, c.label, c.hex)} style={[styles.swatchWrap, on && { borderColor: '#B8860B' }]} accessibilityLabel={`${on ? 'Tirar' : 'Marcar'} a cor ${c.label}`}>
+                      <TouchableOpacity key={c.label} onPress={() => toggleVal(gi, c.label, c.hex)} style={[styles.swatchWrap, on && { borderColor: '#946C00' }]} accessibilityLabel={`${on ? 'Tirar' : 'Marcar'} a cor ${c.label}`}>
                         <View style={[styles.swatch, { backgroundColor: c.hex }]}>{on ? <Ionicons name="checkmark" size={13} color={c.hex === '#FFFFFF' || c.hex === '#EAF4FB' || c.hex === '#F5C331' || c.hex === '#E6D5B8' ? '#1B1B1F' : '#fff'} /> : null}</View>
                       </TouchableOpacity>
                     );
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
   auto: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFBEF', borderWidth: 1.5, borderColor: GOLD, borderRadius: 14, padding: 10 },
   autoLabel: { color: colors.text, fontWeight: '800', fontSize: 14 },
   why: { color: colors.muted, fontSize: 11, marginTop: 2 },
-  chg: { color: '#B8860B', fontWeight: '800', fontSize: 12 },
+  chg: { color: '#946C00', fontWeight: '800', fontSize: 12 },
   chooser: { backgroundColor: colors.card, borderRadius: 14, padding: 10, marginTop: 6, ...soft },
   secTitle: { color: colors.text, fontWeight: '800', fontSize: 12, marginBottom: 4 },
   pill: { borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, marginRight: 5, marginBottom: 5, backgroundColor: colors.card },

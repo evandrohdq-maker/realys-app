@@ -19,7 +19,7 @@ import { api } from '../api';
 import { StationLogo, logoSource, useRadioNow } from './RadioKit';
 import { useTvNow } from './FloatPlayers';
 
-const C = { text: '#1B1B1F', muted: '#7A7468', gold: '#B8860B', line: '#EFE6CC', red: '#E5484D', soft: '#FAF7EF' };
+const C = { text: '#1B1B1F', muted: '#7A7468', gold: '#946C00', line: '#EFE6CC', red: '#E5484D', soft: '#FAF7EF' };
 const hash = (s) => String(s).split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const getStation = (kind, id) => (kind === 'tv' ? tvById(id) : radioById(id));
 

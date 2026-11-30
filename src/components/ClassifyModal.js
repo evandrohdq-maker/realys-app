@@ -15,7 +15,7 @@ export const LISTAS_PADRAO = [
   { id: 'trabalho', name: 'Trabalho', color: '#2F6FED' },
   { id: 'clientes', name: 'Clientes', color: '#1E9E63' },
 ];
-export const CORES = ['#E5484D', '#2F6FED', '#1E9E63', '#B8860B', '#8E44AD', '#E67E22', '#0E9AA7', '#D6336C'];
+export const CORES = ['#E5484D', '#2F6FED', '#1E9E63', '#946C00', '#8E44AD', '#E67E22', '#0E9AA7', '#D6336C'];
 const MAX = 12;
 // Cor de cada classificação (as antigas, sem cor, ganham uma pela posição).
 export const corDe = (l, i) => l.color || (LISTAS_PADRAO.find((p) => p.id === l.id) || {}).color || CORES[i % CORES.length];

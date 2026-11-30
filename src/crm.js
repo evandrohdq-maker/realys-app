@@ -381,7 +381,7 @@ export function crmTemp(l, at = Date.now()) {
   const idleH = (at - (last ? last.at : at)) / 3600000;
   const q = qualDone(l);
   const score = q + (l.unread ? 1 : 0) + (stageIndex(l.stage) >= 2 ? 1 : 0) - (idleH > 72 ? 2 : idleH > 24 ? 1 : 0);
-  return score >= 4 ? { key: 'quente', label: 'Quente', color: '#D9480F' } : score >= 2 ? { key: 'morno', label: 'Morno', color: '#B8860B' } : { key: 'frio', label: 'Frio', color: '#5B7C99' };
+  return score >= 4 ? { key: 'quente', label: 'Quente', color: '#D9480F' } : score >= 2 ? { key: 'morno', label: 'Morno', color: '#946C00' } : { key: 'frio', label: 'Frio', color: '#5B7C99' };
 }
 
 // ---------- Tarefas (próxima ação) ----------

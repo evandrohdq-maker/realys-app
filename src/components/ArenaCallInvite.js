@@ -16,7 +16,7 @@ import { shareCallInvite, makeCallInvite, inviteMessage } from '../callInvite';
 import RealFriendsInvite from './RealFriendsInvite';
 import { Photo } from './ui';
 
-const D = { text: '#1B1B1F', muted: '#7A7468', gold: '#B8860B', line: '#EEE8D8', soft: '#F4F0E4', green: '#2FB463', red: '#E5484D' };
+const D = { text: '#1B1B1F', muted: '#7A7468', gold: '#946C00', line: '#EEE8D8', soft: '#F4F0E4', green: '#2FB463', red: '#E5484D' };
 const first = (n) => String(n || '').split(' ')[0];
 const ACCEPT_MS = 3500; // demonstração: o convidado aceita alguns segundos depois
 

@@ -385,7 +385,7 @@ function TvStage({ on, first, onWatch }) {
 const st = StyleSheet.create({
   stage: { backgroundColor: colors.card, borderRadius: 18, overflow: 'hidden', marginBottom: 14, borderWidth: 1, borderColor: '#EAD7A4', ...soft },
   stageInfo: { flexDirection: 'row', alignItems: 'center', padding: 12 },
-  stageTag: { color: '#B8860B', fontWeight: '800', fontSize: 10, letterSpacing: 0.6 },
+  stageTag: { color: '#946C00', fontWeight: '800', fontSize: 10, letterSpacing: 0.6 },
   stageBar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', padding: 8, backgroundColor: 'rgba(0,0,0,0.35)' },
   stageBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', marginLeft: 6 },
   bigPlay: { width: 62, height: 62, borderRadius: 31, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },

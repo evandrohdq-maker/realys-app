@@ -824,7 +824,7 @@ function ArtistArea() {
       ) : null}
       <TextInput value={f.title} onChangeText={(t) => setF({ ...f, title: t })} placeholder="Nome da música" placeholderTextColor={colors.muted} maxLength={50} style={st.field} />
       {/* Estilo obrigatório: classifica a música no acervo (Galeria por estilo). */}
-      <Text style={{ color: f.genre ? colors.muted : '#B8860B', fontSize: 12, fontWeight: '700', marginTop: 10 }}>{f.genre ? `Estilo: ${f.genre}` : 'Estilo da música (obrigatório)'}</Text>
+      <Text style={{ color: f.genre ? colors.muted : '#946C00', fontSize: 12, fontWeight: '700', marginTop: 10 }}>{f.genre ? `Estilo: ${f.genre}` : 'Estilo da música (obrigatório)'}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 8 }}>
         {MUSIC_GENRES.map((g) => (
           <TouchableOpacity key={g} style={[st.chip, f.genre === g && st.chipOn]} onPress={() => setF({ ...f, genre: g })}>
@@ -979,15 +979,15 @@ function MusicPagePlayer({ fila, onPlaylist }) {
 const st = StyleSheet.create({
   pp: { backgroundColor: '#FFF8E4', borderRadius: 20, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#EAD7A4' },
   ppCapa: { width: 72, height: 72, borderRadius: 14, overflow: 'hidden', backgroundColor: '#F6EBCB', alignItems: 'center', justifyContent: 'center' },
-  ppTag: { color: '#B8860B', fontWeight: '800', fontSize: 11, letterSpacing: 0.6 },
+  ppTag: { color: '#946C00', fontWeight: '800', fontSize: 11, letterSpacing: 0.6 },
   ppNome: { color: colors.text, fontWeight: '800', fontSize: 18, marginTop: 2 },
   ppArtista: { color: colors.primaryDark, fontWeight: '700', fontSize: 13, marginTop: 2 },
   ppMin: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F6EDD6', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   ppCtrl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingHorizontal: 6 },
   ppBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  ppPlay: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#B8860B', alignItems: 'center', justifyContent: 'center' },
+  ppPlay: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#946C00', alignItems: 'center', justifyContent: 'center' },
   ppVolta: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: '#FFF8E4', borderWidth: 1, borderColor: '#EAD7A4', marginBottom: 10 },
-  estilo: { color: '#B8860B', fontWeight: '800', fontSize: 13, letterSpacing: 0.4, marginTop: 12, marginBottom: 4, textTransform: 'uppercase' },
+  estilo: { color: '#946C00', fontWeight: '800', fontSize: 13, letterSpacing: 0.4, marginTop: 12, marginBottom: 4, textTransform: 'uppercase' },
   artista: { width: 92, marginRight: 12, alignItems: 'center' },
   artistaFoto: { width: 84, height: 84, borderRadius: 42, overflow: 'hidden', backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.gold },
   artistaNome: { color: colors.text, fontWeight: '800', fontSize: 12.5, marginTop: 6, textAlign: 'center' },

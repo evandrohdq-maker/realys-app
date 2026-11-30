@@ -19,7 +19,7 @@ export const LIVE_CATS = [
     subs: [S('gospel', 'Gospel'), S('sertanejo', 'Sertanejo'), S('pagode', 'Pagode e samba'), S('funk', 'Funk'), S('rap', 'Rap e hip hop'), S('rock', 'Rock'), S('mpb', 'MPB'), S('eletronica', 'Eletrônica e DJs'), S('forro', 'Forró e piseiro'), S('pop', 'Pop'), S('instrumental', 'Instrumental'), S('pedidos', 'Pedidos dos fãs'), S('ensaios', 'Ensaios e bastidores')],
   },
   {
-    key: 'compras', label: 'Compras ao vivo', icon: 'bag-handle-outline', tint: '#B8860B', title: 'Compras ao vivo', hint: 'Lojas, restaurantes e fornecedores mostrando produtos', palavras: 'venda vendas loja produto produtos oferta promocao',
+    key: 'compras', label: 'Compras ao vivo', icon: 'bag-handle-outline', tint: '#946C00', title: 'Compras ao vivo', hint: 'Lojas, restaurantes e fornecedores mostrando produtos', palavras: 'venda vendas loja produto produtos oferta promocao',
     subs: [S('lancamentos', 'Lançamentos das lojas'), S('moda', 'Moda'), S('eletronicos', 'Eletrônicos'), S('beleza', 'Beleza'), S('casa', 'Casa e decoração'), S('restaurantes', 'Restaurantes e delivery'), S('mercado', 'Mercado'), S('imoveis', 'Imóveis'), S('veiculos', 'Veículos'), S('atacado', 'Atacado e fornecedores')],
   },
   {
@@ -53,7 +53,7 @@ export const LIVE_CATS = [
     subs: [S('leiloes', 'Leilões de gado'), S('pecuaria', 'Pecuária'), S('cafe', 'Café'), S('hortifruti', 'Hortifrúti'), S('graos', 'Soja e milho'), S('maquinas', 'Máquinas e tecnologia no campo'), S('cotacoes', 'Cotações e clima')],
   },
   {
-    key: 'negocios', label: 'Negócios', icon: 'briefcase-outline', tint: '#B8860B', title: 'Negócios ao vivo', hint: 'Empreender, vender mais e fechar parcerias',
+    key: 'negocios', label: 'Negócios', icon: 'briefcase-outline', tint: '#946C00', title: 'Negócios ao vivo', hint: 'Empreender, vender mais e fechar parcerias',
     subs: [S('rodadas', 'Rodadas de negócios'), S('mei', 'MEI e pequenos negócios'), S('marketing', 'Marketing e vendas'), S('financas', 'Finanças da empresa'), S('franquias', 'Franquias'), S('lideranca', 'Liderança e RH')],
   },
   {
@@ -91,7 +91,7 @@ export const LIVE_CATS = [
     palavras: 'radio radialista locutor locucao locutora apresentador apresentadora programa entretenimento diversao narrador narracao show auditorio entrevista sorteio karaoke dj',
   },
   {
-    key: 'comunidade', label: 'Comunidade', icon: 'people-outline', tint: '#B8860B', title: 'Comunidade ao vivo', hint: 'Bate-papo de quem está no Realyz',
+    key: 'comunidade', label: 'Comunidade', icon: 'people-outline', tint: '#946C00', title: 'Comunidade ao vivo', hint: 'Bate-papo de quem está no Realyz',
     subs: [S('papo', 'Bate-papo'), S('dicas', 'Dicas'), S('bairro', 'Meu bairro'), S('pets', 'Pets'), S('viagens', 'Viagens e passeios')],
   },
 ];
@@ -130,7 +130,7 @@ export const missionId = (cat, d = new Date()) => `live-${cat}-${d.getFullYear()
 
 export const HOST_TYPES = {
   usuario: { label: 'Usuário', icon: 'person-outline', color: '#2F74D0' },
-  empresa: { label: 'Empresa', icon: 'storefront-outline', color: '#B8860B' },
+  empresa: { label: 'Empresa', icon: 'storefront-outline', color: '#946C00' },
   artista: { label: 'Artista', icon: 'mic-outline', color: '#7B6CF6' },
   gamer: { label: 'Gamer', icon: 'game-controller-outline', color: '#5865F2' },
   prestador: { label: 'Prestador', icon: 'construct-outline', color: '#1E9E63' },

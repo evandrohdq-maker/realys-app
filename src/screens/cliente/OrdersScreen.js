@@ -712,7 +712,7 @@ export default function OrdersScreen({ navigate, explore }) {
 }
 
 const styles = StyleSheet.create({
-  cartBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F5C331', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10, shadowColor: '#B8860B', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
+  cartBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F5C331', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10, shadowColor: '#946C00', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
   cartBarOn: { borderWidth: 2, borderColor: '#0B1124' },
   cartBarIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
   cartBarBadge: { position: 'absolute', top: -3, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#0B1124', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },

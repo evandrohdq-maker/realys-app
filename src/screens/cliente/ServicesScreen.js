@@ -677,7 +677,7 @@ export default function ServicesScreen({ explore, navigate }) {
 
       {sponsoredP && !(sel && !onlineSel && sel.id === sponsoredP.id) ? (
         <>
-          <Text style={styles.listLabel}>PATROCINADO</Text>
+          <Text style={styles.listLabel}>Patrocinado</Text>
           {renderCard(sponsoredP, true)}
           <Text style={styles.listLabel}>RANKING POR MÉRITO</Text>
         </>

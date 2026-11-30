@@ -179,7 +179,7 @@ export default function NegociosScreen({ explore, navigate }) {
               </View>
               {l.sponsored ? (
                 <View style={st.adSponsored}>
-                  <Text style={st.adSponsoredText}>PATROCINADO</Text>
+                  <Text style={st.adSponsoredText}>Patrocinado</Text>
                 </View>
               ) : null}
             </View>

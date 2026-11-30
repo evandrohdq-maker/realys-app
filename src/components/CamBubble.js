@@ -18,7 +18,7 @@ export default function CamBubble({ bottom = 160 }) {
         <RTCView streamURL={cam.stream.toURL()} style={st.video} objectFit="cover" mirror={cam.front} zOrder={2} />
       ) : (
         <View style={[st.video, { alignItems: 'center', justifyContent: 'center' }]}>
-          <Ionicons name="videocam" size={26} color="#B8860B" />
+          <Ionicons name="videocam" size={26} color="#946C00" />
         </View>
       )}
       <View style={st.tag}>

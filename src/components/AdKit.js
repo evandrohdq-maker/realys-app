@@ -130,7 +130,7 @@ export function SpotlightCarousel({ ads, onOpen }) {
             <View style={styles.spotShade} />
             <View style={styles.spotTag}>
               <Ionicons name="sparkles" size={11} color="#F5C331" />
-              <Text style={styles.spotTagText}>PATROCINADO</Text>
+              <Text style={styles.spotTagText}>Patrocinado</Text>
             </View>
             <View style={styles.spotBody}>
               <Text style={styles.spotTitle} numberOfLines={2}>{ad.title}</Text>

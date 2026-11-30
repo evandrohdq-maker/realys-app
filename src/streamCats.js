@@ -14,7 +14,7 @@ export const RADIO_CATS = [
   { key: 'noticias', label: 'Notícias e talk', icon: 'newspaper-outline', emoji: '📰', tint: '#1B1B1F', words: ['noticia', 'notícia', 'jornal', 'news', 'talk', 'entrevista', 'informa', 'am '] },
   { key: 'esportes', label: 'Esportes', icon: 'football-outline', emoji: '⚽', tint: '#2FB463', words: ['esport', 'futebol', 'jogo', 'narra', 'gremio', 'grêmio', 'inter'] },
   { key: 'classica', label: 'Clássica e instrumental', icon: 'musical-note-outline', emoji: '🎻', tint: '#8B6F47', words: ['classic', 'clássic', 'erudit', 'instrumental', 'orquestra', 'piano'] },
-  { key: 'comunitaria', label: 'Comunitária e local', icon: 'people-outline', emoji: '📻', tint: '#B8860B', words: ['comunitar', 'comunitár', 'local', 'regional', 'variedade', 'ecletic', 'eclétic'] },
+  { key: 'comunitaria', label: 'Comunitária e local', icon: 'people-outline', emoji: '📻', tint: '#946C00', words: ['comunitar', 'comunitár', 'local', 'regional', 'variedade', 'ecletic', 'eclétic'] },
 ];
 
 export const TV_CATS = [
@@ -27,7 +27,7 @@ export const TV_CATS = [
   { key: 'infantil', label: 'Infantil', icon: 'balloon-outline', emoji: '🧸', tint: '#F2A93B', words: ['infantil', 'kids', 'criança', 'crianca'] },
   { key: 'educacao', label: 'Educação e cultura', icon: 'school-outline', emoji: '🎓', tint: '#1C7ED6', words: ['educa', 'cultura', 'document', 'ciencia', 'ciência', 'universit', 'aula'] },
   { key: 'rural', label: 'Rural e agro', icon: 'leaf-outline', emoji: '🌾', tint: '#2F7D4F', words: ['rural', 'agro', 'campo', 'pecuar', 'leilao', 'leilão'] },
-  { key: 'local', label: 'Canais locais', icon: 'location-outline', emoji: '📺', tint: '#B8860B', words: ['local', 'regional', 'comunitar', 'municip', 'camara', 'câmara', 'teste'] },
+  { key: 'local', label: 'Canais locais', icon: 'location-outline', emoji: '📺', tint: '#946C00', words: ['local', 'regional', 'comunitar', 'municip', 'camara', 'câmara', 'teste'] },
 ];
 
 const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

@@ -308,7 +308,7 @@ export const SHOP_SECTORS = {
     sub: 'Anéis, colares, brincos, alianças, relógios e bijuterias',
     hint: 'Joias e relógios',
     ion: 'diamond-outline',
-    color: '#B8860B',
+    color: '#946C00',
     placeholder: 'Buscar aliança, relógio, colar…',
     voicePrompt: 'Que joia ou relógio você procura?',
     banner: 'Joalherias verificadas com certificado. Pagamento protegido até chegar.',
