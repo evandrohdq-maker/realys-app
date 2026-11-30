@@ -397,6 +397,8 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
             go: () => nav(myPages(state).length ? { tab: 'paginas', seg: 'minhas' } : { tab: 'paginas', seg: 'minhas', criar: true }),
           },
           { k: 'wallet', icon: 'wallet-outline', t: 'Carteira', extra: 'R$ ••••', go: () => setWalletOpen(true) },
+          // Operador da central 24 h (designado pelo administrador).
+          state.user && state.user.central ? { k: 'central', icon: 'shield-outline', t: 'Central 24 h', go: () => nav({ tab: 'central' }) } : null,
         ]
           .filter(Boolean)
           .map((it, i, arr) => (

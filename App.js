@@ -35,7 +35,7 @@ import B2BScreen from './src/screens/empresa/B2BScreen';
 import DriverScreen, { PrestadorGanhos, PrestadorNegocio } from './src/screens/prestador/DriverScreen';
 import AgendaScreen from './src/screens/prestador/AgendaScreen';
 import SupplierScreen from './src/screens/fornecedor/SupplierScreen';
-import { AdminOverview, AdminModeration, AdminSignups } from './src/screens/admin/AdminScreens';
+import { AdminOverview, AdminModeration, AdminSignups, CentralScreen } from './src/screens/admin/AdminScreens';
 import AdminMarket from './src/screens/admin/AdminMarket';
 import CategoryMenu from './src/components/CategoryMenu';
 import UpdateGate from './src/components/UpdateGate';
@@ -202,6 +202,8 @@ const TABS = {
     // Trabalho na empresa: o painel do funcionário que uma empresa liberou (maleta no topo).
     { key: 'trabalho', label: 'Trabalho', icon: 'briefcase-outline', Comp: TrabalhoEmpresaScreen, hidden: true },
     { key: 'socorro', label: 'Socorro', icon: 'medkit-outline', Comp: SosScreen, hidden: true },
+    // Central 24 h: só para os operadores designados pelo administrador (aparece no Perfil).
+    { key: 'central', label: 'Central 24 h', icon: 'shield-outline', Comp: CentralScreen, hidden: true },
     { key: 'artistas', label: 'Artistas', icon: 'musical-notes-outline', Comp: ArtistsScreen, hidden: true },
     { key: 'vagas', label: 'Empregos', icon: 'briefcase-outline', Comp: JobsScreen, hidden: true },
     { key: 'paginas', label: 'Páginas', icon: 'albums-outline', Comp: PagesScreen, hidden: true },

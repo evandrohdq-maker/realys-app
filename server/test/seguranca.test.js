@@ -68,3 +68,25 @@ test('QR do documento: página pública confere; coação aparece só como "em a
   assert.match(p2, /em análise/);
   assert.doesNotMatch(p2, /coação|coacao/i);
 });
+
+test('central 24 h: o administrador designa o operador; ele vê e assume o alerta, mas não confirma chamada falsa', async () => {
+  const mk = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Op Central', doc: '390.533.447-05', username: 'opcentral', email: 'opcentral@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-11-adesao-v22' } });
+  T.op = mk.data.accessToken;
+  assert.equal((await api('GET', '/central/alertas', { who: 'op' })).status, 403);
+  const d = await api('POST', '/admin/central/operadores', { who: 'admin', body: { username: '*opcentral' } });
+  assert.equal(d.data.items.some((u) => u.username === 'opcentral'), true);
+  const s = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Bia Luz', doc: '153.509.460-56', username: 'bialuz', email: 'bialuz@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-11-adesao-v22' } });
+  T.bia = s.data.accessToken;
+  const a = await api('POST', '/alertas', { who: 'bia', body: { kind: 'emergencia', tipo: 'Emergência médica' } });
+  const fila = await api('GET', '/central/alertas', { who: 'op' });
+  assert.equal(fila.status, 200);
+  assert.ok(fila.data.items.some((x) => x.id === a.data.id));
+  const as = await api('POST', `/central/alertas/${a.data.id}/assumir`, { who: 'op' });
+  assert.equal(as.data.tratadoPor, 'Op Central');
+  assert.equal((await api('POST', `/central/alertas/${a.data.id}/falso`, { who: 'op', body: {} })).status, 403);
+  assert.equal((await api('POST', `/central/alertas/${a.data.id}/atendido`, { who: 'op' })).data.status, 'atendido');
+  const todos = await api('GET', '/admin/alertas?todos=1', { who: 'admin' });
+  assert.equal(todos.data.items.find((x) => x.id === a.data.id).tratadoPor, 'Op Central');
+  await api('POST', '/admin/central/operadores', { who: 'admin', body: { username: 'opcentral', on: false } });
+  assert.equal((await api('GET', '/central/alertas', { who: 'op' })).status, 403);
+});

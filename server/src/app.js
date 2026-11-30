@@ -222,6 +222,8 @@ export function createApp(cfg) {
         // Analista: vê todo o painel do administrador (só leitura: GET), sem aprovar, bloquear ou mudar nada.
         const analistaLendo = ctx.roles.includes('analista') && req.method === 'GET';
         if (route.opts.auth === 'admin' && !ctx.roles.includes('admin') && !analistaLendo) throw new HttpError(403, 'Só o administrador pode fazer isso.');
+        // Central 24 h: operadores designados pelo administrador (papel "central") e o próprio administrador.
+        if (route.opts.auth === 'central' && !ctx.roles.includes('admin') && !ctx.roles.includes('central')) throw new HttpError(403, 'Só a central 24 h pode fazer isso.');
         // Compra, contratação e carteira: só com a biometria aprovada (src/bioGate.js).
         exigirBiometria(db, cfg, route, req.method, ctx.user, ctx.roles);
         exigirPrazoBiometria(db, cfg, route, req.method, ctx.user, ctx.roles);

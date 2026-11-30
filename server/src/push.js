@@ -18,6 +18,7 @@ export const AVISOS = {
   edicao: (d) => (d.status === 'pronto' ? { title: 'Seu vídeo está pronto 🎬', body: 'Abra o editor de vídeo para publicar.', go: { tab: 'perfil', editor: true } } : d.status === 'erro' ? { title: 'O vídeo não foi gerado', body: short(d.erro || 'Confira os clipes e tente de novo.'), go: { tab: 'perfil', editor: true } } : null),
   gravacao: () => ({ title: 'Gravação da transmissão pronta 🎥', body: 'Faça cortes dos melhores momentos no editor de vídeo.', go: { tab: 'perfil', editor: true } }),
   'edicao_plano': (d) => ({ title: 'Editor de vídeo', body: short(d.aviso || 'Sua assinatura não renovou.'), go: { tab: 'perfil', editor: true } }),
+  'alerta': (d) => ({ title: `🚨 Central 24 h · ${d.tipo || 'Novo alerta'}`, body: short(`${d.protocolo || ''} ${d.quem ? '· ' + d.quem : ''} ${d.texto || d.what || ''}`), go: { tab: 'central' } }),
   'grupo-msg': (d) => ({ title: d.name || 'Grupo', body: short(`${d.fromName || 'Alguém'}: ${d.text || ''}`), go: { grupo: d.id } }),
   'grupo-novo': (d) => ({ title: 'Você entrou num grupo 👥', body: `${d.by || 'Um amigo'} pôs você em "${d.name}".`, go: { grupo: d.id } }),
   'grupo-convite': (d) => ({ title: 'Convite para um grupo 👥', body: `${d.by || 'Uma página'} convidou você para "${d.name}".`, go: { grupoConvites: true } }),

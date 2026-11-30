@@ -1817,6 +1817,10 @@ const MIGRATIONS = [
     PRIMARY KEY (post_id, user_id)
   );
   CREATE INDEX IF NOT EXISTS story_views_post ON story_views(post_id, created_at DESC);
+  `,  // Central 24 h: quem da central tratou cada alerta (operador designado pelo administrador) e quando.
+  `
+  ALTER TABLE alertas ADD COLUMN tratado_por TEXT;
+  ALTER TABLE alertas ADD COLUMN tratado_em INTEGER;
   `,
 ];
 
