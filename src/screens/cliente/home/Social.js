@@ -636,7 +636,10 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
 
   useEffect(() => {
     // Live de verdade: plateia, comentários e presentes são reais (nada simulado).
-    if (!visible || !onAir || realId || (live && live.real)) return;
+    // A MINHA live com conta real nunca simula, nem enquanto o servidor abre a transmissão ou se ele
+    // falhar (antes aparecia "Paula enviou Coroa" e R$ 234 de presentes que não existiam).
+    const contaReal = serverOn() && !!(state.user && state.user.serverId);
+    if (!visible || !onAir || realId || (live && live.real) || (mine && contaReal)) return;
     const names = ['Ana', 'Diego', 'Lívia', 'Rogério', 'Paula', 'Marcos', 'Bia'];
     const t = setInterval(() => {
       setViewers((v) => v + Math.floor(Math.random() * (mine ? 3 : 6)) - (mine ? 0 : 1));
