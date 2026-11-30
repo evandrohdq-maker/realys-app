@@ -1,10 +1,11 @@
-// Assinaturas sem renovação automática: o cliente renova quando quiser, pagando com o saldo da carteira
-// ou com Pix. Vale para o Date+ e para os planos Realyz/Pro de empresa e prestador.
-//   - Venceu: o servidor avisa no celular ("renove quando quiser") e a assinatura para. Não cobra sozinho.
-//   - Renovar = assinar de novo: se ainda estiver valendo, os dias somam no fim.
+// Assinaturas e planos:
+//   - Date+ (cliente): SEM renovação automática. Venceu, o servidor avisa ("renove quando quiser") e para.
+//     O cliente renova quando quiser, com o saldo da carteira ou com Pix (os dias somam se ainda valer).
+//   - Empresas e prestadores (planos Realyz/Pro) e também páginas, rádios/TVs e pacote do artista: renovação
+//     automática pela carteira. Sem saldo no vencimento, os serviços do plano ficam bloqueados (volta ao
+//     Grátis), mas a conta e a página continuam abertas para olhar o que tem lá; renova quando puser saldo.
 //   - Pix: gera a cobrança; quando o Pix cai, o valor entra na carteira e a assinatura ativa na hora
 //     (o depósito guarda o "destino" para isso).
-// Páginas, rádios/TVs e pacote do artista continuam com a cobrança mensal que já tinham (extras).
 import { fail, newId, now, toReais } from './http.js';
 import { tx } from './db.js';
 import { DATE_PLANS } from './routes/date.js';
@@ -102,7 +103,7 @@ export function makeCobrancas({ db, cfg, wallet, hub, pix, extras = [] }) {
     }
   };
 
-  // ── Venceu: avisa uma vez e para (sem cobrança automática) ──
+  // ── Date+ venceu: avisa uma vez e para (sem cobrança automática) ──
   const avisarVencidos = () => {
     let n = 0;
     for (const s of db.prepare('SELECT * FROM date_subs WHERE renew = 1 AND until <= ? LIMIT 200').all(now())) {
@@ -110,10 +111,21 @@ export function makeCobrancas({ db, cfg, wallet, hub, pix, extras = [] }) {
       avisar(s.user_id, 'date_plano', 'Seu Date+ venceu. Renove quando quiser, com o saldo ou com Pix.');
       n++;
     }
+    return n;
+  };
+
+  // ── Planos de empresa/prestador venceram: renova pela carteira; sem saldo, bloqueia o plano ──
+  const renovarPlanos = () => {
+    let n = 0;
     for (const l of db.prepare(`SELECT * FROM planos_conta WHERE status = 'ativo' AND ate IS NOT NULL AND ate <= ? LIMIT 200`).all(now())) {
-      db.prepare(`UPDATE planos_conta SET status = 'cancelado', updated_at = ? WHERE owner_id = ?`).run(now(), l.owner_id);
-      avisar(l.owner_id, 'plano_conta', `Seu plano ${(PLANOS[l.plano] || {}).nome || ''} venceu. Renove quando quiser, com o saldo ou com Pix.`);
-      n++;
+      const nome = (PLANOS[l.plano] || {}).nome || l.plano;
+      try {
+        contratarPlano(l.owner_id, l.plano, l.ciclo === 'anual' ? 'anual' : 'mensal');
+        n++;
+      } catch (e) {
+        db.prepare(`UPDATE planos_conta SET status = 'cancelado', updated_at = ? WHERE owner_id = ?`).run(now(), l.owner_id);
+        avisar(l.owner_id, 'plano_conta', `O plano ${nome} venceu e não havia saldo. Os serviços do plano ficaram bloqueados; sua página continua aberta. Coloque saldo (Pix) e renove.`);
+      }
     }
     return n;
   };
@@ -121,7 +133,7 @@ export function makeCobrancas({ db, cfg, wallet, hub, pix, extras = [] }) {
   // Tudo de uma vez (a cada minuto, pelo app.js). Um erro numa parte não para as outras.
   const varrer = () => {
     const r = {};
-    for (const [nome, fn] of [['vencidos', avisarVencidos], ...extras]) {
+    for (const [nome, fn] of [['date', avisarVencidos], ['planos', renovarPlanos], ...extras]) {
       try {
         r[nome] = fn();
       } catch (e) {
@@ -131,5 +143,5 @@ export function makeCobrancas({ db, cfg, wallet, hub, pix, extras = [] }) {
     return r;
   };
 
-  return { assinarDate, contratarPlano, pagarComPix, aoConfirmarDeposito, avisarVencidos, varrer, valorDoPlano };
+  return { assinarDate, contratarPlano, pagarComPix, aoConfirmarDeposito, avisarVencidos, renovarPlanos, varrer, valorDoPlano };
 }

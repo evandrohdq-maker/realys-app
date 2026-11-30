@@ -143,6 +143,11 @@ export function createApp(cfg) {
   // Assinaturas: Date+ e planos sem renovação automática (avisa no vencimento); páginas, rádios/TVs e
   // pacote do artista com a cobrança mensal que já tinham.
   const estacaoCob = makeEstacaoPlano(db, wallet);
+  const bloqueado = (userId, aviso) => {
+    try {
+      hub.send(userId, 'plano_conta', { status: 'vencido', aviso });
+    } catch (e) {}
+  };
   const artistaCob = makeArtistaPacote(db, wallet);
   deps.cobrancas = makeCobrancas({
     db,
@@ -150,10 +155,46 @@ export function createApp(cfg) {
     wallet,
     hub,
     pix,
+    // Empresas, rádios/TVs, páginas e artistas: renova pela carteira. Sem saldo, o serviço fica bloqueado
+    // (a loja não aceita pedido, a rádio sai da lista pública, a página não publica, o pacote para), mas o
+    // dono continua entrando e vendo a página dele. Em cada bloqueio, avisa no celular uma vez.
     extras: [
-      ['paginas', () => deps.paginasCobranca.varrer()],
-      ['estacoes', () => estacaoCob.cobrarVencidas()],
-      ['artistas', () => artistaCob.renovarTodos()],
+      ['paginas', () => {
+        let n = 0;
+        for (const pg of db.prepare(`SELECT * FROM paginas WHERE removed = 0 AND paga = 1 AND pago_ate <= ? AND plano_status = 'ok' LIMIT 200`).all(Date.now())) {
+          const depois = deps.paginasCobranca.cobrarSeVenceu(pg);
+          if (depois && depois.plano_status === 'atrasado') bloqueado(pg.owner_id, `A mensalidade da página ${pg.name} venceu e não havia saldo. A página continua aberta, mas não publica até você pagar.`);
+          n++;
+        }
+        return n;
+      }],
+      ['estacoes', () => {
+        let n = 0;
+        for (const e of db.prepare(`SELECT id, owner_id, name, kind FROM estacoes WHERE status = 'ativa' AND pago_ate IS NOT NULL AND pago_ate <= ? AND plano_status != 'atrasado' LIMIT 200`).all(Date.now())) {
+          const depois = estacaoCob.cobrar(e.id);
+          if (depois && depois.plano_status === 'atrasado') bloqueado(e.owner_id, `O plano da ${e.kind === 'tv' ? 'TV' : 'rádio'} ${e.name} venceu e não havia saldo. Ela saiu da lista pública até você pagar; a página continua com você.`);
+          n++;
+        }
+        return n;
+      }],
+      ['lojas', () => {
+        let n = 0;
+        for (const c of db.prepare(`SELECT c.* FROM loja_planos p JOIN companies c ON c.id = p.company_id WHERE p.paid_until <= ? AND p.status = 'ok' LIMIT 200`).all(Date.now())) {
+          const depois = deps.lojaPlano.get(c);
+          if (depois && depois.status === 'atrasado') bloqueado(c.owner_id, `O plano da loja ${c.name} venceu e não havia saldo. A loja continua aberta para você, mas não aceita pedidos até você pagar.`);
+          n++;
+        }
+        return n;
+      }],
+      ['artistas', () => {
+        let n = 0;
+        for (const { user_id } of db.prepare(`SELECT user_id FROM artista_pacotes WHERE status = 'ativo' AND pago_ate <= ? LIMIT 200`).all(Date.now())) {
+          const depois = artistaCob.renovar(user_id);
+          if (depois && depois.status === 'vencido') bloqueado(user_id, 'O pacote de divulgação do artista venceu e não havia saldo. Sua página de artista continua; a divulgação volta quando você renovar.');
+          n++;
+        }
+        return n;
+      }],
     ],
   });
   // Editor de vídeo (fila do ffmpeg, 1º mês grátis) e gravação das lives para cortes.

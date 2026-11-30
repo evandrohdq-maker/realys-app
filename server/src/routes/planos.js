@@ -20,7 +20,7 @@ export default function planosRoutes(r, { db, planos, inteligencia, userById, pu
     planos.pedir(user.id, plano, ciclo);
     return { ...meuPlano(user), aviso: 'Pedido recebido. O pagamento abre assim que as compras do Realyz forem liberadas; até lá o que você já tem continua valendo.' };
   });
-  // Contratar ou renovar: com o saldo da carteira ou com Pix (pay: 'pix'). Sem renovação automática.
+  // Contratar ou renovar: com o saldo da carteira ou com Pix (pay: 'pix'). Depois renova sozinho pela carteira.
   r.post('/planos/contratar', async ({ user, body }) => {
     if (!vende(user)) fail(403, 'Os planos são para empresas e prestadores.');
     const plano = oneOf(body.plano, 'o plano', ['realyz', 'pro']);
@@ -30,7 +30,7 @@ export default function planosRoutes(r, { db, planos, inteligencia, userById, pu
       return { ...meuPlano(user), ...r2, aviso: r2.status === 'confirmado' ? 'Plano ativo.' : 'Pague o Pix: o plano ativa assim que ele cair.' };
     }
     cobrancas.contratarPlano(user.id, plano, ciclo);
-    return { ...meuPlano(user), aviso: 'Plano ativo. Não renova sozinho: quando vencer, você renova quando quiser.' };
+    return { ...meuPlano(user), aviso: 'Plano ativo. Renova sozinho pela carteira; sem saldo no vencimento, os serviços do plano ficam bloqueados até você renovar.' };
   });
   r.post('/planos/cancelar', ({ user }) => {
     planos.cancelar(user.id);

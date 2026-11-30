@@ -42,7 +42,8 @@ export function PlanosIA() {
   }, [on]);
   if (!on || !d) return null;
   const a = d.atual;
-  // Contratar ou renovar: com o saldo da carteira ou com Pix. Não renova sozinho; quando vencer, renova aqui.
+  // Contratar ou renovar: com o saldo da carteira ou com Pix. Depois renova sozinho pela carteira; sem saldo,
+  // os serviços do plano ficam bloqueados até renovar (a página continua aberta).
   const contratar = async (plano) => {
     try {
       const r = await api('POST', '/planos/contratar', { plano, ciclo: anual ? 'anual' : 'mensal' });
@@ -56,7 +57,7 @@ export function PlanosIA() {
     const p = (d.planos || []).find((x) => x.id === plano) || {};
     const valor = anual ? p.anual : p.mensal;
     const preco = valor != null ? ` · R$ ${Number(valor).toFixed(2).replace('.', ',')}` : '';
-    Alert.alert(`Plano ${p.nome || plano}${preco}`, `${anual ? 'Anual' : 'Mensal'}. Não renova sozinho: quando vencer, você renova quando quiser. Como quer pagar?`, [
+    Alert.alert(`Plano ${p.nome || plano}${preco}`, `${anual ? 'Anual' : 'Mensal'}. Renova sozinho pela carteira; sem saldo, os serviços do plano ficam bloqueados até você renovar. Como quer pagar?`, [
       { text: 'Agora não', style: 'cancel' },
       { text: 'Pix', onPress: () => askPix({ amount: Number(valor) || 0, available: 0, label: `Plano ${p.nome || plano}`, onPaid: () => contratar(plano) }) },
       { text: 'Saldo da carteira', onPress: () => contratar(plano) },
