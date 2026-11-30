@@ -304,6 +304,8 @@ function CallBtn({ icon, on, onPress, label }) {
 // Ordem das lives ao puxar para cima: patrocinada primeiro, depois a mais assistida (igual à lista).
 const liveRank = (a, b) => (b.sponsored ? 1 : 0) - (a.sponsored ? 1 : 0) || liveScore(b) - liveScore(a);
 
+const liveReal = (l) => (l && !l.real && /^lv_[\w-]{12}$/.test(String(l.id || '')) ? { ...l, real: true } : l);
+
 export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) {
   const insets = useSafeAreaInsets();
   // Assistindo: a live gira com o celular. Deitou (ou tocou em tela cheia), só o vídeo na tela inteira.
@@ -311,7 +313,10 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   const full = rot.full;
   // Assistindo: puxar para cima passa para a próxima live do MESMO segmento (Gamers → próxima de Gamers);
   // puxar para baixo volta para a anterior. A tela acompanha o dedo, como nos Reels.
-  const [live, setCurLive] = useState(liveProp);
+  // Live do servidor (número "lv_…") é sempre de verdade, venha de onde vier (aviso, perfil, link):
+  // sem a marca "real", a tela assistia em modo demonstração (vídeo preto e comentários de exemplo).
+  const [live, setCurLive0] = useState(() => liveReal(liveProp));
+  const setCurLive = (l) => setCurLive0(typeof l === 'function' ? (x) => liveReal(l(x)) : liveReal(l));
   useEffect(() => {
     if (visible) setCurLive(liveProp);
   }, [visible, liveProp && liveProp.id]);
