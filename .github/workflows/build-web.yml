@@ -61,6 +61,7 @@ jobs:
         run: |
           cp dist/index.html dist/404.html   # qualquer endereço abre o app
           cp tools/site/sw.js dist/sw.js     # guarda o app no computador (abre mais rápido)
+          mkdir -p dist/estudio && cp tools/estudio/RealyzEstudio.cmd dist/estudio/RealyzEstudio.cmd   # instalador do Realyz Estúdio (Windows)
           node tools/site/gerar-paginas.mjs dist   # Seja Pioneiro, Entregador, Termos e Privacidade
           node tools/site/vetores-lotus.mjs dist   # vetores da Lotus num arquivo separado (o site abre mais rápido)
           ls -la dist/_expo/static/js/web

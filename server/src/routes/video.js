@@ -46,7 +46,7 @@ function check(secret, token) {
 // dúvida = fica registrada para a equipe olhar. Precisa do serviço de moderação e do ffmpeg no servidor.
 export function makeLiveMonitor({ db, cfg, hub, mod }) {
   const check = async (l) => {
-    const path = `live/${l.id}`;
+    const path = l.source === 'estudio' ? `estudio/${l.host_id}` : `live/${l.id}`;
     const token = sign(cfg.videoSecret, { act: 'read', path, uid: 'moderacao', exp: now() + 120000 });
     const base = cfg.liveRtspBase.replace(/\/?$/, '/').replace('rtsp://', `rtsp://moderacao:${encodeURIComponent(token)}@`);
     const frames = await mod.grab(base + path, { count: 2, everySec: 1 });
@@ -175,7 +175,52 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
     if (l.status !== 'ao_vivo') fail(410, 'Essa transmissão já terminou.');
     return l;
   };
-  const pathOf = (id) => `live/${id}`;
+  // Live pelo Realyz Estúdio (OBS configurado pelo nosso instalador): o vídeo chega num endereço fixo
+  // da conta (estudio/<id da conta>), porque o OBS fica configurado uma vez só.
+  const pathOf = (id) => {
+    const l = typeof id === 'object' ? id : db.prepare('SELECT id, host_id, source FROM lives WHERE id = ?').get(id);
+    return l && l.source === 'estudio' ? `estudio/${l.host_id}` : `live/${l ? l.id : id}`;
+  };
+
+  // ---------- Realyz Estúdio: ligar o programa do computador à conta ----------
+  // 1) No app, a pessoa gera um código de 6 números (vale 10 minutos).
+  // 2) O instalador do Realyz Estúdio pede esse código e recebe o endereço de envio + o passe da conta
+  //    (vale 1 ano). "Desligar o Estúdio" invalida o passe (troca a versão).
+  const codigosEstudio = new Map(); // código -> { uid, exp }
+  const verEstudio = (uid) => {
+    const p = db.prepare('SELECT valor FROM parametros WHERE chave = ?').get(`estudio_ver:${uid}`);
+    return p ? Number(p.valor) || 0 : 0;
+  };
+  r.post('/estudio/codigo', ({ user }) => {
+    if (!on()) off();
+    for (const [c, v] of codigosEstudio) if (v.exp < now() || v.uid === user.id) codigosEstudio.delete(c);
+    let codigo;
+    do codigo = String(Math.floor(100000 + Math.random() * 900000));
+    while (codigosEstudio.has(codigo));
+    codigosEstudio.set(codigo, { uid: user.id, exp: now() + 10 * 60 * 1000 });
+    return { codigo, expira: now() + 10 * 60 * 1000 };
+  });
+  const tentativasParear = new Map(); // ip -> [quando]
+  r.post('/estudio/parear', ({ body, req }) => {
+    if (!on()) off();
+    const ip = String((req && (req.headers['x-forwarded-for'] || req.socket?.remoteAddress)) || '').split(',')[0];
+    const t = now();
+    const lista = (tentativasParear.get(ip) || []).filter((x) => t - x < 10 * 60 * 1000);
+    if (lista.length >= 10) fail(429, 'Muitas tentativas. Espere alguns minutos.');
+    tentativasParear.set(ip, [...lista, t]);
+    const codigo = String((body && body.codigo) || '').replace(/\D/g, '');
+    const c = codigosEstudio.get(codigo);
+    if (!c || c.exp < t) fail(400, 'Código inválido ou vencido. Gere outro no Realyz.', 'codigo');
+    codigosEstudio.delete(codigo);
+    const u = userById(c.uid);
+    const path = `estudio/${c.uid}`;
+    const token = sign(cfg.videoSecret, { act: 'publish', path, uid: c.uid, ver: verEstudio(c.uid), exp: t + 365 * 24 * 3600 * 1000 });
+    return { whip: `${base()}/${path}/whip`, token, nome: u ? u.name : '' };
+  }, { auth: false });
+  r.post('/estudio/desligar', ({ user }) => {
+    db.prepare('INSERT INTO parametros (chave, valor, updated_at) VALUES (?, ?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor, updated_at = excluded.updated_at').run(`estudio_ver:${user.id}`, String(verEstudio(user.id) + 1), now());
+    return { desligado: true };
+  });
 
   // Quem transmite: endereço de envio + passe de 12 horas, só para a própria live.
   r.post('/lives/:id/stream', ({ params, user }) => {
@@ -193,8 +238,8 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
     const l = liveOf(params.id);
     if (l.host_id !== user.id) fail(403, 'Só quem abriu a transmissão pode gravar.');
     if (body && body.on === false) return { gravando: false, parou: gravador.parar(l.id) };
-    const token = sign(cfg.videoSecret, { act: 'read', path: pathOf(l.id), uid: user.id, exp: now() + 5 * 3600 * 1000 });
-    const g = gravador.iniciar(l, `${base()}/hls/${pathOf(l.id)}/index.m3u8?token=${encodeURIComponent(token)}`);
+    const token = sign(cfg.videoSecret, { act: 'read', path: pathOf(l), uid: user.id, exp: now() + 5 * 3600 * 1000 });
+    const g = gravador.iniciar(l, `${base()}/hls/${pathOf(l)}/index.m3u8?token=${encodeURIComponent(token)}`);
     return { gravando: true, gravacao: gravador.view(g) };
   });
 
@@ -202,8 +247,8 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
   r.get('/lives/:id/watch', ({ params, user }) => {
     if (!on()) off();
     const l = liveOf(params.id);
-    const token = sign(cfg.videoSecret, { act: 'read', path: pathOf(l.id), uid: user.id, exp: now() + 6 * 3600 * 1000 });
-    return { whep: `${base()}/${pathOf(l.id)}/whep`, hls: `${base()}/hls/${pathOf(l.id)}/index.m3u8?token=${encodeURIComponent(token)}`, token, iceServers: iceFor(user.id) };
+    const token = sign(cfg.videoSecret, { act: 'read', path: pathOf(l), uid: user.id, exp: now() + 6 * 3600 * 1000 });
+    return { whep: `${base()}/${pathOf(l)}/whep`, hls: `${base()}/hls/${pathOf(l)}/index.m3u8?token=${encodeURIComponent(token)}`, token, iceServers: iceFor(user.id) };
   });
 
   // O MediaMTX pergunta aqui se pode deixar transmitir/assistir. A chave na URL prova que é ele.
@@ -223,11 +268,20 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
         if (path.startsWith('tela/')) {
           const t = telas.get(path.slice(5));
           if (!t || t.host !== p.uid) fail(401, 'O compartilhamento de tela já foi encerrado.');
+        } else if (path.startsWith('estudio/')) {
+          // Realyz Estúdio: o passe da conta vale enquanto a pessoa não desligar o Estúdio.
+          if (path !== `estudio/${p.uid}` || (p.ver || 0) !== verEstudio(p.uid)) fail(401, 'O Realyz Estúdio foi desligado desta conta. Ligue de novo pelo app.');
         } else {
           const l = db.prepare('SELECT host_id, status FROM lives WHERE id = ?').get(path.replace(/^live\//, ''));
           if (!l || l.status !== 'ao_vivo' || l.host_id !== p.uid) fail(401, 'A transmissão não está aberta.');
         }
       } else if (!['read', 'playback'].includes(action) || !['read', 'publish'].includes(p.act)) fail(401, 'Ação não permitida.');
+      // Estúdio: só dá para assistir enquanto a pessoa tem uma live aberta pelo Estúdio (o OBS pode
+      // ficar ligado sem live, e aí ninguém vê).
+      if (action !== 'publish' && path.startsWith('estudio/') && p.uid !== 'moderacao') {
+        const host = path.slice(8);
+        if (p.uid !== host && !db.prepare("SELECT 1 FROM lives WHERE host_id = ? AND source = 'estudio' AND status = 'ao_vivo'").get(host)) fail(401, 'A transmissão não está aberta.');
+      }
       // Tela de sala: quem assiste precisa continuar convidado (o dono pode tirar a pessoa a qualquer hora).
       if (action !== 'publish' && path.startsWith('tela/')) {
         const t = telas.get(path.slice(5));

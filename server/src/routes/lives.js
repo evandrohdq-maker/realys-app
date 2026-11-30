@@ -106,7 +106,8 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     const company = hostType === 'empresa' ? db.prepare('SELECT name FROM companies WHERE owner_id = ?').get(user.id) : null;
     const id = newId('lv');
     // Fonte do vídeo: câmera ou tela do celular (jogos).
-    const source = body.source === 'tela' ? 'tela' : 'camera';
+    // estudio = Realyz Estúdio (OBS no computador, configurado pelo nosso instalador).
+    const source = ['tela', 'estudio'].includes(body.source) ? body.source : 'camera';
     // Segmento escrito por quem transmite (curto e moderado).
     const segmento = str(body.segmento, 'o segmento', { optional: true, max: 40 }) || null;
     if (segmento) {
