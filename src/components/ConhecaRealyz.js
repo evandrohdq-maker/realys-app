@@ -55,6 +55,11 @@ export default function ConhecaRealyz() {
   // Tela deitada e larga (computador, tablet deitado): vídeo deitado. Celular em pé: vídeo em pé.
   const deitado = width > height && width >= 700;
   const slideW = Math.min(300, Math.round(width * 0.72));
+  // Computador: as capas ficam deitadas (16:9) e grandes, dividindo a largura da caixa entre os dois
+  // vídeos. Celular: as capas em pé, como antes.
+  const [caixaW, setCaixaW] = useState(0);
+  const capaW = deitado && caixaW ? Math.min(560, Math.floor((caixaW - 16) / 2)) : 132;
+  const capaSt = deitado && caixaW ? { width: capaW, height: Math.round((capaW * 9) / 16) } : null;
 
   useEffect(() => {
     let vivo = true;
@@ -76,8 +81,8 @@ export default function ConhecaRealyz() {
   const assistirLotus = () => openMedia([{ video: deitado ? LOTUS_H : LOTUS, poster: deitado ? LOTUS_CAPA_H : LOTUS_CAPA, title: 'Conheça a Lotus', sub: 'A assistente do Realyz. É só dizer “Lotus”.' }]);
   // Os dois vídeos lado a lado: apresentação do Realyz e a Lotus.
   const VIDEOS = [
-    { capa: CAPA, play: assistir, t: 'Entenda o Realyz', x: 'Em 2 minutos', a11y: 'Assistir o vídeo de apresentação do Realyz' },
-    { capa: LOTUS_CAPA, play: assistirLotus, t: 'Conheça a Lotus', x: 'A assistente de voz', a11y: 'Assistir o vídeo da Lotus' },
+    { capa: CAPA, capaH: CAPA_H, play: assistir, t: 'Entenda o Realyz', x: 'Em 2 minutos', a11y: 'Assistir o vídeo de apresentação do Realyz' },
+    { capa: LOTUS_CAPA, capaH: LOTUS_CAPA_H, play: assistirLotus, t: 'Conheça a Lotus', x: 'A assistente de voz', a11y: 'Assistir o vídeo da Lotus' },
   ];
   if (!mostrar)
     return (
@@ -112,20 +117,20 @@ export default function ConhecaRealyz() {
       </View>
 
       {/* Vídeos: apresentação do Realyz e, ao lado, a Lotus */}
-      <View style={st.videos}>
-        {VIDEOS.map((v) => (
-          <TouchableOpacity key={v.t} style={st.videoItem} onPress={v.play} activeOpacity={0.9} accessibilityLabel={v.a11y}>
+      <View style={st.videos} onLayout={(e) => setCaixaW(e.nativeEvent.layout.width)}>
+        {VIDEOS.map((v, i) => (
+          <TouchableOpacity key={v.t} style={[st.videoItem, capaSt && { width: capaW, marginHorizontal: 0, marginLeft: i ? 16 : 0 }]} onPress={v.play} activeOpacity={0.9} accessibilityLabel={v.a11y}>
             {/* O botão Assistir fica em cima do vídeo. */}
             <View>
-              <Image source={{ uri: v.capa }} style={st.capa} resizeMode="cover" />
+              <Image source={{ uri: capaSt ? v.capaH : v.capa }} style={[st.capa, capaSt]} resizeMode="cover" />
               <View style={st.capaVeu} pointerEvents="none">
-                <View style={st.play}>
-                  <Ionicons name="play" size={16} color={colors.onPrimary} />
-                  <Text style={st.playT}>Assistir</Text>
+                <View style={[st.play, capaSt && st.playDesk]}>
+                  <Ionicons name="play" size={capaSt ? 20 : 16} color={colors.onPrimary} />
+                  <Text style={[st.playT, capaSt && { fontSize: 15 }]}>Assistir</Text>
                 </View>
               </View>
             </View>
-            <Text numberOfLines={1} style={st.videoT}>{v.t}</Text>
+            <Text numberOfLines={1} style={[st.videoT, capaSt && { fontSize: 16.5 }]}>{v.t}</Text>
             <Text numberOfLines={1} style={st.videoX}>{v.x}</Text>
           </TouchableOpacity>
         ))}
@@ -196,6 +201,7 @@ const st = StyleSheet.create({
   texto: { color: colors.muted, fontSize: 13.5, lineHeight: 19, marginTop: 3 },
   capaVeu: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.18)' },
   play: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
+  playDesk: { borderRadius: 22, paddingHorizontal: 16, paddingVertical: 9 },
   playT: { color: colors.onPrimary, fontWeight: '800', marginLeft: 4, fontSize: 13 },
   secao: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 16, marginBottom: 8, textAlign: 'center' },
   slide: { backgroundColor: colors.dark, borderRadius: 16, padding: 16, marginRight: 10, minHeight: 150 },

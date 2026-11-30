@@ -396,24 +396,24 @@ def c5(b, t):  # interromper
         cx, cy, s = FL_TOPO; im = chip('❚❚  ouvindo', True); put(b, im, cx + s // 2 + 10, cy - im.height // 2, max(0, a))
 
 
-MOODS = ['padrao', 'roxo', 'rosa', 'agro', 'sos', 'padrao']
-CHIPS = ['Food', 'Shop', 'Serviços', 'Negócios', 'Agro', 'Stream', 'News', 'Pedidos']
+MOODS = ['padrao', 'rosa', 'agro', 'roxo', 'padrao', 'padrao']
+CHIPS = ['Comida', 'Loja', 'Serviços', 'Negócios', 'Agro', 'Play', 'Ao vivo', 'Notícias']
 
 
 def c6(b, t):  # leva a qualquer lugar
-    titulo(b, t, 'O APP INTEIRO NA VOZ', 'Leva você', 'a qualquer lugar.', 'Food, Shop, Serviços, Agro… é só pedir.')
+    titulo(b, t, 'O APP INTEIRO NA VOZ', 'Leva você', 'a qualquer lugar.', 'Comida, Loja, Serviços, Agro… é só pedir.')
     caixa(b, PAINEL)
     x0, y0, x1, y1 = PAINEL
     seg = 1.4; k = int(t / seg); f = (t % seg) / seg
     m1 = MOODS[min(k, len(MOODS) - 1)]; m2 = MOODS[min(k + 1, len(MOODS) - 1)]
     mix = ease((f - 0.7) / 0.3) if m1 != m2 else 0.0
     mini_flor(b, t, 0.6, m1, m2, mix)
-    pedidos = ['Lotus, abre o Food.', 'Quero ver tênis no Shop.', 'Lotus, abre o Agro.', 'Tem festa hoje?', 'Abre o perfil da Ana.']
+    pedidos = ['Lotus, abre a Comida.', 'Quero ver tênis na Loja.', 'Lotus, abre o Agro.', 'Toca uma rádio pra mim.', 'Tem live agora?']
     p = pedidos[min(k, len(pedidos) - 1)]
     im = balao(p, 'eu', int((x1 - x0) * 0.82))
     a = ease(f / 0.2) * (1 - ease((f - 0.85) / 0.15)) if k < 4 else ease(f / 0.2)
     put(b, im, x1 - 36 - im.width, y0 + 90, a)
-    ativo = {0: 'Food', 1: 'Shop', 2: 'Agro', 3: 'Stream', 4: 'News'}.get(min(k, 4))
+    ativo = {0: 'Comida', 1: 'Loja', 2: 'Agro', 3: 'Play', 4: 'Ao vivo'}.get(min(k, 4))
     # chips em grade
     cx, cy = x0 + 36, y0 + (300 if V else 260); maxx = x1 - 36
     for i, c in enumerate(CHIPS):
@@ -428,7 +428,7 @@ def c7(b, t):  # aprende
     caixa(b, PAINEL, label='LOTUS // APRENDIZADO')
     x0, y0, x1, y1 = PAINEL
     mini_flor(b, t, 0.0)
-    itens = [('+', 'Produtos novos no Shop', GOLD), ('+', 'Cardápios e promoções do Food', GOLD), ('+', 'Prestadores e preços de visita', GOLD),
+    itens = [('+', 'Produtos novos na Loja', GOLD), ('+', 'Cardápios e promoções da Comida', GOLD), ('+', 'Prestadores e preços de visita', GOLD),
              ('×', 'Notícia falsa: descartada', (240, 90, 90))]
     y = y0 + 100; fs = 36 if V else 30
     d = ImageDraw.Draw(b)
