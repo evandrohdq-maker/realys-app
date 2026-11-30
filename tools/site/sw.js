@@ -5,7 +5,8 @@
 //   sem internet, abre a última guardada.
 // - Pedidos ao servidor do Realyz (api.realyz.com.br) não passam por aqui.
 const CACHE = 'realyz-app-v1';
-const FIXO = /^\/(_expo\/static|assets)\/|\.(woff2?|ttf|otf)$/;
+// /lm/vetores-<versão>.json: vetores da Lotus (o nome muda quando eles mudam).
+const FIXO = /^\/(_expo\/static|assets|lm)\/|\.(woff2?|ttf|otf)$/;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

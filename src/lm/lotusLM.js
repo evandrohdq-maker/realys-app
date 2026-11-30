@@ -3,7 +3,13 @@
 // ficam perto ("dançar" perto de "balada", "fome" perto de "comer", "dormir" perto de "hospedar").
 // A frase vira a média dos vetores das palavras, e a Lotus compara com frases de exemplo de cada
 // intenção do app. Assim "tô a fim de dançar hoje" cai em festas, mesmo sem a palavra "festa".
-import { DIM, SCALE, WORDS, WORD_ROWS, VECTORS } from './vectors';
+import { DIM, vetores, carregarVetores } from './vetoresFonte';
+
+// Escala de cada dimensão (vem junto com os vetores; no site, depois que o arquivo chega).
+let SCALE = null;
+// Sem os vetores (site ainda baixando ou sem internet): nenhuma palavra reconhecida, e a Lotus
+// segue só com as palavras-chave. Não fica guardado: na próxima vez tenta de novo.
+const VAZIO = { exact: new Map(), plain: new Map(), vecs: new Int8Array(0) };
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 function decode(b64) {
@@ -67,15 +73,21 @@ export function loadModelAos() {
   if (montando) return montando;
   montando = (async () => {
     await pausa();
-    const rowsBytes = await decodeAos(WORD_ROWS);
+    const V = await carregarVetores();
     if (M) return M;
-    const vb = await decodeAos(VECTORS);
+    if (!V) {
+      montando = null;
+      return null;
+    }
+    const rowsBytes = await decodeAos(V.WORD_ROWS);
+    if (M) return M;
+    const vb = await decodeAos(V.VECTORS);
     if (M) return M;
     const rows = new Uint16Array(rowsBytes.buffer, rowsBytes.byteOffset, rowsBytes.length / 2);
     const vecs = new Int8Array(vb.buffer, vb.byteOffset, vb.length);
     const exact = new Map();
     const plain = new Map();
-    const list = WORDS.split('\n');
+    const list = V.WORDS.split('\n');
     await pausa();
     let t = Date.now();
     for (let i = 0; i < list.length; i++) {
@@ -88,9 +100,9 @@ export function loadModelAos() {
         t = Date.now();
       }
     }
-    if (!M) M = { exact, plain, vecs };
+    if (!M) (SCALE = V.SCALE), (M = { exact, plain, vecs });
     return M;
-  })().catch(() => null);
+  })().catch(() => ((montando = null), null));
   return montando;
 }
 
@@ -98,18 +110,21 @@ export function loadModelAos() {
 // ainda não terminou).
 export function loadModel() {
   if (M) return M;
-  const rowsBytes = decode(WORD_ROWS);
+  const V = vetores();
+  if (!V) return VAZIO;
+  const rowsBytes = decode(V.WORD_ROWS);
   const rows = new Uint16Array(rowsBytes.buffer, rowsBytes.byteOffset, rowsBytes.length / 2);
-  const vb = decode(VECTORS);
+  const vb = decode(V.VECTORS);
   const vecs = new Int8Array(vb.buffer, vb.byteOffset, vb.length);
   const exact = new Map();
   const plain = new Map();
-  const list = WORDS.split('\n');
+  const list = V.WORDS.split('\n');
   for (let i = 0; i < list.length; i++) {
     exact.set(list[i], rows[i]);
     const p = strip(list[i]);
     if (!plain.has(p)) plain.set(p, rows[i]);
   }
+  SCALE = V.SCALE;
   M = { exact, plain, vecs };
   return M;
 }

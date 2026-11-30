@@ -47,6 +47,11 @@ jobs:
         run: |
           echo "{ \"build\": $BUILD_NUMBER }" > src/build.json
 
+      - name: Versão dos vetores da Lotus (o site baixa à parte, não vão dentro do app)
+        run: |
+          echo "{ \"v\": \"$(md5sum src/lm/vectors.js | cut -c1-10)\" }" > src/lm/vetoresVersao.json
+          cat src/lm/vetoresVersao.json
+
       - name: Gerar o site
         run: npx expo export --platform web --output-dir dist
         env:
@@ -57,6 +62,8 @@ jobs:
           cp dist/index.html dist/404.html   # qualquer endereço abre o app
           cp tools/site/sw.js dist/sw.js     # guarda o app no computador (abre mais rápido)
           node tools/site/gerar-paginas.mjs dist   # Seja Pioneiro, Entregador, Termos e Privacidade
+          node tools/site/vetores-lotus.mjs dist   # vetores da Lotus num arquivo separado (o site abre mais rápido)
+          ls -la dist/_expo/static/js/web
           touch dist/.nojekyll
           echo "realyz.com.br" > dist/CNAME
           ls -la dist
