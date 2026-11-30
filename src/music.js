@@ -285,6 +285,15 @@ export const porEstilo = (list) =>
     .map((t) => ({ t, g: chave(t.genre || 'Outros'), n: chave(t.title), a: chave(t.artist) }))
     .sort((x, y) => cmp(x.g, y.g) || cmp(x.n, y.n) || cmp(x.a, y.a))
     .map((x) => x.t);
+// Todas as músicas já em ordem, calculada uma vez só: a tela de Músicas pede isto a cada atualização
+// (entrar, sair, tocar) e só refaz a ordem quando a lista de músicas muda de verdade.
+let ordem = { mine: null, server: null, acervo: null, list: [] };
+export function galeriaOrdenada() {
+  if (ordem.mine !== data.mine || ordem.server !== data.server || ordem.acervo !== data.acervo) {
+    ordem = { mine: data.mine, server: data.server, acervo: data.acervo, list: porEstilo(allTracks()) };
+  }
+  return ordem.list;
+}
 // A "pasta" do artista: as músicas dele em ordem alfabética.
 const pastaDo = (artist, genre) => allTracks().filter((t) => t.artist === artist && (!genre || t.genre === genre)).sort((a, b) => az(a.title, b.title));
 // Próximo artista do mesmo estilo (em ordem alfabética, volta ao primeiro no fim).

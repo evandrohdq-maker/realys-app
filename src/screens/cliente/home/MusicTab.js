@@ -27,7 +27,7 @@ import { useFavs, favList } from '../../../favorites';
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
   subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
-  nextTrack, prevTrack, lastTrack, porEstilo, setPagePlayerOn, setPagePlayerMin, usePagePlayer,
+  nextTrack, prevTrack, lastTrack, galeriaOrdenada, setPagePlayerOn, setPagePlayerMin, usePagePlayer,
 } from '../../../music';
 
 const SEGS = [
@@ -202,7 +202,7 @@ export default function MusicTab() {
 
   const term = q.trim().toLowerCase();
   // Por estilo e, dentro de cada estilo, em ordem alfabética.
-  const gallery = porEstilo(tracks).filter((t) => (!genre || t.genre === genre) && (!etq || temEtiqueta(state, 'music', t.id, etq)) && (!term || `${t.title} ${t.artist} ${t.genre}`.toLowerCase().includes(term)));
+  const gallery = galeriaOrdenada().filter((t) => (!genre || t.genre === genre) && (!etq || temEtiqueta(state, 'music', t.id, etq)) && (!term || `${t.title} ${t.artist} ${t.genre}`.toLowerCase().includes(term)));
   const mineBought = tracks.filter((t) => bought[t.id]);
   // "Curtidas": as músicas do coração, como uma playlist automática.
   const liked = favList('music').map((x) => x.id).filter((id) => trackById(id));
