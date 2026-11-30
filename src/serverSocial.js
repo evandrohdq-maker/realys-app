@@ -111,6 +111,7 @@ const storyItem = (s) => ({
   music: s.musica ? { ...s.musica, url: full(s.musica.url), cover: full(s.musica.cover) } : undefined,
   time: quando(s.createdAt),
   at: s.createdAt,
+  ...(typeof s.views === 'number' ? { views: s.views } : {}),
   expiresAt: s.expiresAt,
 });
 

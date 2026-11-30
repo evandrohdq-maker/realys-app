@@ -307,9 +307,30 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     const groups = new Map();
     for (const p of rows) {
       if (!groups.has(p.author_id)) groups.set(p.author_id, { author: postView(p).author, items: [] });
-      groups.get(p.author_id).items.push(postView(p));
+      const it = postView(p);
+      // No meu registro: quantas pessoas já viram.
+      if (p.author_id === user.id) it.views = db.prepare('SELECT COUNT(*) n FROM story_views WHERE post_id = ?').get(p.id).n;
+      groups.get(p.author_id).items.push(it);
     }
     return [...groups.values()];
+  });
+
+  // Viu um registro: conta para o dono (quem viu e quando). Ver o próprio não conta.
+  r.post('/stories/:id/visto', ({ params, user }) => {
+    const p = db.prepare(`SELECT * FROM posts WHERE id = ? AND kind = 'story'`).get(params.id);
+    if (!p || p.removed || !(p.expires_at > now())) fail(404, 'Registro não encontrado.');
+    const pode = p.author_id === user.id || (p.visibility === 'todos' ? canSeeSocial(user, userById(p.author_id)) : areFriends(user.id, p.author_id));
+    if (!pode) fail(404, 'Registro não encontrado.');
+    if (p.author_id !== user.id) db.prepare('INSERT OR IGNORE INTO story_views (post_id, user_id, created_at) VALUES (?,?,?)').run(p.id, user.id, now());
+    return { ok: true };
+  });
+  // Quem viu o meu registro (só o dono): os mais recentes primeiro.
+  r.get('/stories/:id/vistos', ({ params, user }) => {
+    const p = db.prepare(`SELECT * FROM posts WHERE id = ? AND kind = 'story'`).get(params.id);
+    if (!p || p.author_id !== user.id) fail(404, 'Registro não encontrado.');
+    const pessoas = db.prepare('SELECT u.id, u.name, u.username, u.photo, v.created_at AS at FROM story_views v JOIN users u ON u.id = v.user_id WHERE v.post_id = ? ORDER BY v.created_at DESC LIMIT 200').all(p.id);
+    const total = db.prepare('SELECT COUNT(*) n FROM story_views WHERE post_id = ?').get(p.id).n;
+    return { total, pessoas };
   });
 
   // ── Curtidas e comentários ──

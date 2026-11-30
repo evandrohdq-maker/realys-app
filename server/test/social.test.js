@@ -42,6 +42,17 @@ test('post do amigo: aparece no feed e no perfil, curtir e comentar', async () =
   assert.equal(feed[0].likes, 0);
   const stories = await call('GET', '/stories', eva.accessToken);
   assert.equal(stories[0].items[0].id, st.id);
+  // Quem viu o registro: conta uma vez por pessoa; o dono vê a lista; ver o próprio não conta.
+  await call('POST', `/stories/${st.id}/visto`, eva.accessToken);
+  await call('POST', `/stories/${st.id}/visto`, eva.accessToken);
+  await call('POST', `/stories/${st.id}/visto`, edu.accessToken);
+  const vistos = await call('GET', `/stories/${st.id}/vistos`, edu.accessToken);
+  assert.equal(vistos.total, 1);
+  assert.equal(vistos.pessoas[0].name, 'Evandro Q');
+  const meus = await call('GET', '/stories', edu.accessToken);
+  assert.equal(meus.find((g) => g.author.id === edu.user.id).items[0].views, 1);
+  const naoDono = await fetch(base + `/stories/${st.id}/vistos`, { headers: { Authorization: `Bearer ${eva.accessToken}` } });
+  assert.equal(naoDono.status, 404);
 
   assert.deepEqual((({ liked, likes }) => ({ liked, likes }))(await call('POST', `/posts/${p.id}/curtir`, eva.accessToken)), { liked: true, likes: 1 });
   const c = await call('POST', `/posts/${p.id}/comentarios`, eva.accessToken, { text: 'Tô dentro!' });
