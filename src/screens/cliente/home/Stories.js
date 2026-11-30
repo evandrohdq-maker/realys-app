@@ -17,6 +17,7 @@ import StoryEffectOverlay from '../../../components/StoryEffectOverlay';
 import StoryFrame, { storyDesk } from '../../../components/StoryFrame';
 import { ShowStoryCard } from '../../../components/ArtistBooking';
 import { abrirDestacar } from '../../../components/Destacar';
+import EnviarSheet from '../../../components/EnviarSheet';
 import { useServerProfileOpen } from '../../../profileOpen';
 import { beautify } from '../../../beautify';
 
@@ -33,6 +34,42 @@ let EV = null;
 try {
   EV = require('expo-video');
 } catch (e) {}
+
+// Foto do registro como cartão (estilo Facebook): a própria foto desfocada no fundo e, no meio, a foto
+// inteira, com cantos arredondados, no tamanho certo dela (sem cortar).
+function FotoCartao({ uri, effect }) {
+  const [caixa, setCaixa] = useState(null);
+  const [asp, setAsp] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    setAsp(null);
+    if (uri) Image.getSize(uri, (w, h) => vivo && w > 0 && h > 0 && setAsp(w / h), () => vivo && setAsp(0.8));
+    return () => {
+      vivo = false;
+    };
+  }, [uri]);
+  let card = null;
+  if (caixa && asp) {
+    const maxW = caixa.w - 36;
+    const maxH = caixa.h - 300; // espaço do topo (nome, música) e de baixo (botões)
+    const w = Math.min(maxW, maxH * asp);
+    card = { width: Math.round(w), height: Math.round(w / asp) };
+  }
+  return (
+    <View style={StyleSheet.absoluteFill} onLayout={(e) => setCaixa({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <Photo uri={uri} style={[StyleSheet.absoluteFill, { opacity: 0.6 }]} blur={30} fallback="🌅" />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.35)' }]} />
+      {card ? (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <View style={[card, { borderRadius: 16, overflow: 'hidden', backgroundColor: '#000' }]}>
+            <Photo uri={uri} style={[StyleSheet.absoluteFill, effectStyle(effect)]} fit="cover" fallback="🌅" />
+            <StoryEffectOverlay effect={effect} onImage />
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 // Vídeo do story: toca uma vez, com som, e para quando o story pausa.
 // Com música escolhida, o som do vídeo fica mudo (toca só a música).
@@ -74,7 +111,10 @@ const TICK = 50;
 
 // Tela cheia do story: barrinhas de progresso, toque à direita avança, à esquerda volta,
 // segurar pausa. Dá para responder (vai para Mensagens) e, nos patrocinados, abrir a oferta.
-export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, onCta, isMine, onProfile }) {
+// Estilo do Facebook: nome e tempo na mesma linha, a música embaixo do nome, botões na lateral direita
+// (Reels, Destacar, Compartilhar, Enviar) e, no meu registro, quem viu + Adicionar novo e
+// Compartilhar como post embaixo.
+export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, onCta, isMine, onProfile, onAdd, onSharePost, onShareReel }) {
   const insets = useSafeAreaInsets();
   const { state } = useStore();
   // Prévia ou perfil aberto por cima (tocou no nome): o story espera parado.
@@ -87,6 +127,7 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
   const [typing, setTyping] = useState(false);
   const [reply, setReply] = useState('');
   const [sent, setSent] = useState(false);
+  const [enviar, setEnviar] = useState(false);
   const pos = useRef({ gi: 0, ii: 0 });
   // Voltou do perfil (a prévia fechou): o story continua de onde parou.
   const pausouPerfil = useRef(false);
@@ -147,10 +188,10 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
   };
 
   useEffect(() => {
-    if (!visible || paused || typing || covered) return;
+    if (!visible || paused || typing || covered || enviar) return;
     const t = setInterval(() => setProgress((p) => Math.min(1, p + TICK / dur)), TICK);
     return () => clearInterval(t);
-  }, [visible, paused, typing, covered, gi, ii, dur]);
+  }, [visible, paused, typing, covered, enviar, gi, ii, dur]);
 
   // Terminou o tempo do story: passa para o próximo.
   useEffect(() => {
@@ -194,10 +235,7 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
             <ShowStoryCard card={item.showCard} style={{ borderRadius: 0, width: '100%' }} />
           </View>
         ) : item.image ? (
-          <View style={StyleSheet.absoluteFill}>
-            <StoryPhoto uri={item.image} extra={effectStyle(item.effect)} fallback="🌅" />
-            <StoryEffectOverlay effect={item.effect} onImage />
-          </View>
+          <FotoCartao uri={item.image} effect={item.effect} />
         ) : (
           <View style={[StyleSheet.absoluteFill, { backgroundColor: item.bg || STORY_PLAIN, alignItems: 'center', justifyContent: 'center', padding: 30 }]}>
             <Text style={[styles.textStory, isLightBg(item.bg) && { color: colors.text }]}>{item.text}</Text>
@@ -246,18 +284,57 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
                 <Photo uri={group.avatar} style={styles.headAvatar} fallback="🙂" />
               )}
               <View style={{ flex: 1, marginLeft: 10 }}>
+                {/* Nome e tempo na mesma linha; a música embaixo (como no Facebook). */}
                 <Text style={[styles.headName, claro && { color: ink, textShadowRadius: 0 }]} numberOfLines={1}>
-                  {group.name} <Ionicons name="shield-checkmark" size={12} color={colors.gold} />
+                  {group.name} <Ionicons name="shield-checkmark" size={13} color={colors.gold} />
+                  <Text style={[styles.headTime, claro && { color: colors.muted }]}>{'  '}{group.sponsored ? 'Patrocinado' : item.time}</Text>
                 </Text>
-                <Text style={[styles.headTime, claro && { color: colors.muted }]}>{group.sponsored ? 'Patrocinado' : item.time}</Text>
+                {item.music ? (
+                  <Text style={[styles.headMusic, claro && { color: colors.muted, textShadowRadius: 0 }]} numberOfLines={1}>
+                    <Ionicons name="musical-notes" size={12} color={claro ? colors.muted : '#fff'} /> {[item.music.artist, item.music.title].filter(Boolean).join(' · ')}
+                  </Text>
+                ) : null}
               </View>
             </TouchableOpacity>
-            {paused ? <Ionicons name="pause" size={18} color="#fff" style={{ marginRight: 10 }} /> : null}
+            {paused ? <Ionicons name="pause" size={18} color={ink} style={{ marginRight: 10 }} /> : null}
             <TouchableOpacity style={styles.close} onPress={onClose} accessibilityLabel="Fechar registro">
               <Ionicons name="close" size={24} color={ink} />
             </TouchableOpacity>
           </View>
           {item.music ? <MusicSticker music={item.music} style={{ marginTop: 10, marginLeft: 4 }} /> : null}
+        </View>
+
+        {/* Lateral direita: Reels, Destacar, Compartilhar e Enviar. */}
+        <View style={[styles.lateral, { top: insets.top + (item.music ? 132 : 92) }]} pointerEvents="box-none">
+          {group.mine && item.video && onShareReel ? (
+            <TouchableOpacity style={styles.latBtn} onPress={() => (setPaused(true), onShareReel(item, group))} accessibilityLabel="Publicar este registro nos Reels">
+              <Ionicons name="film-outline" size={24} color={ink} />
+              <Text style={[styles.latT, claro && { color: ink, textShadowRadius: 0 }]}>Reels</Text>
+            </TouchableOpacity>
+          ) : null}
+          {group.mine && item.time !== 'destaque' && !item.ref ? (
+            <TouchableOpacity
+              style={styles.latBtn}
+              onPress={() => {
+                setPaused(true);
+                abrirDestacar({ kind: 'story', id: item.id, image: item.image || null, video: item.video || null, text: item.text || '' });
+              }}
+              accessibilityLabel="Destacar este registro"
+            >
+              <Ionicons name="star-outline" size={24} color={ink} />
+              <Text style={[styles.latT, claro && { color: ink, textShadowRadius: 0 }]}>Destacar</Text>
+            </TouchableOpacity>
+          ) : null}
+          {group.mine && onSharePost && !item.showCard ? (
+            <TouchableOpacity style={styles.latBtn} onPress={() => (setPaused(true), onSharePost(item, group))} accessibilityLabel="Compartilhar como post">
+              <Ionicons name="share-social-outline" size={24} color={ink} />
+              <Text style={[styles.latT, claro && { color: ink, textShadowRadius: 0 }]}>Compartilhar</Text>
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity style={styles.latBtn} onPress={() => setEnviar(true)} accessibilityLabel="Enviar este registro para amigos">
+            <Ionicons name="paper-plane-outline" size={24} color={ink} />
+            <Text style={[styles.latT, claro && { color: ink, textShadowRadius: 0 }]}>Enviar</Text>
+          </TouchableOpacity>
         </View>
 
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
@@ -269,23 +346,23 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
             </TouchableOpacity>
           ) : null}
           {group.mine ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={[styles.seenBy, { flex: 1 }]}>
-                <Ionicons name="eye-outline" size={16} color="#fff" />
-                <Text numberOfLines={1} style={{ color: '#fff', marginLeft: 6, fontWeight: '600' }}>Visto por {item.views || 0} pessoas</Text>
+            <View style={styles.meuRodape}>
+              {/* Quem viu, à esquerda; Adicionar novo e Compartilhar como post, à direita. */}
+              <View style={{ flex: 1 }} accessibilityLabel={`${item.views || 0} visualizadores`}>
+                <Ionicons name="chevron-up" size={18} color="#fff" />
+                <Text style={styles.vistosN}>{item.views || 0}</Text>
+                <Text style={styles.vistosT}>visualizadores</Text>
               </View>
-              {/* Destacar: atalho deste story nas pastas de destaque, no mural ou na vitrine. */}
-              {item.time !== 'destaque' && !item.ref ? (
-                <TouchableOpacity
-                  onPress={() => {
-                    setPaused(true);
-                    abrirDestacar({ kind: 'story', id: item.id, image: item.image || null, video: item.video || null, text: item.text || '' });
-                  }}
-                  style={styles.destacarBtn}
-                  accessibilityLabel="Destacar este registro"
-                >
-                  <Ionicons name="star-outline" size={18} color="#fff" />
-                  <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '700', fontSize: 12, marginLeft: 4 }}>Destacar</Text>
+              {onAdd ? (
+                <TouchableOpacity style={styles.rodBtn} onPress={() => (onClose(), setTimeout(onAdd, 250))} accessibilityLabel="Adicionar novo registro">
+                  <Ionicons name="add-circle-outline" size={26} color="#fff" />
+                  <Text numberOfLines={1} style={styles.rodBtnT}>Adicionar novo</Text>
+                </TouchableOpacity>
+              ) : null}
+              {onSharePost && !item.showCard ? (
+                <TouchableOpacity style={styles.rodBtn} onPress={() => (setPaused(true), onSharePost(item, group))} accessibilityLabel="Compartilhar este registro como post">
+                  <Ionicons name="arrow-redo-outline" size={26} color="#fff" />
+                  <Text numberOfLines={1} style={styles.rodBtnT}>Compartilhar como post</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -309,6 +386,12 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
           )}
         </View>
       </KeyboardLift>
+      <EnviarSheet
+        visible={enviar}
+        onClose={() => setEnviar(false)}
+        titulo={`Registro de ${group.name}`}
+        texto={`Olha o registro de ${group.name} no Realyz${item.text ? `: "${String(item.text).slice(0, 80)}"` : ''}`}
+      />
       </StoryFrame>
     </Modal>
   );
@@ -543,8 +626,17 @@ const styles = StyleSheet.create({
   barFill: { height: 3, backgroundColor: '#fff' },
   header: { flexDirection: 'row', alignItems: 'center', marginTop: 10, paddingHorizontal: 4 },
   headAvatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: '#fff' },
-  headName: { color: '#fff', fontWeight: '700', fontSize: 14, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 },
-  headTime: { color: 'rgba(255,255,255,0.85)', fontSize: 11 },
+  headName: { color: '#fff', fontWeight: '700', fontSize: 15, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 },
+  headTime: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '400' },
+  headMusic: { color: '#fff', fontSize: 12.5, marginTop: 2, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 },
+  lateral: { position: 'absolute', right: 10, alignItems: 'center' },
+  latBtn: { alignItems: 'center', marginBottom: 16, minWidth: 56 },
+  latT: { color: '#fff', fontSize: 10.5, fontWeight: '600', marginTop: 3, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },
+  meuRodape: { flexDirection: 'row', alignItems: 'flex-end' },
+  vistosN: { color: '#fff', fontSize: 17, fontWeight: '800', marginTop: 2 },
+  vistosT: { color: '#fff', fontSize: 13, textDecorationLine: 'underline' },
+  rodBtn: { alignItems: 'center', marginLeft: 14, maxWidth: 120 },
+  rodBtnT: { color: '#fff', fontSize: 12, fontWeight: '600', marginTop: 4 },
   destacarBtn: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.35)', marginLeft: 8 },
   close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14 },

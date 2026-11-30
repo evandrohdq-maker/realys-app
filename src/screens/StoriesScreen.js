@@ -232,6 +232,39 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
         onSeen={(id) => id !== 'mine' && dispatch({ type: 'STORY_SEEN', id })}
         onReply={reply}
         onCta={cta}
+        onAdd={() => setComposing(true)}
+        // Compartilhar como post: o registro vira uma publicação no Início (com a foto e o texto).
+        onSharePost={(it) => {
+          const texto = [it.text, it.caption].filter(Boolean).join('\n');
+          if (!it.image && !texto) return Alert.alert('Compartilhar como post', 'Este registro é só vídeo. Use Reels para publicar o vídeo.');
+          Alert.alert('Compartilhar como post?', 'O registro vira uma publicação no Início, para seus amigos verem depois das 24 h.', [
+            { text: 'Cancelar', style: 'cancel' },
+            {
+              text: 'Publicar',
+              onPress: () => {
+                dispatch({ type: 'POST_PUBLISH', post: { id: 'n' + Date.now(), text: texto, image: it.image || null, likes: 0, comments: 0, time: 'agora', author: userName, ...(it.music ? { music: it.music } : {}) } });
+                Alert.alert('Publicado ✅', 'O registro já aparece como post no Início.');
+              },
+            },
+          ]);
+        }}
+        // Reels: o vídeo do registro vira um Reel (fica nos Reels, não some em 24 h).
+        onShareReel={(it) => {
+          const reel = { id: 'r' + Date.now(), title: it.text || it.caption || 'Meu Reel', video: it.video, likes: 0, views: 0, kind: 'user', user: userName };
+          Alert.alert('Publicar nos Reels?', 'O vídeo deste registro vai para os Reels do Realyz.', [
+            { text: 'Cancelar', style: 'cancel' },
+            {
+              text: 'Publicar',
+              onPress: () => {
+                dispatch({ type: 'PUBLISH_REEL', reel });
+                publicarReel(reel, 'comunidade')
+                  .then((r) => r && r.serverId && dispatch({ type: 'REEL_SYNC', id: reel.id, reel: { ...r, user: userName } }))
+                  .catch((e) => Alert.alert('Reel', `Ficou só neste celular: ${e.message}`));
+                Alert.alert('Reel publicado ✅', 'O vídeo já está nos Reels.');
+              },
+            },
+          ]);
+        }}
         // Tocar no nome de quem postou: pessoa abre por cima do story (prévia ou perfil, se for amigo);
         // empresa fecha o story e abre a página dela.
         onProfile={(g) => {
