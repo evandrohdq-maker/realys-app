@@ -7,6 +7,8 @@ const app = createApp(cfg);
 app.server.listen(cfg.port, cfg.host, () => {
   console.log(`Realyz no ar em http://${cfg.host}:${cfg.port}  (dados em ${cfg.dataDir})`);
   if (cfg.testDeposits) console.log('Fase de testes: depósitos entram na hora, sem Pix de verdade (TEST_DEPOSITS=true).');
+  // Lançamento: com o Pix do banco ligado, TEST_DEPOSITS precisa estar false (o dinheiro passa a ser de verdade).
+  if (cfg.testDeposits && app.pix && app.pix.ready) console.warn('ATENÇÃO: Pix do banco ligado e TEST_DEPOSITS=true. Troque para TEST_DEPOSITS=false no .env antes de abrir para o público.');
   if (cfg.production && !cfg.biometricKeys) console.log('Aviso: BIOMETRIA_KEYS não configurada. Cadastros biométricos ficam parados até configurar.');
   if (cfg.production && !cfg.biometricServiceUrl) console.log('Aviso: BIOMETRIA_SERVICE_URL não configurada. Todo cadastro biométrico vai para revisão manual.');
   app.maintenance.start();

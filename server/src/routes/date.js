@@ -22,29 +22,23 @@ export function dateSubOf(db, userId, at = now()) {
   return s && s.until > at ? s : null;
 }
 
-export default function dateRoutes(r, { db, wallet }) {
-  const view = (s) => (s ? { planId: s.plan_id, title: (DATE_PLANS[s.plan_id] || {}).title || s.plan_id, start: s.started_at, until: s.until, renew: !!s.renew } : null);
+export default function dateRoutes(r, { db, wallet, cobrancas }) {
+  // Sem renovação automática: renew = false sempre (o cliente renova quando quiser).
+  const view = (s) => (s ? { planId: s.plan_id, title: (DATE_PLANS[s.plan_id] || {}).title || s.plan_id, start: s.started_at, until: s.until, renew: false } : null);
 
   r.get('/date/assinatura', ({ user }) => ({ sub: view(dateSubOf(db, user.id)) }));
 
-  r.post('/date/assinatura', ({ user, body }) => {
+  // Assinar ou renovar (sem renovação automática): com o saldo da carteira ou com Pix (pay: 'pix').
+  r.post('/date/assinatura', async ({ user, body }) => {
     const p = DATE_PLANS[String(body.planId || '')];
     if (!p) fail(400, 'Plano não encontrado.');
-    if (body.pay === 'pontos') fail(400, 'Na sua conta, o Date+ é pago com o saldo da carteira.', 'so_saldo');
-    return tx(db, () => {
-      const at = now();
-      const cur = dateSubOf(db, user.id, at);
-      const start = cur ? cur.until : at;
-      const until = start + p.days * DIA;
-      const ref = newId('ds');
-      wallet.pay(user.id, p.price, 'Date', `Assinatura Date+ ${p.title}`, ref);
-      wallet.move('realys', 'saldo', p.price, 'Date', `Assinatura Date+ ${p.title}`, ref);
-      db.prepare(`INSERT INTO date_subs (user_id, plan_id, started_at, until, renew, updated_at) VALUES (?,?,?,?,1,?)
-        ON CONFLICT(user_id) DO UPDATE SET plan_id = excluded.plan_id, until = excluded.until, renew = 1, updated_at = excluded.updated_at,
-        started_at = CASE WHEN date_subs.until > excluded.updated_at THEN date_subs.started_at ELSE excluded.started_at END`).run(user.id, String(body.planId), start, until, at);
-      db.prepare('INSERT INTO date_sub_log (id, user_id, plan_id, price, started_at, until, created_at) VALUES (?,?,?,?,?,?,?)').run(ref, user.id, String(body.planId), p.price, start, until, at);
-      return { sub: view(dateSubOf(db, user.id, at)), paid: toReais(p.price) };
-    });
+    if (body.pay === 'pontos') fail(400, 'Na sua conta, o Date+ é pago com o saldo da carteira ou com Pix.', 'so_saldo');
+    if (body.pay === 'pix') {
+      const r2 = await cobrancas.pagarComPix(user, { tipo: 'date', planId: String(body.planId) }, `Date+ ${p.title} (${user.name})`);
+      return { ...r2, sub: view(dateSubOf(db, user.id)) };
+    }
+    const r2 = cobrancas.assinarDate(user.id, body.planId);
+    return { sub: view(dateSubOf(db, user.id)), paid: r2.paid };
   });
 
   r.post('/date/assinatura/cancelar', ({ user }) => {
