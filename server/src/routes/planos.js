@@ -20,13 +20,17 @@ export default function planosRoutes(r, { db, planos, inteligencia, userById, pu
     planos.pedir(user.id, plano, ciclo);
     return { ...meuPlano(user), aviso: 'Pedido recebido. O pagamento abre assim que as compras do Realyz forem liberadas; até lá o que você já tem continua valendo.' };
   });
-  // Contratar pagando com a carteira: ativa na hora e renova sozinho todo mês (ou ano).
-  r.post('/planos/contratar', ({ user, body }) => {
+  // Contratar ou renovar: com o saldo da carteira ou com Pix (pay: 'pix'). Sem renovação automática.
+  r.post('/planos/contratar', async ({ user, body }) => {
     if (!vende(user)) fail(403, 'Os planos são para empresas e prestadores.');
     const plano = oneOf(body.plano, 'o plano', ['realyz', 'pro']);
     const ciclo = oneOf(body.ciclo || 'mensal', 'o ciclo', ['mensal', 'anual']);
+    if (body.pay === 'pix') {
+      const r2 = await cobrancas.pagarComPix(user, { tipo: 'plano', plano, ciclo }, `Plano ${plano} ${ciclo} (${user.name})`);
+      return { ...meuPlano(user), ...r2, aviso: r2.status === 'confirmado' ? 'Plano ativo.' : 'Pague o Pix: o plano ativa assim que ele cair.' };
+    }
     cobrancas.contratarPlano(user.id, plano, ciclo);
-    return { ...meuPlano(user), aviso: 'Plano ativo. Renova sozinho pela carteira; dá para cancelar quando quiser.' };
+    return { ...meuPlano(user), aviso: 'Plano ativo. Não renova sozinho: quando vencer, você renova quando quiser.' };
   });
   r.post('/planos/cancelar', ({ user }) => {
     planos.cancelar(user.id);

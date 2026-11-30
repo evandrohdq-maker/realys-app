@@ -44,37 +44,35 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-test('Date+: renova sozinho com saldo; sem saldo desliga a renovação', async () => {
+test('Date+: não renova sozinho; avisa no vencimento e o cliente renova com saldo ou Pix', async () => {
   await api('POST', '/wallet/deposit', { who: 'Ana', body: { amount: 40, method: 'pix' } });
   assert.equal((await api('POST', '/date/assinatura', { who: 'Ana', body: { planId: 'mensal' } })).status, 200);
   const antes = saldo(S.Ana.id);
   app.db.prepare('UPDATE date_subs SET until = ? WHERE user_id = ?').run(Date.now() - 1000, S.Ana.id);
-  const r = app.cobrancas ? app.cobrancas.varrer() : null;
-  assert.ok(r);
-  assert.equal(saldo(S.Ana.id), antes - 1490);
-  const sub = (await api('GET', '/date/assinatura', { who: 'Ana' })).data.sub;
-  assert.ok(sub && sub.until > Date.now() + 29 * 86400000);
-  // Sem saldo: não renova e desliga a renovação.
-  app.db.prepare('UPDATE wallets SET balance = 0, gift_credits = 0 WHERE user_id = ?').run(S.Ana.id);
-  app.db.prepare('UPDATE date_subs SET until = ? WHERE user_id = ?').run(Date.now() - 1000, S.Ana.id);
   app.cobrancas.varrer();
-  assert.equal(app.db.prepare('SELECT renew FROM date_subs WHERE user_id = ?').get(S.Ana.id).renew, 0);
+  assert.equal(saldo(S.Ana.id), antes); // não cobrou sozinho
   assert.equal((await api('GET', '/date/assinatura', { who: 'Ana' })).data.sub, null);
+  assert.equal(app.db.prepare('SELECT renew FROM date_subs WHERE user_id = ?').get(S.Ana.id).renew, 0); // aviso já dado
+  // Renova com Pix (fase de testes: o Pix cai na hora) e a assinatura ativa.
+  const pix = await api('POST', '/date/assinatura', { who: 'Ana', body: { planId: 'mensal', pay: 'pix' } });
+  assert.equal(pix.status, 200);
+  assert.equal(pix.data.status, 'confirmado');
+  assert.ok(pix.data.sub && pix.data.sub.until > Date.now() + 29 * 86400000);
+  assert.equal(saldo(S.Ana.id), antes); // o Pix entrou e saiu: o saldo fica igual
 });
 
-test('Plano Realyz: contrata pela carteira e renova no vencimento', async () => {
+test('Plano Realyz: contrata com saldo, não renova sozinho, renova com Pix', async () => {
   await api('POST', '/wallet/deposit', { who: 'Beto', body: { amount: 120, method: 'pix' } });
   app.cobrancas.contratarPlano(S.Beto.id, 'realyz', 'mensal');
   assert.equal(saldo(S.Beto.id), 12000 - 4990);
   app.db.prepare('UPDATE planos_conta SET ate = ? WHERE owner_id = ?').run(Date.now() - 1000, S.Beto.id);
   app.cobrancas.varrer();
-  assert.equal(saldo(S.Beto.id), 12000 - 2 * 4990);
+  assert.equal(saldo(S.Beto.id), 12000 - 4990);
+  assert.equal(app.db.prepare('SELECT status FROM planos_conta WHERE owner_id = ?').get(S.Beto.id).status, 'cancelado');
+  app.db.prepare("UPDATE users SET kind = 'empresa' WHERE id = ?").run(S.Beto.id);
+  const r = await api('POST', '/planos/contratar', { who: 'Beto', body: { plano: 'realyz', ciclo: 'mensal', pay: 'pix' } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
   const l = app.db.prepare('SELECT * FROM planos_conta WHERE owner_id = ?').get(S.Beto.id);
   assert.equal(l.status, 'ativo');
   assert.ok(l.ate > Date.now() + 29 * 86400000);
-  // Terceira vez sem saldo suficiente: vence e volta para o Grátis.
-  app.db.prepare('UPDATE planos_conta SET ate = ? WHERE owner_id = ?').run(Date.now() - 1000, S.Beto.id);
-  app.cobrancas.varrer();
-  assert.equal(app.db.prepare('SELECT status FROM planos_conta WHERE owner_id = ?').get(S.Beto.id).status, 'cancelado');
-  assert.equal(saldo(S.Beto.id), 12000 - 2 * 4990);
 });

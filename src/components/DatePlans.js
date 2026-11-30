@@ -8,6 +8,7 @@ import { useStore } from '../store';
 import { colors, brl } from '../theme';
 import { api } from '../api';
 import { conectado, carregarCarteira } from '../serverShop';
+import { askPix } from './PixPay';
 import { DATE_PLANS, DATE_PLAN_PERKS, DATE_COMPETITORS, dateSub, planPoints, perMonth } from '../datePlans';
 
 const ROSE = '#E0567A';
@@ -33,7 +34,7 @@ export function DatePlanCard({ onOpen }) {
       <Text style={{ fontSize: 22 }}>💎</Text>
       <View style={{ flex: 1, marginLeft: 10 }}>
         <Text style={st.cardTitle}>{sub ? `Date+ ${sub.title} ativo` : 'Date+ a partir de R$ 9,90'}</Text>
-        <Text style={st.cardSub}>{sub ? `Vale até ${day(sub.until)}${sub.renew === false ? ' · sem renovar' : ''}` : 'Chamada de vídeo com seus crushes e mais charmes'}</Text>
+        <Text style={st.cardSub}>{sub ? `Vale até ${day(sub.until)}` : 'Chamada de vídeo com seus crushes e mais charmes'}</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </TouchableOpacity>
@@ -49,16 +50,22 @@ export function DatePlansModal({ visible, onClose, reason }) {
   const real = useServerDateSub();
 
   const buy = (pay) => {
-    // Conta de verdade: paga com o saldo da carteira, pelo servidor.
-    if (real && pay === 'pontos') return Alert.alert('Date+', 'Na sua conta, o Date+ é pago com o saldo da carteira.');
+    // Conta de verdade: paga com o saldo da carteira ou com Pix, pelo servidor. Não renova sozinho.
+    if (real && pay === 'pontos') return Alert.alert('Date+', 'Na sua conta, o Date+ é pago com o saldo da carteira ou com Pix.');
     const cost = pay === 'pontos' ? `${planPoints(plan)} pontos` : brl(plan.price);
-    if (pay === 'pontos' ? state.points < planPoints(plan) : state.wallet < plan.price)
-      return Alert.alert(pay === 'pontos' ? 'Pontos insuficientes' : 'Saldo insuficiente', pay === 'pontos' ? `Você tem ${state.points} pontos.` : `Seu saldo é ${brl(state.wallet)}. Adicione saldo na Carteira.`);
-    Alert.alert(`Date+ ${plan.title}`, `${plan.days} dias por ${cost}.${sub ? '\n\nOs dias somam no fim da assinatura atual.' : ''}\n\nPode cancelar a renovação quando quiser; o que foi pago vale até o fim.`, [
+    if (pay === 'pontos' && state.points < planPoints(plan)) return Alert.alert('Pontos insuficientes', `Você tem ${state.points} pontos.`);
+    // Pix (ou saldo que não dá): o Pix vira saldo e a assinatura sai na hora (askPix → onPaid).
+    if (pay === 'pix' || (pay !== 'pontos' && state.wallet < plan.price))
+      return askPix({ amount: plan.price, available: pay === 'pix' ? 0 : state.wallet, label: `Date+ ${plan.title}`, onPaid: () => assinar('saldo') });
+    Alert.alert(`Date+ ${plan.title}`, `${plan.days} dias por ${cost}.${sub ? '\n\nOs dias somam no fim da assinatura atual.' : ''}\n\nNão renova sozinho: quando vencer, você renova aqui quando quiser.`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Assinar',
-        onPress: () => {
+        onPress: () => assinar(pay),
+      },
+    ]);
+  };
+  const assinar = (pay) => {
           if (real) {
             api('POST', '/date/assinatura', { planId: plan.id, pay })
               .then((r) => {
@@ -72,9 +79,6 @@ export function DatePlansModal({ visible, onClose, reason }) {
           }
           dispatch({ type: 'DATE_SUBSCRIBE', planId: plan.id, pay });
           onClose();
-        },
-      },
-    ]);
   };
 
   return (
@@ -120,18 +124,17 @@ export function DatePlansModal({ visible, onClose, reason }) {
           <TouchableOpacity style={st.buy} onPress={() => buy('saldo')}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.buyText}>Assinar com saldo · {brl(plan.price)}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[st.buy, st.buyAlt]} onPress={() => buy('pontos')}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.buyText, { color: ROSE }]}>Usar pontos · {planPoints(plan)} pontos</Text>
-          </TouchableOpacity>
-          {sub ? (
-            <TouchableOpacity onPress={() =>
-              real
-                ? api('POST', '/date/assinatura/cancelar').then((r) => dispatch({ type: 'DATE_SUB_SERVER', sub: r.sub })).catch((e) => Alert.alert('Não deu certo', e.message))
-                : dispatch({ type: 'DATE_SUB_CANCEL' })
-            } style={{ alignSelf: 'center', marginTop: 12 }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.muted, fontWeight: '600' }}>{sub.renew === false ? 'Renovação cancelada' : 'Cancelar renovação'}</Text>
+          {real ? (
+            <TouchableOpacity style={[st.buy, st.buyAlt]} onPress={() => buy('pix')}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.buyText, { color: ROSE }]}>Pagar com Pix · {brl(plan.price)}</Text>
             </TouchableOpacity>
-          ) : null}
+          ) : (
+            <TouchableOpacity style={[st.buy, st.buyAlt]} onPress={() => buy('pontos')}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.buyText, { color: ROSE }]}>Usar pontos · {planPoints(plan)} pontos</Text>
+            </TouchableOpacity>
+          )}
+          {/* Sem renovação automática: quando vencer, renova aqui com o saldo ou com Pix. */}
+          <Text style={{ color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: 12 }}>Não renova sozinho. Quando vencer, você renova aqui quando quiser.</Text>
 
           {/* Comparação sem nome de marca: só a faixa de preço dos outros apps (a lista com os nomes fica no painel do administrador). */}
           <Text style={st.h}>Compare com os outros apps (por mês)</Text>

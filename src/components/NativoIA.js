@@ -4,6 +4,7 @@
 //    mercado e horários de pico (o plano decide até onde o painel olha).
 //  - ProtecaoAdmin e PedidosPlanoAdmin: fila da Proteção Realyz (golpe e fake news) e pedidos de plano.
 import React, { useCallback, useEffect, useState } from 'react';
+import { askPix } from './PixPay';
 import { View, Alert } from 'react-native';
 import { Text } from '../responsive';
 import { useStore } from '../store';
@@ -41,25 +42,24 @@ export function PlanosIA() {
   }, [on]);
   if (!on || !d) return null;
   const a = d.atual;
-  // Contratar pagando com a carteira: ativa na hora e renova sozinho (mensal ou anual).
+  // Contratar ou renovar: com o saldo da carteira ou com Pix. Não renova sozinho; quando vencer, renova aqui.
+  const contratar = async (plano) => {
+    try {
+      const r = await api('POST', '/planos/contratar', { plano, ciclo: anual ? 'anual' : 'mensal' });
+      setD(r);
+      Alert.alert('Plano ativo ✅', r.aviso);
+    } catch (e) {
+      Alert.alert('Não deu certo', e.message);
+    }
+  };
   const pedir = (plano) => {
     const p = (d.planos || []).find((x) => x.id === plano) || {};
     const valor = anual ? p.anual : p.mensal;
-    const preco = valor != null ? ` por R$ ${Number(valor).toFixed(2).replace('.', ',')}` : '';
-    Alert.alert(`Plano ${p.nome || plano}`, `Pagar com o saldo da carteira${preco} (${anual ? 'anual' : 'mensal'})? Renova sozinho; dá para cancelar quando quiser.`, [
+    const preco = valor != null ? ` · R$ ${Number(valor).toFixed(2).replace('.', ',')}` : '';
+    Alert.alert(`Plano ${p.nome || plano}${preco}`, `${anual ? 'Anual' : 'Mensal'}. Não renova sozinho: quando vencer, você renova quando quiser. Como quer pagar?`, [
       { text: 'Agora não', style: 'cancel' },
-      {
-        text: 'Pagar e ativar',
-        onPress: async () => {
-          try {
-            const r = await api('POST', '/planos/contratar', { plano, ciclo: anual ? 'anual' : 'mensal' });
-            setD(r);
-            Alert.alert('Plano ativo ✅', r.aviso);
-          } catch (e) {
-            Alert.alert('Não deu certo', e.message);
-          }
-        },
-      },
+      { text: 'Pix', onPress: () => askPix({ amount: Number(valor) || 0, available: 0, label: `Plano ${p.nome || plano}`, onPaid: () => contratar(plano) }) },
+      { text: 'Saldo da carteira', onPress: () => contratar(plano) },
     ]);
   };
   const situacao = a.teste

@@ -140,13 +140,16 @@ export function createApp(cfg) {
   deps.taxaPioneiro = makeTaxaPioneiro(db);
   // Mensalidade das páginas (2ª em diante: R$ 14,90 por mês do saldo).
   deps.paginasCobranca = makeCobrancaPaginas(db, wallet);
-  // Cobranças mensais num lugar só (Date+, planos Realyz/Pro, páginas, rádios/TVs e pacote do artista).
+  // Assinaturas: Date+ e planos sem renovação automática (avisa no vencimento); páginas, rádios/TVs e
+  // pacote do artista com a cobrança mensal que já tinham.
   const estacaoCob = makeEstacaoPlano(db, wallet);
   const artistaCob = makeArtistaPacote(db, wallet);
   deps.cobrancas = makeCobrancas({
     db,
+    cfg,
     wallet,
     hub,
+    pix,
     extras: [
       ['paginas', () => deps.paginasCobranca.varrer()],
       ['estacoes', () => estacaoCob.cobrarVencidas()],
@@ -215,7 +218,7 @@ export function createApp(cfg) {
   }, { auth: 'admin' });
   router.get('/admin/manutencao', () => maintenance.history(), { auth: 'admin' });
   router.post('/admin/manutencao/:job', ({ params }) => maintenance.run(params.job), { auth: 'admin' });
-  // Rodar as cobranças mensais agora (o servidor já roda sozinho a cada minuto).
+  // Rodar a varredura de vencimentos e cobranças agora (o servidor já roda sozinho a cada minuto).
   router.post('/admin/cobrancas/rodar', () => deps.cobrancas.varrer(), { auth: 'admin' });
 
   const server = createServer(async (req, res) => {

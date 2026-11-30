@@ -61,3 +61,17 @@ test('depósito por Pix: cobrança no banco, saldo só entra depois de pago e um
   assert.equal((await call('GET', `/wallet/deposits/${d.id}`, u.accessToken)).wallet.balance, 25.5);
   assert.ok(banco.calls.some(([m, url]) => m === 'PUT' && url.startsWith('https://banco.teste/api/v1/cob/')));
 });
+
+test('Date+ com Pix de verdade: ativa só quando o Pix cai, uma vez só', async () => {
+  const u = await call('POST', '/auth/signup', null, { kind: 'pessoa', name: 'Dora Pix', doc: '11144477735', username: 'dorapix', email: 'd@teste.com', password: 'senha1234', nascimento: '10/05/1990', aceiteTermos: TERMO_ADESAO_VERSAO });
+  const r = await call('POST', '/date/assinatura', u.accessToken, { planId: 'mensal', pay: 'pix' });
+  assert.equal(r.status, 'pendente');
+  assert.equal(r.sub, null);
+  const txid = r.pix.copiaECola.replace('000201PIX', '');
+  banco.cobs.get(txid).status = 'CONCLUIDA';
+  assert.equal((await call('GET', `/wallet/deposits/${r.id}`, u.accessToken)).status, 'confirmado');
+  await app.pix.conferirDepositos();
+  const s = (await call('GET', '/date/assinatura', u.accessToken)).sub;
+  assert.ok(s && s.until > Date.now() + 29 * 86400000 && s.until < Date.now() + 31 * 86400000);
+  assert.equal((await call('GET', '/wallet', u.accessToken)).balance, 0); // o Pix virou a assinatura
+});

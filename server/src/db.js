@@ -1817,6 +1817,9 @@ const MIGRATIONS = [
     PRIMARY KEY (post_id, user_id)
   );
   CREATE INDEX IF NOT EXISTS story_views_post ON story_views(post_id, created_at DESC);
+  `,  // Pagar assinatura com Pix: o depósito guarda para o que é (Date+ ou plano) e ativa quando o Pix cai.
+  `
+  ALTER TABLE deposits ADD COLUMN destino TEXT;
   `,
 ];
 
