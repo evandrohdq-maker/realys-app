@@ -29,7 +29,40 @@ function rebuild(store) {
   current.store = store;
   current.model = store ? buildModel([...(store.vecs || []), ...(store.learned || [])]) : null;
   current.wake = store ? buildWake(store.wake) : null;
+  // Calibrado com a voz de outra pessoa (cadastro › "Testar com outra pessoa"): os limites deste
+  // titular ficam no máximo onde a outra voz já não passa.
+  const cal = store && store.calib;
+  if (cal && current.model && cal.timbre) current.model.limit = Math.min(current.model.limit, cal.timbre);
+  if (cal && current.wake && cal.wake) current.wake.limit = Math.min(current.wake.limit, cal.wake);
   notify();
+}
+
+// Calibrar com vozes reais: outra pessoa fala "abrir Lotus" (2 ou 3 vezes) no celular do titular.
+// Mede o quanto essas falas ficam longe do titular e põe o limite entre o titular e a outra voz.
+// Se a outra voz for parecida demais, o limite fica o mais justo possível para o titular e o app
+// recomenda deixar a pergunta de segurança ligada. Só números ficam guardados (nenhum áudio).
+export async function calibrarComOutraVoz(amostras) {
+  if (!current.store || !current.model) return { ok: false, motivo: 'sem cadastro' };
+  const lista = (amostras || []).filter((x) => x && x.vec);
+  if (!lista.length) return { ok: false, motivo: 'sem amostras' };
+  const dsT = lista.map((x) => compare(current.model, x.vec)).map((c) => (c.reason === 'tom de voz diferente' ? 99 : c.d));
+  const dsW = current.wake ? lista.filter((x) => x.seq).map((x) => compareWake(current.wake, x.seq).d) : [];
+  const minT = Math.min(...dsT);
+  const minW = dsW.length ? Math.min(...dsW) : null;
+  // Folga do próprio titular: o limite do cadastro é 1,5x a frase dele mais distante (buildModel).
+  const titularT = current.model.limit / 1.5;
+  const limT = Math.max(titularT * 1.1, Math.min(current.model.limit, minT * 0.9));
+  const parecidaT = minT * 0.9 < titularT * 1.1;
+  let limW = null;
+  let parecidaW = false;
+  if (minW != null && current.wake) {
+    const titularW = current.wake.limit / 1.3;
+    limW = Math.max(titularW * 1.1, Math.min(current.wake.limit, minW * 0.9));
+    parecidaW = minW * 0.9 < titularW * 1.1;
+  }
+  const calib = { timbre: Math.round(limT * 100) / 100, wake: limW != null ? Math.round(limW * 100) / 100 : null, outras: lista.length, parecida: parecidaT || parecidaW, at: Date.now() };
+  await save({ ...current.store, calib });
+  return { ok: true, ...calib, outraTimbre: Math.round(minT * 100) / 100, outraFrase: minW };
 }
 
 // Carrega a voz do titular desta conta (chamado ao entrar na conta).
