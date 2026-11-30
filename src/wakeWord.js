@@ -51,8 +51,8 @@ const NORMAL_END = [null, undefined, 'no-speech', 'speech-timeout', 'aborted', '
 // assim nenhuma palavra se perde na troca de microfone.
 // Depois do pedido, espera esta pausa para entender que a pessoa terminou de falar:
 const WAKE_REST_PAUSE_MS = 900;
-// Disse só "abrir Lotus": espera o pedido por até 3 segundos.
-const WAKE_EMPTY_WAIT_MS = 3000;
+// Disse só "Lotus" e o celular ainda não fechou a frase: espera no máximo 1,2 s (fim da frase dispara na hora).
+const WAKE_EMPTY_WAIT_MS = 1200;
 
 // "abrir Lotus" é reconhecido pelo SOM (ver src/wakeMatch.js), não por uma lista de grafias:
 // o celular escreve "Lótus", "lotos", "lots", "abre", "abra"... e todos contam.
@@ -190,6 +190,29 @@ export function WakeWordListener({ enabled, onWake, onWakeStart, onWakeHeard, on
   const fire = async (rest) => {
     if (firing.current) return;
     const gate = voiceGateOn();
+    // Só "Lotus", sem pedido: a caixa já começa a ouvir (em até meio segundo). Não espera a conferência
+    // da voz do "Lotus": o pedido que vier depois é conferido pela própria caixa (voz do titular).
+    if (gate && !rest.trim()) {
+      firing.current = true;
+      clearTimeout(restartTimer.current);
+      if (woke.current) clearTimeout(woke.current.timer);
+      woke.current = null;
+      const wait = Promise.race([audioDone(), new Promise((r) => setTimeout(r, 250))]);
+      if (running.current) {
+        try {
+          ExpoSpeechRecognitionModule.stop();
+        } catch (e) {}
+      }
+      onListening && onListening(false);
+      const uri = await wait;
+      firing.current = false;
+      running.current = false;
+      onWake('');
+      // Limpa o áudio do "Lotus" por trás (a conferência apaga o arquivo).
+      if (uri) verifyWake(uri).catch(() => {});
+      if (on.current) scheduleRestart(700);
+      return;
+    }
     if (!gate) {
       stop();
       onListening && onListening(false);
@@ -294,7 +317,8 @@ export function WakeWordListener({ enabled, onWake, onWakeStart, onWakeHeard, on
     // Primeira vez que ouviu "abrir Lotus": abre a caixa AGORA (o pedido vem depois).
     if (!woke.current) onWakeStart && onWakeStart();
     onWakeHeard && onWakeHeard(rest);
-    if (event.isFinal && rest) return fire(rest);
+    // Fim da frase: dispara na hora, mesmo sem pedido (só "Lotus"): a caixa abre ouvindo, sem esperar.
+    if (event.isFinal) return fire(rest);
     // Cada palavra nova reinicia a contagem, para não cortar o pedido no meio.
     if (woke.current) clearTimeout(woke.current.timer);
     woke.current = { rest, timer: setTimeout(() => woke.current && fire(woke.current.rest), rest ? WAKE_REST_PAUSE_MS : WAKE_EMPTY_WAIT_MS) };

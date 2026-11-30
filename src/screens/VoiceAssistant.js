@@ -332,7 +332,9 @@ function interpret(text, state, dispatch, pending, canOpen, depth = 0, tap = fal
   // Sexta, sábado e domingo ela já sugere o que fazer. Com pedido junto, cumprimenta e atende.
   const hi = greetingReply(stripWake(text), state.user && state.user.name, new Date(), tratoOf());
   if (hi) {
-    if (!hi.rest) return { reply: hi.reply, pending };
+    // Só a saudação: fica escrita na tela, sem falar, e o microfone já abre para o pedido
+    // (falar a saudação atrasava uns segundos até ela começar a ouvir).
+    if (!hi.rest) return { reply: hi.reply, pending, silencio: true };
     const sub = interpret(hi.rest, state, dispatch, pending, canOpen, depth, tap);
     return { ...sub, reply: `${hi.reply} ${sub.reply}` };
   }
@@ -572,8 +574,9 @@ function interpret(text, state, dispatch, pending, canOpen, depth = 0, tap = fal
     let reply = `Encontrei ${list.length === 1 ? 'um' : list.length} ${type.label.toLowerCase()}${list.length === 1 ? '' : 's'} com atendimento online, por chamada de vídeo. ${f.name}, nota ${String(f.rating).replace('.', ',')}, cobra ${priceText(f)}`;
     reply += f.slots && f.slots[0] ? ` e tem horário ${f.slots[0].toLowerCase()}.` : '.';
     if (list[1]) reply += ` Também tem ${list[1].name}, por ${priceText(list[1])}.`;
-    reply += ' Os horários estão na aba Online, em Serviços.';
-    return { reply, list, nav: { label: 'Serviços Online', go: { tab: 'servicos', seg: 'online' } } };
+    reply += ' Toque em Chamar para escolher o horário.';
+    // Mostra as opções aqui na Lotus (antes levava direto para a página de Serviços › Online).
+    return { reply, list, pending: { type: 'service', serviceKey, providerId: f.id, options: list, address } };
   }
   if (serviceKey) {
     const transport = serviceType(serviceKey).group === 'Transporte';
@@ -1244,6 +1247,11 @@ export default function VoiceAssistant({ visible, onClose, initialCommand, wakeL
     setPending(res.pending || null);
     if (res.needFace) setFaceAsk(res.needFace);
     setHistory((h) => [{ at: Date.now(), q: cmd, ...res }, ...h]);
+    if (res.silencio) {
+      setPhase('idle');
+      setTimeout(listen, 60);
+      return;
+    }
     say(res, splitSentences(forSpeech(res.voice || res.reply)), 0);
   };
 
@@ -1485,7 +1493,7 @@ export default function VoiceAssistant({ visible, onClose, initialCommand, wakeL
     prepareVoice();
     setOpenBase(history.length);
     Animated.timing(enter, { toValue: 1, duration: 140, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    byVoice.current = !!(initialCommand && (initialCommand.waiting || initialCommand.text || initialCommand.rejected));
+    byVoice.current = !!(initialCommand && (initialCommand.waiting || initialCommand.text || initialCommand.rejected || initialCommand.ouvir));
     // Voz de outra pessoa no "abrir Lotus": avisa e fecha sozinha.
     if (initialCommand && initialCommand.rejected) {
       setPhase('idle');
@@ -1505,6 +1513,13 @@ export default function VoiceAssistant({ visible, onClose, initialCommand, wakeL
     if (initialCommand && initialCommand.text) {
       run(initialCommand.text);
       return;
+    }
+    // Chamou só "Lotus": a saudação fica escrita (sem falar) e o microfone abre na hora para o pedido.
+    if (initialCommand && initialCommand.ouvir) {
+      const hi = greetingReply('oi', state.user && state.user.name, new Date(), tratoOf());
+      if (hi && hi.reply) setHistory((h) => [{ at: Date.now(), q: '🎙️', reply: hi.reply }, ...h]);
+      const t0 = setTimeout(listen, 30);
+      return () => clearTimeout(t0);
     }
     // Pequena folga para o "abrir Lotus" liberar o microfone.
     const t = setTimeout(listen, 120);
