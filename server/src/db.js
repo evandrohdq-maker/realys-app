@@ -1831,6 +1831,9 @@ const MIGRATIONS = [
   ALTER TABLE messages ADD COLUMN apagada INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE messages ADD COLUMN estrela_de INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE messages ADD COLUMN estrela_para INTEGER NOT NULL DEFAULT 0;
+  `,  // Live de console (PlayStation/Xbox): o vídeo vem do YouTube ou da Twitch ({"tipo","id"}).
+  `
+  ALTER TABLE lives ADD COLUMN embed TEXT;
   `,
 ];
 

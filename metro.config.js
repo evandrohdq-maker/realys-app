@@ -15,6 +15,7 @@ const WEB = {
   'expo-screen-capture': shim('screen-capture.js'),
   'expo-secure-store': shim('secure-store.js'),
   'expo-notifications': shim('notifications.js'), // avisos no site chegam pelo WebSocket
+  'react-native-webview': shim('empty.js'), // no site o player do console é um <iframe> (ConsolePlayer.js)
 };
 const original = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {

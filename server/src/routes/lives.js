@@ -7,6 +7,35 @@ import { fail, newId, now, str, int, toReais } from '../http.js';
 import { tx } from '../db.js';
 import { moderateText, antiDesvio } from '../moderacaoTexto.js';
 
+// Link da live do console: YouTube (watch?v=, youtu.be/, /live/, /shorts/) ou canal da Twitch.
+export function linkDoConsole(link) {
+  const t = String(link || '').trim();
+  if (!t || t.length > 300) return null;
+  let u;
+  try {
+    u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+  } catch (e) {
+    return null;
+  }
+  const host = u.hostname.replace(/^(www|m)\./, '');
+  const yt = /^[\w-]{11}$/;
+  if (host === 'youtu.be') {
+    const id = u.pathname.slice(1).split('/')[0];
+    return yt.test(id) ? { tipo: 'youtube', id } : null;
+  }
+  if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const v = u.searchParams.get('v');
+    if (v && yt.test(v)) return { tipo: 'youtube', id: v };
+    const m = u.pathname.match(/^\/(?:live|shorts|embed)\/([\w-]{11})/);
+    return m ? { tipo: 'youtube', id: m[1] } : null;
+  }
+  if (host === 'twitch.tv') {
+    const canal = u.pathname.split('/')[1] || '';
+    return /^[a-zA-Z0-9_]{3,25}$/.test(canal) ? { tipo: 'twitch', id: canal.toLowerCase() } : null;
+  }
+  return null;
+}
+
 // Mesmos presentes do app (src/gifts.js), em centavos.
 export const LIVE_GIFTS = { rosa: 100, coracao: 200, aplauso: 500, estrela: 1000, coroa: 5000, foguete: 10000, diamante: 30000, lotus: 50000 };
 // Mesmos segmentos do app (src/liveData.js): o "puxar para cima" vai para a próxima live do mesmo segmento.
@@ -18,7 +47,7 @@ const HOSTS = ['usuario', 'empresa', 'artista', 'prestador', 'fornecedor'];
 
 export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador }) {
   const paused = new Map(); // liveId -> motivo
-  const view = (l) => ({ paused: paused.get(l.id) || null, id: l.id, hostId: l.host_id, hostType: l.host_type, host: l.host_name, cat: l.cat, segmento: l.segmento || null, title: l.title, source: l.source || 'camera', status: l.status, giftsTotal: toReais(l.gifts_total), startedAt: l.started_at, endedAt: l.ended_at, viewers: viewersOf(l.id) });
+  const view = (l) => ({ paused: paused.get(l.id) || null, id: l.id, hostId: l.host_id, hostType: l.host_type, host: l.host_name, cat: l.cat, segmento: l.segmento || null, title: l.title, source: l.source || 'camera', embed: l.embed ? JSON.parse(l.embed) : null, status: l.status, giftsTotal: toReais(l.gifts_total), startedAt: l.started_at, endedAt: l.ended_at, viewers: viewersOf(l.id) });
   const watching = new Map(); // liveId -> Map<userId, lastSeen>
   // Feed ao vivo (comentários, presentes e curtidas) de cada live, na memória: o streamer lê pelo
   // GET /lives/:id/feed, inclusive com o Realyz minimizado e o jogo aberto (a telinha por cima do jogo).
@@ -107,15 +136,22 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     const id = newId('lv');
     // Fonte do vídeo: câmera ou tela do celular (jogos).
     // estudio = Realyz Estúdio (OBS no computador, configurado pelo nosso instalador).
-    const source = ['tela', 'estudio'].includes(body.source) ? body.source : 'camera';
+    const source = ['tela', 'estudio', 'console'].includes(body.source) ? body.source : 'camera';
+    // Console (PlayStation/Xbox): a pessoa transmite do console para o YouTube ou a Twitch e cola o link;
+    // o Realyz mostra o player oficial e os comentários, reações e presentes ficam aqui.
+    let embed = null;
+    if (source === 'console') {
+      embed = linkDoConsole(body.link);
+      if (!embed) fail(400, 'Cole o link da sua live no YouTube ou na Twitch (ex.: youtube.com/live/… ou twitch.tv/seu_canal).', 'link');
+    }
     // Segmento escrito por quem transmite (curto e moderado).
     const segmento = str(body.segmento, 'o segmento', { optional: true, max: 40 }) || null;
     if (segmento) {
       const m = moderateText(segmento, 'publico');
       if (!m.ok) fail(422, m.why, m.kind);
     }
-    db.prepare('INSERT INTO lives (id, host_id, host_type, host_name, cat, title, source, status, started_at, segmento) VALUES (?,?,?,?,?,?,?,?,?,?)').run(
-      id, user.id, hostType, company ? company.name : user.name, cat, str(body.title, 'o título', { max: 120 }), source, 'ao_vivo', now(), segmento
+    db.prepare('INSERT INTO lives (id, host_id, host_type, host_name, cat, title, source, status, started_at, segmento, embed) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(
+      id, user.id, hostType, company ? company.name : user.name, cat, str(body.title, 'o título', { max: 120 }), source, 'ao_vivo', now(), segmento, embed ? JSON.stringify(embed) : null
     );
     // Relógio do sinal começa ao abrir (com folga para câmera/permissões); se nunca pingar, cai sozinha.
     pings.set(id, now() + FOLGA_INICIO_MS);

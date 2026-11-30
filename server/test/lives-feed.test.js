@@ -107,3 +107,13 @@ test('sinal de vida de quem transmite: só o dono manda e a live encerrada respo
   await api('POST', `/lives/${live.id}/end`, { who: 'Gamer' });
   assert.equal((await api('POST', `/lives/${live.id}/ping`, { who: 'Gamer' })).data.status, 'encerrada');
 });
+
+test('live de console: link do YouTube ou da Twitch vira o player da live', async () => {
+  const { linkDoConsole } = await import('../src/routes/lives.js');
+  assert.deepEqual(linkDoConsole('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), { tipo: 'youtube', id: 'dQw4w9WgXcQ' });
+  assert.deepEqual(linkDoConsole('youtu.be/dQw4w9WgXcQ?si=abc'), { tipo: 'youtube', id: 'dQw4w9WgXcQ' });
+  assert.deepEqual(linkDoConsole('https://youtube.com/live/dQw4w9WgXcQ?feature=share'), { tipo: 'youtube', id: 'dQw4w9WgXcQ' });
+  assert.deepEqual(linkDoConsole('https://m.twitch.tv/Gaules'), { tipo: 'twitch', id: 'gaules' });
+  assert.equal(linkDoConsole('https://evil.com/watch?v=dQw4w9WgXcQ'), null);
+  assert.equal(linkDoConsole('javascript:alert(1)'), null);
+});
