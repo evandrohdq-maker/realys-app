@@ -263,8 +263,37 @@ export function playTrack(t, list) {
 }
 
 // ---------- Ordem: por estilo e, dentro do estilo, em ordem alfabética ----------
-const az = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { sensitivity: 'base' });
-export const porEstilo = (list) => [...list].sort((a, b) => az(a.genre || 'Outros', b.genre || 'Outros') || az(a.title, b.title) || az(a.artist, b.artist));
+// Sem localeCompare('pt-BR'): no Android (Hermes) cada chamada vai ao Java e custa milissegundos;
+// com as ~400 músicas do acervo eram milhares de chamadas e o app ficava ~30 s travado ao abrir.
+// Aqui cada texto vira uma chave simples (minúsculas, sem acento) uma vez só, e a comparação é direta.
+const ACENTOS = { á: 'a', à: 'a', â: 'a', ã: 'a', ä: 'a', é: 'e', è: 'e', ê: 'e', ë: 'e', í: 'i', ì: 'i', î: 'i', ï: 'i', ó: 'o', ò: 'o', ô: 'o', õ: 'o', ö: 'o', ú: 'u', ù: 'u', û: 'u', ü: 'u', ç: 'c', ñ: 'n' };
+const chaveCache = new Map();
+const chave = (s) => {
+  const t = String(s || '');
+  let k = chaveCache.get(t);
+  if (k === undefined) {
+    k = t.toLowerCase().replace(/[áàâãäéèêëíìîïóòôõöúùûüçñ]/g, (c) => ACENTOS[c]);
+    if (chaveCache.size > 5000) chaveCache.clear();
+    chaveCache.set(t, k);
+  }
+  return k;
+};
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const az = (a, b) => cmp(chave(a), chave(b));
+export const porEstilo = (list) =>
+  list
+    .map((t) => ({ t, g: chave(t.genre || 'Outros'), n: chave(t.title), a: chave(t.artist) }))
+    .sort((x, y) => cmp(x.g, y.g) || cmp(x.n, y.n) || cmp(x.a, y.a))
+    .map((x) => x.t);
+// Todas as músicas já em ordem, calculada uma vez só: a tela de Músicas pede isto a cada atualização
+// (entrar, sair, tocar) e só refaz a ordem quando a lista de músicas muda de verdade.
+let ordem = { mine: null, server: null, acervo: null, list: [] };
+export function galeriaOrdenada() {
+  if (ordem.mine !== data.mine || ordem.server !== data.server || ordem.acervo !== data.acervo) {
+    ordem = { mine: data.mine, server: data.server, acervo: data.acervo, list: porEstilo(allTracks()) };
+  }
+  return ordem.list;
+}
 // A "pasta" do artista: as músicas dele em ordem alfabética.
 const pastaDo = (artist, genre) => allTracks().filter((t) => t.artist === artist && (!genre || t.genre === genre)).sort((a, b) => az(a.title, b.title));
 // Próximo artista do mesmo estilo (em ordem alfabética, volta ao primeiro no fim).
