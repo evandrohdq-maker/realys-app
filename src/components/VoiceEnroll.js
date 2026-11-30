@@ -12,12 +12,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { colors } from '../theme';
-import { voicePrintSupported, recordingFor, enrollSample, saveEnrollment } from '../voicePrint';
+import { voicePrintSupported, recordingFor, enrollSample, saveEnrollment, calibrarComOutraVoz } from '../voicePrint';
 import { buildWake, compareWake } from '../voicePrintCore';
 import { findCall } from '../wakeMatch';
 import { TRATOS, addressOf, openLine } from '../lotusTrato';
 import { SECURITY_QUESTIONS, secqProblem } from '../voicePhrases';
 
+const OUTRAS = 2; // falas da outra pessoa na calibração
 const PHRASES = [
   { text: 'Abrir Lotus', wake: true, hint: 'Fale do seu jeito normal, como se fosse chamar a Lotus.' },
   { text: 'Abrir Lotus', wake: true, hint: 'Mais uma vez, no mesmo tom.' },
@@ -167,6 +168,9 @@ export default function VoiceEnroll({ visible, onClose, onDone, userName }) {
   const [agree, setAgree] = useState(false);
   const [trato, setTratoSel] = useState({ key: 'nome' });
   const samples = useRef([]); // [{ vec, seq, wake }]
+  // Calibração com vozes reais: outra pessoa fala "abrir Lotus" 2 vezes.
+  const outras = useRef([]);
+  const [calib, setCalib] = useState(null);
   const session = useRef({ on: false, text: '', uri: null, done: false });
 
   useEffect(() => {
@@ -180,7 +184,7 @@ export default function VoiceEnroll({ visible, onClose, onDone, userName }) {
     setStep(voicePrintSupported() ? 'termo' : 'sem_suporte');
   }, [visible]);
 
-  const phrase = PHRASES[i];
+  const phrase = step === 'calibrar' ? { text: 'abrir Lotus', wake: true, hint: 'Agora é a OUTRA pessoa que fala, no celular de vocês.' } : PHRASES[i];
 
   const record = () => {
     if (rec || busy) return;
@@ -211,6 +215,15 @@ export default function VoiceEnroll({ visible, onClose, onDone, userName }) {
     const r = await enrollSample(s.uri, phrase.wake);
     setBusy(false);
     if (!r) return setMsg('Ficou baixo ou curto demais. Fale um pouco mais perto do celular.');
+    if (step === 'calibrar') {
+      outras.current.push(r);
+      if (outras.current.length < OUTRAS) return setMsg(`Ótimo. Mais ${OUTRAS - outras.current.length} vez.`);
+      setBusy(true);
+      const c = await calibrarComOutraVoz(outras.current);
+      setBusy(false);
+      setCalib(c);
+      return setStep('calibrado');
+    }
     // As 3 "Abrir Lotus" precisam ser parecidas entre si (senão alguma gravação pegou barulho).
     if (phrase.wake && samples.current.filter((x) => x.wake).length >= 2) {
       const prev = samples.current.filter((x) => x.wake).map((x) => x.seq);
@@ -333,6 +346,34 @@ export default function VoiceEnroll({ visible, onClose, onDone, userName }) {
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnLightText}>Concluir agora</Text>
             </TouchableOpacity>
           </View>
+        ) : step === 'calibrar' ? (
+          <View style={st.body}>
+            <Text style={st.count}>Outra pessoa · {outras.current.length + 1} de {OUTRAS}</Text>
+            <Text style={st.say}>Peça para outra pessoa falar:</Text>
+            <Text style={st.phrase}>“abrir Lotus”</Text>
+            <Text style={[st.p, { textAlign: 'center' }]}>Com uma voz que não é a sua, a Lotus aprende onde fica a diferença e passa a recusar vozes parecidas com mais certeza.</Text>
+            <TouchableOpacity style={[st.mic, rec && { backgroundColor: colors.primary }]} onPress={record} disabled={busy} accessibilityLabel="Gravar a outra pessoa">
+              {busy ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="mic" size={40} color={rec ? '#fff' : colors.primary} />}
+            </TouchableOpacity>
+            <Text style={st.status}>{rec ? 'Ouvindo… a outra pessoa fala agora' : busy ? 'Comparando as vozes…' : 'Toque no microfone'}</Text>
+            {heard ? <Text style={st.heard}>{heard}</Text> : null}
+            {msg ? <Text style={st.msg}>{msg}</Text> : null}
+          </View>
+        ) : step === 'calibrado' ? (
+          <View style={st.body}>
+            <Ionicons name={calib && calib.parecida ? 'alert-circle' : 'shield-checkmark'} size={56} color={calib && calib.parecida ? '#B4532A' : colors.primary} style={{ alignSelf: 'center', marginBottom: 12 }} />
+            <Text style={[st.h, { textAlign: 'center' }]}>{calib && calib.parecida ? 'As vozes ficaram parecidas' : 'Calibrada com vozes reais'}</Text>
+            <Text style={[st.p, { textAlign: 'center' }]}>
+              {calib && calib.ok
+                ? calib.parecida
+                  ? 'A Lotus ficou o mais justa possível com a sua voz, mas a outra voz chegou perto. Deixe a pergunta de segurança ligada para pagamentos e contratações.'
+                  : 'A outra voz ficou bem longe da sua. A Lotus agora recusa vozes parecidas com mais certeza.'
+                : 'Não deu para comparar agora. Você pode tentar de novo pelo Perfil.'}
+            </Text>
+            <TouchableOpacity style={st.btn} onPress={() => onDone && onDone(true)}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Ativar o “abrir Lotus”</Text>
+            </TouchableOpacity>
+          </View>
         ) : step === 'frases' ? (
           <ScrollView style={st.body} contentContainerStyle={{ paddingBottom: 30 }}>
             <PhrasesEditor onSave={(ph) => save(ph)} onSkip={() => save(null)} />
@@ -346,8 +387,11 @@ export default function VoiceEnroll({ visible, onClose, onDone, userName }) {
             <Ionicons name="shield-checkmark" size={56} color={colors.primary} style={{ alignSelf: 'center', marginBottom: 12 }} />
             <Text style={[st.h, { textAlign: 'center' }]}>Pronto! A Lotus agora atende só você</Text>
             <Text style={[st.p, { textAlign: 'center' }]}>Diga “abrir Lotus” quando quiser. Se ela não te reconhecer (gripe, muito barulho), toque na flor e fale normalmente. Você pode refazer o cadastro no Perfil.</Text>
-            <TouchableOpacity style={st.btn} onPress={() => onDone && onDone(true)}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Ativar o “abrir Lotus”</Text>
+            <TouchableOpacity style={st.btn} onPress={() => (outras.current = [], setMsg(''), setHeard(''), setStep('calibrar'))}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Testar com outra pessoa (recomendado)</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={st.btnLight} onPress={() => onDone && onDone(true)}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnLightText}>Ativar o “abrir Lotus” agora</Text>
             </TouchableOpacity>
           </View>
         )}
