@@ -44,7 +44,8 @@ export function loadConfig(overrides = {}) {
     maxAudioMb: num(env.MAX_AUDIO_MB, 150),
     // Fase de testes: depósito entra na hora como "depósito de teste" (sem Pix de verdade).
     // Desligado, o depósito fica pendente até o administrador confirmar.
-    testDeposits: bool(env.TEST_DEPOSITS, true),
+    // Em produção vem desligado (dinheiro de verdade); nos testes locais, ligado.
+    testDeposits: bool(env.TEST_DEPOSITS, !production),
     // Acervo livre: o servidor guarda uma cópia das músicas livres (e capas) no próprio disco.
     // Em produção liga sozinho; nos testes fica desligado (sem internet).
     acervoBaixar: bool(env.ACERVO_BAIXAR, production),
@@ -71,8 +72,8 @@ export function loadConfig(overrides = {}) {
     giftMin: num(env.GIFT_MIN, 5),
     giftMax: num(env.GIFT_MAX, 2000),
     liveConvertMin: num(env.LIVE_CONVERT_MIN, 10),
-    orderFeePct: num(env.ORDER_FEE_PCT, 0), // comissão do Realyz sobre vendas no Shop (0 na fase de testes; tabela: 10%)
-    foodFeePct: num(env.FOOD_FEE_PCT, env.ORDER_FEE_PCT === undefined ? 0 : num(env.ORDER_FEE_PCT, 0)), // no Food (tabela: 10%)
+    orderFeePct: num(env.ORDER_FEE_PCT, 10), // comissão do Realyz sobre vendas na Loja (tabela src/taxas.js: 10%)
+    foodFeePct: num(env.FOOD_FEE_PCT, 10), // na Comida (tabela: 10%)
     // Serviços: o Realyz fica com 15% da taxa de visita e 18% do valor das corridas e entregas.
     visitFeePct: num(env.VISIT_FEE_PCT, 15),
     showFeePct: num(env.SHOW_FEE_PCT, 10),
@@ -165,6 +166,12 @@ export function loadConfig(overrides = {}) {
     pixClientId: env.PIX_CLIENT_ID || '',
     pixClientSecret: env.PIX_CLIENT_SECRET || '',
     pixChave: env.PIX_CHAVE || '',
+    // Pix manual (enquanto a API Pix do banco não está ligada): a chave da conta do Realyz aparece no app,
+    // o cliente paga pelo banco dele e o administrador confirma o depósito no painel.
+    pixChaveManual: env.PIX_CHAVE_MANUAL || '',
+    // Vitrine de demonstração (exemplos marcados "Imagem ilustrativa"), trocada pelas empresas reais.
+    demoVitrine: bool(env.DEMO_VITRINE, true),
+    pixNomeManual: env.PIX_NOME_MANUAL || 'Realyz',
     pixExpiraSeg: num(env.PIX_EXPIRA_SEG, 3600),
     pixCertPem: resolve(ROOT, env.PIX_CERT_PEM || env.FISCAL_CERT_PEM || 'data/fiscal/certificado.pem'),
     pixKeyPem: resolve(ROOT, env.PIX_KEY_PEM || env.FISCAL_KEY_PEM || 'data/fiscal/chave.pem'),

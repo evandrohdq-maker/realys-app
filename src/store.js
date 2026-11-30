@@ -25,6 +25,7 @@ export { comprasTravadas };
 import { canSync, payloadOf, pullProfile, pushProfile, uploadLocalPhotos, uploadLocalGallery, uploadLocalMural, richness } from './profileSync';
 import { publicar } from './serverSocial';
 import { isServerId } from './serverShop';
+import { aplicarVitrine, VITRINE_ACOES } from './vitrineDemo';
 import { pointsFor, pointOffer, giftPoints, initialPoints, promoDiscount, POINT_RULES, watchedToday } from './rewards';
 import { initialLoyalty, onDelivered } from './loyalty';
 import { conversations as initialConversations, communityPosts as initialCommunityPosts } from './homeData';
@@ -119,6 +120,7 @@ const initialState = {
   liveCredits: initialLiveCredits,
   liveGifts: initialLiveGifts, // presentes recebidos nas minhas lives
   spendLimit: 400, // limite de gastos do mês, definido pelo próprio usuário
+  vitrine: null, // { ligada, reais: { loja, comida, servicos… } } vindo do servidor
   stores: D.stores,
   products: D.products,
   posts: D.posts,
@@ -500,7 +502,9 @@ function reducer(state, a) {
   // (A primeira página é gratuita e faz parte do perfil social: essa a conta sem biometria pode criar.)
   if (state.user && state.user.verified === false && NEEDS_BIO.has(a.type) && !(a.type === 'PAGE_CREATE' && pagePrice(state) === 0)) return { ...state, bioGate: Date.now() };
   if (comprasTravadas(state) && COMPRA.has(a.type)) return travarCompra(state);
-  const next = baseReducer(state, a);
+  let next = baseReducer(state, a);
+  // Vitrine de demonstração: os exemplos saem conforme as empresas reais entram (src/vitrineDemo.js).
+  if (next && VITRINE_ACOES.has(a.type)) next = aplicarVitrine(next);
   // Rede de segurança: uma ação da pessoa que gaste saldo ou crédito de presente também para.
   // Nunca vale para entrar, sair, trocar de conta ou receber dados do servidor (o login zera o saldo
   // de exemplo e isso não é compra).
@@ -607,6 +611,8 @@ function baseReducer(state, a) {
       return { ...state, cartOpen: false };
 
     // ── Servidor do Realyz: lojas e produtos de verdade, carteira e pedidos ──
+    case 'VITRINE_DEMO':
+      return { ...state, vitrine: a.vitrine };
     case 'SERVER_CATALOG': {
       // Produtos da minha própria loja já aparecem pela cópia local (estoque e painel da empresa).
       const mine = new Set(state.products.filter((p) => !isServerId(p.id) && p.serverId).map((p) => p.serverId));
@@ -2338,7 +2344,7 @@ async function writeSession(session) {
 }
 
 export function StoreProvider({ children }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const [state, dispatch] = useReducer(reducer, initialState, aplicarVitrine);
   const loaded = useRef(false);
   // Ao abrir: se tem sessão salva, entra direto.
   useEffect(() => {

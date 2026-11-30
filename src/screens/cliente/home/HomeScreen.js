@@ -60,6 +60,8 @@ import { isFoodStore } from '../../../data';
 import { byStoreTrust } from '../../../storeTrust';
 import { shopSectorItems } from '../../../shopSectorsData';
 import { SHOP_SPOTLIGHT, SHOP_CLIPS, SHOP_SPONSORED_PRODUCTS, SHOP_FLASH, SHOP_COUPONS, SHOP_COMBOS } from '../../../adsData';
+import { AvisoIlustrativas } from '../../../components/Ilustrativa';
+import { demoVisivel } from '../../../vitrineDemo';
 
 // Aba Shop (barra de baixo): só a loja. Eventos, Promoções, Anúncios e Lives
 // agora ficam na barra do topo da página Community (ver CommunityExtras abaixo).
@@ -238,6 +240,7 @@ function ShopTab({ goTo, explore, navigate }) {
   const sponsored = SHOP_SPONSORED_PRODUCTS.map((id) => state.products.find((p) => p.id === id)).filter(Boolean);
   const grid = withSponsored(featured, sponsored);
   const stores = state.stores.filter((st) => !isFoodStore(st)).sort(byStoreTrust(state));
+  const demo = demoVisivel(state, 'loja');
   const add = (p) => dispatch({ type: 'ADD_TO_CART', productId: p.id });
   // Toque no anúncio da vitrine: mostra o produto e leva para a loja ou para o carrinho.
   const openAd = (ad) => {
@@ -270,18 +273,19 @@ function ShopTab({ goTo, explore, navigate }) {
         <>
           {/* Botão que abre os setores numa tela por cima (só os três pontinhos, sem contagem). */}
           <CategoryPicker items={SHOP_SHORTCUTS} onPick={goTo} />
-          {/* Patrocinados logo abaixo do "Você no comando". */}
-          <SpotlightCarousel ads={SHOP_SPOTLIGHT} onOpen={openAd} />
+          {demo ? <AvisoIlustrativas /> : null}
+          {/* Patrocinados logo abaixo do "Você no comando" (os de exemplo saem junto com as lojas de exemplo). */}
+          {demo ? <SpotlightCarousel ads={SHOP_SPOTLIGHT} onOpen={openAd} /> : null}
           <LaunchStrip only={notFood} />
-          <ClipStrip title="🎬 Reels das lojas" clips={SHOP_CLIPS} />
-          <TouchableOpacity style={styles.promoTeaser} activeOpacity={0.9} onPress={() => setSeg('promo')}>
+          {demo ? <ClipStrip title="🎬 Reels das lojas" clips={SHOP_CLIPS} /> : null}
+          {demo ? <TouchableOpacity style={styles.promoTeaser} activeOpacity={0.9} onPress={() => setSeg('promo')}>
             <Ionicons name="flash" size={20} color="#fff" />
             <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={{ color: '#fff', fontWeight: '800' }}>Ofertas relâmpago, cupons e combos</Text>
               <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 12 }}>Até 40% off · acaba hoje</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#fff" />
-          </TouchableOpacity>
+          </TouchableOpacity> : null}
           <SectionHead title="⭐ Destaques para você" action="Ver loja" onAction={() => goTo('loja')} />
           <ShopGrid>
             {grid.map(({ p, sp }) => (

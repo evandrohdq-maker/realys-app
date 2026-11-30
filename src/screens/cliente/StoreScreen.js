@@ -22,6 +22,8 @@ import { FoodHighlights } from './FoodHighlights';
 import { byStoreTrust } from '../../storeTrust';
 import { ShopHero, CircleShortcuts, ShopHead, ShopProductCard as ProductCard, ShopGrid, StoreRow } from '../../components/ShopKit';
 import { SegTabs, SpotlightCarousel, ClipStrip, PromoSector } from '../../components/AdKit';
+import { AvisoIlustrativas } from '../../components/Ilustrativa';
+import { demoVisivel } from '../../vitrineDemo';
 import {
   FOOD_SPOTLIGHT, FOOD_CLIPS, FOOD_FLASH, FOOD_COUPONS, FOOD_COMBOS,
   MERCADO_SPOTLIGHT, MERCADO_CLIPS, MERCADO_FLASH, MERCADO_COUPONS, MERCADO_COMBOS,
@@ -68,6 +70,7 @@ export default function StoreScreen({ openVoice, goTo, explore, navigate, food }
   const [q, setQ] = useState('');
   const [cat, setCat] = useState(food ? 'todos' : 'Todos');
   const [searched, setSearched] = useState('');
+  const demo = demoVisivel(state, food ? 'comida' : 'loja');
   const [seg, setSeg] = useState('cardapio');
   // Filtro de classe/subclasse do Food: { classe, subclasse } ou null (Tudo).
   const [foodCls, setFoodCls] = useState(null);
@@ -380,10 +383,11 @@ export default function StoreScreen({ openVoice, goTo, explore, navigate, food }
       ) : null}
       {/* Lojas que o cliente segue (ou para seguir): tocar abre a página da loja. */}
       {!q ? <FollowedStores food={food} /> : null}
-      {food && !q ? <SpotlightCarousel ads={FOOD_SPOTLIGHT} onOpen={openAd} /> : null}
+      {demo && !q ? <AvisoIlustrativas /> : null}
+      {food && demo && !q ? <SpotlightCarousel ads={FOOD_SPOTLIGHT} onOpen={openAd} /> : null}
       {!q ? (food ? <ShopHero title="Comida" sub={mode === 'reservas' ? 'Os melhores rolês perto de você, com mesa garantida' : 'O que você tá a fim, na sua porta'} /> : <ShopHero title="Loja Realyz" sub="Só loja de verdade. As melhores aparecem primeiro" />) : null}
       {food ? null : <CircleShortcuts items={CATEGORIES} value={cat} onPress={setCat} />}
-      {food && !q ? <ClipStrip title="🎬 Reels da cozinha" clips={FOOD_CLIPS} food /> : null}
+      {food && demo && !q ? <ClipStrip title="🎬 Reels da cozinha" clips={FOOD_CLIPS} food /> : null}
       {food && !q ? (
         <TouchableOpacity style={styles.promoTeaser} activeOpacity={0.9} onPress={() => setSeg('promo')}>
           <Text style={{ fontSize: 18 }}>🔥</Text>

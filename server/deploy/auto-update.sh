@@ -49,6 +49,22 @@ if [ -f "$ENVF" ] && ! grep -q '^IA_URL=' "$ENVF" && [ ! -f /var/lib/realys/ia-t
   fi
 fi
 
+# Taxas reais (30/11/2026): comissão de Loja e Comida em 10% (antes 0 na fase de testes). Uma vez só.
+# E, quando houver como receber Pix (API do banco ou PIX_CHAVE_MANUAL), desliga os depósitos de teste e
+# libera as compras. Sem chave Pix, as compras seguem travadas (não há como o cliente pagar).
+if [ -f "$ENVF" ]; then
+  MUDOU=0
+  if [ ! -f /var/lib/realys/taxas-reais ]; then
+    sed -i -E 's/^ORDER_FEE_PCT=0$/ORDER_FEE_PCT=10/; s/^FOOD_FEE_PCT=0$/FOOD_FEE_PCT=10/' "$ENVF"
+    mkdir -p /var/lib/realys && touch /var/lib/realys/taxas-reais && MUDOU=1 && log "taxas reais ligadas: Loja 10%, Comida 10%"
+  fi
+  if grep -qE '^(PIX_CHAVE_MANUAL|PIX_CLIENT_ID)=.+' "$ENVF" && grep -qE '^(TEST_DEPOSITS=true|COMPRAS_LIBERADAS=false)$' "$ENVF"; then
+    sed -i -E 's/^TEST_DEPOSITS=true$/TEST_DEPOSITS=false/; s/^COMPRAS_LIBERADAS=false$/COMPRAS_LIBERADAS=true/' "$ENVF"
+    MUDOU=1 && log "Pix configurado: depósitos de teste desligados e compras liberadas"
+  fi
+  [ "$MUDOU" = 1 ] && systemctl restart realys
+fi
+
 git -C "$REPO" fetch -q origin main || { log "sem acesso ao GitHub"; exit 0; }
 ATUAL=$(git -C "$REPO" rev-parse HEAD)
 NOVA=$(git -C "$REPO" rev-parse origin/main)

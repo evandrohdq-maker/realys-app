@@ -121,7 +121,18 @@ export function PixPayHost() {
   const pixValue = mode === 'saldo' ? +(total - avail).toFixed(2) : total;
   const demoCode = `00020126580014BR.GOV.BCB.PIX0136realys-pagamentos5204000053039865406${pixValue.toFixed(2)}5802BR5906REALYS6009SAO PAULO62070503***`;
   const real = conectado(state);
-  const code = real ? (dep && dep.pix ? dep.pix.copiaECola : dep && dep.status === 'confirmado' ? 'Depósito de teste: o valor já entrou na sua carteira.' : 'Gerando o Pix…') : demoCode;
+  // Pix manual (o servidor ainda sem a API do banco): mostra a chave do Realyz, o valor e a referência;
+  // o Realyz confirma quando o Pix cair e a compra continua sozinha.
+  const man = dep && dep.manual;
+  const code = real
+    ? dep && dep.pix
+      ? dep.pix.copiaECola
+      : man
+      ? `Chave Pix: ${man.chave}\nFavorecido: ${man.nome}\nValor: ${brl(man.valor)}\nNa mensagem do Pix, escreva: ${man.referencia}\nO Realyz confirma em alguns minutos e a compra continua sozinha.`
+      : dep && dep.status === 'confirmado'
+      ? 'Depósito de teste: o valor já entrou na sua carteira.'
+      : 'Gerando o Pix…'
+    : demoCode;
   // Conta ligada ao servidor: o Pix é uma cobrança de verdade na conta do Realyz (ou, na fase de testes, entra na hora).
   const concluir = (w) => {
     if (w) dispatch({ type: 'SERVER_WALLET', balance: w.balance, giftCredits: w.giftCredits });
@@ -219,8 +230,8 @@ export function PixPayHost() {
                   {mode === 'saldo' ? `+ ${brl(avail)} do seu saldo Realyz` : 'Valor inteiro no Pix'} · o Pix vira saldo Realyz e paga a compra na hora
                 </Text>
               </View>
-              <Text style={styles.copyLabel}>Pix copia e cola</Text>
-              <Text style={styles.copy} selectable numberOfLines={2}>
+              <Text style={styles.copyLabel}>{man ? 'Pague pelo app do seu banco' : 'Pix copia e cola'}</Text>
+              <Text style={styles.copy} selectable numberOfLines={man ? 6 : 2}>
                 {code}
               </Text>
               <TouchableOpacity style={[styles.payBtn, busy && { opacity: 0.7 }]} onPress={paid} disabled={busy} activeOpacity={0.85}>
