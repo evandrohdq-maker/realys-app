@@ -880,7 +880,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
         ) : null}
         <View style={[StyleSheet.absoluteFill, full && { display: 'none' }]} pointerEvents="box-none">
 
-        <View style={[styles.liveTop, { paddingTop: insets.top + 12 }]}>
+        <View style={[styles.liveTop, { paddingTop: insets.top + 12, zIndex: 5 }]}>
           {onAir ? (
             <View style={styles.liveBadge}>
               <Text style={styles.liveBadgeText}>AO VIVO</Text>
@@ -1033,7 +1033,11 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
         ) : null}
 
         {mine && !onAir ? (
-          <View style={styles.goLive}>
+          <View style={[styles.goLive, { maxHeight: Dimensions.get('window').height - insets.top - 124 }]}>
+            {/* Rola: no computador (e em tela baixa) o cartão é mais alto que a janela; sem rolar, o topo
+                (segmento, categoria) ficava fora da tela e não dava para digitar. O cartão para abaixo da barra
+                de cima, senão cobria o X de fechar. */}
+            <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 18 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
             <Text style={styles.goLiveTitle}>Entrar ao vivo</Text>
             <Text style={{ color: colors.muted, marginBottom: 12 }}>Sua galera recebe o aviso na hora.</Text>
             {/* Segmento: a pessoa escreve (ex.: Radialista, Sertanejo, Futebol virtual) e, conforme
@@ -1159,6 +1163,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
               <Ionicons name="radio-outline" size={20} color="#fff" />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '700', fontSize: 16, marginLeft: 8 }}>Entrar ao vivo</Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
         ) : null}
 
@@ -1419,7 +1424,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(168,121,10,0.3)',
-    padding: 18,
+    overflow: 'hidden',
   },
   goLiveTitle: { color: colors.text, fontSize: 20, fontWeight: '700', marginBottom: 4 },
   goLiveInput: {
