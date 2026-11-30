@@ -1820,6 +1820,10 @@ const MIGRATIONS = [
   `,  // Pagar assinatura com Pix: o depósito guarda para o que é (Date+ ou plano) e ativa quando o Pix cai.
   `
   ALTER TABLE deposits ADD COLUMN destino TEXT;
+  `,  // Central 24 h: quem da central tratou cada alerta (operador designado pelo administrador) e quando.
+  `
+  ALTER TABLE alertas ADD COLUMN tratado_por TEXT;
+  ALTER TABLE alertas ADD COLUMN tratado_em INTEGER;
   `,
 ];
 

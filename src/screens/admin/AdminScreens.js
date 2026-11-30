@@ -61,20 +61,26 @@ function TeleGratisAdmin() {
 
 // Central de segurança (com o servidor no ar): lista os alertas abertos e atualiza sozinha.
 const KIND_LABEL = { chave: 'Chave do motorista', coacao: 'Coação (resposta de segurança)', perigo: 'Em perigo agora', denuncia: 'Denúncia', emergencia: 'Emergência médica' };
-function CentralSeguranca() {
+// Usada pelo administrador (Geral) e pelos operadores da central 24 h (aba Central, papel "central").
+export function CentralSeguranca() {
   const { state, dispatch } = useStore();
   const on = serverOn();
+  const ehAdmin = !!(state.user && (state.user.roles || []).includes('admin') && !state.user.readOnly);
+  const carregar = () => api('GET', '/central/alertas').then((r) => dispatch({ type: 'CENTRAL_LOAD', items: r.items })).catch(() => {});
   useEffect(() => {
     if (!on) return;
-    api('GET', '/admin/alertas').then((r) => dispatch({ type: 'CENTRAL_LOAD', items: r.items })).catch(() => {});
+    carregar();
+    // A cada 20 s também (além do aviso na hora pelo servidor), para nunca ficar alerta parado na tela.
+    const t = setInterval(carregar, 20000);
+    return () => clearInterval(t);
   }, [on]);
   if (!on) return null;
   const list = (state.centralAlerts || []).filter((x) => x.status === 'aberto' || x.status === 'em_acompanhamento');
   const act = (x, acao) =>
     state.user && state.user.readOnly
-      ? Alert.alert('Acesso de analista', 'Atender ou marcar chamada falsa é só com o administrador.')
-      : api('POST', `/admin/alertas/${x.id}/${acao}`, {})
-      .then(() => dispatch({ type: 'CENTRAL_SET', id: x.id, status: acao === 'falso' ? 'falso' : 'atendido' }))
+      ? Alert.alert('Acesso de analista', 'Atender ou marcar chamada falsa é só com a central.')
+      : api('POST', `/central/alertas/${x.id}/${acao}`, {})
+      .then((r) => (acao === 'assumir' ? carregar() : dispatch({ type: 'CENTRAL_SET', id: x.id, status: acao === 'falso' ? 'falso' : 'atendido' })))
       .catch((e) => Alert.alert('Não deu certo', (e && e.message) || 'Tente de novo.'));
   return (
     <Section title={`🛡️ Central de segurança${list.length ? ` (${list.length})` : ''}`}>
@@ -88,6 +94,7 @@ function CentralSeguranca() {
             {x.local && x.local.endereco ? `🏠 ${x.local.endereco}` : x.local && x.local.lat != null ? `📍 ${x.local.lat.toFixed(5)}, ${x.local.lon.toFixed(5)}` : '📍 aguardando localização'}
             {x.avisado ? ' · profissional de plantão avisado' : ''}
             {(x.por || []).length ? ` · acompanhando: ${x.por.join(', ')}` : ''}
+            {x.tratadoPor ? ` · central: ${x.tratadoPor}` : ''}
           </Text>
           <Row style={{ marginTop: 10 }}>
             {x.local && x.local.lat != null ? (
@@ -95,9 +102,15 @@ function CentralSeguranca() {
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Mapa</Text>
               </TouchableOpacity>
             ) : null}
+            {!x.tratadoPor ? (
+              <TouchableOpacity onPress={() => act(x, 'assumir')} style={{ marginRight: 16 }}>
+                <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '800' }}>Assumir</Text>
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity onPress={() => act(x, 'atendido')} style={{ marginRight: 16 }}>
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.success, fontWeight: '700' }}>Atendido</Text>
             </TouchableOpacity>
+            {ehAdmin ? (
             <TouchableOpacity
               onPress={() =>
                 Alert.alert('Chamada falsa?', 'Só quando a polícia ou a segurança confirmar. A conta é bloqueada e o saldo fica retido.', [
@@ -108,10 +121,55 @@ function CentralSeguranca() {
             >
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.danger, fontWeight: '700' }}>Chamada falsa</Text>
             </TouchableOpacity>
+            ) : null}
           </Row>
         </Card>
       ))}
     </Section>
+  );
+}
+
+// Tela dos operadores da central 24 h (designados pelo administrador): só os alertas, em tempo real.
+export function CentralScreen() {
+  return (
+    <Screen>
+      <Title sub="Alertas de segurança e emergência em tempo real. Assuma o alerta, ligue para a polícia ou o SAMU se precisar e marque atendido.">Central 24 h</Title>
+      <CentralSeguranca />
+    </Screen>
+  );
+}
+
+// Operadores da central 24 h: o administrador escolhe pelo *usuário e tira quando quiser.
+function OperadoresCentral() {
+  const [items, setItems] = useState(null);
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    if (serverOn()) api('GET', '/admin/central/operadores').then((r) => setItems(r.items)).catch(() => setItems([]));
+  }, []);
+  if (!serverOn() || !items) return null;
+  const mudar = (username, on) =>
+    api('POST', '/admin/central/operadores', { username, on })
+      .then((r) => (setItems(r.items), setQ('')))
+      .catch((e) => Alert.alert('Não deu certo', e.message));
+  return (
+    <Card>
+      <Text style={{ fontWeight: '800', color: colors.text, fontSize: 16 }}>Operadores da central 24 h</Text>
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Recebem os alertas na hora (também com o app fechado) e veem a aba Central 24 h no Perfil. Chamada falsa continua só com o administrador.</Text>
+      {items.map((u) => (
+        <Row key={u.id} style={{ justifyContent: 'space-between', marginTop: 8 }}>
+          <Text style={{ color: colors.text }}>{u.name} · *{u.username}</Text>
+          <TouchableOpacity onPress={() => mudar(u.username, false)}>
+            <Text style={{ color: colors.danger, fontWeight: '700' }}>Tirar</Text>
+          </TouchableOpacity>
+        </Row>
+      ))}
+      <Row style={{ marginTop: 10 }}>
+        <TextInput value={q} onChangeText={setQ} placeholder="*usuário da pessoa" placeholderTextColor={colors.muted} autoCapitalize="none" style={{ flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, color: colors.text }} />
+        <TouchableOpacity onPress={() => q.trim() && mudar(q.trim(), true)} style={{ marginLeft: 10 }}>
+          <Text style={{ color: colors.primary, fontWeight: '800' }}>Adicionar</Text>
+        </TouchableOpacity>
+      </Row>
+    </Card>
   );
 }
 
@@ -169,7 +227,7 @@ function HireNotices() {
   );
 }
 import { View, TouchableOpacity, Alert, Linking } from 'react-native';
-import { Text } from '../../responsive';
+import { Text, TextInput } from '../../responsive';
 import { CONSELHO_TEXT, CONSULTA_URL, professionOf } from '../../credentials';
 import { useStore } from '../../store';
 import { platformStats } from '../../data';
@@ -296,6 +354,7 @@ export function AdminOverview() {
       <HireNotices />
 
       {/* Central de segurança 24 h (servidor): todos os alertas chegam aqui na hora. */}
+      <OperadoresCentral />
       <CentralSeguranca />
 
       {/* Chave de segurança dos motoristas: alerta silencioso com GPS e dados da corrida. */}

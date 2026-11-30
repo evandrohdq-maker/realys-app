@@ -372,6 +372,11 @@ const withUserRole = (user) => {
     return { ...user, roles: ADMIN_ALL_ROLES, ...(roles.includes('admin') ? {} : { readOnly: true }), verified: true };
   }
   const isAdmin = roles.includes('admin');
+  // Operador da central 24 h: não é um perfil para trocar (não tem abas próprias). Vira só uma marca,
+  // e a aba Central 24 h aparece no Perfil.
+  const central = roles.includes('central');
+  roles = roles.filter((r) => r !== 'central');
+  if (central) user = { ...user, central: true };
   if (!isAdmin && user.cpf) roles = roles.filter((r) => r !== 'empresa' && r !== 'fornecedor');
   if (!roles.includes('cliente')) roles = [...roles, 'cliente'];
   return { ...user, roles };
