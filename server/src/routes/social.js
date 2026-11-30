@@ -668,10 +668,12 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     // Abriu a conversa: o que a outra pessoa mandou fica lido (e entregue), e ela fica sabendo na hora.
     marcarLidas(other, user.id);
     limparVencidas();
-    return db.prepare('SELECT id, client_id AS clientId, from_id AS "from", to_id AS "to", text, media, media_type AS mediaType, file_name AS fileName, transcricao, created_at AS at, delivered_at AS deliveredAt, read_at AS readAt, ia, vistas_max AS vistasMax, vistas FROM messages WHERE ((from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)) AND created_at < ? ORDER BY created_at DESC LIMIT 100')
-      .all(user.id, other, other, user.id, before)
+    return db.prepare(`SELECT id, client_id AS clientId, from_id AS "from", to_id AS "to", text, media, media_type AS mediaType, file_name AS fileName, transcricao, created_at AS at, delivered_at AS deliveredAt, read_at AS readAt, ia, vistas_max AS vistasMax, vistas, apagada,
+        CASE WHEN from_id = ? THEN estrela_de ELSE estrela_para END AS estrela
+      FROM messages WHERE ((from_id = ? AND to_id = ? AND oculta_de = 0) OR (from_id = ? AND to_id = ? AND oculta_para = 0)) AND created_at < ? ORDER BY created_at DESC LIMIT 100`)
+      .all(user.id, user.id, other, other, user.id, before)
       .reverse()
-      .map(({ vistasMax, vistas, ...m }) => comLimite(m, vistasMax, vistas));
+      .map(({ vistasMax, vistas, apagada, estrela, ...m }) => ({ ...comLimite(m, vistasMax, vistas), apagada: !!apagada || undefined, estrela: !!estrela || undefined }));
   });
 
   // Abrir foto/vídeo/áudio com visualização limitada (só quem recebeu). Conta uma vista e devolve o
@@ -707,6 +709,44 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     if (acabou && m.media) apagarMidiaDaMsg(m);
     return { apagada: acabou };
   });
+
+  // Apagar mensagem: "para mim" some só da minha conversa; "para todos" (só quem mandou, até 2 dias
+  // depois) troca por "Mensagem apagada" nas duas pontas. O arquivo não é apagado do disco: ele pode
+  // ter sido encaminhado para outras conversas.
+  const minhaMsg = (id, user) => {
+    const m = db.prepare('SELECT * FROM messages WHERE id = ?').get(String(id));
+    if (!m || (m.from_id !== user.id && m.to_id !== user.id)) fail(404, 'Mensagem não encontrada.');
+    return m;
+  };
+  r.post('/messages/:id/apagar', ({ params, body, user }) => {
+    const m = minhaMsg(params.id, user);
+    if (body && body.todos) {
+      if (m.from_id !== user.id) fail(403, 'Só quem mandou pode apagar para todos.');
+      if (now() - m.created_at > 2 * 24 * 3600 * 1000) fail(400, 'Já passou o prazo de 2 dias para apagar para todos. Você ainda pode apagar para você.', 'prazo');
+      db.prepare("UPDATE messages SET apagada = 1, text = '', media = NULL, media_type = NULL, file_name = NULL, transcricao = NULL WHERE id = ?").run(m.id);
+      hub.send(m.to_id, 'message_apagada', { id: m.id, with: m.from_id });
+      return { id: m.id, apagada: true };
+    }
+    db.prepare(`UPDATE messages SET ${m.from_id === user.id ? 'oculta_de' : 'oculta_para'} = 1 WHERE id = ?`).run(m.id);
+    return { id: m.id, oculta: true };
+  });
+  // Estrela (favoritar): cada pessoa marca as suas.
+  r.post('/messages/:id/estrela', ({ params, body, user }) => {
+    const m = minhaMsg(params.id, user);
+    const on = !(body && body.on === false);
+    db.prepare(`UPDATE messages SET ${m.from_id === user.id ? 'estrela_de' : 'estrela_para'} = ? WHERE id = ?`).run(on ? 1 : 0, m.id);
+    return { id: m.id, estrela: on };
+  });
+  // Denunciar uma mensagem recebida: vira denúncia do perfil de quem mandou, com a mensagem anexada.
+  r.post('/messages/:id/denunciar', ({ params, body, user }) => {
+    const m = minhaMsg(params.id, user);
+    if (m.from_id === user.id) fail(400, 'Essa mensagem é sua.');
+    const motivo = `Mensagem ${m.id}${m.media ? ` (${m.media_type || 'mídia'})` : ''}: ${String((body && body.reason) || 'denúncia na conversa').slice(0, 300)}`;
+    const id = newId('rp');
+    db.prepare('INSERT INTO reports (id, from_id, target_kind, target_id, reason, created_at) VALUES (?,?,?,?,?,?)').run(id, user.id, 'user', m.from_id, motivo, now());
+    if (protecao) protecao.denuncia(id, 'user', m.from_id, motivo);
+    return { id, status: 'aberta' };
+  }, { status: 201 });
 
   // ── Denúncias (fake news, golpe, perfil falso) ──
   r.post('/reports', ({ body, user }) => {

@@ -4,7 +4,8 @@
 // No celular ocupa a tela inteira; no computador abre numa moldura grande no meio da tela, com o
 // fundo escurecido e desfocado.
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, Modal, TouchableOpacity, Image, Platform, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, Modal, TouchableOpacity, Image, Platform, useWindowDimensions, ScrollView } from 'react-native';
+import { salvarMidia } from '../midiaAcoes';
 import { Text } from '../responsive';
 import { useSomAberto } from '../somAberto';
 import { realWidth } from '../webFrame';
@@ -19,8 +20,10 @@ try {
 const srcOf = (v) => (typeof v === 'string' ? { uri: v } : v); // url ou arquivo do app (require)
 
 // items: [{ photo, video, poster, title, sub }] · index: qual abre primeiro
+// opts (conversas): topo(it) = botões do topo (estrela, encaminhar); acoes(it, ctl) = itens do menu ⋮
+// (Mostrar na conversa, Apagar, Denunciar…). O menu sempre tem Todas as mídias, Compartilhar, Salvar e Girar.
 let openListener = null;
-export const openMedia = (items, index = 0) => openListener && openListener({ items: (items || []).filter((x) => x && (x.photo || x.video)), index });
+export const openMedia = (items, index = 0, opts = null) => openListener && openListener({ items: (items || []).filter((x) => x && (x.photo || x.video)), index, opts });
 
 export function MediaViewerHost() {
   const [req, setReq] = useState(null);
@@ -29,10 +32,10 @@ export function MediaViewerHost() {
     return () => (openListener = null);
   }, []);
   if (!req || !req.items.length) return null;
-  return <MediaViewer items={req.items} start={req.index} onClose={() => setReq(null)} />;
+  return <MediaViewer items={req.items} start={req.index} opts={req.opts} onClose={() => setReq(null)} />;
 }
 
-export function MediaViewer({ items, start = 0, onClose }) {
+export function MediaViewer({ items, start = 0, onClose, opts }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   // No site a largura das telas fica presa na coluna do meio (760, src/webFrame.js); o player abre na
@@ -43,6 +46,24 @@ export function MediaViewer({ items, start = 0, onClose }) {
   const [i, setI] = useState(Math.max(0, Math.min(start, items.length - 1)));
   const it = items[i];
   const go = (d) => setI((x) => (x + d + items.length) % items.length);
+  const [menu, setMenu] = useState(false);
+  const [grade, setGrade] = useState(false);
+  const [giro, setGiro] = useState(0);
+  const [, refaz] = useState(0);
+  useEffect(() => setGiro(0), [i]);
+  const ctl = { fechar: onClose, irPara: setI, atualizar: () => refaz((n) => n + 1) };
+  const url = it ? (it.video ? (typeof it.video === 'string' ? it.video : null) : typeof it.photo === 'string' ? it.photo : null) : null;
+  const itensMenu = it
+    ? [
+        ...(items.length > 1 || (opts && opts.todas) ? [{ label: 'Todas as mídias', icon: 'grid-outline', onPress: () => setGrade(true) }] : []),
+        ...((opts && opts.acoes && opts.acoes(it, ctl).filter((x) => !x.perigo)) || []),
+        ...(url ? [{ label: 'Compartilhar', icon: 'share-social-outline', onPress: () => salvarMidia(url, { video: !!it.video, compartilhar: true }) }] : []),
+        ...(url ? [{ label: 'Salvar', icon: 'download-outline', onPress: () => salvarMidia(url, { video: !!it.video }) }] : []),
+        ...(it.photo ? [{ label: 'Girar', icon: 'refresh-outline', onPress: () => setGiro((g) => (g + 90) % 360) }] : []),
+        ...((opts && opts.acoes && opts.acoes(it, ctl).filter((x) => x.perigo)) || []),
+      ]
+    : [];
+  const botoesTopo = (it && opts && opts.topo && opts.topo(it, ctl)) || [];
   // Teclado no computador: setas passam, Esc fecha.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
@@ -70,16 +91,66 @@ export function MediaViewer({ items, start = 0, onClose }) {
           ) : it.video ? (
             <View style={st.center}><Text style={{ color: '#fff' }}>Vídeo indisponível neste aparelho.</Text></View>
           ) : (
-            <Image source={srcOf(it.photo)} style={StyleSheet.absoluteFill} resizeMode="contain" />
+            <Image source={srcOf(it.photo)} style={[StyleSheet.absoluteFill, giro ? { transform: [{ rotate: `${giro}deg` }] } : null]} resizeMode="contain" />
           )}
 
           {/* Topo: contagem e fechar */}
           <View style={[st.top, { paddingTop: desk ? 14 : insets.top + 10 }]} pointerEvents="box-none">
             {many ? <Text style={st.count}>{i + 1} de {items.length}</Text> : <View />}
-            <TouchableOpacity style={st.btn} onPress={onClose} accessibilityLabel="Fechar" hitSlop={10}>
-              <Ionicons name="close" size={24} color="#fff" />
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {botoesTopo.map((b) => (
+                <TouchableOpacity key={b.label} style={[st.btn, { marginRight: 8 }]} onPress={() => b.onPress(ctl)} accessibilityLabel={b.label} hitSlop={6}>
+                  <Ionicons name={b.icon} size={21} color={b.cor || '#fff'} />
+                </TouchableOpacity>
+              ))}
+              {itensMenu.length ? (
+                <TouchableOpacity style={[st.btn, { marginRight: 8 }]} onPress={() => setMenu(true)} accessibilityLabel="Mais opções" hitSlop={6}>
+                  <Ionicons name="ellipsis-vertical" size={20} color="#fff" />
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity style={st.btn} onPress={onClose} accessibilityLabel="Fechar" hitSlop={10}>
+                <Ionicons name="close" size={24} color="#fff" />
+              </TouchableOpacity>
+            </View>
           </View>
+          {menu ? (
+            <View style={StyleSheet.absoluteFill}>
+              <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setMenu(false)} accessibilityLabel="Fechar o menu" />
+              <View style={[st.menu, { top: (desk ? 14 : insets.top + 10) + 46 }]}>
+                {itensMenu.map((m) => (
+                  <TouchableOpacity key={m.label} style={st.menuItem} onPress={() => (setMenu(false), m.onPress(ctl))} accessibilityLabel={m.label}>
+                    <Ionicons name={m.icon} size={19} color={m.perigo ? '#D64545' : '#2B2925'} />
+                    <Text style={[st.menuT, m.perigo && { color: '#D64545' }]}>{m.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {grade ? (
+            // Todas as mídias: grade de miniaturas; tocar abre aquela.
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0D12' }]}>
+              <View style={[st.top, { position: 'relative', paddingTop: desk ? 14 : insets.top + 10 }]}>
+                <Text style={st.count}>Todas as mídias · {items.length}</Text>
+                <TouchableOpacity style={st.btn} onPress={() => setGrade(false)} accessibilityLabel="Voltar" hitSlop={10}>
+                  <Ionicons name="close" size={24} color="#fff" />
+                </TouchableOpacity>
+              </View>
+              <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', padding: 4 }}>
+                {items.map((x, k) => (
+                  <TouchableOpacity key={k} onPress={() => (setI(k), setGrade(false))} style={{ width: `${100 / (desk ? 5 : 3)}%`, aspectRatio: 1, padding: 2 }} accessibilityLabel={`Abrir a mídia ${k + 1}`}>
+                    {x.photo || x.poster ? (
+                      <Image source={srcOf(x.photo || x.poster)} style={{ flex: 1, borderRadius: 6, backgroundColor: '#222' }} resizeMode="cover" />
+                    ) : (
+                      <View style={{ flex: 1, borderRadius: 6, backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name="play" size={26} color="#fff" />
+                      </View>
+                    )}
+                    {x.estrela ? <Ionicons name="star" size={14} color="#F5C331" style={{ position: 'absolute', right: 6, bottom: 6 }} /> : null}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
 
           {/* Anterior e próximo */}
           {many ? (
@@ -202,6 +273,9 @@ function VideoNativo({ source }) {
 }
 
 const st = StyleSheet.create({
+  menu: { position: 'absolute', right: 12, minWidth: 230, backgroundColor: '#fff', borderRadius: 16, paddingVertical: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 16, elevation: 12 },
+  menuItem: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
+  menuT: { color: '#2B2925', fontSize: 15.5, marginLeft: 12 },
   backdrop: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
   backdropDesk: { backgroundColor: 'rgba(20,18,14,0.78)', ...(Platform.OS === 'web' ? { backdropFilter: 'blur(10px)' } : null) },
   frame: { backgroundColor: '#000', overflow: 'hidden' },

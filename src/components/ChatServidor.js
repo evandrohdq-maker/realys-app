@@ -15,6 +15,8 @@ import { colors } from '../theme';
 import * as ImagePicker from 'expo-image-picker';
 import { Photo } from './ui';
 import { openMedia } from './MediaViewer';
+import EnviarSheet from './EnviarSheet';
+import MenuAcoes from './MenuAcoes';
 import { useGravador, podeGravarAudio } from '../audioRec';
 import { usePrivateScreen } from '../privacyGuard';
 import * as DocumentPicker from 'expo-document-picker';
@@ -144,12 +146,81 @@ export default function ChatServidor() {
   const [emojis, setEmojis] = useState(false);
   const [escolha, setEscolha] = useState(null); // mídia pronta, esperando escolher como vai: { uri, mime, tipo }
   const [vendo, setVendo] = useState(null); // mídia de visualização limitada aberta agora: { id, url, tipo }
+  // Encaminhar uma foto/vídeo/texto para amigos; posição de cada mensagem (para "Mostrar na conversa").
+  const [encaminhar, setEncaminhar] = useState(null);
+  const posicoes = useRef({});
+  const [destaque, setDestaque] = useState(null);
+  const [menuMsg, setMenuMsg] = useState(null);
   if (!open) return null;
   const close = () => {
     if (grav.gravando) grav.cancelar();
     dispatch({ type: 'CLOSE_SERVER_CHAT' });
   };
   const amigos = negocio === false;
+
+  // ---------- Ações nas mensagens (modelo do WhatsApp): estrela, encaminhar, apagar, denunciar ----------
+  const trocar = (id, patch) => setMsgs((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  const estrela = (m) => {
+    const on = !m.estrela;
+    trocar(m.id, { estrela: on });
+    api('POST', `/messages/${m.id}/estrela`, { on }).catch(() => trocar(m.id, { estrela: !on }));
+    return on;
+  };
+  const apagar = (m, depois) => {
+    const vai = (todos) =>
+      api('POST', `/messages/${m.id}/apagar`, { todos })
+        .then(() => (todos ? trocar(m.id, { apagada: true, text: '', media: null }) : setMsgs((l) => l.filter((x) => x.id !== m.id)), depois && depois()))
+        .catch((e) => Alert.alert('Não foi apagada', e.message || 'Tente de novo.'));
+    const itens = [{ label: 'Apagar para mim', icon: 'trash-outline', onPress: () => vai(false) }];
+    if (m.from === me && !m.apagada && Date.now() - (m.at || 0) < 2 * 24 * 3600 * 1000) itens.push({ label: 'Apagar para todos', icon: 'trash', perigo: true, onPress: () => vai(true) });
+    setMenuMsg({ titulo: 'Apagar mensagem?', texto: m.from === me ? 'Para todos: some para as duas pessoas (até 2 dias depois de enviar).' : 'Ela some só da sua conversa.', itens });
+  };
+  const denunciar = (m) =>
+    Alert.alert('Denunciar mensagem?', `A mensagem vai para a equipe do Realyz analisar junto com o perfil de ${open.name}.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Denunciar',
+        style: 'destructive',
+        onPress: () => api('POST', `/messages/${m.id}/denunciar`, { reason: 'denúncia na conversa' }).then(() => Alert.alert('Denúncia enviada', 'Obrigado. A equipe do Realyz vai analisar.')).catch((e) => Alert.alert('Não foi enviada', e.message || 'Tente de novo.')),
+      },
+    ]);
+  const mostrarNaConversa = (m) => {
+    const y = posicoes.current[m.id];
+    if (scroll.current && y != null) scroll.current.scrollTo({ y: Math.max(0, y - 120), animated: true });
+    setDestaque(m.id);
+    setTimeout(() => setDestaque((d) => (d === m.id ? null : d)), 2200);
+  };
+  // Fotos e vídeos da conversa (sem os de visualização limitada), para o visualizador e "Todas as mídias".
+  const midias = todas.filter((m) => m.media && !m.efemera && !m.apagada && (m.mediaType === 'foto' || m.mediaType === 'video'));
+  const abrirMidia = (m) => {
+    const items = midias.map((x) => ({ [x.mediaType === 'video' ? 'video' : 'photo']: mediaUrl(x.media), msg: x, estrela: x.estrela, sub: x.text || undefined }));
+    const idx = Math.max(0, midias.findIndex((x) => x.id === m.id));
+    openMedia(items, idx, {
+      todas: true,
+      topo: (it) => [
+        { label: it.estrela ? 'Tirar a estrela' : 'Marcar com estrela', icon: it.estrela ? 'star' : 'star-outline', cor: it.estrela ? '#F5C331' : '#fff', onPress: (c) => ((it.estrela = estrela({ ...it.msg, estrela: it.estrela })), c.atualizar()) },
+        { label: 'Encaminhar', icon: 'arrow-redo-outline', onPress: (c) => (c.fechar(), setEncaminhar({ media: it.msg.media, mediaType: it.msg.mediaType })) },
+      ],
+      acoes: (it) => [
+        { label: 'Mostrar na conversa', icon: 'chatbubble-ellipses-outline', onPress: (c) => (c.fechar(), setTimeout(() => mostrarNaConversa(it.msg), 250)) },
+        ...(it.photo ? [{ label: 'Usar como foto do perfil', icon: 'person-circle-outline', onPress: () => Alert.alert('Foto do perfil', 'Usar esta foto no seu perfil?', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Usar', onPress: () => (dispatch({ type: 'SET_MY_PROFILE', profile: { photo: it.photo } }), Alert.alert('Pronto', 'A foto do seu perfil foi trocada.')) }]) }] : []),
+        { label: 'Apagar', icon: 'trash-outline', perigo: true, onPress: (c) => (c.fechar(), setTimeout(() => apagar(it.msg), 250)) },
+        ...(it.msg.from !== me ? [{ label: `Denunciar ${String(open.name || '').split(' ')[0]}`, icon: 'flag-outline', perigo: true, onPress: () => denunciar(it.msg) }] : []),
+      ],
+    });
+  };
+  // Segurar a mensagem: o mesmo menu, para texto, áudio e arquivo também.
+  const opcoesMsg = (m) => {
+    if (m.pendente || m.apagada) return m.apagada ? apagar(m) : null;
+    const itens = [
+      { label: m.estrela ? 'Tirar a estrela' : 'Marcar com estrela', icon: m.estrela ? 'star' : 'star-outline', onPress: () => estrela(m) },
+      ...(m.media && !m.efemera ? [{ label: 'Encaminhar', icon: 'arrow-redo-outline', onPress: () => setEncaminhar({ media: m.media, mediaType: m.mediaType }) }] : m.text ? [{ label: 'Encaminhar', icon: 'arrow-redo-outline', onPress: () => setEncaminhar({ texto: m.text }) }] : []),
+      ...(m.media && !m.efemera && (m.mediaType === 'foto' || m.mediaType === 'video') ? [{ label: 'Abrir com as opções (salvar, compartilhar…)', icon: 'expand-outline', onPress: () => abrirMidia(m) }] : []),
+      { label: 'Apagar', icon: 'trash-outline', perigo: true, onPress: () => apagar(m) },
+      ...(m.from !== me ? [{ label: 'Denunciar', icon: 'flag-outline', perigo: true, onPress: () => denunciar(m) }] : []),
+    ];
+    setMenuMsg({ titulo: 'Mensagem', texto: String(m.text || NOME[m.mediaType] || '').slice(0, 120), itens });
+  };
   // Foto, vídeo ou áudio: sobe como arquivo privado (só as duas pessoas veem) e vai na mensagem.
   const mandarMidia = async (uri, mime, tipo, modo = 'livre', fileName) => {
     setEnviando(tipo);
@@ -327,16 +398,26 @@ export default function ChatServidor() {
             return (
               <React.Fragment key={m.id}>
               {separa ? <Text style={st.bloco}>{quando(m.at)}</Text> : null}
-              <View style={[st.bubble, mine ? st.mine : st.theirs, m.media && m.mediaType !== 'audio' && m.mediaType !== 'arquivo' && { padding: 4 }]}>
+              <TouchableOpacity
+                activeOpacity={0.9}
+                delayLongPress={350}
+                onLongPress={() => opcoesMsg(m)}
+                onLayout={(e) => (posicoes.current[m.id] = e.nativeEvent.layout.y)}
+                style={[st.bubble, mine ? st.mine : st.theirs, m.media && m.mediaType !== 'audio' && m.mediaType !== 'arquivo' && { padding: 4 }, destaque === m.id && st.destaque]}
+                accessibilityHint="Segure para ver as opções da mensagem"
+              >
                 {!mine && m.ia ? <Text style={st.ia}>Assistente virtual</Text> : null}
-                {m.efemera ? <LimitadaMsg m={m} mine={mine} onAbrir={() => abrirLimitada(m)} /> : m.media ? <MidiaMsg m={m} mine={mine} onTranscrito={load} /> : null}
-                {m.text ? <Text style={[st.text, mine && { color: '#FBF8F1' }, m.media && { paddingHorizontal: 8, paddingTop: 4 }]}>{m.text}</Text> : null}
+                {m.apagada ? (
+                  <Text style={[st.text, { fontStyle: 'italic', opacity: 0.7 }, mine && { color: '#FBF8F1' }]}>🚫 Mensagem apagada</Text>
+                ) : m.efemera ? <LimitadaMsg m={m} mine={mine} onAbrir={() => abrirLimitada(m)} /> : m.media ? <MidiaMsg m={m} mine={mine} onTranscrito={load} onAbrir={() => abrirMidia(m)} /> : null}
+                {m.text && !m.apagada ? <Text style={[st.text, mine && { color: '#FBF8F1' }, m.media && { paddingHorizontal: 8, paddingTop: 4 }]}>{m.text}</Text> : null}
                 {/* Hora e, nas minhas, as pétalas: enviada, entregue, lida (douradas). */}
                 <View style={[st.rodape, m.media && { paddingHorizontal: 8, paddingBottom: 2 }]}>
+                  {m.estrela ? <Ionicons name="star" size={11} color={mine ? '#F5C331' : '#C9A227'} style={{ marginRight: 4 }} /> : null}
                   {m.at ? <Text style={[st.hora, mine && { color: 'rgba(251,248,241,0.62)' }]}>{hora(m.at)}</Text> : null}
                   {mine ? <Petalas m={m} style={{ marginLeft: 5 }} /> : null}
                 </View>
-              </View>
+              </TouchableOpacity>
               </React.Fragment>
             );
           })}
@@ -404,6 +485,8 @@ export default function ChatServidor() {
           }}
         />
         {vendo ? <VerLimitada item={vendo} onClose={fecharLimitada} /> : null}
+        <MenuAcoes menu={menuMsg} onClose={() => setMenuMsg(null)} />
+        <EnviarSheet visible={!!encaminhar} onClose={() => setEncaminhar(null)} titulo="Encaminhar" texto={encaminhar && encaminhar.texto} midia={encaminhar && encaminhar.media ? encaminhar : null} />
       </KeyboardLift>
     </Modal>
   );
@@ -516,7 +599,7 @@ function VerLimitada({ item, onClose }) {
 }
 
 // Foto, vídeo ou áudio dentro da bolha.
-function MidiaMsg({ m, mine, onTranscrito }) {
+function MidiaMsg({ m, mine, onTranscrito, onAbrir }) {
   const url = mediaUrl(m.media);
   if (m.mediaType === 'audio')
     return (
@@ -527,11 +610,16 @@ function MidiaMsg({ m, mine, onTranscrito }) {
     );
   if (m.mediaType === 'arquivo') return <ArquivoMsg m={m} mine={mine} />;
   if (m.mediaType === 'video') {
-    if (Platform.OS === 'web') return React.createElement('video', { src: url, controls: true, style: { width: 240, maxWidth: '100%', borderRadius: 14, display: 'block' } });
-    if (EV) return <VideoNativo url={url} />;
+    const ampliar = onAbrir ? (
+      <TouchableOpacity onPress={onAbrir} style={st.ampliar} accessibilityLabel="Abrir o vídeo em tela cheia, com as opções">
+        <Ionicons name="expand" size={16} color="#fff" />
+      </TouchableOpacity>
+    ) : null;
+    if (Platform.OS === 'web') return <View>{React.createElement('video', { src: url, controls: true, style: { width: 240, maxWidth: '100%', borderRadius: 14, display: 'block' } })}{ampliar}</View>;
+    if (EV) return <View><VideoNativo url={url} />{ampliar}</View>;
   }
   return (
-    <TouchableOpacity activeOpacity={0.9} onPress={() => openMedia([{ photo: url }])} accessibilityLabel="Ver a foto">
+    <TouchableOpacity activeOpacity={0.9} onPress={onAbrir || (() => openMedia([{ photo: url }]))} accessibilityLabel="Ver a foto">
       <Photo uri={url} style={{ width: 230, height: 230, borderRadius: 14 }} fallback="📷" />
     </TouchableOpacity>
   );
@@ -630,6 +718,8 @@ function AudioNativo({ url, mine }) {
 }
 
 const st = StyleSheet.create({
+  destaque: { borderWidth: 2, borderColor: '#F5C331' },
+  ampliar: { position: 'absolute', top: 6, right: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
   headFoto: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F6EDD6', alignItems: 'center', justifyContent: 'center', marginLeft: 2 },
   headFotoImg: { width: 38, height: 38, borderRadius: 19 },
   inicial: { color: colors.primaryDark, fontWeight: '800', fontSize: 16 },

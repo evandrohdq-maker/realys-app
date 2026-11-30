@@ -1824,6 +1824,13 @@ const MIGRATIONS = [
   `
   ALTER TABLE alertas ADD COLUMN tratado_por TEXT;
   ALTER TABLE alertas ADD COLUMN tratado_em INTEGER;
+  `,  // Conversas: apagar para mim / para todos e marcar com estrela (cada lado da conversa tem o seu).
+  `
+  ALTER TABLE messages ADD COLUMN oculta_de INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE messages ADD COLUMN oculta_para INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE messages ADD COLUMN apagada INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE messages ADD COLUMN estrela_de INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE messages ADD COLUMN estrela_para INTEGER NOT NULL DEFAULT 0;
   `,
 ];
 
