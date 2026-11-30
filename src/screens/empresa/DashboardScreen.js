@@ -32,12 +32,16 @@ export default function DashboardScreen({ goTo, navigate }) {
     .slice(0, 3);
   const entradas = state.finance.filter((f) => f.type === 'entrada').reduce((s, f) => s + f.value, 0);
   const saidas = state.finance.filter((f) => f.type === 'saida').reduce((s, f) => s + f.value, 0);
+  // Nome e CNPJ da empresa da conta (antes mostrava "Mercadinho Bom Preço · CNPJ undefined" em toda conta).
+  const minha = (state.stores || []).find((x) => x.id === MY_COMPANY_ID) || {};
+  const cnpj = (state.user && state.user.cnpj) || minha.cnpj;
+  const subtitulo = [minha.name || (state.user && state.user.empresa) || 'Minha empresa', cnpj ? `CNPJ ${cnpj}` : null].filter(Boolean).join(' · ');
 
   return (
     <Screen>
       <PainelHeader
         title="Painel da empresa"
-        sub={`Mercadinho Bom Preço · CNPJ ${state.user.cnpj}`}
+        sub={subtitulo}
         stats={[
           { label: 'Vendas hoje', value: brl(todayValue) },
           { label: 'Últimos 7 dias', value: brl(week) },

@@ -4,7 +4,7 @@
 // Só aparece se a queda for confirmada com o servidor (src/conexao.js) e durar mais de 4 s.
 // Voltou a internet depois de o aviso aparecer: "Conectado" por 2 s e some.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Animated } from 'react-native';
+import { View, StyleSheet, Animated, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
@@ -17,6 +17,7 @@ const ESPERA_AVISO = 4000;
 export default function AvisoConexao() {
   const online = useConexao();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [fila, setFila] = useState(pendentes());
   const [voltou, setVoltou] = useState(false);
   // O aviso só aparece se a queda durar mais de alguns segundos (queda curtinha nem é mostrada),
@@ -51,10 +52,11 @@ export default function AvisoConexao() {
   if (!serverOn()) return null;
 
   const off = !online;
-  // Texto curto: não cobre o logo nem os botões do topo.
+  // Celular: logo abaixo do topo, sem cobrir a busca, o sino e as mensagens. Computador: no topo.
+  const estreito = width < 700;
   const texto = off ? (fila > 0 ? `Sem conexão · ${fila} esperando` : 'Sem conexão') : 'Conectado';
   return (
-    <View pointerEvents="none" style={[styles.wrap, { top: insets.top + 6 }]}>
+    <View pointerEvents="none" style={[styles.wrap, { top: insets.top + (estreito ? 62 : 6) }]}>
       <Animated.View style={[styles.pill, soft, { opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] }]} accessibilityLiveRegion="polite">
         <Ionicons name={off ? 'cloud-offline-outline' : 'cloud-done-outline'} size={14} color={off ? colors.primaryDark : colors.success} />
         <Text style={[styles.txt, { color: off ? colors.primaryDark : colors.success }]} numberOfLines={1}>
