@@ -586,7 +586,6 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     setEnded(false);
     setSource('camera');
     setTeam(null);
-    setTeamMic(true);
     setViewers(liveProp ? liveProp.viewers : 0);
     setSecs(0);
     setComments([]);
