@@ -192,6 +192,42 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     return { seq };
   }, { status: 201 });
 
+  // Reações rápidas na live: emoji ou figurinha (lista fixa, igual à do app em src/components/LiveReacoes.js).
+  // Quem assiste e o próprio streamer podem mandar; chega para todos e sobe flutuando na tela.
+  const REACOES = new Set(['😂', '🔥', '👏', '😮', '😍', '💯', '🙏', '🎉', 'gg', 'hype', 'clutch', 'lol', 'f', 'top']);
+  const lastReacao = new Map();
+  r.post('/lives/:id/reacoes', ({ params, body, user }) => {
+    const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
+    if (!l || l.status !== 'ao_vivo') fail(404, 'Essa transmissão já terminou.');
+    const valor = String((body && body.valor) || '');
+    if (!REACOES.has(valor)) fail(400, 'Reação desconhecida.');
+    const t = now();
+    if (t - (lastReacao.get(user.id) || 0) < 400) return { ok: true };
+    lastReacao.set(user.id, t);
+    marcarAssistindo(l, user.id);
+    const seq = pushFeed(l.id, { kind: 'reacao', who: user.name, uid: user.id, valor, host: user.id === l.host_id });
+    return { seq };
+  }, { status: 201 });
+
+  // Curtir um comentário (pelo número dele no feed). Uma curtida por pessoa por comentário.
+  const curtidasComent = new Map(); // liveId -> Set("seq:uid")
+  r.post('/lives/:id/comments/:seq/curtir', ({ params, user }) => {
+    const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
+    if (!l || l.status !== 'ao_vivo') fail(404, 'Essa transmissão já terminou.');
+    const alvo = parseInt(params.seq, 10);
+    const c = feedOf(l.id).items.find((i) => i.seq === alvo && i.kind === 'comment');
+    if (!c) fail(404, 'Comentário não encontrado.');
+    if (!curtidasComent.has(l.id)) curtidasComent.set(l.id, new Set());
+    const ja = curtidasComent.get(l.id);
+    const k = `${alvo}:${user.id}`;
+    if (ja.has(k)) return { curtidas: c.curtidas || 0 };
+    ja.add(k);
+    c.curtidas = (c.curtidas || 0) + 1;
+    if (user.id === l.host_id) c.streamerCurtiu = true;
+    pushFeed(l.id, { kind: 'curtida_coment', alvo, curtidas: c.curtidas, streamer: user.id === l.host_id, who: user.name, uid: user.id });
+    return { curtidas: c.curtidas };
+  });
+
   // Curtidas (coraçõezinhos): quem assiste manda de uma vez quantas tocou (até 50).
   r.post('/lives/:id/likes', ({ params, body, user }) => {
     const l = db.prepare('SELECT * FROM lives WHERE id = ?').get(params.id);
