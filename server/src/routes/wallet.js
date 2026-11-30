@@ -71,6 +71,9 @@ export default function walletRoutes(r, { db, cfg, wallet, hub, userById, biomet
       db.prepare('INSERT INTO deposits (id, user_id, amount, method, status, created_at, txid, pix_copia, expira_em) VALUES (?,?,?,?,?,?,?,?,?)').run(id, user.id, amount, 'pix', 'pendente', now(), c.txid, c.copiaECola, c.expiraEm);
       return { id, status: 'pendente', pix: { copiaECola: c.copiaECola, imagem: c.imagem, expiraEm: c.expiraEm }, wallet: view(user.id) };
     }
+    // Pix do banco ligado (dinheiro de verdade): cartão e boleto ainda não têm cobrança real. Nunca entram
+    // de graça, mesmo com TEST_DEPOSITS ligado por engano: a pessoa usa o Pix.
+    if (pix && pix.ready) fail(400, 'Por enquanto o depósito é só por Pix. Cartão e boleto chegam em breve.', 'so_pix');
     tx(db, () => {
       db.prepare('INSERT INTO deposits (id, user_id, amount, method, status, created_at, decided_at) VALUES (?,?,?,?,?,?,?)').run(
         id, user.id, amount, method, cfg.testDeposits ? 'confirmado' : 'pendente', now(), cfg.testDeposits ? now() : null
