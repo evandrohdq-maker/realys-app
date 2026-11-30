@@ -9,12 +9,13 @@
 // - Ao lado, o vídeo da Lotus (quase 1 min, com música), também em pé e deitado (lotus.mp4 / lotus-horizontal.mp4).
 // Os vídeos e as capas ficam no site (tools/site/paginas → realyz.com.br/apresentacao.mp4 e lotus.mp4).
 import React, { useEffect, useState } from 'react';
-import { View, TouchableOpacity, ScrollView, StyleSheet, Image, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Image, Platform, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
 import { colors, soft } from '../theme';
 import { openMedia } from './MediaViewer';
+import { realWidth } from '../webFrame';
 import { ComoFuncionaAbas } from './ComoFunciona';
 
 const SITE = 'https://realyz.com.br';
@@ -53,7 +54,9 @@ export default function ConhecaRealyz() {
   const [tudo, setTudo] = useState(false);
   const { width, height } = useWindowDimensions();
   // Tela deitada e larga (computador, tablet deitado): vídeo deitado. Celular em pé: vídeo em pé.
-  const deitado = width > height && width >= 700;
+  // No site a largura fica presa na coluna do meio (760); para saber se a tela é deitada, mede a janela.
+  const largTela = Platform.OS === 'web' ? realWidth() : width;
+  const deitado = largTela > height && largTela >= 700;
   const slideW = Math.min(300, Math.round(width * 0.72));
   // Computador: as capas ficam deitadas (16:9) e grandes, dividindo a largura da caixa entre os dois
   // vídeos. Celular: as capas em pé, como antes.

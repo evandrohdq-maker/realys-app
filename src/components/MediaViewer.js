@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Modal, TouchableOpacity, Image, Platform, useWindowDimensions } from 'react-native';
 import { Text } from '../responsive';
 import { useSomAberto } from '../somAberto';
+import { realWidth } from '../webFrame';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -34,7 +35,11 @@ export function MediaViewerHost() {
 export function MediaViewer({ items, start = 0, onClose }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const desk = Platform.OS === 'web' && width >= 1000;
+  // No site a largura das telas fica presa na coluna do meio (760, src/webFrame.js); o player abre na
+  // janela toda, então mede a largura de verdade do navegador. Antes o vídeo abria numa moldura em pé,
+  // do tamanho da coluna, como uma telinha de celular.
+  const larg = Platform.OS === 'web' ? realWidth() : width;
+  const desk = Platform.OS === 'web' && larg >= 1000;
   const [i, setI] = useState(Math.max(0, Math.min(start, items.length - 1)));
   const it = items[i];
   const go = (d) => setI((x) => (x + d + items.length) % items.length);
@@ -51,8 +56,9 @@ export function MediaViewer({ items, start = 0, onClose }) {
   }, [items.length]);
   if (!it) return null;
   const many = items.length > 1;
-  const frameW = desk ? Math.min(width * 0.72, 1100) : width;
-  const frameH = desk ? Math.min(height * 0.8, 760) : height;
+  // Computador: moldura deitada (16:9), grande, no meio da janela.
+  const frameH = desk ? Math.round(Math.min(height * 0.82, (Math.min(larg * 0.8, 1400) * 9) / 16)) : height;
+  const frameW = desk ? Math.round((frameH * 16) / 9) : width;
 
   return (
     <Modal visible transparent deskFull animationType="fade" onRequestClose={onClose} statusBarTranslucent supportedOrientations={['portrait', 'landscape']}>
