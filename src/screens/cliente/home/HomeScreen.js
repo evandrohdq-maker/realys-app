@@ -20,7 +20,8 @@ import { conectado } from '../../../serverShop';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Share, Platform, ToastAndroid, Dimensions } from 'react-native';
 import { Text, TextInput } from '../../../responsive';
 import { Ionicons } from '@expo/vector-icons';
-import { useStore, storeOf } from '../../../store';
+import { useStore, storeOf, Guardada } from '../../../store';
+import { useTelaAtiva } from '../../../ritmo';
 import { soft, colors, brl } from '../../../theme';
 import { Screen, Photo, PostPhoto, ProductThumb, Badge } from '../../../components/ui';
 import { venueOfEvent, freeTable, ticketPrice } from '../../../venueData';
@@ -143,16 +144,29 @@ export function CommunityExtras({ top, explore, navigate }) {
     openChat({ id: 'adv-' + l.who, name: l.who, status: 'anunciante verificado', photo: `https://picsum.photos/seed/${encodeURIComponent(l.who)}/200/200` });
   const chatConv = chatWith ? convs.find((c) => c.contactId === chatWith.id) : null;
   const active = top !== 'comunidade';
+  // Abas do topo já abertas ficam montadas (escondidas e paradas): voltar para o Play, Notícias,
+  // Eventos… é na hora, sem montar a tela de novo. Ao vivo e Trends (vídeo ao vivo e Reels) não
+  // ficam: fecham ao sair, como antes, e também quando a Community vai para trás de outra aba.
+  const naFrente = useTelaAtiva() !== false;
+  const [abertas, setAbertas] = useState(() => (active ? [top] : []));
+  useEffect(() => {
+    if (active && !abertas.includes(top)) setAbertas((l) => [...l, top]);
+  }, [top]);
+  const aba = (key, el) => {
+    if (key === 'lives' || key === 'trends') return top === key && naFrente ? el : null;
+    if (top !== key && !abertas.includes(key)) return null;
+    return <Guardada key={key} ativa={top === key}>{el}</Guardada>;
+  };
 
   return (
     <View style={active ? { flex: 1 } : null}>
-      {top === 'eventos' ? <EventsTab group={evGroup} setGroup={setEvGroup} onContact={contactAdvertiser} navigate={navigate} /> : null}
-      {top === 'promo' ? <PromoTab /> : null}
-      {top === 'anuncios' ? <AdsTab kind={kind} setKind={setKind} onContact={contactAdvertiser} /> : null}
-      {top === 'noticias' ? <NewsTab onWatch={(l) => setLive({ live: l, mine: false })} navigate={navigate} explore={explore} /> : null}
-      {top === 'stream' ? <StreamTab seg={streamSeg} setSeg={setStreamSeg} navigate={navigate} /> : null}
-      {top === 'trends' ? <TrendsTab navigate={navigate} /> : null}
-      {top === 'lives' ? <LivesTab filter={liveFilter} setFilter={setLiveFilter} onWatch={(l) => setLive({ live: l, mine: false })} onGoLive={() => setLive({ live: null, mine: true })} navigate={navigate} /> : null}
+      {aba('eventos', <EventsTab group={evGroup} setGroup={setEvGroup} onContact={contactAdvertiser} navigate={navigate} />)}
+      {aba('promo', <PromoTab />)}
+      {aba('anuncios', <AdsTab kind={kind} setKind={setKind} onContact={contactAdvertiser} />)}
+      {aba('noticias', <NewsTab onWatch={(l) => setLive({ live: l, mine: false })} navigate={navigate} explore={explore} />)}
+      {aba('stream', <StreamTab seg={streamSeg} setSeg={setStreamSeg} navigate={navigate} />)}
+      {aba('trends', <TrendsTab navigate={navigate} />)}
+      {aba('lives', <LivesTab filter={liveFilter} setFilter={setLiveFilter} onWatch={(l) => setLive({ live: l, mine: false })} onGoLive={() => setLive({ live: null, mine: true })} navigate={navigate} />)}
 
       <ChatModal
         contact={chatWith}

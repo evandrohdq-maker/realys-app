@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useRef, useState } from 'react';
 import EmojiBar from '../components/EmojiBar';
 import { KeyboardLift } from '../keyboard';
 import { PHOTO_RULE } from '../moderation';
@@ -7,7 +7,7 @@ import { Text, TextInput } from '../responsive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { useStore } from '../store';
+import { useStore, Guardada } from '../store';
 import { colors, soft } from '../theme';
 import { Photo, PostPhoto } from '../components/ui';
 import { checkText } from '../lm/factCheck';
@@ -136,7 +136,15 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
     });
   };
 
-  const menuBar = railWeb ? null : <TopTabs items={COMMUNITY_TOP.filter((t) => t.key !== 'comunidade' && !t.hidden)} value={top} onChange={(k) => (k === top ? setKick((n) => n + 1) : setTop(k))} />;
+  // O toque marca o botão na hora; a troca de tela vem logo em seguida, sem prender o toque.
+  const [marcada, setMarcada] = useState(top);
+  useEffect(() => setMarcada(top), [top]);
+  const trocarTopo = (k) => {
+    if (k === top) return setKick((n) => n + 1);
+    setMarcada(k);
+    startTransition(() => setTop(k));
+  };
+  const menuBar = railWeb ? null : <TopTabs items={COMMUNITY_TOP.filter((t) => t.key !== 'comunidade' && !t.hidden)} value={marcada} onChange={trocarTopo} />;
 
   const cta = (g) => {
     setView(null);
@@ -150,7 +158,8 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
       {top === 'comunidade' ? null : menuBar}
       {/* Tocar de novo no mesmo botão volta ao topo da página (a tela é remontada no início). */}
       <CommunityExtras key={kick} top={top} explore={explore} navigate={navigate} />
-      {top === 'comunidade' ? (
+      {/* O feed fica sempre montado: ir para o Play (ou Notícias, Eventos…) e voltar é na hora. */}
+      <Guardada ativa={top === 'comunidade'}>
       <CommunityHub
         explore={explore}
         top={
@@ -212,7 +221,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
           </View>
         }
       />
-      ) : null}
+      </Guardada>
 
       <StoryViewer
         visible={!!view}

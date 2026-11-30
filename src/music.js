@@ -31,7 +31,13 @@ let data = { mine: [], playlists: [], plan: null, sales: 0, earned: 0, heard: 0,
 let loaded = false;
 const subs = new Set();
 const emit = () => subs.forEach((fn) => fn());
-const save = () => AsyncStorage.setItem(KEY, JSON.stringify(data)).catch(() => {});
+// Guardar no celular fica para logo depois do toque (e junta vários toques seguidos numa gravação só):
+// transformar as ~400 músicas em texto a cada play travava o botão por um instante.
+let saveTimer = null;
+const save = () => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => AsyncStorage.setItem(KEY, JSON.stringify(data)).catch(() => {}), 1500);
+};
 const set = (patch) => {
   data = { ...data, ...patch };
   save();
