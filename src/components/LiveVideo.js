@@ -33,6 +33,8 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
   const [screenOn, setScreenOn] = useState(false);
   // Live de tela no computador: a webcam de quem transmite (vai no cantinho do vídeo e na prévia).
   const [camPrev, setCamPrev] = useState(null);
+  // Prévia do que sai para quem assiste (tela + webcam no canto, como os seguidores veem).
+  const [saida, setSaida] = useState(null);
   // Quem assiste: o que está acontecendo, em palavras (no lugar do "Conectando…" que não acabava).
   const [aviso, setAviso] = useState(null);
   const [tentativa, setTentativa] = useState(0);
@@ -63,6 +65,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
           session = { stop: () => stopLocal(s) };
           if (!alive) return session.stop();
           setScreenOn(true);
+          setSaida(s);
           return;
         }
         if (!st.on) {
@@ -119,7 +122,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             if (sessCb.current) sessCb.current(null);
             stop0();
           };
-          if (alive) (screen ? (setScreenOn(true), setCamPrev(session.stream._camPreview || null)) : setStream(session.stream));
+          if (alive) (screen ? (setScreenOn(true), setCamPrev(session.stream._camPreview || null), setSaida(session.stream)) : setStream(session.stream));
         } else {
           // Sem imagem em 20 s depois de ligar: avisa e tenta de novo.
           const espera = setTimeout(() => alive && !session?.got && (session && session.stop(), (session = null), deNovo('A imagem da transmissão não chegou. Tentando de novo…')), 20000);
@@ -166,19 +169,33 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
       setStream(null);
       setScreenOn(false);
       setCamPrev(null);
+      setSaida(null);
     };
   }, [liveId, mine, onAir, screen, withCam, tentativa, waitId]);
   // Quem transmite a tela não vê a própria tela aqui (seria um espelho infinito): vê um aviso.
   if (mine && screen && (screenOn || loading)) {
     return (
       <View style={[StyleSheet.absoluteFill, st.screenBox]}>
-        {loading && !screenOn ? <ActivityIndicator color="#fff" /> : <Ionicons name={Platform.OS === 'web' ? 'desktop-outline' : 'phone-portrait-outline'} size={46} color="#FFD66B" />}
-        {camPrev ? (
-          // A pessoa se vê (o mesmo cantinho que vai por cima do jogo para quem assiste).
-          <View style={st.camPrev}>
-            <RTCView streamURL={camPrev.toURL()} pipTag="minha-live" style={StyleSheet.absoluteFill} objectFit="cover" mirror />
+        {loading && !screenOn ? <ActivityIndicator color="#fff" /> : null}
+        {screenOn && (saida || camPrev) ? (
+          // Ao lado: a prévia do que sai para os seguidores (tela + webcam) e a webcam sozinha.
+          <View style={st.prevRow}>
+            {saida && Platform.OS === 'web' ? (
+              <View style={st.prevBox}>
+                <RTCView streamURL={saida.toURL()} muted style={StyleSheet.absoluteFill} objectFit="contain" />
+                <View style={st.prevTag}><Text style={st.prevTagT}>O que seus seguidores veem</Text></View>
+              </View>
+            ) : (
+              <Ionicons name={Platform.OS === 'web' ? 'desktop-outline' : 'phone-portrait-outline'} size={46} color="#FFD66B" />
+            )}
+            {camPrev ? (
+              <View style={st.camPrev}>
+                <RTCView streamURL={camPrev.toURL()} pipTag="minha-live" style={StyleSheet.absoluteFill} objectFit="contain" mirror />
+                <View style={st.prevTag}><Text style={st.prevTagT}>Sua webcam</Text></View>
+              </View>
+            ) : null}
           </View>
-        ) : null}
+        ) : !loading ? <Ionicons name={Platform.OS === 'web' ? 'desktop-outline' : 'phone-portrait-outline'} size={46} color="#FFD66B" /> : null}
         <Text style={st.screenTitle}>{screenOn ? (camPrev ? 'Sua tela e sua câmera estão ao vivo' : 'Sua tela está ao vivo') : 'Ligando a transmissão da tela…'}</Text>
         {screenOn ? (
           <Text style={st.screenText}>
@@ -510,7 +527,12 @@ const st = StyleSheet.create({
   noArText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   noArBtn: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
   noArBtnT: { color: '#E5484D', fontWeight: '800', fontSize: 12 },
-  camPrev: { width: 240, height: 135, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: '#F5C331', marginBottom: 12, backgroundColor: '#000' },
+  // Webcam em 4:3 (telinha de computador), não deitada como celular.
+  camPrev: { width: 200, height: 150, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: '#F5C331', margin: 6, backgroundColor: '#000' },
+  prevRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', marginBottom: 6 },
+  prevBox: { width: 480, maxWidth: '100%', aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)', margin: 6, backgroundColor: '#000' },
+  prevTag: { position: 'absolute', left: 6, bottom: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  prevTagT: { color: '#fff', fontSize: 10.5, fontWeight: '700' },
   waitBox: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0D12', paddingHorizontal: 28 },
   waitText: { color: '#fff', marginTop: 10, textAlign: 'center', lineHeight: 20 },
   waitBtn: { marginTop: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8 },

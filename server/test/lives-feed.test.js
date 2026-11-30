@@ -76,6 +76,16 @@ test('feed da live: comentários, curtidas e quem assiste chegam ao streamer', a
   await new Promise((r) => setTimeout(r, 1100));
   assert.equal((await api('POST', `/lives/${live.id}/comments`, { who: 'Fã', body: { text: 'manda nudes' } })).status, 400);
 
+  // Reações (emoji/figurinha) e curtida no comentário: chegam no feed para todos.
+  assert.equal((await api('POST', `/lives/${live.id}/reacoes`, { who: 'Fã', body: { valor: '🔥' } })).status, 201);
+  assert.equal((await api('POST', `/lives/${live.id}/reacoes`, { who: 'Fã', body: { valor: 'qualquer' } })).status, 400);
+  const cSeq = f.items[0].seq;
+  assert.equal((await api('POST', `/lives/${live.id}/comments/${cSeq}/curtir`, { who: 'Gamer' })).data.curtidas, 1);
+  assert.equal((await api('POST', `/lives/${live.id}/comments/${cSeq}/curtir`, { who: 'Gamer' })).data.curtidas, 1); // uma por pessoa
+  const f2 = (await api('GET', `/lives/${live.id}/feed?since=${seq}`, { who: 'Gamer' })).data;
+  assert.ok(f2.items.some((i) => i.kind === 'reacao' && i.valor === '🔥'));
+  assert.ok(f2.items.some((i) => i.kind === 'curtida_coment' && i.alvo === cSeq && i.streamer));
+
   // Encerrou: comentar não dá mais e o feed diz que acabou.
   await api('POST', `/lives/${live.id}/end`, { who: 'Gamer' });
   assert.equal((await api('POST', `/lives/${live.id}/comments`, { who: 'Fã', body: { text: 'tchau' } })).status, 404);

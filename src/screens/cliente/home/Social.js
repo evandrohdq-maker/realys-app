@@ -32,6 +32,7 @@ import { setLiveKeep, setLiveOculta } from '../../../liveKeep';
 import { mudo as mutarVozSala } from '../../../vozGrupo';
 import { useArena, arenaVoiceRooms, arenaRoom, arenaServerOf, joinArenaVoice, leaveArenaVoice, usarServidorArena } from '../../../arena';
 import { aCada } from '../../../ritmo';
+import { ReacoesFlutuantes, PainelReacoes } from '../../../components/LiveReacoes';
 
 const now = () => {
   const d = new Date();
@@ -368,6 +369,10 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   const [viewers, setViewers] = useState(live ? live.viewers : 0);
   const [secs, setSecs] = useState(0);
   const [comments, setComments] = useState([]);
+  // Reações (emojis e figurinhas que sobem na tela) e curtidas nos comentários.
+  const [reacoesOn, setReacoesOn] = useState(false);
+  const flutuaRef = useRef(null);
+  const curtiMeus = useRef(new Set());
   const [text, setText] = useState('');
   const [liked, setLiked] = useState(0);
   // Presentes na live: bandeja para escolher, animação na tela e quanto eu ganhei nesta live.
@@ -722,7 +727,11 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
       if (it.kind === 'comment') {
         // O meu comentário já apareceu na hora em que mandei.
         if (!first && it.uid && it.uid === myServerId) continue;
-        novos.push({ who: it.host ? `${it.who} (streamer)` : it.who, what: it.text });
+        novos.push({ who: it.host ? `${it.who} (streamer)` : it.who, what: it.text, seq: it.seq, curtidas: it.curtidas || 0, streamerCurtiu: !!it.streamerCurtiu });
+      } else if (it.kind === 'reacao') {
+        if (!first && !(it.uid && it.uid === myServerId) && flutuaRef.current) flutuaRef.current.soltar(it.valor);
+      } else if (it.kind === 'curtida_coment') {
+        setComments((cs) => cs.map((c) => (c.seq === it.alvo ? { ...c, curtidas: Math.max(c.curtidas || 0, it.curtidas || 0), streamerCurtiu: c.streamerCurtiu || !!it.streamer } : c)));
       } else if (it.kind === 'gift') {
         const g = liveGiftOf(it.gift);
         if (!g) continue;
@@ -828,10 +837,26 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     const t = text.trim();
     if (feedId) {
       // Live de verdade: o comentário vai para o servidor e chega para todos (e para o streamer).
-      api('POST', `/lives/${feedId}/comments`, { text: t }).catch((e) => Alert.alert('Comentário não enviado', (e && e.message) || 'Tente de novo.'));
-    }
-    setComments((cs) => [...cs.slice(-5), { who: userName || 'Você', what: t }]);
+      const local = Date.now();
+      api('POST', `/lives/${feedId}/comments`, { text: t })
+        .then((r) => r && r.seq && setComments((cs) => cs.map((c) => (c.local === local ? { ...c, seq: r.seq } : c))))
+        .catch((e) => Alert.alert('Comentário não enviado', (e && e.message) || 'Tente de novo.'));
+      setComments((cs) => [...cs.slice(-5), { who: userName || 'Você', what: t, local, curtidas: 0 }]);
+    } else setComments((cs) => [...cs.slice(-5), { who: userName || 'Você', what: t }]);
     setText('');
+  };
+  // Reação rápida: aparece na hora para mim e vai para todos pelo servidor.
+  const reagir = (valor) => {
+    if (flutuaRef.current) flutuaRef.current.soltar(valor);
+    if (feedId) api('POST', `/lives/${feedId}/reacoes`, { valor }).catch(() => {});
+  };
+  // Curtir um comentário (uma vez por comentário). O streamer curtindo aparece em destaque.
+  const curtirComentario = (c, i) => {
+    const k = c.seq || `l${i}`;
+    if (curtiMeus.current.has(k)) return;
+    curtiMeus.current.add(k);
+    setComments((cs) => cs.map((x, j) => (x === c || j === i ? { ...x, curtidas: (x.curtidas || 0) + 1, euCurti: true, streamerCurtiu: x.streamerCurtiu || !!mine } : x)));
+    if (feedId && c.seq) api('POST', `/lives/${feedId}/comments/${c.seq}/curtir`).catch(() => {});
   };
 
   return (
@@ -1186,6 +1211,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           </Animated.View>
         ) : null}
 
+        {onAir ? <ReacoesFlutuantes ref={flutuaRef} /> : null}
         {onAir ? (
           <View style={[styles.liveBottom, { paddingBottom: 14 + insets.bottom }]}>
             {mine ? (
@@ -1198,8 +1224,16 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
                 <Text style={{ color: c.gift ? '#F5C331' : colors.primary, fontWeight: '700', fontSize: 13 }}>{c.who} </Text>
                 {c.g ? <View style={{ marginRight: 4 }}><GiftIcon gift={c.g} size={15} /></View> : null}
                 <Text style={{ color: "#FFFFFF", fontSize: 13, flexShrink: 1, fontWeight: c.gift ? '800' : '400' }}>{c.what}</Text>
+                {c.streamerCurtiu ? <Text style={{ color: '#F5C331', fontSize: 10.5, fontWeight: '800', marginLeft: 6 }}>♥ streamer</Text> : null}
+                {c.gift ? null : (
+                  <TouchableOpacity onPress={() => curtirComentario(c, i)} style={styles.curtirC} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel={`Curtir o comentário de ${c.who}`}>
+                    <Ionicons name={c.euCurti ? 'heart' : 'heart-outline'} size={14} color={c.euCurti ? '#FF5A7A' : 'rgba(255,255,255,0.7)'} />
+                    {c.curtidas ? <Text style={{ color: '#fff', fontSize: 10.5, marginLeft: 2 }}>{c.curtidas}</Text> : null}
+                  </TouchableOpacity>
+                )}
               </View>
             ))}
+            {reacoesOn ? <PainelReacoes onPick={reagir} /> : null}
             {tray && !mine ? (
               <View style={styles.tray}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
@@ -1245,6 +1279,9 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
                 onSubmitEditing={send}
                 returnKeyType="send"
               />
+              <TouchableOpacity style={[styles.heart, reacoesOn && { backgroundColor: '#F5C331' }]} onPress={() => setReacoesOn(!reacoesOn)} accessibilityLabel="Emojis e figurinhas">
+                <Ionicons name="happy-outline" size={22} color={reacoesOn ? '#0B1124' : '#FFFFFF'} />
+              </TouchableOpacity>
               {mine ? (
                 <TouchableOpacity style={styles.endLive} onPress={close}>
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '700' }}>Encerrar</Text>
@@ -1489,6 +1526,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     color: '#fff',
   },
+  curtirC: { flexDirection: 'row', alignItems: 'center', marginLeft: 8, paddingHorizontal: 4 },
   heart: { width: 48, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 8, borderRadius: 22 },
   endLive: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#FF3B5C', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
 });

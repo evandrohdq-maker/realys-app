@@ -179,7 +179,14 @@ async function openScreenWithCam() {
   const screenTrack = await acquireScreen();
   let cam = null;
   try {
-    cam = await RTC.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user', width: 640, height: 360, frameRate: 30 } });
+    // 4:3 (a imagem inteira da webcam). Pedir 16:9 fazia o navegador cortar o centro e o rosto ficava
+    // com zoom demais. Se a webcam tiver zoom, usa o mais aberto.
+    cam = await RTC.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, aspectRatio: { ideal: 4 / 3 }, frameRate: 30 } });
+    try {
+      const vt = cam.getVideoTracks()[0];
+      const caps = vt && vt.getCapabilities ? vt.getCapabilities() : {};
+      if (caps.zoom && caps.zoom.min != null) await vt.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] });
+    } catch (e) {}
   } catch (e) {
     cam = null;
   }
