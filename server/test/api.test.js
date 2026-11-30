@@ -99,7 +99,7 @@ test('loja e pedidos: preço do servidor, presente primeiro, estoque, cancelamen
   assert.equal(o.orders[0].fromGift, 18);
   assert.equal(o.orders[0].fromWallet, 12.99);
   assert.equal((await ok('GET', '/wallet', { who: 'beto' })).balance, 37.01);
-  assert.equal((await ok('GET', '/wallet', { who: 'pizza' })).balance, 30);
+  assert.equal((await ok('GET', '/wallet', { who: 'pizza' })).balance, 27); // R$ 30 menos a comissão real de 10%
   assert.equal((await api('POST', '/orders', { who: 'beto', body: { items: [{ productId: p.id, qty: 5 }] } })).status, 409); // sem estoque
 
   const sold = await ok('GET', '/companies/me/orders', { who: 'pizza' });

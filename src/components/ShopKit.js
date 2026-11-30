@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, soft, brl } from '../theme';
 import { ProductThumb, Badge } from './ui';
 import { storeTrust } from '../storeTrust';
+import { SeloIlustrativa } from './Ilustrativa';
 
 // Peças do visual do Shop (aba Shop do rodapé), usadas também no Food, na Loja,
 // em Eventos e nas páginas das empresas, para o app inteiro ter a mesma cara.
@@ -167,6 +168,7 @@ export function ShopProductCard({ p, storeName, onAdd, style, sponsored, onPress
           <Text style={[styles.spTagText, dark && { color: GOLD }]}>Patrocinado</Text>
         </View>
       ) : null}
+      {p.ilustrativa ? <SeloIlustrativa small style={{ marginTop: 4 }} /> : null}
       {p.launch ? <Text style={styles.launch}>LANÇAMENTO</Text> : null}
       <Text numberOfLines={2} style={styles.prodName} onPress={() => openProduct(p)}>
         {p.name}
@@ -231,7 +233,7 @@ export function StoreRow({ s, onPress, extra }) {
           {s.city ? ` · ${s.city}` : ''} · <Text style={{ color: colors.accent, fontWeight: '700' }}>★ {s.rating}</Text>
           {s.shipsBrazil ? ' · envia p/ todo o Brasil' : ''}
         </Text>
-        <TrustLine s={s} />
+        {s.ilustrativa ? <SeloIlustrativa style={{ marginTop: 4 }} /> : <TrustLine s={s} />}
         {extra}
       </View>
       {s.sponsored ? <Badge label="Patrocinado" color={colors.sponsored} /> : s.recommended ? <Badge label="Recomendado" /> : null}

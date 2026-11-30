@@ -11,6 +11,7 @@ import { carregarPrestadores, carregarVisitas } from '../serverServices';
 import { carregarEventos } from '../serverEvents';
 import { loadServerTracks } from '../music';
 import { aCada } from '../ritmo';
+import { carregarVitrine } from '../vitrineDemo';
 
 export default function ServerSync() {
   const { state, dispatch } = useStore();
@@ -22,10 +23,12 @@ export default function ServerSync() {
   useEffect(() => {
     if (!serverOn()) return;
     carregarCatalogo(dispatch).catch(() => {});
+    carregarVitrine(dispatch).catch(() => {});
     carregarEventos(dispatch).catch(() => {});
     loadServerTracks().catch(() => {});
     const t = aCada(() => {
       carregarCatalogo(dispatch).catch(() => {});
+      carregarVitrine(dispatch).catch(() => {});
       carregarEventos(dispatch).catch(() => {});
     }, 120000);
     return () => t.parar();

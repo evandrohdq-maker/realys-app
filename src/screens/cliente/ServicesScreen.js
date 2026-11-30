@@ -25,6 +25,8 @@ import { surgeText } from '../../pricing';
 import { SERVICE_TABS, SERVICE_TAB_KEYS, TAB_TYPES, isOnlineType, tabOfType, OnlineTab, CoursesTab, LiveClasses } from './ServiceTabs';
 import { teamOf } from '../../teams';
 import { chamarCorrida } from '../../serverServices';
+import { SeloIlustrativa, AvisoIlustrativas } from '../../components/Ilustrativa';
+import { demoVisivel } from '../../vitrineDemo';
 
 // Cartão do chamado (usado também pelo assistente de voz).
 // Demonstração (um celular só faz os dois lados): simula o motorista chegando no local.
@@ -324,6 +326,7 @@ export default function ServicesScreen({ explore, navigate }) {
               {kmText(p.distanceKm)} · ~{etaMin(p)} min · {reviewsCount(p)} avaliações
             </Text>
             <Text style={styles.pPrice}>{priceText(p)}</Text>
+            {p.ilustrativa ? <SeloIlustrativa style={{ marginTop: 4 }} /> : null}
           </View>
           <View style={styles.rating}>
             <Ionicons name="star" size={12} color={colors.gold} />
@@ -402,6 +405,7 @@ export default function ServicesScreen({ explore, navigate }) {
   return (
     <Screen scrollRef={scrollRef}>
       {menu}
+      {demoVisivel(state, 'servicos') ? <AvisoIlustrativas /> : null}
 
       <SearchBar
         value={q}

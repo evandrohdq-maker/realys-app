@@ -9,6 +9,7 @@ import { sectorItems } from '../../techAgroData';
 import { colors, brl, soft } from '../../theme';
 import { Row, Photo, Badge } from '../../components/ui';
 import { ratingText, reviewsCount } from '../../providerInfo';
+import { SeloIlustrativa } from '../../components/Ilustrativa';
 
 // Abas da aba Serviços. "Serviços" é o geral (tudo); as outras separam e destacam as funções
 // compatíveis com cada jeito de atender, sem tirar nada do geral.
@@ -200,6 +201,7 @@ export function OnlineTab({ focus }) {
                 </Row>
                 <Text style={styles.meta}>{t.label} · {reviewsCount(p)} avaliações</Text>
                 <Text style={styles.price}>{priceText(p)}</Text>
+                {p.ilustrativa ? <SeloIlustrativa style={{ marginTop: 4 }} /> : null}
               </View>
               <View style={styles.rating}>
                 <Ionicons name="star" size={12} color={colors.gold} />

@@ -83,7 +83,12 @@ export function makeCobrancas({ db, cfg, wallet, hub, pix, extras = [] }) {
       db.prepare('INSERT INTO deposits (id, user_id, amount, method, status, created_at, txid, pix_copia, expira_em, destino) VALUES (?,?,?,?,?,?,?,?,?,?)').run(id, user.id, valor, 'pix', 'pendente', now(), c.txid, c.copiaECola, c.expiraEm, dest);
       return { id, status: 'pendente', pix: { copiaECola: c.copiaECola, imagem: c.imagem, expiraEm: c.expiraEm }, valor: toReais(valor) };
     }
-    // Sem o Pix do banco: na fase de testes (ou conta de teste) o depósito entra na hora; fora dela, não.
+    // Pix manual (sem a API do banco): mostra a chave; o administrador confirma e a assinatura ativa.
+    if (!cfg.testDeposits && !user.teste && cfg.pixChaveManual) {
+      db.prepare('INSERT INTO deposits (id, user_id, amount, method, status, created_at, destino) VALUES (?,?,?,?,?,?,?)').run(id, user.id, valor, 'pix', 'pendente', now(), dest);
+      return { id, status: 'pendente', manual: { chave: cfg.pixChaveManual, nome: cfg.pixNomeManual, valor: toReais(valor), referencia: id.slice(-8).toUpperCase() }, valor: toReais(valor) };
+    }
+    // Sem Pix nenhum: na fase de testes (ou conta de teste) o depósito entra na hora; fora dela, não.
     if (!cfg.testDeposits && !user.teste) fail(400, 'O Pix ainda não está ligado. Pague com o saldo da carteira.', 'pix_desligado');
     tx(db, () => {
       db.prepare('INSERT INTO deposits (id, user_id, amount, method, status, created_at, decided_at, destino) VALUES (?,?,?,?,?,?,?,?)').run(id, user.id, valor, 'pix', 'confirmado', now(), now(), dest);

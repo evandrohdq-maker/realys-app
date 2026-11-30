@@ -2,7 +2,7 @@
 import { fail, now, toReais } from '../http.js';
 import { tx } from '../db.js';
 
-export default function adminRoutes(r, { db, wallet, hub, publicUser }) {
+export default function adminRoutes(r, { db, wallet, hub, publicUser, cobrancas }) {
   const A = { auth: 'admin' };
   const count = (sql, ...a) => db.prepare(sql).get(...a).n;
 
@@ -75,6 +75,8 @@ export default function adminRoutes(r, { db, wallet, hub, publicUser }) {
       if (status === 'confirmado') wallet.move(d.user_id, 'saldo', d.amount, 'Depósito', `Depósito por ${d.method}`, d.id);
     });
     hub.send(d.user_id, 'deposit', { id: d.id, status, amount: toReais(d.amount) });
+    // Pix manual de assinatura (Date+ ou plano): ativa agora.
+    if (status === 'confirmado' && d.destino && cobrancas) cobrancas.aoConfirmarDeposito(d);
     return { status };
   }, A);
 
