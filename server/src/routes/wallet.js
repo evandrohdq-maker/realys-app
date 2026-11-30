@@ -4,7 +4,7 @@ import { tx } from '../db.js';
 
 const brl = (c) => `R$ ${(c / 100).toFixed(2).replace('.', ',')}`;
 
-export default function walletRoutes(r, { db, cfg, wallet, hub, userById, biometria, fiscal, pix }) {
+export default function walletRoutes(r, { db, cfg, wallet, hub, userById, biometria, fiscal, pix, cobrancas }) {
   const view = (userId) => {
     const w = wallet.get(userId);
     return { balance: toReais(w.balance), giftCredits: toReais(w.gift_credits), liveCredits: toReais(w.live_credits), currency: 'RLS' };
@@ -31,7 +31,11 @@ export default function walletRoutes(r, { db, cfg, wallet, hub, userById, biomet
   const conferirDeposito = async (d) => {
     if (!d || d.status !== 'pendente' || !d.txid || !pix || !pix.ready) return d;
     const r2 = await pix.consultar(d.txid);
-    if (r2.status === 'pago' && confirmarDeposito(d)) hub.send(d.user_id, 'deposit', { id: d.id, amount: toReais(d.amount), status: 'confirmado' });
+    if (r2.status === 'pago' && confirmarDeposito(d)) {
+      hub.send(d.user_id, 'deposit', { id: d.id, amount: toReais(d.amount), status: 'confirmado' });
+      // Pix de assinatura (Date+ ou plano): ativa agora.
+      if (d.destino && cobrancas) cobrancas.aoConfirmarDeposito(d);
+    }
     else if (r2.status === 'expirado' || (d.expira_em && Date.now() > d.expira_em + 10 * 60000)) {
       db.prepare("UPDATE deposits SET status = 'recusado', decided_at = ? WHERE id = ? AND status = 'pendente'").run(now(), d.id);
     }
