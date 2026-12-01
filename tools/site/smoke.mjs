@@ -53,19 +53,29 @@ await step('abertura celular', async () => {
   await shot('06-abertura-celular');
   await page.setViewportSize({ width: 1440, height: 900 });
 });
+// Conta do robô: a mesma do Test Lab (segredos TESTLAB_USUARIO e TESTLAB_SENHA do GitHub).
+// Antes o robô digitava uma conta que não existe ("visitante") e clicava em "Entrar com biometria",
+// botão que saiu da tela de entrada: travava ali e não testava nenhuma aba.
+const U = process.env.ROBO_USUARIO || '';
+const P = process.env.ROBO_SENHA || '';
+let logado = false;
 await step('entrar', async () => {
   await page.getByRole('button', { name: 'Entrar' }).first().click();
   await page.waitForTimeout(1500);
   await shot('07-entrar');
-  await page.getByPlaceholder('Digite seu usuário, CPF ou CNPJ').fill('visitante');
-  await page.getByPlaceholder('Sua senha').fill('senha1234');
-  await page.getByText('Entrar com biometria').click();
+  if (!U || !P) throw new Error('sem a conta do robô (segredos TESTLAB_USUARIO e TESTLAB_SENHA): não entrou, só testou a abertura');
+  await page.getByPlaceholder('Digite seu usuário, CPF ou CNPJ').fill(U);
+  await page.getByPlaceholder('Sua senha').fill(P);
+  // O botão grande do formulário (o primeiro "Entrar" é a aba de cima).
+  await page.getByRole('button', { name: 'Entrar' }).last().click();
   await page.waitForTimeout(6000);
   await shot('08-depois-de-entrar');
+  logado = !(await page.getByPlaceholder('Sua senha').isVisible().catch(() => false));
+  if (!logado) throw new Error('a conta do robô não entrou (senha errada ou conta apagada?) — veja 08-depois-de-entrar.png');
 });
 let n = 9;
 // Janelas no computador: abrem só na área do meio, com o menu lateral à vista (carteira, Explorar).
-for (const [nome, rotulo] of [['carteira', 'Abrir a carteira'], ['explorar', 'Explorar o Realyz: todas as áreas']]) {
+if (logado) for (const [nome, rotulo] of [['carteira', 'Abrir a carteira'], ['explorar', 'Explorar o Realyz: todas as áreas']]) {
   try {
     await page.getByLabel(rotulo).first().click({ timeout: 5000 });
     await page.waitForTimeout(1200);
@@ -76,7 +86,7 @@ for (const [nome, rotulo] of [['carteira', 'Abrir a carteira'], ['explorar', 'Ex
     logs.push(`[janela ${nome}] ` + e.message);
   }
 }
-for (const aba of ['Shop', 'Food', 'Serviços', 'Negócios', 'Pedidos']) {
+if (logado) for (const aba of ['Shop', 'Food', 'Serviços', 'Negócios', 'Pedidos']) {
   await step('aba ' + aba, async () => {
     await page.getByText(aba, { exact: true }).first().click({ timeout: 5000 });
     await page.waitForTimeout(2500);
