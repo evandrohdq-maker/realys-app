@@ -203,6 +203,12 @@ async function openScreenWithCam() {
     v.muted = true;
     v.playsInline = true;
     v.srcObject = new MediaStream(tracks);
+    // Fica na página (invisível, 2 px): fora da página o Chrome pode parar de atualizar o vídeo quando a
+    // aba do Realyz vai para trás do jogo, e o desenho saía preto.
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
+    try {
+      document.body.appendChild(v);
+    } catch (e) {}
     v.play().catch(() => {});
     return v;
   };
@@ -266,8 +272,71 @@ async function openScreenWithCam() {
     camTrack.stop();
     vScreen.srcObject = null;
     vCam.srcObject = null;
+    vScreen.remove();
+    vCam.remove();
   };
   return stream;
+}
+
+// Só no computador: confere se a captura da tela está vindo PRETA (o problema do Windows com duas placas
+// de vídeo, jogo em tela cheia exclusiva ou programa que bloqueia a captura). Olha a imagem da própria
+// captura (não a prévia) a cada 2,5 s; 4 vezes seguidas toda preta = avisa com onPreta(true).
+// Quando volta a ter imagem, onPreta(false). Devolve a função para parar de conferir.
+export function vigiarTelaPreta(track, onPreta) {
+  if (typeof document === 'undefined' || !track) return () => {};
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 36;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const ic = typeof ImageCapture !== 'undefined' ? (() => { try { return new ImageCapture(track); } catch (e) { return null; } })() : null;
+  let v = null;
+  if (!ic) {
+    v = document.createElement('video');
+    v.muted = true;
+    v.playsInline = true;
+    v.srcObject = new MediaStream([track]);
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
+    try {
+      document.body.appendChild(v);
+    } catch (e) {}
+    v.play().catch(() => {});
+  }
+  let pretas = 0;
+  let avisou = false;
+  let parado = false;
+  const conferir = async () => {
+    if (parado || track.readyState !== 'live' || !track.enabled) return;
+    try {
+      let fonte = null;
+      if (ic) fonte = await ic.grabFrame();
+      else if (v && v.videoWidth) fonte = v;
+      if (!fonte) return;
+      ctx.drawImage(fonte, 0, 0, 64, 36);
+      if (fonte.close) fonte.close();
+      const d = ctx.getImageData(0, 0, 64, 36).data;
+      let max = 0;
+      for (let i = 0; i < d.length; i += 4) max = Math.max(max, d[i], d[i + 1], d[i + 2]);
+      // Toda preta: nenhum ponto passa de 12 (de 255). Jogo escuro de verdade sempre tem algum ponto claro (menu, texto).
+      if (max <= 12) pretas += 1;
+      else pretas = 0;
+      if (pretas >= 4 && !avisou) {
+        avisou = true;
+        onPreta(true);
+      } else if (pretas === 0 && avisou) {
+        avisou = false;
+        onPreta(false);
+      }
+    } catch (e) {}
+  };
+  const timer = setInterval(conferir, 2500);
+  return () => {
+    parado = true;
+    clearInterval(timer);
+    if (v) {
+      v.srcObject = null;
+      v.remove();
+    }
+  };
 }
 
 // Espera o celular juntar os caminhos de rede (no máximo 2,5 s) antes de mandar a oferta.

@@ -14,9 +14,20 @@ import { colors } from '../theme';
 import { isDateSubscriber } from '../datePlans';
 import { usePrivateScreen } from '../privacyGuard';
 import { useSomAberto } from '../somAberto';
-import { RTCView, videoStatus, startBroadcast, watchLive, startCall, declineCall, onCallEvents, webrtcOk, openScreen, stopLocal, broadcastsOn, onBroadcasts, stopAllBroadcasts } from '../video';
+import { RTCView, videoStatus, startBroadcast, watchLive, startCall, declineCall, onCallEvents, webrtcOk, openScreen, stopLocal, broadcastsOn, onBroadcasts, stopAllBroadcasts, vigiarTelaPreta } from '../video';
 import { aCada, useTelaNaFrente } from '../ritmo';
 import { liveOcultaAgora, setLiveOculta } from '../liveKeep';
+
+// Corretor da tela preta (Windows): arquivo do site, ajusta qual placa de vídeo o navegador usa.
+const baixarCorretor = () => {
+  if (typeof window === 'undefined') return;
+  const a = document.createElement('a');
+  a.href = `${window.location.origin}/estudio/CorrigirTelaPreta.cmd`;
+  a.download = 'CorrigirTelaPreta.cmd';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+};
 
 // Fundo de vídeo da live: transmite (mine) ou assiste. onError avisa a tela (ex.: sem permissão).
 // screen: live de jogo, transmite a TELA do celular em vez da câmera.
@@ -40,7 +51,17 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
   // Quem assiste: o que está acontecendo, em palavras (no lugar do "Conectando…" que não acabava).
   const [aviso, setAviso] = useState(null);
   const [tentativa, setTentativa] = useState(0);
+  // Live de tela no computador: a captura está vindo toda preta (Windows com duas placas de vídeo etc.).
+  const [preta, setPreta] = useState(false);
   const flip = useRef(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !mine || !screen || !saida || !saida._screenTrack) return;
+    const parar = vigiarTelaPreta(saida._screenTrack, setPreta);
+    return () => {
+      parar();
+      setPreta(false);
+    };
+  }, [saida, mine, screen]);
   useEffect(() => {
     if (!onAir || !RTCView) return;
     // Minha live com servidor: espera o número da live chegar antes de pedir a tela ou a câmera.
@@ -198,6 +219,18 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             ) : null}
           </View>
         ) : !loading ? <Ionicons name={Platform.OS === 'web' ? 'desktop-outline' : 'phone-portrait-outline'} size={46} color="#FFD66B" /> : null}
+        {preta ? (
+          <View style={st.pretaBox}>
+            <Text style={st.pretaTitle}>Sua tela está chegando preta</Text>
+            <Text style={st.pretaText}>
+              Isso costuma ser o Windows com duas placas de vídeo (comum em notebook). Baixe o corretor do Realyz, abra o arquivo e siga o que ele pedir: ele ajusta o Windows e reabre o navegador. Se ainda ficar preto, rode de novo (ele testa a outra placa).
+              {'\n'}Jogo em tela cheia? Coloque em "janela sem bordas" nas opções de vídeo do jogo.
+            </Text>
+            <TouchableOpacity onPress={baixarCorretor} style={st.pretaBtn} accessibilityLabel="Baixar o corretor de tela preta">
+              <Text style={{ color: '#0E0E10', fontWeight: '800' }}>Baixar o corretor</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
         <Text style={st.screenTitle}>{screenOn ? (camPrev ? 'Sua tela e sua câmera estão ao vivo' : 'Sua tela está ao vivo') : 'Ligando a transmissão da tela…'}</Text>
         {screenOn ? (
           <Text style={st.screenText}>
@@ -545,6 +578,10 @@ const st = StyleSheet.create({
   waitBtn: { marginTop: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8 },
   screenBox: { backgroundColor: '#0B1124', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   screenTitle: { color: '#fff', fontWeight: '800', fontSize: 18, marginTop: 12, textAlign: 'center' },
+  pretaBox: { backgroundColor: 'rgba(229,72,77,0.16)', borderColor: '#E5484D', borderWidth: 1, borderRadius: 12, padding: 14, marginTop: 14, maxWidth: 520, alignItems: 'center' },
+  pretaTitle: { color: '#fff', fontWeight: '800', fontSize: 15, textAlign: 'center' },
+  pretaText: { color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 6 },
+  pretaBtn: { backgroundColor: '#F5C331', paddingVertical: 10, paddingHorizontal: 18, borderRadius: 22, marginTop: 10 },
   screenText: { color: 'rgba(255,255,255,0.8)', fontSize: 14, marginTop: 8, textAlign: 'center', lineHeight: 20 },
   flip: { position: 'absolute', right: 16, top: 120, width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
   invite: { position: 'absolute', left: 12, right: 12, backgroundColor: '#fff', borderRadius: 18, padding: 14, elevation: 8, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
