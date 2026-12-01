@@ -20,6 +20,7 @@ import { FavStrip } from '../../../components/FavKit';
 import { streamerKey, useFavs } from '../../../favorites';
 import { SearchBar, GlobalResults } from '../../../components/Search';
 import { bate } from '../../../textMatch';
+import { LIVES_EM_BREVE } from '../../../livesEmBreve';
 
 const fmt = (n) => Math.round(n).toLocaleString('pt-BR');
 const rank = (a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (b.sponsored ? 1 : 0) - (a.sponsored ? 1 : 0) || liveScore(b) - liveScore(a);
@@ -93,15 +94,21 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
   return (
     <Screen>
       {barra}
-      <TouchableOpacity style={[styles.goLiveCard, styles.goLiveSlim]} onPress={onGoLive} activeOpacity={0.9}>
+      <TouchableOpacity style={[styles.goLiveCard, styles.goLiveSlim, LIVES_EM_BREVE && { opacity: 0.55 }]} onPress={onGoLive} activeOpacity={0.9}>
         <View style={[styles.goLiveIcon, styles.goLiveIconSlim]}>
           <Ionicons name="radio" size={17} color="#fff" />
         </View>
         <View style={{ flex: 1, marginLeft: 10 }}>
           <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>Entrar ao vivo</Text>
-          <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 11, marginTop: 1 }}>Quem te segue recebe o aviso na hora</Text>
+          <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 11, marginTop: 1 }}>{LIVES_EM_BREVE ? 'Transmitir volta em breve' : 'Quem te segue recebe o aviso na hora'}</Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        {LIVES_EM_BREVE ? (
+          <View style={{ backgroundColor: colors.muted, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>EM BREVE</Text>
+          </View>
+        ) : (
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        )}
       </TouchableOpacity>
 
       {/* Streamers favoritos: quem está ao vivo ganha a bolinha AO VIVO; tocar assiste (ou abre o perfil). */}
