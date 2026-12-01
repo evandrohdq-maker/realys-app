@@ -9,7 +9,6 @@ import { useStore } from '../store';
 import { colors, brl } from '../theme';
 import { memberById } from '../people';
 import { wantsNotify, favLiveAlerts, streamerKey, useFavs } from '../favorites';
-import { lives as demoLives } from '../homeData';
 
 const DAY = 24 * 60 * 60 * 1000;
 const nameOf = (id) => (memberById(id) || {}).name || 'Alguém';
@@ -42,11 +41,7 @@ export function buildNotifs(state) {
     seenLive[streamerKey(l)] = true;
     out.push({ id: 'favlive-' + l.id, at: l.at, icon: 'radio-outline', text: `${l.host} está ao vivo agora 🔴`, sub: l.title || 'Toque para assistir', go: { live: l } });
   });
-  demoLives.forEach((l) => {
-    if (l.mine || seenLive[streamerKey(l)] || !wantsNotify(l)) return;
-    seenLive[streamerKey(l)] = true;
-    out.push({ id: 'favlive-' + l.id, icon: 'radio-outline', text: `${l.host} está ao vivo agora 🔴`, sub: l.title || 'Toque para assistir', go: { watch: l.id } });
-  });
+
   return out.sort((a, b) => (b.at || Date.now()) - (a.at || Date.now())).slice(0, 40);
 }
 

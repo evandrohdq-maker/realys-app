@@ -689,7 +689,7 @@ export default function ServicesScreen({ explore, navigate }) {
       {/* O prestador em destaque já está acima do GPS, então sai da lista (troca de lugar com o escolhido). */}
       {list.filter((p) => onlineSel || !sel || p.id !== sel.id).map((p) => renderCard(p, false))}
 
-      {tab === 'aulas' ? <LiveClasses items={lives.filter((l) => l.aula)} navigate={navigate} /> : null}
+      {tab === 'aulas' && lives.some((l) => l.aula) ? <LiveClasses items={lives.filter((l) => l.aula)} navigate={navigate} /> : null}
 
       <View style={styles.voiceTip}>
         <View style={styles.voiceIcon}>

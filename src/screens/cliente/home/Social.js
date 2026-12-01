@@ -14,7 +14,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, brl, soft } from '../../../theme';
 import { LIVE_GIFTS, LIVE_GIFT_QTY, liveGiftCost, liveGiftOf } from '../../../gifts';
 import { Photo } from '../../../components/ui';
-import { liveComments, lives as LIVES } from '../../../homeData';
 import { useStore } from '../../../store';
 import { HostChip, useOpenHost } from '../../../components/HostChip';
 import { sugerirSegmentos, LIVE_CATS, hostOptions, defaultHost, catOf, subOf, HOST_TYPES, missionId, LIVE_MISSION_SECS, LIVE_MISSION_POINTS, liveScore } from '../../../liveData';
@@ -323,7 +322,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     if (visible) setCurLive(liveProp);
   }, [visible, liveProp && liveProp.id]);
   // Com o servidor no ar, as lives transmitidas de verdade no segmento vêm primeiro (atualiza a cada 20 s);
-  // depois as de exemplo. Sem servidor, só as de exemplo.
+  // Só lives de verdade (nada de exemplo).
   const { state: stQ } = useStore();
   const [realQ, setRealQ] = useState([]);
   const segCat = !mine && live ? live.cat : null;
@@ -335,8 +334,9 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     const t = aCada(load, 20000);
     return () => ((alive = false), t.parar());
   }, [visible, segCat]);
+  const meusIdsQ = [stQ.user && stQ.user.serverId, stQ.user && stQ.user.id].filter(Boolean);
   const queue = segCat
-    ? [...realQ.filter((l) => l.hostId !== (stQ.user && stQ.user.id)).sort(liveRank), ...LIVES.filter((l) => l.cat === segCat && !l.mine).sort(liveRank)]
+    ? realQ.filter((l) => !meusIdsQ.includes(l.hostId)).sort(liveRank)
     : [];
   const [swipeHint, setSwipeHint] = useState(null);
   const slide = useRef(new Animated.Value(0)).current;
@@ -373,7 +373,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   const [onAir, setOnAir] = useState(!mine);
   // Gravar a live para tirar cortes no editor de vídeo (a gravação fica 7 dias).
   const [gravar, setGravar] = useState(true);
-  const [viewers, setViewers] = useState(live ? live.viewers : 0);
+  const [viewers, setViewers] = useState(live ? Math.max(0, live.viewers || 0) : 0);
   const [secs, setSecs] = useState(0);
   const [comments, setComments] = useState([]);
   // Reações (emojis e figurinhas que sobem na tela) e curtidas nos comentários.
@@ -541,6 +541,9 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     onClose();
     Alert.alert('Sua live continua no ar', 'Para voltar aos comentários, toque em Voltar na faixa vermelha "Você está ao vivo". Para terminar, toque em Encerrar.');
   };
+  // Assistindo a live de outra pessoa: próxima, tela cheia e janelinha. Na minha live (mesmo aberta
+  // pela lista) ficam só Ocultar e Encerrar.
+  const assistindo = !!(!mine && live && !liveDoDono);
   const fecharX = () => (mine && onAir ? fecharMinha() : liveDoDono ? encerrarMinha() : close());
   const start = () => {
     // Live de jogo no celular: a telinha por cima do jogo precisa da permissão "Sobrepor a outros apps".
@@ -606,7 +609,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     setEnded(false);
     setSource('camera');
     setTeam(null);
-    setViewers(liveProp ? liveProp.viewers : 0);
+    setViewers(liveProp ? Math.max(0, liveProp.viewers || 0) : 0);
     setSecs(0);
     setComments([]);
     setLiked(0);
@@ -628,7 +631,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   useEffect(() => {
     if (!visible || mine || !live) return;
     if (lastLiveId.current && lastLiveId.current !== live.id) {
-      setViewers(live.viewers || 0);
+      setViewers(Math.max(0, live.viewers || 0));
       setComments([]);
       setLiked(0);
       setTray(false);
@@ -643,39 +646,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     dispatch({ type: 'AD_REWARD', id: missionId(live.cat), points: LIVE_MISSION_POINTS, desc: `transmissões de ${catOf(live.cat).label}` });
   }, [secs]);
 
-  useEffect(() => {
-    // Live de verdade: plateia, comentários e presentes são reais (nada simulado).
-    // A MINHA live com conta real nunca simula, nem enquanto o servidor abre a transmissão ou se ele
-    // falhar (antes aparecia "Paula enviou Coroa" e R$ 234 de presentes que não existiam).
-    const contaReal = serverOn() && !!(state.user && state.user.serverId);
-    if (!visible || !onAir || realId || (live && live.real) || (mine && contaReal)) return;
-    const names = ['Ana', 'Diego', 'Lívia', 'Rogério', 'Paula', 'Marcos', 'Bia'];
-    const t = setInterval(() => {
-      setViewers((v) => v + Math.floor(Math.random() * (mine ? 3 : 6)) - (mine ? 0 : 1));
-    }, 1000);
-    const c = setInterval(() => {
-      const who = names[Math.floor(Math.random() * names.length)];
-      // De vez em quando alguém da plateia manda um presente (mais os pequenos, às vezes um grande).
-      if (Math.random() < (mine ? 0.28 : 0.15)) {
-        const g = LIVE_GIFTS[Math.min(LIVE_GIFTS.length - 1, Math.floor(Math.random() ** 2.4 * LIVE_GIFTS.length))];
-        const q = Math.random() < 0.25 ? 5 : 1;
-        setComments((cs) => [...cs.slice(-5), { who, what: `enviou ${g.name}${q > 1 ? ` x${q}` : ''}`, gift: true, g }]);
-        if (mine) {
-          // Na minha live o presente vira crédito de live na hora.
-          dispatch({ type: 'RECEIVE_LIVE_GIFT', from: who, gift: g.key, qty: q });
-          setEarned((e) => +(e + liveGiftCost(g, q).net).toFixed(2));
-        }
-        if (g.value >= 10) showBurst(g, q, who);
-        return;
-      }
-      const what = liveComments[Math.floor(Math.random() * liveComments.length)];
-      setComments((cs) => [...cs.slice(-5), { who, what }]);
-    }, 2200);
-    return () => {
-      clearInterval(t);
-      clearInterval(c);
-    };
-  }, [visible, onAir, realId]);
+  // Plateia, comentários e presentes: só os de verdade, que chegam do servidor (nada simulado).
 
   // Saiu da tela da live (fechou ou desmontou): a aba não precisa mais ficar guardada.
   useEffect(() => () => setLiveKeep(false), []);
@@ -730,7 +701,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   const feedId = onAir ? (mine ? realId : live && live.real ? live.id : null) : null;
   const myServerId = state.user && state.user.serverId;
   useLiveFeed(feedId, (f, first) => {
-    setViewers(f.viewers || 0);
+    setViewers(Math.max(0, f.viewers || 0));
     setLikesTotal(f.likes || 0);
     if (!mine) setRemotePause(f.paused || null);
     if (f.status && f.status !== 'ao_vivo') {
@@ -937,6 +908,9 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
         <View style={[StyleSheet.absoluteFill, full && { display: 'none' }]} pointerEvents="box-none">
 
         <View style={[styles.liveTop, { paddingTop: insets.top + 12, zIndex: 5 }]}>
+          {/* Esquerda (AO VIVO, plateia, tempo, presentes) quebra linha se faltar espaço; os botões
+              da direita ficam sempre inteiros dentro da tela (antes o Encerrar saía para fora). */}
+          <View style={styles.liveTopLeft}>
           {onAir ? (
             <View style={styles.liveBadge}>
               <Text style={styles.liveBadgeText}>AO VIVO</Text>
@@ -955,21 +929,22 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
               <Text style={styles.earnedText}>{brl(earned)}</Text>
             </View>
           ) : null}
-          <View style={{ flex: 1 }} />
+          </View>
+          <View style={styles.liveTopRight}>
           {/* Próxima live do mesmo segmento (o mesmo que puxar para cima). */}
-          {!mine && live ? (
-            <TouchableOpacity style={[styles.iconBtnDark, { marginRight: 8 }]} onPress={() => swipeRef.current && swipeRef.current(1)} accessibilityLabel="Próxima transmissão">
+          {assistindo ? (
+            <TouchableOpacity style={[styles.iconBtnDark, { marginRight: 6 }]} onPress={() => swipeRef.current && swipeRef.current(1)} accessibilityLabel="Próxima transmissão">
               <Ionicons name="play-skip-forward" size={18} color="#FFFFFF" />
             </TouchableOpacity>
           ) : null}
-          {!mine && live ? (
-            <TouchableOpacity style={[styles.iconBtnDark, { marginRight: 8 }]} onPress={rot.enter} accessibilityLabel="Tela cheia">
+          {assistindo ? (
+            <TouchableOpacity style={[styles.iconBtnDark, { marginRight: 6 }]} onPress={rot.enter} accessibilityLabel="Tela cheia">
               <Ionicons name="expand" size={19} color="#FFFFFF" />
             </TouchableOpacity>
           ) : null}
-          {!mine && live ? (
+          {assistindo ? (
             <TouchableOpacity
-              style={[styles.iconBtnDark, { marginRight: 8 }]}
+              style={[styles.iconBtnDark, { marginRight: 6 }]}
               accessibilityLabel="Minimizar a transmissão numa janelinha"
               onPress={() => {
                 // A live vira uma janelinha flutuante: dá para mexer no resto do app e voltar com um toque.
@@ -981,7 +956,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
             </TouchableOpacity>
           ) : null}
           {podePip ? (
-            <TouchableOpacity style={[styles.iconBtnDark, { marginRight: 8 }]} onPress={abrirPip} accessibilityLabel="Janelinha: continuar ao vivo e navegar no Realyz">
+            <TouchableOpacity style={[styles.iconBtnDark, { marginRight: 6 }]} onPress={abrirPip} accessibilityLabel="Janelinha: continuar ao vivo e navegar no Realyz">
               <Ionicons name="albums-outline" size={19} color="#FFFFFF" />
             </TouchableOpacity>
           ) : null}
@@ -1001,6 +976,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
               <Ionicons name="close" size={22} color="#FFFFFF" />
             </TouchableOpacity>
           )}
+          </View>
         </View>
 
         {/* Minha live: está saindo de verdade? (antes parecia transmitir mesmo no modo demonstração) */}
@@ -1009,7 +985,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
             <Ionicons name={demoReason ? 'alert-circle' : link && link.conn !== 'ok' ? 'cellular-outline' : 'radio'} size={14} color="#fff" />
             <Text style={styles.linkText} numberOfLines={3}>
               {demoReason
-                ? `Demonstração: sua transmissão NÃO está saindo para ninguém. ${LIVE_OFF_REASON[demoReason] || ''}`
+                ? `Sua transmissão NÃO está saindo para ninguém. ${LIVE_OFF_REASON[demoReason] || ''} Toque em Encerrar e tente de novo.`
                 : !realId
                 ? 'Abrindo a transmissão no servidor…'
                 : !link || link.kbps == null
@@ -1419,7 +1395,7 @@ function WebcamPrevia() {
 const styles = StyleSheet.create({
   camPrevia: { width: 200, height: 112, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000', borderWidth: 2, borderColor: '#F5C331', marginBottom: 10, alignItems: 'center', justifyContent: 'center' },
   camPreviaT: { position: 'absolute', left: 6, bottom: 4, color: '#fff', fontSize: 10, fontWeight: '800' },
-  encerrarBtn: { backgroundColor: '#E5484D', borderRadius: 999, paddingHorizontal: 14, height: 36, alignItems: 'center', justifyContent: 'center' },
+  encerrarBtn: { backgroundColor: '#E5484D', borderRadius: 999, paddingHorizontal: 12, height: 36, alignItems: 'center', justifyContent: 'center' },
   encerrarT: { color: '#fff', fontWeight: '800', fontSize: 13 },
   ocultarBtn: { backgroundColor: 'rgba(255,255,255,0.22)' },
   linkBar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginHorizontal: 14, marginTop: 6, backgroundColor: 'rgba(48,160,88,0.85)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '92%' },
@@ -1480,7 +1456,9 @@ const styles = StyleSheet.create({
   },
   callBar: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-evenly' },
   callBtn: { width: 62, height: 62, borderRadius: 31, backgroundColor: 'rgba(15,21,34,0.85)', alignItems: 'center', justifyContent: 'center' },
-  liveTop: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
+  liveTop: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  liveTopLeft: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 6, marginRight: 6 },
+  liveTopRight: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
   liveBadge: { backgroundColor: '#FF3B5C', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
   liveBadgeText: { color: '#fff', fontWeight: '700', fontSize: 12, letterSpacing: 1 },
   viewers: {

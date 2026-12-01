@@ -6,12 +6,11 @@ import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
 import { colors } from '../theme';
-import { lives } from '../homeData';
 import { livesOf, catOf } from '../liveData';
 import { LiveModal } from '../screens/cliente/home/Social';
 
-// Todas as lives no ar agora: a minha (se estiver transmitindo) e as dos outros perfis.
-export const allLives = (state) => (state.myLive ? [state.myLive, ...lives] : lives);
+// Lives guardadas no aparelho: só a minha (se estiver transmitindo). As dos outros vêm do servidor.
+export const allLives = (state) => (state.myLive ? [state.myLive] : []);
 
 // Selo "AO VIVO agora" nos perfis (pessoa, empresa, artista, prestador, fornecedor).
 export function LiveNowBadge({ hostType, hostId, style }) {

@@ -36,11 +36,10 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
   const [buscou, setBuscou] = useState('');
   useEffect(() => setSub('todas'), [f]);
 
-  // Conta real: as lives de exemplo continuam na vitrine, mas marcadas como EXEMPLO (sem "AO VIVO"
-  // nem número de gente assistindo, para ninguém achar que é transmissão de verdade).
-  const every = conectado(state) ? allLives(state).map((l) => (l.mine ? l : { ...l, exemplo: true })) : allLives(state);
-  // Lives no ar de verdade (servidor do Realyz), quando houver servidor.
+  // Só lives de verdade: as que estão no ar no servidor do Realyz (atualiza a cada 20 s) e a minha.
   const real = useRealLives(true);
+  const meus = [state.user && state.user.serverId, state.user && state.user.id].filter(Boolean);
+  const every = state.myLive ? [state.myLive, ...real.filter((l) => !meus.includes(l.hostId))] : real;
   const cat = f === 'todas' ? null : catOf(f);
   // Trocou de classe com uma subclasse marcada: a subclasse antiga não existe na classe nova.
   // Antes o app fechava (procurava o nome de uma subclasse que não existe); agora volta para "Tudo".
@@ -62,7 +61,7 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
   if (busca) {
     const txt = (l) => [l.title, l.host, l.tag, l.handle, (catOf(l.cat) || {}).label, l.sub];
     const vistos = new Set();
-    const achados = [...real, ...every].filter((l) => !vistos.has(l.id) && vistos.add(l.id) && bate(busca, ...txt(l))).sort(rank);
+    const achados = every.filter((l) => !vistos.has(l.id) && vistos.add(l.id) && bate(busca, ...txt(l))).sort(rank);
     const marcadas = upcomingLives.filter((u) => bate(busca, u.title, u.host, u.when, (catOf(u.cat) || {}).label));
     return (
       <Screen>
@@ -116,12 +115,12 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
         kinds={['streamer']}
         title="Streamers favoritos"
         onPick={(k, it) => {
-          const on = [...real, ...every].find((l) => streamerKey(l) === it.id);
+          const on = every.find((l) => streamerKey(l) === it.id);
           if (on) return onWatch(on);
           openHost(it);
         }}
         renderLogo={(k, it) => {
-          const on = [...real, ...every.filter((l) => !l.exemplo)].some((l) => streamerKey(l) === it.id);
+          const on = every.some((l) => streamerKey(l) === it.id);
           return (
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontSize: 24, fontWeight: '800', color: colors.primary }}>{String(it.host || '?').replace(/^(Profa?\.|Pra\.)\s*/, '').charAt(0)}</Text>
@@ -165,22 +164,6 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
           </View>
         );
       })()}
-
-      {real.length ? (
-        <View style={{ marginBottom: 12 }}>
-          <Text style={{ color: colors.text, fontWeight: '800', fontSize: 15, marginBottom: 6 }}>🔴 Ao vivo agora no Realyz</Text>
-          {real.map((l) => (
-            <TouchableOpacity key={l.id} onPress={() => onWatch(l)} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 8 }}>
-              <Ionicons name="radio" size={20} color="#FF3B5C" />
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>{l.title}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>{l.host} · {l.viewers} assistindo</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-            </TouchableOpacity>
-          ))}
-        </View>
-      ) : null}
 
       {/* Classes */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ paddingHorizontal: 16 }}>

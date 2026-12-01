@@ -84,9 +84,6 @@ export const liveGiftCost = (gift, qty = 1) => {
 };
 
 // Créditos de live que o usuário da demonstração já ganhou em lives anteriores.
-export const initialLiveCredits = 64;
-export const initialLiveGifts = [
-  { id: 'lg1', from: 'Diego Santos', gift: 'coroa', qty: 1, value: 50, live: 'Bate-papo com a comunidade', at: daysAgo(2) },
-  { id: 'lg2', from: 'Lívia Moraes', gift: 'aplauso', qty: 2, value: 10, live: 'Bate-papo com a comunidade', at: daysAgo(2) },
-  { id: 'lg3', from: 'Paula Reis', gift: 'coracao', qty: 2, value: 4, live: 'Bate-papo com a comunidade', at: daysAgo(2) },
-];
+// Presentes de live: começam zerados; só entram os que chegam de verdade nas minhas lives.
+export const initialLiveCredits = 0;
+export const initialLiveGifts = [];
