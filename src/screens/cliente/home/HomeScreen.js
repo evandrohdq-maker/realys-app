@@ -62,6 +62,7 @@ import { shopSectorItems } from '../../../shopSectorsData';
 import { SHOP_SPOTLIGHT, SHOP_CLIPS, SHOP_SPONSORED_PRODUCTS, SHOP_FLASH, SHOP_COUPONS, SHOP_COMBOS } from '../../../adsData';
 import { AvisoIlustrativas } from '../../../components/Ilustrativa';
 import { demoVisivel } from '../../../vitrineDemo';
+import { LIVES_EM_BREVE, avisarEmBreve } from '../../../livesEmBreve';
 
 // Aba Shop (barra de baixo): só a loja. Eventos, Promoções, Anúncios e Lives
 // agora ficam na barra do topo da página Community (ver CommunityExtras abaixo).
@@ -168,7 +169,7 @@ export function CommunityExtras({ top, explore, navigate }) {
       {aba('noticias', <NewsTab onWatch={(l) => setLive({ live: l, mine: false })} navigate={navigate} explore={explore} />)}
       {aba('stream', <StreamTab seg={streamSeg} setSeg={setStreamSeg} navigate={navigate} />)}
       {aba('trends', <TrendsTab navigate={navigate} />)}
-      {aba('lives', <LivesTab filter={liveFilter} setFilter={setLiveFilter} onWatch={(l) => setLive({ live: l, mine: false })} onGoLive={() => setLive({ live: null, mine: true })} navigate={navigate} />)}
+      {aba('lives', <LivesTab filter={liveFilter} setFilter={setLiveFilter} onWatch={(l) => setLive({ live: l, mine: false })} onGoLive={() => (LIVES_EM_BREVE ? avisarEmBreve() : setLive({ live: null, mine: true }))} navigate={navigate} />)}
 
       <ChatModal
         contact={chatWith}
@@ -696,7 +697,7 @@ export function CommunityHub({ top, explore }) {
         contactOf={contactOf}
         onChat={openChat}
         onVideo={(c) => setVideoWith(c)}
-        onGoLive={() => setLive({ live: null, mine: true })}
+        onGoLive={() => (LIVES_EM_BREVE ? avisarEmBreve() : setLive({ live: null, mine: true }))}
         userName={state.user ? state.user.name : 'Você'}
       />
       <ChatModal
