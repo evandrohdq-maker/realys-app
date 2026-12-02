@@ -53,15 +53,85 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
   const [tentativa, setTentativa] = useState(0);
   // Live de tela no computador: a captura está vindo toda preta (Windows com duas placas de vídeo etc.).
   const [preta, setPreta] = useState(false);
+  // A janela transmitida sumiu (o jogo fechou, mudou de tela cheia ou a pessoa clicou "Parar de compartilhar").
+  const [perdida, setPerdida] = useState(false);
+  // Troca de janela: muda o número para vigiar a captura nova; trocando/trocaMsg para o botão.
+  const [telaN, setTelaN] = useState(0);
+  const [trocando, setTrocando] = useState(false);
+  const [trocaMsg, setTrocaMsg] = useState(null);
+  const sessRef = useRef(null);
   const flip = useRef(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || !mine || !screen || !saida || !saida._screenTrack) return;
-    const parar = vigiarTelaPreta(saida._screenTrack, setPreta);
+    const track = saida._screenTrack;
+    const parar = vigiarTelaPreta(track, setPreta);
+    const acabou = () => setPerdida(true);
+    track.addEventListener('ended', acabou);
+    if (track.readyState === 'ended') setPerdida(true);
     return () => {
       parar();
+      track.removeEventListener('ended', acabou);
       setPreta(false);
+      setPerdida(false);
     };
-  }, [saida, mine, screen]);
+  }, [saida, mine, screen, telaN]);
+  // Imagem preta ou janela perdida com a pessoa DENTRO do jogo: ela não está vendo o Realyz.
+  // A aba pisca no título e, se as notificações estiverem liberadas, aparece um aviso do Windows;
+  // clicar no aviso traz o Realyz para a frente, já com o botão "Escolher o jogo de novo".
+  const problema = !!(mine && screen && (preta || perdida));
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !problema || typeof document === 'undefined') return;
+    const original = document.title;
+    let pisca = false;
+    const t = setInterval(() => {
+      pisca = !pisca;
+      document.title = pisca ? '⚠ Sua live está preta' : original;
+    }, 1000);
+    let n = null;
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) {
+        n = new Notification('Realyz: sua live está sem imagem', { body: 'O jogo foi minimizado ou mudou de tela cheia. Clique aqui e toque em "Escolher o jogo de novo".', requireInteraction: true, tag: 'rz-live-preta' });
+        n.onclick = () => {
+          try {
+            window.focus();
+          } catch (e) {}
+          n.close();
+        };
+      }
+    } catch (e) {}
+    return () => {
+      clearInterval(t);
+      document.title = original;
+      try {
+        n && n.close();
+      } catch (e) {}
+    };
+  }, [problema]);
+  // Live de tela no computador: já pede a permissão de notificação ao começar (para o aviso acima).
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !mine || !screen || !onAir) return;
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+    } catch (e) {}
+  }, [mine, screen, onAir]);
+  // Escolhe outra janela (ou o jogo reaberto) sem encerrar a live. Tem que ser pelo clique da pessoa:
+  // o navegador só abre a lista de janelas depois de um clique.
+  const trocarJanela = async () => {
+    const sess = sessRef.current;
+    if (!sess || !sess.trocarTela || trocando) return;
+    setTrocando(true);
+    setTrocaMsg(null);
+    try {
+      await sess.trocarTela();
+      setPreta(false);
+      setPerdida(false);
+      setTelaN((n) => n + 1);
+    } catch (e) {
+      setTrocaMsg(e.message || 'Não deu para trocar a janela.');
+    } finally {
+      setTrocando(false);
+    }
+  };
   useEffect(() => {
     if (!onAir || !RTCView) return;
     // Minha live com servidor: espera o número da live chegar antes de pedir a tela ou a câmera.
@@ -105,6 +175,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
           if (!alive) return session.stop();
           guardarTokenSaida();
           flip.current = session.flip;
+          sessRef.current = session;
           if (sessCb.current) sessCb.current(session);
           // A cada 3 s confere quanto está saindo de verdade para o servidor de vídeo (kbps):
           // "ok" = chegando bem, "fraco" = pouco sinal, "caiu" = a ligação caiu ou nada está saindo.
@@ -193,6 +264,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
       setScreenOn(false);
       setCamPrev(null);
       setSaida(null);
+      sessRef.current = null;
     };
   }, [liveId, mine, onAir, screen, withCam, tentativa, waitId]);
   // Quem transmite a tela não vê a própria tela aqui (seria um espelho infinito): vê um aviso.
@@ -219,16 +291,24 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             ) : null}
           </View>
         ) : !loading ? <Ionicons name={Platform.OS === 'web' ? 'desktop-outline' : 'phone-portrait-outline'} size={46} color="#FFD66B" /> : null}
-        {preta ? (
+        {preta || perdida ? (
           <View style={st.pretaBox}>
-            <Text style={st.pretaTitle}>Sua tela está chegando preta</Text>
+            <Text style={st.pretaTitle}>{perdida ? 'A janela do jogo saiu da transmissão' : 'Sua tela está chegando preta'}</Text>
             <Text style={st.pretaText}>
-              Isso costuma ser o Windows com duas placas de vídeo (comum em notebook). Baixe o corretor do Realyz, abra o arquivo e siga o que ele pedir: ele ajusta o Windows e reabre o navegador. Se ainda ficar preto, rode de novo (ele testa a outra placa).
-              {'\n'}Jogo em tela cheia? Coloque em "janela sem bordas" nas opções de vídeo do jogo.
+              {perdida
+                ? 'O jogo fechou, mudou de tela cheia ou o compartilhamento foi parado. A live continua no ar: escolha o jogo de novo.'
+                : 'O Windows não consegue mostrar um jogo minimizado ou em tela cheia. Volte para o jogo (sem minimizar) ou escolha o jogo de novo aqui. Dica: deixe o jogo em janela maximizada, não em tela cheia.'}
             </Text>
-            <TouchableOpacity onPress={baixarCorretor} style={st.pretaBtn} accessibilityLabel="Baixar o corretor de tela preta">
-              <Text style={{ color: '#0E0E10', fontWeight: '800' }}>Baixar o corretor</Text>
-            </TouchableOpacity>
+            {sessRef.current && sessRef.current.trocarTela ? (
+              <TouchableOpacity onPress={trocarJanela} style={st.pretaBtn} accessibilityLabel="Escolher o jogo de novo">
+                <Text style={{ color: '#0E0E10', fontWeight: '800' }}>{trocando ? 'Abrindo a lista…' : 'Escolher o jogo de novo'}</Text>
+              </TouchableOpacity>
+            ) : null}
+            {preta && !perdida ? (
+              <TouchableOpacity onPress={baixarCorretor} style={st.pretaLink} accessibilityLabel="Baixar o corretor de tela preta">
+                <Text style={st.pretaLinkT}>Continua preta mesmo com o jogo na tela? Baixar o corretor (placa de vídeo)</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : null}
         <Text style={st.screenTitle}>{screenOn ? (camPrev ? 'Sua tela e sua câmera estão ao vivo' : 'Sua tela está ao vivo') : 'Ligando a transmissão da tela…'}</Text>
@@ -239,6 +319,14 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             {'\n\n'}Volte ao Realyz para ler os comentários e ver os presentes.
           </Text>
         ) : null}
+        {screenOn && Platform.OS === 'web' && sessRef.current && sessRef.current.trocarTela && !preta && !perdida ? (
+          <TouchableOpacity onPress={trocarJanela} style={st.trocarBtn} accessibilityLabel="Trocar a janela transmitida">
+            <Ionicons name="swap-horizontal" size={16} color="#FFD66B" />
+            <Text style={st.trocarT}>{trocando ? 'Abrindo a lista…' : 'Trocar janela / jogo'}</Text>
+          </TouchableOpacity>
+        ) : null}
+        {trocaMsg ? <Text style={st.trocaMsg}>{trocaMsg}</Text> : null}
+        {screenOn && Platform.OS === 'web' ? <Text style={st.trocaDica}>O jogo não aparece na lista? Tire ele da tela cheia e não deixe minimizado, ou use a aba "Tela inteira".</Text> : null}
       </View>
     );
   }
@@ -581,6 +669,12 @@ const st = StyleSheet.create({
   pretaBox: { backgroundColor: 'rgba(229,72,77,0.16)', borderColor: '#E5484D', borderWidth: 1, borderRadius: 12, padding: 14, marginTop: 14, maxWidth: 520, alignItems: 'center' },
   pretaTitle: { color: '#fff', fontWeight: '800', fontSize: 15, textAlign: 'center' },
   pretaText: { color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 6 },
+  pretaLink: { marginTop: 10, paddingVertical: 4 },
+  pretaLinkT: { color: 'rgba(255,255,255,0.75)', fontSize: 12, textDecorationLine: 'underline', textAlign: 'center' },
+  trocarBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, borderWidth: 1, borderColor: '#FFD66B', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 8 },
+  trocarT: { color: '#FFD66B', fontWeight: '800', fontSize: 13.5 },
+  trocaMsg: { color: '#FFB4B4', fontSize: 12.5, marginTop: 8, textAlign: 'center' },
+  trocaDica: { color: 'rgba(255,255,255,0.55)', fontSize: 11.5, marginTop: 8, textAlign: 'center', maxWidth: 520 },
   pretaBtn: { backgroundColor: '#F5C331', paddingVertical: 10, paddingHorizontal: 18, borderRadius: 22, marginTop: 10 },
   screenText: { color: 'rgba(255,255,255,0.8)', fontSize: 14, marginTop: 8, textAlign: 'center', lineHeight: 20 },
   flip: { position: 'absolute', right: 16, top: 120, width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },

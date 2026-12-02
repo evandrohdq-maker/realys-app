@@ -58,6 +58,11 @@ let shared = null; // { stream, users }
 // Pedido de tela em andamento: um segundo pedido no meio espera o primeiro (antes abria DUAS janelas
 // de "escolher a tela" no computador, e a segunda cobria a primeira).
 let pedindo = null;
+const displayOpts = () =>
+  typeof window !== 'undefined' && typeof document !== 'undefined'
+    ? // displaySurface 'window': a escolha já abre na aba "Janela", onde aparecem os jogos abertos (ex.: RubinOT).
+      { video: { displaySurface: 'window', frameRate: { ideal: 60, max: 60 }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include', preferCurrentTab: false }
+    : { video: true };
 export async function acquireScreen() {
   if (!screenOk()) throw new Error(typeof document !== 'undefined' ? 'Este navegador não permite transmitir a tela. Use o Chrome ou o Edge no computador.' : 'Este celular não permite transmitir a tela.');
   if (pedindo) {
@@ -73,12 +78,7 @@ export async function acquireScreen() {
     try {
       // No computador (Chrome/Edge): deixa escolher tela inteira, janela (o jogo) ou aba, em 1080p/60,
       // e não oferece a própria aba do Realyz (evita o efeito de espelho infinito).
-      stream = await RTC.mediaDevices.getDisplayMedia(
-        typeof window !== 'undefined' && typeof document !== 'undefined'
-          ? // displaySurface 'window': a escolha já abre na aba "Janela", onde aparecem os jogos abertos (ex.: RubinOT).
-            { video: { displaySurface: 'window', frameRate: { ideal: 60, max: 60 }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include', preferCurrentTab: false }
-          : { video: true }
-      );
+      stream = await RTC.mediaDevices.getDisplayMedia(displayOpts());
     } catch (e) {
       pedindo = null;
       soltar();
@@ -123,6 +123,31 @@ export function releaseScreen(track) {
   }
 }
 export const screenInUse = () => !!(shared && shared.users > 0);
+
+// Escolher de novo o que transmitir (outra janela, o jogo reaberto, a tela inteira) SEM encerrar a live.
+// Precisa: o jogo foi minimizado ou mudou de tela cheia e a captura ficou preta, ou a janela fechou.
+// A captura nova passa a ser a compartilhada (live e salas continuam contando igual); a velha é desligada.
+export async function swapScreen(oldTrack) {
+  let novo;
+  try {
+    novo = await RTC.mediaDevices.getDisplayMedia(displayOpts());
+  } catch (e) {
+    throw new Error('Nenhuma janela escolhida. A transmissão continua com a imagem de antes.');
+  }
+  const prev = shared;
+  shared = { stream: novo, users: prev ? prev.users : 1, clones: prev ? prev.clones.filter((t) => t !== oldTrack) : [], paused: prev ? prev.paused : false };
+  try {
+    if (oldTrack) oldTrack.stop();
+  } catch (e) {}
+  try {
+    if (prev) prev.stream.getTracks().forEach((t) => t.stop());
+  } catch (e) {}
+  const orig = novo.getVideoTracks()[0];
+  const track = orig.clone ? orig.clone() : orig;
+  if (track !== orig) shared.clones.push(track);
+  track.enabled = !shared.paused;
+  return track;
+}
 
 // Tela do celular + microfone (lives de jogos). O Android pede a permissão "Iniciar gravação ou
 // transmissão?" e mostra o aviso fixo na barra de notificações enquanto a tela está sendo transmitida.
@@ -264,6 +289,11 @@ async function openScreenWithCam() {
   stream._screenTrack = screenTrack;
   // Só a webcam, para a prévia de quem transmite (e a janelinha Picture-in-Picture).
   stream._camPreview = new RTC.MediaStream([camTrack]);
+  // Trocou a janela/jogo: o desenho passa a usar a captura nova (o vídeo que sai é o mesmo, a live não cai).
+  stream._setScreen = (t) => {
+    vScreen.srcObject = new MediaStream([t]);
+    vScreen.play().catch(() => {});
+  };
   stream._stopCompose = () => {
     try {
       worker.terminate();
@@ -440,6 +470,24 @@ export async function startBroadcast(liveId, { front = true, screen = false, wit
     pc,
     flip: () => stream.getVideoTracks().forEach((t) => t._switchCamera && t._switchCamera()),
     mute: (on) => stream.getAudioTracks().forEach((t) => (t.enabled = !on)),
+    // Live de tela: escolhe outra janela/jogo e continua no ar (tem que vir de um clique da pessoa).
+    trocarTela: stream._screenTrack
+      ? async () => {
+          const velha = stream._screenTrack;
+          const nova = await swapScreen(velha);
+          if (stream._setScreen) stream._setScreen(nova);
+          else {
+            const sender = pc.getSenders().find((x) => x.track && x.track.kind === 'video');
+            if (sender) await sender.replaceTrack(nova);
+            try {
+              stream.removeTrack(velha);
+              stream.addTrack(nova);
+            } catch (e) {}
+          }
+          stream._screenTrack = nova;
+          return nova;
+        }
+      : null,
     stop,
   };
 }
