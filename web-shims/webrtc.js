@@ -45,7 +45,12 @@ function RTCView({ streamURL, style, objectFit = 'cover', mirror = false, muted 
     el.muted = false;
     el.play().then(() => setBloqueado(false)).catch(() => {});
   };
-  const flat = Array.isArray(style) ? Object.assign({}, ...style.filter(Boolean)) : style || {};
+  const flat0 = Array.isArray(style) ? Object.assign({}, ...style.filter(Boolean)) : style || {};
+  // <video> é um elemento "substituído": com position absolute + left/right/top/bottom 0 e SEM largura,
+  // o navegador usa o tamanho natural do vídeo (ex.: 1920x1080 da tela) e não o da caixa. Resultado:
+  // só aparecia o canto de cima à esquerda da tela, e a webcam (no canto de baixo à direita) sumia.
+  // Aqui o vídeo sempre ocupa a caixa e o objectFit ('contain') encaixa a imagem inteira.
+  const flat = flat0.position === 'absolute' && flat0.width == null && flat0.height == null ? { ...flat0, width: '100%', height: '100%' } : flat0;
   const video = React.createElement('video', {
     ref,
     autoPlay: true,
