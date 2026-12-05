@@ -310,7 +310,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             <Text style={st.pretaText}>
               {perdida
                 ? 'O jogo fechou, mudou de tela cheia ou o compartilhamento foi parado. A live continua no ar: escolha o jogo de novo.'
-                : 'Jogo preto com o mouse aparecendo? Jogo com anti-cheat (RubinOT e outros) esconde a imagem de qualquer navegador, de propósito. Para esses jogos, use o Realyz Estúdio (botão abaixo), aberto como administrador: ele pega o jogo direto, até em tela cheia. Outros jogos: nas opções de vídeo, troque "Tela cheia" por "Janela sem bordas" (Borderless) e não minimize o jogo.'}
+                : 'Jogo preto com o mouse aparecendo? 1) Na tela do jogo deixe só o jogo: qualquer janela por cima aparece na live (a do Claude e outras aparecem pretas). 2) Tela cheia: nas opções de vídeo do jogo, troque "Tela cheia" por "Janela sem bordas" (Borderless) e não minimize o jogo, ou use o Realyz Estúdio (botão abaixo), que pega o jogo até em tela cheia. 3) Alguns jogos com anti-cheat (o RubinOT, por exemplo) deixam a imagem preta de propósito em qualquer programa de transmissão e só liberam para contas de criador de conteúdo aprovadas: peça a liberação no suporte do jogo. Nunca use programas que "removem a tela preta": o jogo pode banir a conta.'}
             </Text>
             {sessRef.current && sessRef.current.trocarTela ? (
               <TouchableOpacity onPress={trocarJanela} style={st.pretaBtn} accessibilityLabel="Escolher o jogo de novo">

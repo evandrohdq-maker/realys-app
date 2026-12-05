@@ -1152,7 +1152,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
             {source === 'tela' ? (
               <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 10 }}>
                 {Platform.OS === 'web'
-                  ? 'O navegador vai perguntar o que mostrar: escolha "Janela" e o jogo, ou "Tela inteira". Se o jogo não aparecer na lista ou ficar preto: jogo com anti-cheat (RubinOT e outros) esconde a imagem do navegador; para ele, use "Realyz Estúdio". Nos outros jogos, coloque o jogo em "Janela sem bordas" (nas opções de vídeo do jogo) ou use "Tela inteira".'
+                  ? 'O navegador vai perguntar o que mostrar: escolha "Janela" e o jogo, ou "Tela inteira". Se o jogo não aparecer na lista ou ficar preto: alguns jogos com anti-cheat (como o RubinOT) só liberam a imagem para contas de criador aprovadas no suporte do jogo. Nos outros, coloque o jogo em "Janela sem bordas" (nas opções de vídeo do jogo) ou use "Tela inteira".'
                   : 'O celular vai pedir para liberar a transmissão da tela. Depois é só abrir o jogo: quem assiste vê a sua tela e ouve você pelo microfone.'}
               </Text>
             ) : <View style={{ height: 6 }} />}
