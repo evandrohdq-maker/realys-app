@@ -45,7 +45,9 @@ const baixarEstudio = () => {
 // screen: live de jogo, transmite a TELA do celular em vez da câmera.
 // mudo + esperaTexto: o streamer pelo Realyz Estúdio assiste a própria live como prévia (sem som, para
 // não ouvir o jogo duas vezes) e vê o que fazer enquanto o OBS ainda não começou a enviar.
-export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, withCam, onLink, onSession, waitId, mudo, esperaTexto }) {
+export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, withCam, onLink, onSession, waitId, mudo, esperaTexto, jogo }) {
+  // RubinOT: o anti-cheat deixa a imagem preta de propósito; o aviso dele só aparece quando a live é desse jogo.
+  const ehRubinot = /rubin/i.test(jogo || '');
   // Transmitindo: o "abrir Lotus" para de ouvir, senão ele prende o microfone e a live vai sem som.
   useSomAberto(!!(mine && onAir));
   // Quem transmite: como a imagem está saindo (para a telinha por cima do jogo e o aviso na tela).
@@ -310,19 +312,21 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             <Text style={st.pretaText}>
               {perdida
                 ? 'O jogo fechou, mudou de tela cheia ou o compartilhamento foi parado. A live continua no ar: escolha o jogo de novo.'
-                : 'Jogo preto com o mouse aparecendo? 1) Na tela do jogo deixe só o jogo: qualquer janela por cima aparece na live (a do Claude e outras aparecem pretas). 2) Tela cheia: nas opções de vídeo do jogo, troque "Tela cheia" por "Janela sem bordas" (Borderless) e não minimize o jogo, ou use o Realyz Estúdio (botão abaixo), que pega o jogo até em tela cheia. 3) Alguns jogos com anti-cheat (o RubinOT, por exemplo) deixam a imagem preta de propósito em qualquer programa de transmissão e só liberam para contas de criador de conteúdo aprovadas: peça a liberação no suporte do jogo. Nunca use programas que "removem a tela preta": o jogo pode banir a conta.'}
+                : (ehRubinot
+                  ? 'O RubinOT deixa a imagem do jogo preta de propósito (anti-cheat) em qualquer programa de transmissão, inclusive no Realyz Estúdio. Ele só libera para contas de criador de conteúdo aprovadas: abra um ticket no suporte do RubinOT pedindo a permissão de criador. Nunca use programas que "removem a tela preta": o RubinOT bane a conta.'
+                  : 'Jogo preto com o mouse aparecendo? 1) Na tela do jogo deixe só o jogo: qualquer janela por cima aparece na live (a do Claude e outras aparecem pretas). 2) Tela cheia: nas opções de vídeo do jogo, troque "Tela cheia" por "Janela sem bordas" (Borderless) e não minimize o jogo, ou use o Realyz Estúdio (botão abaixo), que pega o jogo até em tela cheia. 3) Se nada disso resolver, o jogo pode bloquear transmissões de propósito (anti-cheat): veja no suporte do jogo como liberar. Nunca use programas que "removem a tela preta": o jogo pode banir a conta.')}
             </Text>
             {sessRef.current && sessRef.current.trocarTela ? (
               <TouchableOpacity onPress={trocarJanela} style={st.pretaBtn} accessibilityLabel="Escolher o jogo de novo">
                 <Text style={{ color: '#0E0E10', fontWeight: '800' }}>{trocando ? 'Abrindo a lista…' : 'Escolher o jogo de novo'}</Text>
               </TouchableOpacity>
             ) : null}
-            {preta && !perdida ? (
+            {preta && !perdida && !ehRubinot ? (
               <TouchableOpacity onPress={baixarEstudio} style={st.pretaLink} accessibilityLabel="Baixar o Realyz Estúdio">
-                <Text style={st.pretaLinkT}>Baixar o Realyz Estúdio (transmite qualquer jogo, inclusive em tela cheia; com jogo de anti-cheat, abra o Estúdio como administrador). Depois encerre e entre ao vivo escolhendo "Realyz Estúdio".</Text>
+                <Text style={st.pretaLinkT}>Baixar o Realyz Estúdio (transmite qualquer jogo, inclusive em tela cheia; se o jogo abre como administrador, abra o Estúdio assim também). Depois encerre e entre ao vivo escolhendo "Realyz Estúdio".</Text>
               </TouchableOpacity>
             ) : null}
-            {preta && !perdida ? (
+            {preta && !perdida && !ehRubinot ? (
               <TouchableOpacity onPress={baixarCorretor} style={st.pretaLink} accessibilityLabel="Baixar o corretor de tela preta">
                 <Text style={st.pretaLinkT}>Continua preta com o jogo em janela? Baixar o corretor (placa de vídeo e MPO do Windows)</Text>
               </TouchableOpacity>

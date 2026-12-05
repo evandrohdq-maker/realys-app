@@ -877,6 +877,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
           // Realyz Estúdio: quem envia é o OBS; aqui o streamer só assiste a própria live (prévia, sem som).
           mine={mine && source !== 'estudio' && source !== 'console'}
           mudo={mine && source === 'estudio'}
+          jogo={mine ? `${title} ${segmento}` : live ? `${live.title || ''} ${live.segmento || ''}` : ''}
           esperaTexto={mine && source === 'estudio' ? 'Abra o atalho "Realyz Estúdio" na área de trabalho. Quando o OBS começar a enviar, a sua live aparece aqui.' : null}
           onAir={onAir}
           screen={mine && source === 'tela'}
@@ -1152,7 +1153,9 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
             {source === 'tela' ? (
               <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 10 }}>
                 {Platform.OS === 'web'
-                  ? 'O navegador vai perguntar o que mostrar: escolha "Janela" e o jogo, ou "Tela inteira". Se o jogo não aparecer na lista ou ficar preto: alguns jogos com anti-cheat (como o RubinOT) só liberam a imagem para contas de criador aprovadas no suporte do jogo. Nos outros, coloque o jogo em "Janela sem bordas" (nas opções de vídeo do jogo) ou use "Tela inteira".'
+                  ? /rubin/i.test(`${title} ${segmento}`)
+                    ? 'RubinOT: o anti-cheat do jogo deixa a imagem preta em qualquer transmissão. Só funciona com a conta de criador de conteúdo aprovada no suporte do RubinOT.'
+                    : 'O navegador vai perguntar o que mostrar: escolha "Janela" e o jogo, ou "Tela inteira". Se o jogo não aparecer na lista ou ficar preto, coloque o jogo em "Janela sem bordas" (nas opções de vídeo do jogo) ou use "Tela inteira".'
                   : 'O celular vai pedir para liberar a transmissão da tela. Depois é só abrir o jogo: quem assiste vê a sua tela e ouve você pelo microfone.'}
               </Text>
             ) : <View style={{ height: 6 }} />}
