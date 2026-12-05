@@ -17,6 +17,7 @@ import { useSomAberto } from '../somAberto';
 import { RTCView, videoStatus, startBroadcast, watchLive, startCall, declineCall, onCallEvents, webrtcOk, openScreen, stopLocal, broadcastsOn, onBroadcasts, stopAllBroadcasts, vigiarTelaPreta } from '../video';
 import { aCada, useTelaNaFrente } from '../ritmo';
 import { liveOcultaAgora, setLiveOculta } from '../liveKeep';
+import { intervaloFundo } from '../relogioFundo';
 
 // Corretor da tela preta (Windows): arquivo do site, ajusta qual placa de vídeo o navegador usa.
 const baixarCorretor = () => {
@@ -24,6 +25,17 @@ const baixarCorretor = () => {
   const a = document.createElement('a');
   a.href = `${window.location.origin}/estudio/CorrigirTelaPreta.cmd`;
   a.download = 'CorrigirTelaPreta.cmd';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+};
+
+// Realyz Estúdio (OBS configurado pelo nosso instalador): pega o jogo direto, mesmo em tela cheia exclusiva.
+const baixarEstudio = () => {
+  if (typeof window === 'undefined') return;
+  const a = document.createElement('a');
+  a.href = `${window.location.origin}/estudio/RealyzEstudio.cmd`;
+  a.download = 'RealyzEstudio.cmd';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -204,15 +216,16 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             // enviou: a imagem chegou a sair do celular alguma vez (se não, o problema não é a internet).
             if (linkCb.current) linkCb.current({ conn, kbps, state: st, enviou });
           };
-          const statsTimer = setInterval(medir, 3000);
+          // Relógio que não congela com o jogo aberto: a bolinha por cima do jogo continua mostrando o sinal.
+          const pararMedir = intervaloFundo(medir, 3000);
           const stop0 = session.stop;
           // Ocultou a tela da live: solta só a medição desta tela; a transmissão continua.
           session.soltar = () => {
-            clearInterval(statsTimer);
+            pararMedir();
             if (sessCb.current) sessCb.current(null);
           };
           session.stop = () => {
-            clearInterval(statsTimer);
+            pararMedir();
             if (sessCb.current) sessCb.current(null);
             stop0();
           };
@@ -297,7 +310,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             <Text style={st.pretaText}>
               {perdida
                 ? 'O jogo fechou, mudou de tela cheia ou o compartilhamento foi parado. A live continua no ar: escolha o jogo de novo.'
-                : 'O Windows não consegue mostrar um jogo minimizado ou em tela cheia. Volte para o jogo (sem minimizar) ou escolha o jogo de novo aqui. Dica: deixe o jogo em janela maximizada, não em tela cheia.'}
+                : 'Jogo preto com o mouse aparecendo: o jogo está desenhando direto na tela (tela cheia exclusiva) e o navegador não consegue ver, nem com "Tela inteira". Nas opções de vídeo do jogo, troque "Tela cheia" por "Janela sem bordas" (Borderless) e não minimize o jogo. Se o jogo não tiver essa opção, use o Realyz Estúdio: ele pega o jogo direto, como nas plataformas de stream.'}
             </Text>
             {sessRef.current && sessRef.current.trocarTela ? (
               <TouchableOpacity onPress={trocarJanela} style={st.pretaBtn} accessibilityLabel="Escolher o jogo de novo">
@@ -305,8 +318,13 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
               </TouchableOpacity>
             ) : null}
             {preta && !perdida ? (
+              <TouchableOpacity onPress={baixarEstudio} style={st.pretaLink} accessibilityLabel="Baixar o Realyz Estúdio">
+                <Text style={st.pretaLinkT}>Baixar o Realyz Estúdio (transmite qualquer jogo, inclusive em tela cheia). Depois encerre e entre ao vivo escolhendo "Realyz Estúdio".</Text>
+              </TouchableOpacity>
+            ) : null}
+            {preta && !perdida ? (
               <TouchableOpacity onPress={baixarCorretor} style={st.pretaLink} accessibilityLabel="Baixar o corretor de tela preta">
-                <Text style={st.pretaLinkT}>Continua preta mesmo com o jogo na tela? Baixar o corretor (placa de vídeo)</Text>
+                <Text style={st.pretaLinkT}>Continua preta com o jogo em janela? Baixar o corretor (placa de vídeo e MPO do Windows)</Text>
               </TouchableOpacity>
             ) : null}
           </View>

@@ -2,7 +2,8 @@
 rem Realyz: corrige a tela preta na live pelo computador (Windows).
 rem Ajusta qual placa de video o Chrome/Edge usa. Nao precisa de administrador (so mexe no seu usuario).
 rem Cada vez que roda, tenta o proximo ajuste: 1) placa integrada  2) placa dedicada
-rem 3) sem aceleracao de hardware  4) volta tudo como era.
+rem 3) sem aceleracao de hardware  4) desliga o MPO do Windows (jogo preto com o mouse aparecendo)
+rem 5) volta tudo como era.
 chcp 65001 >nul
 title Realyz - corrigir tela preta da live
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText('%~f0',[Text.Encoding]::UTF8); $i=$t.IndexOf('#'+'#PS1'); Invoke-Expression $t.Substring($i)"
@@ -53,13 +54,14 @@ $passo = 0
 try { $passo = [int](Get-ItemProperty -Path $chave -Name Passo -ErrorAction Stop).Passo } catch {}
 $passo += 1
 if ($placas.Count -eq 1 -and $passo -lt 3) { $passo = 3 }
-if ($passo -gt 4) { $passo = 1 }
+if ($passo -gt 5) { $passo = 1 }
 
 $textos = @{
-  1 = 'Ajuste 1 de 3: o navegador vai usar a placa INTEGRADA (a do monitor, geralmente Intel/AMD Radeon Graphics).'
-  2 = 'Ajuste 2 de 3: o navegador vai usar a placa DEDICADA (NVIDIA/AMD, a mais forte).'
-  3 = 'Ajuste 3 de 3: desligar a aceleração de hardware do navegador.'
-  4 = 'Nenhum ajuste resolveu: vou deixar tudo como era antes.'
+  1 = 'Ajuste 1 de 4: o navegador vai usar a placa INTEGRADA (a do monitor, geralmente Intel/AMD Radeon Graphics).'
+  2 = 'Ajuste 2 de 4: o navegador vai usar a placa DEDICADA (NVIDIA/AMD, a mais forte).'
+  3 = 'Ajuste 3 de 4: desligar a aceleração de hardware do navegador.'
+  4 = 'Ajuste 4 de 4: desligar o MPO do Windows (camada que deixa o JOGO preto e só o mouse aparecendo). Pede permissão de administrador e precisa reiniciar o computador.'
+  5 = 'Nenhum ajuste resolveu: vou deixar tudo como era antes.'
 }
 Diz "  $($textos[$passo])" Cyan
 Diz ''
@@ -95,13 +97,28 @@ foreach ($ls in $estados) {
 }
 
 if (-not (Test-Path $chave)) { New-Item -Path $chave -Force | Out-Null }
-Set-ItemProperty -Path $chave -Name Passo -Value $(if ($passo -eq 4) { 0 } else { $passo })
+Set-ItemProperty -Path $chave -Name Passo -Value $(if ($passo -eq 5) { 0 } else { $passo })
+
+# MPO (Multiplane Overlay): com ele ligado, alguns jogos vão direto para a tela e a captura do navegador
+# vê só preto (com o mouse por cima). Desligar é o ajuste que a própria NVIDIA recomenda. Precisa de
+# administrador (o Windows pergunta) e vale depois de reiniciar. O passo 5 liga de novo.
+$dwm = 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm'
+$mpo = $null
+if ($passo -eq 4) { $mpo = "New-ItemProperty -Path '$dwm' -Name OverlayTestMode -Value 5 -PropertyType DWord -Force | Out-Null" }
+elseif ($passo -eq 5) { $mpo = "Remove-ItemProperty -Path '$dwm' -Name OverlayTestMode -ErrorAction SilentlyContinue" }
+if ($mpo) {
+  try { Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $mpo -ErrorAction Stop }
+  catch { Diz '  O Windows não deu a permissão de administrador: o ajuste do MPO não foi feito.' Red }
+}
 
 Start-Process $exes[0] 'https://realyz.com.br'
 
 Diz ''
 Diz '  Pronto! O navegador abriu de novo no Realyz.' Green
-if ($passo -lt 4) {
+if ($passo -eq 4) {
+  Diz '  REINICIE o computador para o ajuste valer. Depois entre ao vivo e veja a prévia.' Yellow
+  Diz '  Ainda preto? Rode este arquivo de novo: ele desfaz tudo.'
+} elseif ($passo -lt 4) {
   Diz '  Entre ao vivo e veja a prévia "O que seus seguidores veem".'
   Diz '  Ainda preto? Rode este arquivo de novo: ele tenta o próximo ajuste.'
 } else {

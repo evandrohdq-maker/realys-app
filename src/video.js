@@ -5,6 +5,7 @@
 //     outro; o servidor do app só faz a apresentação (sinalização) e dá o retransmissor (TURN) se precisar.
 // Sem servidor contratado (ou sem o componente de vídeo no aparelho), tudo cai no modo demonstração.
 import { serverOn, api, connectEvents } from './api';
+import { intervaloFundo } from './relogioFundo';
 
 let RTC = null;
 try {
@@ -344,10 +345,12 @@ export function vigiarTelaPreta(track, onPreta) {
       ctx.drawImage(fonte, 0, 0, 64, 36);
       if (fonte.close) fonte.close();
       const d = ctx.getImageData(0, 0, 64, 36).data;
-      let max = 0;
-      for (let i = 0; i < d.length; i += 4) max = Math.max(max, d[i], d[i + 1], d[i + 2]);
-      // Toda preta: nenhum ponto passa de 12 (de 255). Jogo escuro de verdade sempre tem algum ponto claro (menu, texto).
-      if (max <= 12) pretas += 1;
+      // Quase toda preta: menos de 2% dos pontos com alguma luz. Antes exigia TODOS os pontos pretos, e o
+      // cursor do mouse (que o Windows desenha por cima do jogo preto) fazia o aviso nunca aparecer.
+      // Jogo escuro de verdade sempre tem mais luz que isso (menu, texto, barra de vida).
+      let claros = 0;
+      for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 24) claros += 1;
+      if (claros < (d.length / 4) * 0.02) pretas += 1;
       else pretas = 0;
       if (pretas >= 4 && !avisou) {
         avisou = true;
@@ -450,12 +453,13 @@ export async function startBroadcast(liveId, { front = true, screen = false, wit
     api('POST', `/lives/${liveId}/ping`)
       .then((r) => r && r.status && r.status !== 'ao_vivo' && stop())
       .catch(() => {});
-  const pingTimer = setInterval(pingar, 30000);
+  // Relógio que não congela com o jogo aberto (antes o sinal parava e a live caía em ~1 min).
+  const pararPing = intervaloFundo(pingar, 20000);
   pingar();
   const stop = () => {
     if (parado) return;
     parado = true;
-    clearInterval(pingTimer);
+    pararPing();
     noAr.delete(liveId);
     noArEmit();
     closeAll(pc, stream, resource, s.token);

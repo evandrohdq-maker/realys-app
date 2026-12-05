@@ -88,6 +88,9 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
   const pings = new Map(); // liveId -> último sinal
   const SEM_SINAL_MS = 90000;
   const FOLGA_INICIO_MS = 90000;
+  // Live de jogo pela tela do celular: o streamer sai do Realyz e o jogo leva de 30 s a 1 min para
+  // abrir. Nesse tempo o celular pode atrasar o sinal; a live espera até 3 min antes de cair.
+  const SEM_SINAL_TELA_MS = 180000;
   {
     const t = now();
     for (const l of db.prepare(`SELECT id FROM lives WHERE status = 'ao_vivo'`).all()) pings.set(l.id, t);
@@ -96,9 +99,13 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     const t = now();
     for (const [id, last] of pings) {
       if (t - last <= SEM_SINAL_MS) continue;
-      pings.delete(id);
       const l = db.prepare(`SELECT * FROM lives WHERE id = ? AND status = 'ao_vivo'`).get(id);
-      if (!l) continue;
+      if (!l) {
+        pings.delete(id);
+        continue;
+      }
+      if ((l.source === 'tela' || paused.get(id) === 'abrindo') && t - last <= SEM_SINAL_TELA_MS) continue;
+      pings.delete(id);
       db.prepare(`UPDATE lives SET status = 'encerrada', ended_at = ? WHERE id = ?`).run(t, id);
       if (gravador) gravador.parar(id);
       watching.delete(id);

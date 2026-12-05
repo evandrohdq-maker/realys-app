@@ -17,6 +17,8 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -28,6 +30,18 @@ import java.io.File
 // Única exigência do Android: a chave "Instalar apps desconhecidos" do Re@lys ligada uma vez.
 // Se o Android ainda assim exigir confirmação, abre a tela normal dele (nunca trava).
 class RealysUpdaterModule : Module() {
+  private val tickHandler = Handler(Looper.getMainLooper())
+  @Volatile private var tickOn = false
+  private val tick: Runnable = object : Runnable {
+    override fun run() {
+      if (!tickOn) return
+      try {
+        sendEvent("onBgTick", mapOf("t" to System.currentTimeMillis()))
+      } catch (e: Throwable) {}
+      tickHandler.postDelayed(this, 1000)
+    }
+  }
+
   private val context: Context
     get() = requireNotNull(appContext.reactContext) { "Contexto do app indisponível" }
 
@@ -89,7 +103,7 @@ class RealysUpdaterModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RealysUpdater")
-    Events("onInstallStatus", "onPipChange", "onLiveOverlay", "onRadioNotif")
+    Events("onInstallStatus", "onPipChange", "onLiveOverlay", "onRadioNotif", "onBgTick")
 
     OnCreate {
       // Diagnóstico: se o app cair por erro, guarda o motivo num arquivo para mandar ao servidor
@@ -114,6 +128,8 @@ class RealysUpdaterModule : Module() {
       }
     }
     OnDestroy {
+      tickOn = false
+      tickHandler.removeCallbacks(tick)
       InstallResultReceiver.listener = null
       LiveOverlay.onAction = null
       LiveOverlay.hide()
@@ -336,6 +352,22 @@ class RealysUpdaterModule : Module() {
         } catch (e: Throwable) {}
       }
       LiveOverlay.show(context)
+    }
+    // ---------- Relógio que não para em segundo plano ----------
+    // Com o jogo aberto, o React Native congela o setInterval/setTimeout do app (eles andam junto com o
+    // desenho da tela, que para quando o Realyz vai para trás). Sem relógio, o sinal de vida da live não
+    // saía e o servidor encerrava a live ~1 min depois de abrir o jogo. Este relógio nativo bate 1x por
+    // segundo enquanto a live está no ar (o serviço da captura de tela mantém o app acordado).
+    Function("bgTickStart") {
+      if (!tickOn) {
+        tickOn = true
+        tickHandler.removeCallbacks(tick)
+        tickHandler.postDelayed(tick, 1000)
+      }
+    }
+    Function("bgTickStop") {
+      tickOn = false
+      tickHandler.removeCallbacks(tick)
     }
     Function("liveOverlayUpdate") { data: Map<String, Any> -> LiveOverlay.update(data) }
     Function("liveOverlayVisible") { on: Boolean -> LiveOverlay.setVisible(on) }

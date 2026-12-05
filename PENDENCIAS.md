@@ -294,6 +294,7 @@ Shopee), taxa da Uber e da 99, GetNinjas, Sympla e TikTok Live.
 - Nas telas do usuário não aparece nome de concorrente: as comparações dizem "apps de delivery", "portais de imóveis", "outros apps de relacionamento" (src/taxas.js › MERCADO_PUBLICO). Os nomes das empresas ficam só no painel do administrador e nas notas internas.
 - Nada de "estilo Discord", "como o Instagram" etc. nos textos do app; nomes de jogos nos exemplos da demonstração trocados por gêneros (battle royale, futebol virtual...).
 - Antes de qualquer campanha de divulgação com comparação de preços: revisar com advogado (CONAR e Código de Defesa do Consumidor) e atualizar os valores (revisão a cada 6 meses).
+- [ ] **05/12/2026, testar no APK novo**: live de jogo no celular não cai mais ao abrir o jogo (relógio nativo `bgTickStart` mantém o sinal de vida, a cortina e a telinha andando com o Realyz em segundo plano; servidor espera até 3 min nas lives de tela). Cortina agora 15/30/60 s (padrão 30) e "▶ Voltar" na bolinha mostra o jogo antes. No PC: aviso de tela preta agora aparece mesmo com o mouse por cima do jogo, sugere "Janela sem bordas" e o Realyz Estúdio; corretor ganhou o passo do MPO.
 - Live de jogo: "Esconder a tela ao abrir o jogo" (5, 10 ou 15 s). Com o servidor, quem assiste vê "Abrindo o jogo… já volta!" (POST /lives/:id/pause). Testar no primeiro APK com o servidor.
 
 ## Tele grátis e verificação de entregadores (novembro de 2026)

@@ -4,8 +4,10 @@
 // e a telinha por cima do jogo (src/liveOverlay.js) mostra tudo.
 import { useEffect, useRef } from 'react';
 import { api } from './api';
+import { intervaloFundo } from './relogioFundo';
 
-export function useLiveFeed(liveId, onFeed, every = 3000) {
+// fundo: quem transmite (continua recebendo com o jogo aberto). Quem só assiste para em segundo plano.
+export function useLiveFeed(liveId, onFeed, every = 3000, fundo = false) {
   const cb = useRef(onFeed);
   cb.current = onFeed;
   useEffect(() => {
@@ -31,12 +33,13 @@ export function useLiveFeed(liveId, onFeed, every = 3000) {
     load();
     // setInterval direto (e não aCada): com o jogo aberto o Realyz fica em segundo plano e o feed
     // precisa continuar chegando para a telinha por cima do jogo.
-    const t = setInterval(load, every);
+    // Relógio que não congela no Android com o app atrás do jogo (ver src/relogioFundo.js).
+    const parar = fundo ? intervaloFundo(load, every) : ((t) => () => clearInterval(t))(setInterval(load, every));
     return () => {
       alive = false;
-      clearInterval(t);
+      parar();
     };
-  }, [liveId, every]);
+  }, [liveId, every, fundo]);
 }
 
 // Curtidas: junta os toques e manda de uma vez (no máximo a cada 1,5 s).

@@ -26,6 +26,7 @@ import { useLiveFeed, makeLikeSender } from '../../../liveFeed';
 import { overlayOk, overlayAllowed, openOverlayPermission, showOverlay, hideOverlay, overlayVisible, updateOverlay, onOverlayAction } from '../../../liveOverlay';
 import { serverOn, api, connectEvents } from '../../../api';
 import { setOpeningCurtain, onScreenPauseChange, setManualPause } from '../../../screenShare';
+import { intervaloFundo, esperaFundo } from '../../../relogioFundo';
 import { webrtcOk, openPip, closePip, stopAllBroadcasts, RTCView, openCamera } from '../../../video';
 import { setLiveKeep, setLiveOculta } from '../../../liveKeep';
 import { mudo as mutarVozSala } from '../../../vozGrupo';
@@ -375,6 +376,8 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   const [gravar, setGravar] = useState(true);
   const [viewers, setViewers] = useState(live ? Math.max(0, live.viewers || 0) : 0);
   const [secs, setSecs] = useState(0);
+  const secsRef = useRef(0);
+  secsRef.current = secs;
   const [comments, setComments] = useState([]);
   // Reações (emojis e figurinhas que sobem na tela) e curtidas nos comentários.
   const [reacoesOn, setReacoesOn] = useState(false);
@@ -463,7 +466,8 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   const podePip = !!(mine && onAir && realId && (source === 'camera' || (source === 'tela' && camOver)) && openPip && Platform.OS === 'web' && Dimensions.get('window').width >= 1000);
   // Cortina ao abrir o jogo: tempo (s) que a tela fica escondida depois de sair do Realyz,
   // para a tela inicial e os aplicativos do celular não aparecerem na live.
-  const [curtainSecs, setCurtainSecs] = useState(10);
+  // O jogo pode levar de 30 s a 1 min para abrir: a live espera escondida (e NÃO cai) nesse tempo.
+  const [curtainSecs, setCurtainSecs] = useState(30);
   const [myPause, setMyPause] = useState(null); // 'abrindo' | motivo de segurança | null
   const [remotePause, setRemotePause] = useState(null); // quem assiste: a tela do streamer está pausada
   // Jogar com o time: sala de voz da Arena Gamer em que entro ao abrir a live (sem precisar de outro app).
@@ -657,8 +661,10 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   // Relógio da live: anda sempre que a live está no ar, inclusive nas de verdade (antes ficava em 00:00).
   useEffect(() => {
     if (!visible || !onAir) return;
-    const t = setInterval(() => setSecs((s) => s + 1), 1000);
-    return () => clearInterval(t);
+    // Conta pelo horário de início (e com o relógio que não congela atrás do jogo): o tempo fica certo
+    // mesmo depois de minutos com o Realyz em segundo plano.
+    const t0 = Date.now() - secsRef.current * 1000;
+    return intervaloFundo(() => setSecs(Math.floor((Date.now() - t0) / 1000)), 1000);
   }, [visible, onAir]);
 
   // Live de jogo (tela): com o Realyz aberto a tela fica escondida; ao sair, espera o tempo da cortina
@@ -666,16 +672,17 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
   const screenLive = !!(visible && mine && onAir && source === 'tela');
   useEffect(() => {
     if (!screenLive) return;
-    let timer = null;
+    // esperaFundo: o setTimeout comum congela com o jogo aberto e a cortina nunca saía.
+    let cancelar = () => {};
     setOpeningCurtain(AppState.currentState === 'active');
     const sub = AppState.addEventListener('change', (st) => {
-      clearTimeout(timer);
+      cancelar();
       if (st === 'active') setOpeningCurtain(true);
-      else timer = setTimeout(() => setOpeningCurtain(false), curtainSecs * 1000);
+      else cancelar = esperaFundo(() => setOpeningCurtain(false), curtainSecs * 1000);
     });
     const off = onScreenPauseChange((by) => setMyPause(by));
     return () => {
-      clearTimeout(timer);
+      cancelar();
       sub.remove();
       off();
       setOpeningCurtain(false);
@@ -735,7 +742,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
       }
     }
     if (novos.length) setComments((cs) => [...cs, ...novos].slice(-6));
-  });
+  }, 3000, !!mine);
   const likeSend = useRef(null);
   useEffect(() => {
     likeSend.current = !mine && feedId ? makeLikeSender(feedId) : null;
@@ -761,6 +768,8 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
       setMuted(next);
       if (bcast.current) bcast.current.mute(next);
     } else if (a === 'pause') {
+      // Jogo já aberto antes de acabar a cortina: "▶ Voltar" mostra a tela na hora.
+      if (myPause === 'abrindo' && !manualPause) return setOpeningCurtain(false);
       const next = !manualPause;
       setManualPauseState(next);
       setManualPause(next);
@@ -773,7 +782,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
     const conn = paused ? 'pausado' : link ? link.conn : 'ok';
     const signalText = paused
       ? myPause === 'abrindo'
-        ? 'Tela escondida (abrindo o jogo)'
+        ? 'Tela escondida (abrindo o jogo). Jogo aberto? Toque em ▶ Voltar'
         : manualPause
         ? 'Tela pausada por você'
         : 'Tela pausada por segurança'
@@ -791,7 +800,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
       conn,
       signalText,
       muted,
-      paused: manualPause,
+      paused: manualPause || myPause === 'abrindo',
       lines: comments.slice(-4).map((c) => `${c.who}: ${c.what}`),
       gift: lastGift.current || '',
     });
@@ -1161,7 +1170,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
                 <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 2 }}>Esconder a tela ao abrir o jogo</Text>
                 <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 6 }}>Quem assiste não vê seus aplicativos nem a tela inicial: só o jogo. Enquanto o Realyz estiver aberto, a tela também fica escondida.</Text>
                 <View style={{ flexDirection: 'row' }}>
-                  {[5, 10, 15].map((n) => (
+                  {[15, 30, 60].map((n) => (
                     <TouchableOpacity key={n} style={[styles.typeChip, curtainSecs === n && styles.typeChipOn]} onPress={() => setCurtainSecs(n)} accessibilityLabel={`Esconder por ${n} segundos`}>
                       <Text numberOfLines={1} style={{ color: curtainSecs === n ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: '700' }}>{n} s</Text>
                     </TouchableOpacity>
@@ -1339,7 +1348,7 @@ export function LiveModal({ live: liveProp, mine, visible, onClose, userName }) 
               <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14, marginTop: 6, textAlign: 'center' }}>
                 {mine
                   ? myPause === 'abrindo'
-                    ? `Tela escondida para quem assiste. Abra o jogo: ela volta ${curtainSecs} s depois de você sair do Realyz.`
+                    ? `Tela escondida para quem assiste. Abra o jogo: ela volta ${curtainSecs} s depois de você sair do Realyz (ou toque em ▶ Voltar na bolinha AO VIVO).`
                     : 'Tela pausada por segurança para quem assiste.'
                   : remotePause === 'abrindo'
                   ? 'Abrindo o jogo… já volta!'
