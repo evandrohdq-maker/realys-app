@@ -310,7 +310,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             <Text style={st.pretaText}>
               {perdida
                 ? 'O jogo fechou, mudou de tela cheia ou o compartilhamento foi parado. A live continua no ar: escolha o jogo de novo.'
-                : 'Jogo preto com o mouse aparecendo: o jogo está desenhando direto na tela (tela cheia exclusiva) e o navegador não consegue ver, nem com "Tela inteira". Nas opções de vídeo do jogo, troque "Tela cheia" por "Janela sem bordas" (Borderless) e não minimize o jogo. Se o jogo não tiver essa opção, use o Realyz Estúdio: ele pega o jogo direto, como nas plataformas de stream.'}
+                : 'Jogo preto com o mouse aparecendo? 1) Jogo com anti-cheat (RubinOT e outros) roda como administrador, e o navegador comum não consegue ver programa de administrador. Feche o navegador por completo, clique com o botão direito no atalho dele, escolha "Executar como administrador" e entre ao vivo de novo. 2) Se continuar preto: nas opções de vídeo do jogo, troque "Tela cheia" por "Janela sem bordas" (Borderless) e não minimize o jogo. 3) Ou use o Realyz Estúdio, aberto também como administrador: ele pega o jogo direto, como nas plataformas de stream.'}
             </Text>
             {sessRef.current && sessRef.current.trocarTela ? (
               <TouchableOpacity onPress={trocarJanela} style={st.pretaBtn} accessibilityLabel="Escolher o jogo de novo">
@@ -319,7 +319,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
             ) : null}
             {preta && !perdida ? (
               <TouchableOpacity onPress={baixarEstudio} style={st.pretaLink} accessibilityLabel="Baixar o Realyz Estúdio">
-                <Text style={st.pretaLinkT}>Baixar o Realyz Estúdio (transmite qualquer jogo, inclusive em tela cheia). Depois encerre e entre ao vivo escolhendo "Realyz Estúdio".</Text>
+                <Text style={st.pretaLinkT}>Baixar o Realyz Estúdio (transmite qualquer jogo, inclusive em tela cheia; com jogo de anti-cheat, abra o Estúdio como administrador). Depois encerre e entre ao vivo escolhendo "Realyz Estúdio".</Text>
               </TouchableOpacity>
             ) : null}
             {preta && !perdida ? (
