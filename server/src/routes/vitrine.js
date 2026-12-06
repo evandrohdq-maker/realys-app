@@ -2,8 +2,7 @@
 // (marcados como "Imagem ilustrativa") servem para apresentar o Realyz a clientes. Conforme as empresas
 // de verdade entram, cada uma toma o lugar de um exemplo da mesma área (um por um), até não sobrar
 // nenhum. Quem decide é este servidor: o app pergunta quantas de verdade existem e esconde o resto.
-// Desde dez/2026 começa DESLIGADA (app limpo, sem exemplos). DEMO_VITRINE=true no .env ou o
-// administrador em /admin/vitrine liga de novo para uma apresentação.
+// DEMO_VITRINE=false no .env (ou o administrador em /admin/vitrine) tira todos os exemplos de uma vez.
 
 const AREAS = {
   // Loja e Comida: empresas com produto ativo (Comida = produto com classe do cardápio).
@@ -18,13 +17,12 @@ const AREAS = {
 };
 
 export default function vitrineRoutes(r, { db, cfg }) {
-  // Escolha do administrador ('on' | 'off'); sem escolha, vale DEMO_VITRINE (padrão: desligada).
-  const escolhaDoAdmin = () => {
+  const desligadaPeloAdmin = () => {
     try {
       const p = db.prepare("SELECT valor FROM parametros WHERE chave = 'demo_vitrine'").get();
-      return p ? p.valor : null;
+      return p && p.valor === 'off';
     } catch {
-      return null;
+      return false;
     }
   };
   const contar = () => {
@@ -38,11 +36,7 @@ export default function vitrineRoutes(r, { db, cfg }) {
     }
     return reais;
   };
-  const ligada = () => {
-    const e = escolhaDoAdmin();
-    return e ? e === 'on' : cfg.demoVitrine === true;
-  };
-  const estado = () => ({ ligada: ligada(), regra: 'um_por_um', reais: contar() });
+  const estado = () => ({ ligada: cfg.demoVitrine !== false && !desligadaPeloAdmin(), regra: 'um_por_um', reais: contar() });
 
   r.get('/vitrine/demonstracao', () => estado(), { auth: false });
 

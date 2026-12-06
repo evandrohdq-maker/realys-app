@@ -6,7 +6,6 @@
 import * as D from './data';
 import { api, serverOn } from './api';
 import { isServerId } from './serverShop';
-import { EXEMPLOS } from './exemplos';
 
 const DEMO_STORES = new Set(D.stores.map((s) => s.id));
 const DEMO_PRODUCTS = new Set(D.products.map((p) => p.id));
@@ -16,8 +15,7 @@ export const ehIlustrativa = (x) => !!x && !isServerId(x.id) && (DEMO_STORES.has
 
 // Quantos exemplos ainda ficam numa área: total de exemplos menos as empresas reais.
 const sobra = (vit, area, total) => {
-  // Antes da resposta do servidor: na demonstração sem servidor mostra tudo; no app de verdade, nada.
-  if (!vit) return EXEMPLOS ? total : 0;
+  if (!vit) return total;
   if (!vit.ligada) return 0;
   return Math.max(0, total - ((vit.reais && vit.reais[area]) || 0));
 };

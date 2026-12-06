@@ -1,6 +1,5 @@
 // RH do Realyz: vagas de emprego e candidatos (exemplos fictícios).
 // Empresas com CNPJ anunciam vagas; clientes com identidade verificada se candidatam com um toque.
-import { soExemplo } from './exemplos';
 const face = (seed) => `https://picsum.photos/seed/${seed}/200/200`;
 
 export const JOB_AREAS = [
@@ -15,7 +14,7 @@ export const JOB_AREAS = [
 export const JOB_TYPES = ['CLT', 'Temporário', 'Meio período', 'Freelance', 'Estágio'];
 
 // Vagas de outras empresas (o cliente vê e se candidata).
-export const jobs = soExemplo([
+export const jobs = [
   {
     id: 'j1',
     skills: ['Cozinha', 'Forno a lenha', 'Organização'], noExp: false,
@@ -131,11 +130,11 @@ export const jobs = soExemplo([
     sponsored: false,
     posted: 'Hoje',
   },
-]);
+];
 
 // Vagas da MINHA empresa (Mercadinho Bom Preço), com os candidatos que já chegaram.
 // status do candidato: novo → entrevista → contratado (ou recusado)
-export const myJobs = soExemplo([
+export const myJobs = [
   {
     id: 'mj1',
     skills: ['Organização', 'Estoque', 'Supermercado'], noExp: true,
@@ -170,7 +169,7 @@ export const myJobs = soExemplo([
     posted: 'Hoje',
     candidates: [{ id: 'c4', skills: ['Caixa', 'Atendimento', 'Pix'], edu: 'Ensino médio completo', avail: 'Tarde e noite', match: 91, name: 'Juliana Costa', photo: face('realys-cand4'), city: 'Bela Vista · 0,8 km', exp: '1 ano como operadora de caixa', status: 'novo' }],
   },
-]);
+];
 
 export const CANDIDATE_STATUS = {
   convidado: { label: 'Convidado pela empresa', color: '#7B6CF6' },

@@ -2,7 +2,6 @@
 // cruzamentos (quantas vezes, quando e onde, sempre aproximado), mais fotos e um ponto no mapa.
 // Na versão real isso vem do servidor, com as posições aproximadas de quem está com o radar ligado.
 import { encounterPeople } from './homeData';
-import { soExemplo } from './exemplos';
 
 const photo = (seed, w = 600, h = 800) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
 
@@ -82,7 +81,7 @@ function enrich(p) {
   };
 }
 
-export const datePeople = soExemplo([...encounterPeople, ...MORE]).map(enrich);
+export const datePeople = [...encounterPeople, ...MORE].map(enrich);
 export const datePerson = (id) => datePeople.find((p) => p.id === id);
 
 // Charmes por dia (curtida especial: a pessoa é avisada na hora).

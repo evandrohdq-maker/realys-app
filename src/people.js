@@ -3,12 +3,11 @@
 import { communityPosts, contacts } from './homeData';
 import { posts as feedPosts } from './data';
 import { socialSearchText } from './socialClasses';
-import { soExemplo } from './exemplos';
 
 const photo = (seed, w = 200, h = 200) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
 const contactPhoto = (id) => (contacts.find((c) => c.id === id) || {}).photo;
 
-export const members = soExemplo([
+export const members = [
   { id: 'u1', social: { cls: 'gastronomia', sub: 'foodie', extra: [] }, name: 'Ana Paula', handle: 'anapaula', city: 'São Paulo - SP', bio: 'Mãe da Lara, apaixonada por café e por indicar bons profissionais.', friends: 342, mutual: 18, photo: contactPhoto('u1') },
   { id: 'u2', social: { cls: 'tech', sub: 'dev', extra: ['esportista'] }, name: 'Diego Santos', handle: 'diegosantos', city: 'São Paulo - SP', bio: 'Analista de sistemas e corredor de fim de semana.', friends: 518, mutual: 25, photo: contactPhoto('u2') },
   { id: 'u3', social: { cls: 'estudante', sub: 'faculdade', extra: [] }, name: 'Lívia Martins', handle: 'liviamartins', city: 'Santo André - SP', bio: 'Estudante de arquitetura, procurando apê perto do metrô.', friends: 207, mutual: 9, photo: contactPhoto('u3') },
@@ -58,11 +57,11 @@ export const members = soExemplo([
   { id: 'u46', social: { cls: 'professor', sub: 'pesquisador', extra: ['tech'] }, name: 'Dr. Marcelo Antunes', handle: 'marcelo.ciencia', city: 'São Carlos - SP', bio: 'Pesquisador de inteligência artificial na universidade. Divulgo ciência de um jeito simples.', friends: 2230, mutual: 1, photo: photo('realys-u-marcelo') },
   { id: 'u47', social: { cls: 'saude', sub: 'psico', extra: [] }, name: 'Tânia Moreira', handle: 'tania.psico', city: 'Londrina - PR', bio: 'Psicóloga. Atendo online por chamada de vídeo pela aba Serviços.', friends: 1670, mutual: 2, photo: photo('realys-u-tania') },
   { id: 'u48', social: { cls: 'fe', sub: 'missoes', extra: [] }, name: 'Pastor Daniel Freire', handle: 'pr.danielfreire', city: 'Manaus - AM', bio: 'Pastor e voluntário. Nosso projeto social leva cestas básicas a 200 famílias por mês 🙏', friends: 3340, mutual: 2, photo: photo('realys-u-daniel') },
-]);
+];
 
 // Situação da amizade de cada membro com o usuário do app (no começo da demonstração).
 // amigo · enviado (você pediu) · recebido (pediram para você). Sem chave = não são amigos.
-export const initialFriends = soExemplo({ u1: 'amigo', u2: 'amigo', u3: 'amigo', u4: 'amigo', u8: 'recebido', u10: 'recebido' });
+export const initialFriends = { u1: 'amigo', u2: 'amigo', u3: 'amigo', u4: 'amigo', u8: 'recebido', u10: 'recebido' };
 
 // Posts do membro: sai da Comunidade e do feed geral.
 export function postsOf(member) {

@@ -9,7 +9,6 @@ import { isStockPhoto, Photo, ProductThumb } from './ui';
 import { ReelsViewer } from './Reels';
 import { listings } from '../homeData';
 import { CLIP_POINTS, CLIP_MS, flashEndsAt, countdown, shortNum, comboOff } from '../adsData';
-import SuaMarcaAqui from './SuaMarcaAqui';
 
 // Peças de publicidade paga e do setor de Promoções, usadas no Shop e no Food.
 
@@ -62,7 +61,7 @@ export function SegTabs({ items, value, onChange, rows = 1, compact = false }) {
 }
 
 // Vitrine patrocinada: banners grandes que passam sozinhos. Conta visualização e toque.
-export function SpotlightCarousel({ ads, onOpen, area = 'loja' }) {
+export function SpotlightCarousel({ ads, onOpen }) {
   const { state, dispatch } = useStore();
   const { width } = useWindowDimensions();
   const w = width - 32;
@@ -92,8 +91,7 @@ export function SpotlightCarousel({ ads, onOpen, area = 'loja' }) {
     return () => clearInterval(t);
   }, [ads.length, w]);
 
-  // Sem anúncio de verdade nesse espaço: "Sua marca aqui" (nada de anúncio de exemplo).
-  if (!ads.length) return <SuaMarcaAqui area={area} />;
+  if (!ads.length) return null;
   return (
     <View style={{ marginBottom: 14 }}>
       <ScrollView
@@ -342,8 +340,6 @@ export function PromoSector({ flash, coupons, combos, food, onOpenStore }) {
   const show = (k) => f === 'tudo' || f === k;
   const has = (id) => (state.promoCredits || []).some((pc) => pc.offerId === id);
   const nameOf = (id) => (storeOf(state, id) || {}).name || '';
-  // Sem ofertas, cupons nem combos de verdade: o espaço fica como "Sua marca aqui".
-  if (!items.length && !(coupons || []).length && !(combos || []).length) return <SuaMarcaAqui area={food ? 'comida' : 'loja'} />;
 
   const add = (p) => {
     if (!addOrChoose(dispatch, p)) return;

@@ -384,7 +384,7 @@ export default function StoreScreen({ openVoice, goTo, explore, navigate, food }
       {/* Lojas que o cliente segue (ou para seguir): tocar abre a página da loja. */}
       {!q ? <FollowedStores food={food} /> : null}
       {demo && !q ? <AvisoIlustrativas /> : null}
-      {food && !q ? <SpotlightCarousel ads={demo ? FOOD_SPOTLIGHT : []} onOpen={openAd} area="comida" /> : null}
+      {food && demo && !q ? <SpotlightCarousel ads={FOOD_SPOTLIGHT} onOpen={openAd} /> : null}
       {!q ? (food ? <ShopHero title="Comida" sub={mode === 'reservas' ? 'Os melhores rolês perto de você, com mesa garantida' : 'O que você tá a fim, na sua porta'} /> : <ShopHero title="Loja Realyz" sub="Só loja de verdade. As melhores aparecem primeiro" />) : null}
       {food ? null : <CircleShortcuts items={CATEGORIES} value={cat} onPress={setCat} />}
       {food && demo && !q ? <ClipStrip title="🎬 Reels da cozinha" clips={FOOD_CLIPS} food /> : null}
@@ -510,7 +510,7 @@ function MarketTab({ onOpenStore, onAdd, onPromos }) {
           );
         })}
       </ScrollView>
-      {!term ? <SpotlightCarousel ads={MERCADO_SPOTLIGHT} onOpen={openAd} area="mercado" /> : null}
+      {!term ? <SpotlightCarousel ads={MERCADO_SPOTLIGHT} onOpen={openAd} /> : null}
       {!term ? <ShopHero title="Mercado" sub={g0.sub} icon="basket-outline" /> : null}
       {!term ? <ClipStrip title="🎬 Reels do mercado" clips={MERCADO_CLIPS} food /> : null}
       {!term ? (
