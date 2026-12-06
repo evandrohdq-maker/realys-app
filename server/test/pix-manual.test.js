@@ -41,15 +41,17 @@ test('Pix manual: chave no app, administrador confirma, saldo entra', async () =
   assert.equal((await call('GET', '/wallet', cli.accessToken)).balance, 50);
 });
 
-test('vitrine de demonstração: conta as empresas reais e o administrador pode desligar', async () => {
+test('vitrine de demonstração: começa desligada, conta as empresas reais e o administrador liga e desliga', async () => {
   let v = await (await fetch(base + '/vitrine/demonstracao')).json();
-  assert.equal(v.ligada, true);
+  assert.equal(v.ligada, false);
   assert.equal(v.reais.loja, 0);
   const loja = await call('POST', '/auth/signup', null, { kind: 'empresa', titularNome: 'Titular Teste', titularCpf: '11144477735', name: 'Loja Real', doc: '11.222.333/0001-81', username: 'lojareal', email: 'lr@t.com', password: 'senha1234', aceiteTermos: TERMO_ADESAO_VERSAO, segment: 'Vários' });
   await call('POST', '/products', loja.accessToken, { name: 'Caneca', price: 20, stock: 5, category: 'Vários' });
   v = await (await fetch(base + '/vitrine/demonstracao')).json();
   assert.equal(v.reais.loja, 1);
   const adm = await call('POST', '/auth/login', null, { login: 'chefe', password: 'Admin12345' });
+  assert.equal((await call('POST', '/admin/vitrine', adm.accessToken, { ligada: true })).ligada, true);
+  assert.equal((await (await fetch(base + '/vitrine/demonstracao')).json()).ligada, true);
   assert.equal((await call('POST', '/admin/vitrine', adm.accessToken, { ligada: false })).ligada, false);
   assert.equal((await (await fetch(base + '/vitrine/demonstracao')).json()).ligada, false);
 });

@@ -4,8 +4,9 @@
 // da equipe numa conta só (cada MEI emite a sua nota e respeita o próprio teto de faturamento).
 // Quem lidera a equipe não é patrão dos outros: não há subordinação nem salário entre os membros.
 import { providers } from './data';
+import { soExemplo } from './exemplos';
 
-export const TEAMS = [
+export const TEAMS = soExemplo([
   {
     id: 'eq-luzforca',
     name: 'Luz & Força',
@@ -15,7 +16,7 @@ export const TEAMS = [
     about: 'Cinco eletricistas que se ajudam nos serviços grandes e cobrem a agenda uns dos outros.',
     members: ['v4', 'v13', 'v62', 'v63', 'v64'],
   },
-];
+]);
 
 export const teamById = (id) => TEAMS.find((t) => t.id === id) || null;
 export const teamOf = (p) => (p && p.teamId ? teamById(p.teamId) : null);

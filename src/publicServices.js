@@ -6,6 +6,7 @@
 //
 // Hoje (demonstração) os dados ficam no app. Com o governo como parceiro, cada órgão entra com conta
 // verificada e os agendamentos passam a sair dos sistemas oficiais (ver PENDENCIAS.md).
+import { soExemplo } from './exemplos';
 
 export const PUBLIC_KINDS = {
   bombeiros: { label: 'Corpo de Bombeiros', icon: 'flame', color: '#E8711C' },
@@ -38,7 +39,7 @@ const day = (d, hh, mm = 0) => {
   return x.getTime();
 };
 
-export const PUBLIC_ORGS = [
+export const PUBLIC_ORGS = soExemplo([
   {
     id: 'pub-bombeiros',
     kind: 'bombeiros',
@@ -189,7 +190,7 @@ export const PUBLIC_ORGS = [
     sus: false,
     posts: [{ id: 'pe1', type: 'progresso', title: '12 toneladas recicladas no mês', text: 'Obrigado a quem trouxe o material separado. Tudo vai para a cooperativa de catadores.', at: ago(30) }],
   },
-];
+]);
 
 export const publicOrg = (state, id) => {
   const base = PUBLIC_ORGS.find((o) => o.id === id);

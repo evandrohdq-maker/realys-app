@@ -1,6 +1,7 @@
 // Dados de demonstração das abas Tecnologia e Agro.
 // As duas conversam: tudo que tem "agrotech: true" aparece nas duas abas (Agro é tech).
 // Empresas, valores e cotações são fictícios, só para apresentação.
+import { soExemplo } from './exemplos';
 const photo = (seed, w = 600, h = 400) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
 
 export const TECH_SEGMENTS = [
@@ -34,7 +35,7 @@ export const AGRO_CHAINS = [
 const ALL_CHAINS = ['graos', 'cafe', 'pecuaria', 'horti', 'leite'];
 
 // price null = sob orçamento. go = abre outra tela do app em vez de comprar aqui.
-export const sectorItems = [
+export const sectorItems = soExemplo([
   // ───────────── Tecnologia ─────────────
   { id: 'tk1', sector: 'tech', seg: 'ia', icon: '🤖', title: 'Atendente com IA no WhatsApp da sua loja', who: 'NeuralBR Soluções', detail: 'Responde clientes 24 h, mostra produtos do seu Loja Realyz e fecha pedidos.', price: 149, unit: 'mês', cta: 'Assinar', photo: photo('realys-ia-chat'), sponsored: true },
   { id: 'tk2', sector: 'tech', seg: 'ia', icon: '🧾', title: 'IA que lê notas e lança no fluxo de caixa', who: 'ContaFácil IA', detail: 'Fotografe a nota: a IA separa valores e lança no Caixa da área empresarial.', price: 79, unit: 'mês', cta: 'Assinar', photo: photo('realys-ia-nota') },
@@ -78,10 +79,10 @@ export const sectorItems = [
   { id: 'ag25', sector: 'agro', seg: 'maquinas', icon: '🥛', title: 'Ordenhadeira mecânica (2 conjuntos)', who: 'LeiteMaq', detail: 'Ordenha mais rápida e higiênica. Instalação inclusa.', price: 7900, unit: 'unidade', cta: 'Comprar', chains: ['leite'], photo: photo('realys-ordenha') },
   { id: 'ag26', sector: 'agro', seg: 'maquinas', icon: '❄️', title: 'Tanque resfriador 1.000 L para alugar', who: 'FrioCampo Locações', detail: 'Mantém o leite a 4 °C até a coleta.', price: 650, unit: 'mês', cta: 'Alugar', chains: ['leite'], photo: photo('realys-tanque') },
   { id: 'ag27', sector: 'agro', seg: 'producao', icon: '🚛', title: 'Leite cru para laticínios (contrato de coleta)', who: 'Associação Leite Bom · Sul de MG', detail: '12 mil litros por dia, com análise de qualidade a cada coleta.', price: null, cta: 'Pedir orçamento', chains: ['leite'], photo: photo('realys-coleta') },
-];
+]);
 
 // Cotações de exemplo (na versão real vêm de uma fonte oficial, atualizadas no servidor).
-export const agroQuotes = [
+export const agroQuotes = soExemplo([
   { key: 'soja', label: 'Soja', unit: 'saca 60 kg', value: 128.4, change: 1.2, chain: 'graos', main: true },
   { key: 'milho', label: 'Milho', unit: 'saca 60 kg', value: 62.1, change: -0.8, chain: 'graos', main: true },
   { key: 'trigo', label: 'Trigo', unit: 'saca 60 kg', value: 78.3, change: 0.3, chain: 'graos' },
@@ -92,7 +93,7 @@ export const agroQuotes = [
   { key: 'tomate', label: 'Tomate', unit: 'caixa 20 kg', value: 85, change: -3.2, chain: 'horti' },
   { key: 'alface', label: 'Alface', unit: 'engradado', value: 38, change: 1.5, chain: 'horti' },
   { key: 'leite', label: 'Leite ao produtor', unit: 'litro', value: 2.45, change: 0.8, chain: 'leite' },
-];
+]);
 
 export const agroWeather = { place: 'Ribeirão Preto - SP', temp: 28, rain: 20, wind: 8, tip: 'Janela boa para pulverizar até as 10h (vento fraco).' };
 

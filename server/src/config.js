@@ -174,7 +174,7 @@ export function loadConfig(overrides = {}) {
     // o cliente paga pelo banco dele e o administrador confirma o depósito no painel.
     pixChaveManual: env.PIX_CHAVE_MANUAL || '',
     // Vitrine de demonstração (exemplos marcados "Imagem ilustrativa"), trocada pelas empresas reais.
-    demoVitrine: bool(env.DEMO_VITRINE, true),
+    demoVitrine: bool(env.DEMO_VITRINE, false), // exemplos desligados: o app começa limpo (dez/2026)
     pixNomeManual: env.PIX_NOME_MANUAL || 'Realyz',
     pixExpiraSeg: num(env.PIX_EXPIRA_SEG, 3600),
     pixCertPem: resolve(ROOT, env.PIX_CERT_PEM || env.FISCAL_CERT_PEM || 'data/fiscal/certificado.pem'),

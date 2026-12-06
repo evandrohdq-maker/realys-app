@@ -2,11 +2,12 @@
 // (HLS .m3u8 ou MP4) e passa a aparecer na aba Stream, ao lado das rádios.
 // Funciona igual às rádios (src/radio.js): a URL é do sinal ao vivo, não do site do canal.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { soExemplo } from './exemplos';
 
 const KEY = 'realys.tvs';
 
 // Canais de exemplo para a demonstração (streams públicos de teste, sem programação de verdade).
-const SEED = [
+const SEED = soExemplo([
   {
     id: 'tv-exemplo-1', name: 'Canal Demonstração 1', city: 'Sinal de teste', genre: 'Animação', emoji: '📺',
     url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', example: true, cat: 'filmes',
@@ -17,7 +18,7 @@ const SEED = [
     url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8', example: true, cat: 'local',
     desc: 'Canal de exemplo com sinal de teste.',
   },
-];
+]);
 
 let tvs = SEED;
 let loaded = false;

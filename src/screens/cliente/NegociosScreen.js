@@ -19,6 +19,7 @@ import { ChatModal, VideoCallModal } from './home/Social';
 import { AnunciarSheet, MyAds } from '../../components/NegociosAnunciar';
 import { SearchBar, GlobalResults } from '../../components/Search';
 import { bate } from '../../textMatch';
+import SuaMarcaAqui from '../../components/SuaMarcaAqui';
 
 // Setores da aba e os tipos de anúncio de cada um ([tipo, nome curto]).
 export const NEGOCIOS_GROUPS = [
@@ -209,7 +210,7 @@ export default function NegociosScreen({ explore, navigate }) {
             </View>
           </View>
         ))}
-        {!list.length ? <Text style={st.empty}>Nenhum anúncio aqui ainda.</Text> : null}
+        {!list.length ? <SuaMarcaAqui area="negocios" /> : null}
       </Screen>
 
       <ChatModal

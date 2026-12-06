@@ -3,6 +3,7 @@ import { ORDER_DEADLINE, foodLateRefund, canCancel, cancelInfo } from './orderCo
 import { forClients } from './providerName';
 import { moderateAction } from './moderation';
 import { DESAPEGO_DEMO } from './desapego';
+import { soExemplo, EXEMPLOS } from './exemplos';
 import { ongsDemo, podeNovaCampanha, faltaNaCampanha, mesDe, campanhaAtual } from './ongs';
 import { MANDADOS_DEMO } from './empresaDemo';
 import { Alert, AppState, Platform, View } from 'react-native';
@@ -91,7 +92,7 @@ const initialState = {
   ready: false, // vira true depois de ler a sessão salva (evita piscar a tela de login)
   user: null, // { name, roles: [], cnpj }
   panicAlerts: [], // alertas da chave de segurança dos motoristas (painel do administrador)
-  desapego: DESAPEGO_DEMO, // itens usados entre pessoas (src/desapego.js)
+  desapego: soExemplo(DESAPEGO_DEMO), // itens usados entre pessoas (src/desapego.js)
   documents: [], // contratos e receitas (src/documents.js)
   // Serviço público (src/publicServices.js): perfil aberto, publicações e horários novos dos órgãos.
   publicOpen: null, // { id, tab, at }
@@ -188,17 +189,17 @@ const initialState = {
     noKids: false, // confirmou que nenhuma foto do álbum mostra crianças
     showSocial: false, // mostrar o perfil da Realyz para os crushes
   },
-  orders: D.initialOrders,
+  orders: soExemplo(D.initialOrders),
   rideRequests: D.rideRequests,
   rides: [],
   // Serviços por visita: os pedidos do cliente, os que chegam para o prestador e os que ele aceitou.
   visits: [],
   // Atendimentos online (psicólogo, advogado, aulas por vídeo...): ficam "aguardando" até o profissional confirmar.
   onlineAppts: [],
-  visitRequests: SAMPLE_VISIT_REQUESTS,
+  visitRequests: soExemplo(SAMPLE_VISIT_REQUESTS),
   myVisits: [],
   // Agenda do prestador (src/agenda.js): compromissos, horário de trabalho e aviso antes de cada trabalho.
-  agenda: sampleAgenda(),
+  agenda: soExemplo(sampleAgenda()),
   workHours: DEFAULT_HOURS,
   agendaRemind: 30,
   available: false,
@@ -206,7 +207,7 @@ const initialState = {
   myProvider: null, // cadastro profissional de quem usa o perfil Prestador
   cart: [], // [{ productId, qty }]
   cartOpen: false, // janela do carrinho aberta
-  mandados: MANDADOS_DEMO, // mandados de serviço (demonstração), compartilhados com a Lotus
+  mandados: soExemplo(MANDADOS_DEMO), // mandados de serviço (demonstração), compartilhados com a Lotus
   // Avaliações depois da entrega ou do serviço (ver src/ratings.js).
   ratings: [],
   rateOpen: null, // { kind: 'pedido' | 'servico', refId }
@@ -293,7 +294,7 @@ const initialState = {
   jobs: J.jobs,
   myJobs: J.myJobs,
   // ONGs: perfis com CNPJ, doações diretas e a campanha grátis do mês.
-  ongs: ongsDemo(),
+  ongs: soExemplo(ongsDemo()),
   doacoes: [],
   // Extras (trabalho de um dia/turno): perfil de extra da pessoa, vagas abertas e as que a empresa chamou.
   extraPerfil: PERFIL_VAZIO,
@@ -395,6 +396,10 @@ function semExemplosGaleria(g) {
   return { ...(g || {}), photos: arr(g && g.photos).filter((x) => !ehExemploGaleria(x)), videos: arr(g && g.videos).filter((x) => !ehExemploGaleria(x)), highlights: arr(g && g.highlights).filter((x) => !ehExemploGaleria(x)) };
 }
 
+// Compromissos da agenda de exemplo (mesmo id e mesmo cliente da agenda de demonstração).
+const AGENDA_EXEMPLO = new Set(sampleAgenda().map((x) => `${x.id}|${x.client}`));
+const semAgendaExemplo = (lista) => (Array.isArray(lista) ? lista.filter((x) => !AGENDA_EXEMPLO.has(`${x.id}|${x.client}`)) : []);
+
 function comEmpresaReal(state, user) {
   if (!user || !user.serverId) return state;
   return {
@@ -418,6 +423,8 @@ function comEmpresaReal(state, user) {
       // Galeria de exemplo (fotos e vídeos inventados) também sai: só o que a pessoa enviar.
       myGallery: semExemplosGaleria(state.myGallery),
     }),
+    // Celular que ainda guarda a agenda de exemplo de uma versão antiga: sai também.
+    ...(EXEMPLOS ? {} : { agenda: semAgendaExemplo(state.agenda) }),
     myCompanyReal: true,
     stores: state.stores.map((x) => (x.id === D.MY_COMPANY_ID ? { ...x, name: user.name || 'Minha empresa', category: (user.company && user.company.segment) || '', city: user.city || '', rating: null, recommended: false, sponsored: false, cover: null, logo: '🏪' } : x)),
     products: state.products.filter((p) => p.storeId !== D.MY_COMPANY_ID || p.server),
@@ -1149,7 +1156,7 @@ function baseReducer(state, a) {
     case 'SET_PRIVACY':
       return { ...state, privacy: { ...state.privacy, ...a.privacy } };
     case 'LOAD_PROFILE':
-      return { ...state, chatLists: a.data.chatLists || state.chatLists, chatMeta: a.data.chatMeta || state.chatMeta, myProfile: withSignupProfile({ ...state.myProfile, ...(a.data.myProfile || {}) }, state.user), privacy: { ...state.privacy, ...(a.data.privacy || {}) }, creations: a.data.creations || state.creations, myPage: a.data.myPage || state.myPage, userPages: a.data.myUserPages ? [...a.data.myUserPages, ...(state.userPages || []).filter((p) => p.ownerId !== 'me')] : state.userPages, followingPages: a.data.followingPages || state.followingPages, myBusiness: a.data.myBusiness || state.myBusiness, agenda: a.data.agenda || state.agenda, workHours: a.data.workHours || state.workHours, autoHorario: a.data.autoHorario != null ? a.data.autoHorario : state.autoHorario, agendaRemind: a.data.agendaRemind != null ? a.data.agendaRemind : state.agendaRemind, mural: a.data.mural || state.mural, myGallery: a.data.myGallery ? (state.realLimpo ? semExemplosGaleria({ ...state.myGallery, ...a.data.myGallery }) : { ...state.myGallery, ...a.data.myGallery }) : state.myGallery, gamer: a.data.gamer || state.gamer, storyArchive: a.data.storyArchive || state.storyArchive, myStories: Array.isArray(a.data.myStories) ? a.data.myStories.filter((x) => x && (!x.at || Date.now() - x.at < 86400000)) : state.myStories, savedReels: a.data.savedReels || state.savedReels, extraPerfil: a.data.extraPerfil ? { ...state.extraPerfil, ...a.data.extraPerfil } : state.extraPerfil, etiquetas: a.data.etiquetas ? { ...state.etiquetas, ...a.data.etiquetas } : state.etiquetas };
+      return { ...state, chatLists: a.data.chatLists || state.chatLists, chatMeta: a.data.chatMeta || state.chatMeta, myProfile: withSignupProfile({ ...state.myProfile, ...(a.data.myProfile || {}) }, state.user), privacy: { ...state.privacy, ...(a.data.privacy || {}) }, creations: a.data.creations || state.creations, myPage: a.data.myPage || state.myPage, userPages: a.data.myUserPages ? [...a.data.myUserPages, ...(state.userPages || []).filter((p) => p.ownerId !== 'me')] : state.userPages, followingPages: a.data.followingPages || state.followingPages, myBusiness: a.data.myBusiness || state.myBusiness, agenda: a.data.agenda ? (EXEMPLOS ? a.data.agenda : semAgendaExemplo(a.data.agenda)) : state.agenda, workHours: a.data.workHours || state.workHours, autoHorario: a.data.autoHorario != null ? a.data.autoHorario : state.autoHorario, agendaRemind: a.data.agendaRemind != null ? a.data.agendaRemind : state.agendaRemind, mural: a.data.mural || state.mural, myGallery: a.data.myGallery ? (state.realLimpo ? semExemplosGaleria({ ...state.myGallery, ...a.data.myGallery }) : { ...state.myGallery, ...a.data.myGallery }) : state.myGallery, gamer: a.data.gamer || state.gamer, storyArchive: a.data.storyArchive || state.storyArchive, myStories: Array.isArray(a.data.myStories) ? a.data.myStories.filter((x) => x && (!x.at || Date.now() - x.at < 86400000)) : state.myStories, savedReels: a.data.savedReels || state.savedReels, extraPerfil: a.data.extraPerfil ? { ...state.extraPerfil, ...a.data.extraPerfil } : state.extraPerfil, etiquetas: a.data.etiquetas ? { ...state.etiquetas, ...a.data.etiquetas } : state.etiquetas };
     case 'ADD_CREATION':
       return { ...state, creations: [a.item, ...state.creations] };
     case 'UPDATE_CREATION':

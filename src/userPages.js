@@ -9,6 +9,7 @@
 // Regras das anônimas: não pode se passar por pessoa, empresa ou órgão real, nem vender (vendas são
 // assinadas, para a Garantia Realyz funcionar).
 import { FUTURE_THEMES } from './components/ThemeArt';
+import { soExemplo } from './exemplos';
 const photo = (seed, w = 800, h = 400) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
 
 export const MAX_PAGES = 5; // páginas por usuário
@@ -35,7 +36,7 @@ const H = 3600 * 1000;
 const ago = (h) => Date.now() - h * H;
 
 // Páginas de exemplo de outros usuários (demonstração).
-export const DEMO_PAGES = [
+export const DEMO_PAGES = soExemplo([
   {
     id: 'pg1', ownerId: 'u1', ownerName: 'Ana Paula', anon: false, category: 'receitas', name: 'Receitas da Vó Ana', handle: 'receitasdavoana',
     about: 'Receitas de família, simples e baratas, testadas na minha cozinha.', cover: photo('realys-pg-receitas'), followers: 2310, createdAt: ago(900),
@@ -65,7 +66,7 @@ export const DEMO_PAGES = [
       { id: 'pp5', text: 'Cascata do Caracol no fim de semana: chegue antes das 9h para pegar estacionamento.', photo: photo('realys-pg-cascata', 600, 400), at: ago(20), likes: 158 },
     ],
   },
-];
+]);
 
 // Como a página assina: o dono verificado (assinada) ou "dono verificado" sem nome (anônima).
 export const signatureOf = (pg) => (pg.anon ? 'Página anônima · dono verificado pelo Realyz' : `Assinada por ${pg.ownerName} · verificado`);

@@ -1,5 +1,6 @@
 // Dados de demonstração: transporte público, socorro e saúde, artistas e páginas das empresas.
 // Tudo fictício, exceto os números oficiais de emergência do Brasil.
+import { soExemplo } from './exemplos';
 const photo = (seed, w = 600, h = 400) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
 
 // ───────────────────────── Transporte público ─────────────────────────
@@ -9,12 +10,12 @@ export const MY_SPOT = 'Av. Brasil, Centro · Passo Fundo - RS';
 // Empresas de transporte no Realyz (com CNPJ e frota com GPS).
 // DEMONSTRAÇÃO: nomes, linhas, horários e preços são de EXEMPLO. Quando uma empresa de verdade
 // (urbano de Passo Fundo, linhas da região, viagens pelo RS) entrar, os dados dela substituem estes.
-export const transitCompanies = [
+export const transitCompanies = soExemplo([
   { id: 't1', name: 'Urbano Passo Fundo (exemplo)', scope: 'municipal', logo: '🚌', rating: 4.4 },
   { id: 't3', name: 'Viação Planalto Gaúcho (exemplo)', scope: 'intermunicipal', logo: '🚍', rating: 4.5 },
   { id: 't4', name: 'Expresso Serra e Pampa (exemplo)', scope: 'intermunicipal', logo: '🚌', rating: 4.6 },
   { id: 't5', name: 'Rota Sul Turismo (exemplo)', scope: 'interestadual', logo: '🚍', rating: 4.4 },
-];
+]);
 
 // Pontos perto do cliente, com os ônibus que estão chegando (posição vinda do GPS de cada ônibus).
 export const busStops = [
@@ -39,15 +40,15 @@ export const busStops = [
   },
 ];
 
-export const transitLines = [
+export const transitLines = soExemplo([
   { id: 'L10', code: 'Linha 10', name: 'Centro ⇄ UPF (Campus I)', companyId: 't1', fare: 5.5, stops: ['Centro', 'Av. Brasil', 'São Cristóvão', 'UPF'], accessible: true, ac: true },
   { id: 'L20', code: 'Linha 20', name: 'Centro ⇄ Boqueirão', companyId: 't1', fare: 5.5, stops: ['Centro', 'Av. Brasil', 'Vila Rodrigues', 'Boqueirão'], accessible: true, ac: false },
   { id: 'L30', code: 'Linha 30', name: 'Rodoviária ⇄ Petrópolis', companyId: 't1', fare: 5.5, stops: ['Rodoviária', 'Centro', 'Av. Brasil', 'Petrópolis'], accessible: false, ac: true },
   { id: 'L40', code: 'Linha 40', name: 'Centro ⇄ Vera Cruz', companyId: 't1', fare: 5.5, stops: ['Centro', 'Av. Brasil', 'Lucas Araújo', 'Vera Cruz'], accessible: true, ac: true },
-];
+]);
 
 // Viagens entre cidades e entre estados (saindo da Rodoviária de Passo Fundo).
-export const trips = [
+export const trips = soExemplo([
   { id: 'tr1', scope: 'intermunicipal', companyId: 't3', from: 'Passo Fundo - RS', to: 'Carazinho - RS', depart: '07:30', arrive: '08:20', price: 24.9, seatsLeft: 18, kind: 'Convencional' },
   { id: 'tr2', scope: 'intermunicipal', companyId: 't3', from: 'Passo Fundo - RS', to: 'Erechim - RS', depart: '08:15', arrive: '09:55', price: 39.5, seatsLeft: 9, kind: 'Convencional' },
   { id: 'tr3', scope: 'intermunicipal', companyId: 't4', from: 'Passo Fundo - RS', to: 'Porto Alegre - RS', depart: '10:00', arrive: '14:30', price: 119.0, seatsLeft: 22, kind: 'Executivo' },
@@ -55,7 +56,7 @@ export const trips = [
   { id: 'tr5', scope: 'intermunicipal', companyId: 't4', from: 'Passo Fundo - RS', to: 'Santa Maria - RS', depart: '22:00', arrive: '03:40', price: 129.0, seatsLeft: 12, kind: 'Semileito' },
   { id: 'tr6', scope: 'interestadual', companyId: 't5', from: 'Passo Fundo - RS', to: 'Chapecó - SC', depart: '06:45', arrive: '10:00', price: 79.9, seatsLeft: 15, kind: 'Executivo' },
   { id: 'tr7', scope: 'interestadual', companyId: 't5', from: 'Passo Fundo - RS', to: 'Florianópolis - SC', depart: '20:00', arrive: '06:30', price: 199.0, seatsLeft: 4, kind: 'Leito' },
-];
+]);
 
 // ───────────────────────── Socorro e saúde ─────────────────────────
 // Números oficiais de emergência no Brasil (ligação gratuita).
@@ -76,17 +77,17 @@ export const SOS_SEGMENTS = [
   { key: 'socorristas', label: 'Ambulâncias', icon: 'pulse-outline' },
 ];
 
-export const hospitals = [
+export const hospitals = soExemplo([
   { id: 'h1', name: 'Hospital Santa Luz (demo)', type: 'Pronto-socorro 24h', network: 'Particular e convênios', distanceKm: 0.9, waitMin: 25, phone: '(11) 0000-0001', open24: true, photo: photo('realys-hosp1') },
   { id: 'h2', name: 'UPA Bela Vista (demo)', type: 'UPA 24h', network: 'SUS', distanceKm: 1.6, waitMin: 50, phone: '(11) 0000-0002', open24: true, photo: photo('realys-upa') },
   { id: 'h3', name: 'Hospital Municipal Central (demo)', type: 'Hospital geral', network: 'SUS', distanceKm: 3.2, waitMin: 70, phone: '(11) 0000-0003', open24: true, photo: photo('realys-hosp2') },
   { id: 'h4', name: 'Hospital Infantil Sorriso (demo)', type: 'Pronto-socorro infantil', network: 'Particular e convênios', distanceKm: 4.1, waitMin: 30, phone: '(11) 0000-0004', open24: true, photo: photo('realys-hosp3') },
   { id: 'h5', name: 'Clínica Vida Mais (demo)', type: 'Clínica e exames', network: 'Particular', distanceKm: 2.4, waitMin: null, phone: '(11) 0000-0005', open24: false, photo: photo('realys-clinica') },
-];
+]);
 
 export const SPECIALTIES = ['Clínico geral', 'Pediatra', 'Cardiologista', 'Ortopedista', 'Ginecologista', 'Dermatologista', 'Neurologista', 'Psicólogo', 'Psiquiatra', 'Dentista'];
 
-export const specialists = [
+export const specialists = soExemplo([
   { id: 'd1', name: 'Dra. Camila Reis', specialty: 'Clínico geral', reg: 'CRM-SP 000001', rating: 4.9, distanceKm: 1.1, price: 180, tele: true, home: true, next: 'hoje 15h', photo: photo('realys-dra1', 200, 200) },
   { id: 'd2', name: 'Dr. André Moura', specialty: 'Cardiologista', reg: 'CRM-SP 000002', rating: 4.8, distanceKm: 2.3, price: 320, tele: true, home: false, next: 'amanhã 9h', photo: photo('realys-dr2', 200, 200) },
   { id: 'd3', name: 'Dra. Beatriz Lopes', specialty: 'Pediatra', reg: 'CRM-SP 000003', rating: 5.0, distanceKm: 1.8, price: 250, tele: true, home: true, next: 'hoje 17h30', photo: photo('realys-dra3', 200, 200) },
@@ -97,15 +98,15 @@ export const specialists = [
   { id: 'd8', name: 'Marina Costa', specialty: 'Psicólogo', reg: 'CRP 06/000008', rating: 5.0, distanceKm: 1.4, price: 150, tele: true, home: false, next: 'hoje 19h', photo: photo('realys-psi8', 200, 200) },
   { id: 'd9', name: 'Dr. Otávio Lima', specialty: 'Psiquiatra', reg: 'CRM-SP 000009', rating: 4.7, distanceKm: 3.0, price: 380, tele: true, home: false, next: 'quarta 16h', photo: photo('realys-dr9', 200, 200) },
   { id: 'd10', name: 'Dra. Sofia Almeida', specialty: 'Dentista', reg: 'CRO-SP 000010', rating: 4.9, distanceKm: 0.7, price: 150, tele: false, home: false, next: 'hoje 16h · urgência', photo: photo('realys-den10', 200, 200) },
-];
+]);
 
 // Prestadores de emergência particulares, com GPS ligado.
-export const responders = [
+export const responders = soExemplo([
   { id: 'r1', name: 'Vida Rápida Ambulâncias (demo)', kind: 'Ambulância UTI móvel', distanceKm: 2.2, etaMin: 9, price: 'a partir de R$ 450', phone: '(11) 0000-0101', rating: 4.8, icon: 'pulse' },
   { id: 'r2', name: 'Remoções Bem-Estar (demo)', kind: 'Remoção simples (não urgente)', distanceKm: 3.6, etaMin: 15, price: 'a partir de R$ 220', phone: '(11) 0000-0102', rating: 4.6, icon: 'medical' },
   { id: 'r3', name: 'Enfermagem em Casa (demo)', kind: 'Enfermeiro e cuidador em domicílio', distanceKm: 1.5, etaMin: 25, price: 'R$ 90/hora', phone: '(11) 0000-0103', rating: 4.9, icon: 'person' },
   { id: 'r4', name: 'Socorro 24h Auto (demo)', kind: 'Guincho e socorro veicular', distanceKm: 4.8, etaMin: 20, price: 'a partir de R$ 180', phone: '(11) 0000-0104', rating: 4.6, icon: 'car' },
-];
+]);
 
 // ───────────────────────── Artistas ─────────────────────────
 export const ART_KINDS = [
@@ -116,15 +117,15 @@ export const ART_KINDS = [
 ];
 
 // Cada artista tem uma página própria (como as empresas).
-export const artists = [
+export const artists = soExemplo([
   { id: 'a1', name: 'Banda Louvor Vivo', genre: 'Gospel', city: 'São Paulo - SP', rating: 4.9, followers: 18400, verified: true, logo: '🎤', cover: photo('realys-art-louvor', 900, 400), bio: 'Louvor e adoração ao vivo. Agenda aberta para igrejas e eventos.' },
   { id: 'a2', name: 'Duda Viola', genre: 'Sertanejo', city: 'Goiânia - GO', rating: 4.8, followers: 9200, verified: true, logo: '🎸', cover: photo('realys-art-viola', 900, 400), bio: 'Voz e viola. Shows em bares, casamentos e rodeios.' },
   { id: 'a3', name: 'DJ Nexo', genre: 'Eletrônica', city: 'Curitiba - PR', rating: 4.7, followers: 6100, verified: false, logo: '🎧', cover: photo('realys-art-dj', 900, 400), bio: 'Sets autorais e remixes. Faixas novas toda sexta.' },
   { id: 'a4', name: 'Ateliê Clara Luz', genre: 'Artes plásticas', city: 'Ouro Preto - MG', rating: 5.0, followers: 3400, verified: true, logo: '🖼️', cover: photo('realys-art-atelie', 900, 400), bio: 'Pinturas a óleo e aquarelas. Obras à venda e exposição online.' },
-];
+]);
 
 // Faixas, vídeos e obras. Os arquivos ficam no servidor pago pelo artista.
-export const artMedia = [
+export const artMedia = soExemplo([
   { id: 'am1', ownerId: 'a1', kind: 'musica', title: 'Grande é o Senhor (ao vivo)', length: '4:32', plays: 52100, price: 0, cover: photo('realys-faixa1', 300, 300) },
   { id: 'am2', ownerId: 'a1', kind: 'musica', title: 'Luz do Amanhecer', length: '3:58', plays: 31800, price: 2.9, cover: photo('realys-faixa2', 300, 300) },
   { id: 'am3', ownerId: 'a1', kind: 'video', title: 'Clipe oficial · Luz do Amanhecer', length: '5:10', plays: 88000, price: 0, cover: photo('realys-clipe1', 600, 340) },
@@ -135,7 +136,7 @@ export const artMedia = [
   { id: 'am8', ownerId: 'a4', kind: 'obra', title: 'Igreja de São Francisco · óleo sobre tela', length: '80 × 60 cm', plays: 2400, price: 1800, cover: photo('realys-obra1', 500, 500) },
   { id: 'am9', ownerId: 'a4', kind: 'obra', title: 'Serra ao entardecer · aquarela', length: '40 × 30 cm', plays: 1900, price: 650, cover: photo('realys-obra2', 500, 500) },
   { id: 'am10', ownerId: 'a4', kind: 'video', title: 'Pintando ao vivo no ateliê', length: '18:20', plays: 5600, price: 0, cover: photo('realys-clipe3', 600, 340) },
-];
+]);
 
 // Quanto custa guardar o arquivo no servidor do Realyz (o artista ou a empresa paga).
 export const UPLOAD_PLANS = {
@@ -146,10 +147,10 @@ export const UPLOAD_PLANS = {
 export const STORAGE_PLAN = { label: 'Plano Artista Pro', price: 39.9, detail: 'mensal · 50 GB e envios ilimitados' };
 
 // Página pública das empresas: apresentação que todos os clientes veem.
-export const companyPages = {
+export const companyPages = soExemplo({
   e1: { bio: 'Mercado de bairro com preço justo e entrega rápida. Desde 2009 servindo a Vila Mariana.', hours: 'Seg a sáb, 7h às 21h', followers: 1240 },
   e2: { bio: 'Pizza em forno a lenha, massa de fermentação natural. Delivery em até 40 min.', hours: 'Todos os dias, 18h às 23h30', followers: 5320 },
   e3: { bio: 'Moda brasileira com tecido de qualidade. Enviamos para todo o Brasil.', hours: 'Loja online 24h', followers: 8710 },
   e4: { bio: 'Eletrônicos com nota fiscal e garantia. Assistência técnica própria.', hours: 'Seg a sex, 9h às 19h', followers: 3980 },
   e5: { bio: 'Hambúrguer artesanal, pão de fermentação natural e batata rústica.', hours: 'Ter a dom, 18h às 0h', followers: 2150 },
-};
+});

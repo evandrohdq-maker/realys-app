@@ -1,16 +1,17 @@
 // Dados de demonstração das abas do Início (Shop, Promoções, Anúncios, Comunidade, Lives).
 // Tudo fictício, para apresentação.
+import { soExemplo } from './exemplos';
 const photo = (seed, w = 600, h = 400) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
 
 // Promoções: desconto sobre o preço "de"; o preço final é o preço atual do produto.
-export const promos = [
+export const promos = soExemplo([
   { productId: 'p6', off: 20, until: 'hoje até 23h' },
   { productId: 'p12', off: 15, until: 'só hoje' },
   { productId: 'p9', off: 25, until: 'até domingo' },
   { productId: 'p10', off: 18, until: 'até sexta' },
   { productId: 'p3', off: 10, until: 'esta semana' },
   { productId: 'p8', off: 30, until: 'enquanto durar o estoque' },
-];
+]);
 
 // Anúncios classificados: imóveis (venda e locação) e aluguel de veículos e máquinas.
 export const LISTING_KINDS = [
@@ -39,7 +40,7 @@ export const LISTING_CTA = {
   curso: 'Inscrever-se',
 };
 
-export const listings = [
+export const listings = soExemplo([
   { id: 'l1', kind: 'imovel-venda', title: 'Apartamento 2 quartos com varanda', detail: '68 m² · 1 vaga · condomínio com lazer', price: 'R$ 420.000', place: 'Vila Mariana, São Paulo - SP', who: 'Imobiliária Horizonte', sponsored: true, photo: photo('realys-ap1') },
   { id: 'l2', kind: 'imovel-venda', title: 'Casa térrea 3 quartos', detail: '150 m² · quintal · 2 vagas', price: 'R$ 690.000', place: 'Campinas - SP', who: 'Roberto A. (proprietário)', sponsored: false, photo: photo('realys-casa1') },
   { id: 'l3', kind: 'imovel-venda', title: 'Sala comercial no centro', detail: '42 m² · banheiro · ótima para escritório', price: 'R$ 260.000', place: 'Centro, Curitiba - PR', who: 'Imobiliária Horizonte', sponsored: false, photo: photo('realys-sala1') },
@@ -75,7 +76,7 @@ export const listings = [
   { id: 'l21', kind: 'curso', title: 'Graduação EAD em Administração', detail: 'Faculdade online · 4 anos · reconhecida pelo MEC', price: 'R$ 249/mês', place: 'Online, com polos presenciais', who: 'Faculdade Horizonte Digital', sponsored: false, photo: photo('realys-faculdade') },
   { id: 'l22', kind: 'curso', title: 'Pós-graduação em Marketing Digital', detail: 'Online · 12 meses · aulas ao vivo', price: 'R$ 189/mês', place: '100% online', who: 'Faculdade Horizonte Digital', sponsored: false, photo: photo('realys-pos') },
   { id: 'l23', kind: 'curso', title: 'Inglês conversação em grupo', detail: 'Aulas ao vivo 2x por semana', price: 'R$ 129/mês', place: 'Online ao vivo', who: 'Prof. Rafael Inglês', sponsored: false, photo: photo('realys-ingles') },
-];
+]);
 
 // Eventos (aba ao lado do Shop). Os dois primeiros subgrupos ficam em destaque:
 // festas promocionais e anúncios de promoções.
@@ -88,7 +89,7 @@ export const EVENT_GROUPS = [
   { key: 'gratis', label: 'Gratuitos', icon: 'gift-outline' },
 ];
 
-export const events = [
+export const events = soExemplo([
   // Festas promocionais
   { id: 'e1', group: 'festa-promo', days: [5], start: 23, end: 5, km: 4.8, title: 'Open bar pela metade até 0h', detail: 'Sexta · Club Neon · DJs convidados', when: 'Sex · 23h', price: 'R$ 60', from: 'R$ 120', deal: '-50%', cta: 'Garantir ingresso', place: 'Vila Olímpia, São Paulo - SP', who: 'Club Neon', sponsored: true, photo: photo('realys-ev-openbar') },
   { id: 'e2', group: 'festa-promo', days: [6], start: 22, end: 5, km: 3.1, title: 'Aniversariante não paga', detail: 'Leve 5 amigos e ganhe camarote com espumante', when: 'Sáb · 22h', price: 'Grátis', from: 'R$ 80', deal: 'Aniversário', cta: 'Colocar nome na lista', place: 'Pinheiros, São Paulo - SP', who: 'Vibe House', sponsored: true, photo: photo('realys-ev-niver') },
@@ -109,25 +110,25 @@ export const events = [
   // Abertos quase toda noite (para a Lotus achar "a festa mais próxima aberta agora").
   { id: 'e15', group: 'shows', days: [0, 1, 2, 3, 4, 5, 6], start: 18, end: 2, km: 0.9, title: 'Pagode da Vila ao vivo', detail: 'Roda de samba e pagode · toda noite', when: 'Todo dia · 18h às 2h', price: 'R$ 25', cta: 'Comprar ingresso', place: 'Bela Vista, São Paulo - SP', who: 'Bar da Vila', sponsored: false, photo: photo('realys-ev-pagode') },
   { id: 'e16', group: 'festa-promo', days: [3, 4, 5, 6], start: 21, end: 4, km: 1.6, title: 'Aurora Lounge · DJ e drinks em dobro', detail: 'Festa com DJ residente · drinks em dobro até 23h', when: 'Qua a Sáb · 21h às 4h', price: 'R$ 40', from: 'R$ 60', deal: 'Drinks em dobro', cta: 'Garantir ingresso', place: 'Consolação, São Paulo - SP', who: 'Aurora Lounge', sponsored: true, photo: photo('realys-ev-aurora') },
-];
+]);
 
 // Comunidade: posts de clientes (pessoas reais, verificadas).
-export const communityPosts = [
+export const communityPosts = soExemplo([
   { id: 'c1', author: 'Ana Paula', text: 'Alguém indica um bom eletricista na zona sul? Contratei o Pedro pelo Realyz e foi rápido demais! ⚡', image: null, likes: 48, comments: 12, time: 'há 12 min' },
   { id: 'c2', author: 'Diego Santos', text: 'Primeira compra no Mercadinho Bom Preço pelo app. Chegou em 30 minutos 👏', image: photo('realys-com-mercado', 800, 600), likes: 131, comments: 24, time: 'há 40 min' },
   { id: 'c3', author: 'Lívia Martins', text: 'Procurando apartamento para alugar perto do metrô. Vi uns ótimos em Anúncios!', image: null, likes: 22, comments: 9, time: 'há 1 h' },
   { id: 'c4', author: 'Rogério Teixeira', text: 'Domingo de pizza com a família 🍕 Valeu, Pizzaria da Praça!', image: photo('realys-com-pizza', 800, 600), likes: 210, comments: 31, time: 'há 3 h' },
-];
+]);
 
-export const contacts = [
+export const contacts = soExemplo([
   { id: 'u1', name: 'Ana Paula', status: 'online', photo: photo('realys-u-ana', 200, 200) },
   { id: 'u2', name: 'Diego Santos', status: 'online', photo: photo('realys-u-diego', 200, 200) },
   { id: 'u3', name: 'Lívia Martins', status: 'visto há 20 min', photo: photo('realys-u-livia', 200, 200) },
   { id: 'u4', name: 'Rogério Teixeira', status: 'visto ontem', photo: photo('realys-u-rogerio', 200, 200) },
   { id: 'u5', name: 'Pizzaria da Praça', status: 'empresa verificada', photo: photo('realys-u-pizza', 200, 200), business: true },
-];
+]);
 
-export const conversations = [
+export const conversations = soExemplo([
   {
     id: 'm1', contactId: 'u1', unread: 2,
     messages: [
@@ -152,7 +153,7 @@ export const conversations = [
       { from: 'me', text: 'Manda o link do anúncio!', time: 'seg' },
     ],
   },
-];
+]);
 
 // Lives: cat = assunto (src/liveData.js) · hostType/hostId = quem transmite e o perfil que abre.
 // Lives: só as transmissões de verdade, que vêm do servidor (nada de live de exemplo).
@@ -166,7 +167,7 @@ export const upcomingLives = [];
 // Stories do Início: o dia a dia, o lazer e as novidades de quem está no Realyz.
 // Somem em 24 h na versão real. contactId liga o story à conversa (para responder).
 const storyPhoto = (seed) => photo(seed, 720, 1280);
-export const stories = [
+export const stories = soExemplo([
   {
     id: 's1', contactId: 'u1', name: 'Ana Paula', avatar: photo('realys-u-ana', 200, 200),
     items: [
@@ -211,7 +212,7 @@ export const stories = [
     id: 's8', contactId: 'u16', name: 'Camila Duarte', avatar: photo('realys-u-camila', 200, 200),
     items: [{ id: 's8a', image: storyPhoto('realys-st-look'), caption: 'Look do dia pra sexta ✨', time: 'há 6 h' }],
   },
-];
+]);
 
 // Cores de fundo para quem publica um story só com texto.
 export const STORY_BACKGROUNDS = ['#946C00', '#2F74D0', '#6C5CE7', '#1E9E63', '#D9534F', '#14120E'];
@@ -221,7 +222,7 @@ export const STORY_SAMPLE_PHOTOS = [storyPhoto('realys-st-meu1'), storyPhoto('re
 // Encontros: pessoas que cruzaram com você (radar com GPS). Tudo fictício.
 // Só aparecem quem aceitou os termos E está com status disponível (solteiro, divorciado, viúvo).
 // As duas pessoas "casada" e "namorando" estão aqui de propósito: o filtro do app tira elas da lista.
-export const encounterPeople = [
+export const encounterPeople = soExemplo([
   { id: 'e-1', job: 'Arquiteta', details: { altura: '1,61 a 1,70 m', religiao: 'Católica', filhos: 'Quero ter', estudo: 'Pós-graduação', bebida: 'Socialmente', cigarro: 'Não fumo', exercicio: 'Algumas vezes por semana', pets: 'Tenho gato', signo: 'Libra', encontro: 'Café ou sorvete' }, name: 'Juliana', age: 29, gender: 'f', status: 'solteiro', optIn: true, km: 0.3, place: 'perto do Parque Ibirapuera', when: 'há 5 min', bio: 'Amo trilha, café coado e show ao vivo. Procurando alguém para dividir as aventuras.', tags: ['Trilhas', 'Música ao vivo', 'Café'], looking: 'Namoro', likesYou: true, photo: photo('realys-enc-juliana', 600, 800) },
   { id: 'e-2', job: 'Chef de cozinha', details: { altura: '1,81 a 1,90 m', religiao: 'Evangélica', filhos: 'Tenho filhos', estudo: 'Técnico', bebida: 'Não bebo', cigarro: 'Não fumo', exercicio: 'De vez em quando', pets: 'Tenho cachorro', encontro: 'Jantar' }, name: 'Rafael', age: 33, gender: 'm', status: 'divorciado', optIn: true, km: 0.6, place: 'perto da Av. Paulista', when: 'há 12 min', bio: 'Pai de pet, cozinheiro de fim de semana e torcedor sofredor.', tags: ['Cozinhar', 'Futebol', 'Cachorros'], looking: 'Relacionamento sério', likesYou: false, photo: photo('realys-enc-rafael', 600, 800) },
   { id: 'e-3', job: 'Fotógrafa', details: { estudo: 'Superior', pets: 'Não tenho, mas gosto' }, name: 'Camila', age: 26, gender: 'f', status: 'solteiro', optIn: true, km: 0.9, place: 'no Shopping Center Norte', when: 'há 20 min', bio: 'Fotógrafa, viciada em pôr do sol e em série de suspense.', tags: ['Fotografia', 'Séries', 'Praia'], looking: 'Amizade', likesYou: true, photo: photo('realys-enc-camila', 600, 800) },
@@ -230,4 +231,4 @@ export const encounterPeople = [
   { id: 'e-6', details: { exercicio: 'Todo dia' }, name: 'Lucas', age: 27, gender: 'm', status: 'solteiro', optIn: true, km: 2.4, place: 'perto do Parque Villa-Lobos', when: 'há 1 h', bio: 'Corredor amador e fã de comida japonesa.', tags: ['Corrida', 'Comida japonesa', 'Games'], looking: 'Amizade', likesYou: false, photo: photo('realys-enc-lucas', 600, 800) },
   { id: 'e-7', name: 'Mariana', age: 35, gender: 'f', status: 'casado', optIn: false, km: 0.4, place: 'perto da Av. Paulista', when: 'há 3 min', bio: '', tags: [], looking: '', likesYou: false, photo: photo('realys-enc-x1', 600, 800) },
   { id: 'e-8', name: 'Felipe', age: 31, gender: 'm', status: 'namorando', optIn: true, km: 0.7, place: 'perto do Ibirapuera', when: 'há 8 min', bio: '', tags: [], looking: '', likesYou: true, photo: photo('realys-enc-x2', 600, 800) },
-];
+]);

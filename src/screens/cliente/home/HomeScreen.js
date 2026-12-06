@@ -63,6 +63,7 @@ import { SHOP_SPOTLIGHT, SHOP_CLIPS, SHOP_SPONSORED_PRODUCTS, SHOP_FLASH, SHOP_C
 import { AvisoIlustrativas } from '../../../components/Ilustrativa';
 import { demoVisivel } from '../../../vitrineDemo';
 import { LIVES_EM_BREVE, avisarEmBreve } from '../../../livesEmBreve';
+import SuaMarcaAqui from '../../../components/SuaMarcaAqui';
 
 // Aba Shop (barra de baixo): só a loja. Eventos, Promoções, Anúncios e Lives
 // agora ficam na barra do topo da página Community (ver CommunityExtras abaixo).
@@ -276,7 +277,7 @@ function ShopTab({ goTo, explore, navigate }) {
           <CategoryPicker items={SHOP_SHORTCUTS} onPick={goTo} />
           {demo ? <AvisoIlustrativas /> : null}
           {/* Patrocinados logo abaixo do "Você no comando" (os de exemplo saem junto com as lojas de exemplo). */}
-          {demo ? <SpotlightCarousel ads={SHOP_SPOTLIGHT} onOpen={openAd} /> : null}
+          <SpotlightCarousel ads={demo ? SHOP_SPOTLIGHT : []} onOpen={openAd} area="loja" />
           <LaunchStrip only={notFood} />
           {demo ? <ClipStrip title="🎬 Reels das lojas" clips={SHOP_CLIPS} /> : null}
           {demo ? <TouchableOpacity style={styles.promoTeaser} activeOpacity={0.9} onPress={() => setSeg('promo')}>
@@ -966,9 +967,11 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
           {!feed.length ? <SugestoesCarrossel on={conectado(state)} /> : null}
           {/* Conta nova, feed vazio: o "Como funciona" já aparece para a pessoa conhecer o app. */}
           {!feed.length ? [0, 1, 2, 3].map((k) => <ComoFuncionaCard key={'info-vazio' + k} indice={k} />) : null}
+          {/* Espaço de patrocínio sem anunciante: "Sua marca aqui" (nada de post ou anúncio de exemplo). */}
+          {feed.length < 6 ? <SuaMarcaAqui area="inicio" /> : null}
           {/* Anúncio de artista (pacote do artista): entra depois do 2º item do feed. */}
           {feed.length < 2 ? <ArtistaPatrocinado /> : null}
-          {feed.map((it, idx) => [idx === 2 ? <ArtistaPatrocinado key="artista-patrocinado" /> : null,
+          {feed.map((it, idx) => [idx === 2 ? <ArtistaPatrocinado key="artista-patrocinado" /> : null, idx === 6 ? <SuaMarcaAqui key="sua-marca" area="inicio" /> : null,
             it.type === 'sug' ? (
               <SugestoesCarrossel key="sugestoes" on />
             ) : it.type === 'info' ? (

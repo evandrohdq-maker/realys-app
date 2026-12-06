@@ -2,7 +2,7 @@
 
 **Pessoas reais. Negócios reais.** Um único app reúne rede social, loja, comida, serviços, gestão de empresa e negócios entre empresas (B2B). Todo mundo usa o mesmo aplicativo, e cada perfil tem acessos diferentes.
 
-> Esta é uma **versão de demonstração** para apresentar a ideia a clientes e parceiros. Empresas, produtos, pessoas e valores são exemplos fictícios, e os dados ficam só no celular enquanto o app está aberto.
+> **Sem perfis, posts ou anúncios fictícios (dez/2026).** O app ligado ao servidor (APK e site) só mostra o que pessoas e empresas reais publicam; os espaços vazios mostram o cartão **"Sua marca aqui"** (`src/components/SuaMarcaAqui.js`), que leva para Anuncie no Realyz. Os exemplos antigos só existem na versão sem servidor (`src/exemplos.js`), e a vitrine de demonstração do servidor começa desligada (o administrador pode ligar em `/admin/vitrine` para uma apresentação).
 
 ---
 

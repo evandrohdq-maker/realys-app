@@ -27,6 +27,7 @@ import { teamOf } from '../../teams';
 import { chamarCorrida } from '../../serverServices';
 import { SeloIlustrativa, AvisoIlustrativas } from '../../components/Ilustrativa';
 import { demoVisivel } from '../../vitrineDemo';
+import SuaMarcaAqui from '../../components/SuaMarcaAqui';
 
 // Cartão do chamado (usado também pelo assistente de voz).
 // Demonstração (um celular só faz os dois lados): simula o motorista chegando no local.
@@ -423,7 +424,7 @@ export default function ServicesScreen({ explore, navigate }) {
         }}
       />
       {/* Reels dos profissionais (o toque leva ao perfil de trabalho; a chamada continua pela busca ou pela Lotus). */}
-      {!searched ? <ClipStrip title="🎬 Reels dos profissionais" clips={SERVICE_CLIPS} /> : null}
+      {!searched ? (SERVICE_CLIPS.length ? <ClipStrip title="🎬 Reels dos profissionais" clips={SERVICE_CLIPS} /> : <SuaMarcaAqui area="servicos" compacto />) : null}
       {searched ? (
         <>
           {found ? (

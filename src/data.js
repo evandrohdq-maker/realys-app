@@ -1,5 +1,6 @@
 import { catalogTypes } from './professionsData';
 import { forClients } from './providerName';
+import { soExemplo } from './exemplos';
 // Dados de demonstração do Realyz. Tudo aqui é fictício, para apresentação.
 // Fotos vêm do picsum.photos (precisam de internet no celular).
 
@@ -185,7 +186,7 @@ export const products = [
   { id: 'p39', storeId: 'e1', name: 'Detergente Neutro 500ml', price: 3.5, cost: 2.1, stock: 60, minStock: 15, emoji: '🧴', tint: '#E8E8F5', featured: false },
 ];
 
-export const posts = [
+export const posts = soExemplo([
   {
     id: 'f1',
     storeId: 'e2',
@@ -240,7 +241,7 @@ export const posts = [
     comments: 27,
     type: 'video',
   },
-];
+]);
 
 // Tipos de serviço. O assistente de voz reconhece qualquer um pelas palavras-chave.
 // A ordem importa: os mais específicos vêm antes (ex.: "carro quebrou" = mecânico, não corrida).
@@ -376,11 +377,11 @@ export const supplierItems = [
 
 // Propostas que o FORNECEDOR envia direto para as empresas (oferta ativa).
 // status: pendente → aceita / recusada / contraproposta (a empresa pede outro desconto).
-export const initialOffers = [
+export const initialOffers = soExemplo([
   { id: 'of1', itemId: 'si4', companyId: 'e1', qty: 48, discount: 10, note: 'Lote novo, torra da semana. Frete grátis acima de 48 un.', validUntil: 'sexta', status: 'pendente', counter: null, createdAt: 'Hoje 10:30' },
   { id: 'of2', itemId: 'si6', companyId: 'e2', qty: 20, discount: 8, note: 'Muçarela para pizzaria, entrega em 24 h.', validUntil: 'domingo', status: 'aceita', counter: null, createdAt: 'Ontem 14:05' },
   { id: 'of3', itemId: 'si3', companyId: 'e1', qty: 40, discount: 5, note: 'Preço especial para quem é cliente Realyz.', validUntil: 'amanhã', status: 'contraproposta', counter: 9, createdAt: 'Ontem 09:20' },
-];
+]);
 
 export const salesByDay = [
   { label: 'Qua', value: 1840 },
@@ -407,17 +408,17 @@ export const upcomingBills = [
   { id: 'b3', due: '20/11', desc: 'Plano mensal Realyz Empresas', value: 89.9 },
 ];
 
-export const initialProposals = [
+export const initialProposals = soExemplo([
   { id: 'pr1', itemId: 'si2', qty: 60, discount: 8, status: 'pendente', counter: null, buyer: 'Mercadinho Bom Preço', createdAt: 'Hoje 09:12' },
   { id: 'pr2', itemId: 'si1', qty: 40, discount: 4, status: 'aceita', counter: null, buyer: 'Mercadinho Bom Preço', createdAt: 'Ontem 16:40' },
-];
+]);
 
 export const initialOrders = [
   { id: 'o1', items: [{ name: 'Pizza Calabresa Grande', qty: 1, price: 54.9 }], total: 54.9, status: 'Entregue', store: 'Pizzaria da Praça', courier: 'Marcos S.', courierId: 'v2', food: true, requestedBy: 'Pizzaria da Praça' },
 ];
 
 // Pedidos que chegam para o prestador (no perfil Prestador da demonstração).
-export const rideRequests = [
+export const rideRequests = soExemplo([
   { id: 'r1', client: 'Beatriz M.', service: 'Corrida', from: 'Rua Augusta, 1200', to: 'Av. Paulista, 900', price: 18.5, distanceKm: 3.2 },
   // Entregas com o ponto no mapa (fromGeo/toGeo): é com eles que a rota inteligente cruza os caminhos.
   { id: 'r2', client: 'Mercadinho Bom Preço', service: 'Entrega', from: 'Av. Brasil, 450 (Centro)', to: 'Rua Teixeira Soares, 1200', price: 9.9, distanceKm: 3.2, fromGeo: { lat: -28.2628, lng: -52.4067 }, toGeo: { lat: -28.242, lng: -52.385 } },
@@ -425,7 +426,7 @@ export const rideRequests = [
   { id: 'r6', client: 'Pizzaria Bella Massa', service: 'Entrega', from: 'Rua Independência, 300', to: 'Rua Uruguai, 2500 (São Cristóvão)', price: 11.5, distanceKm: 3.4, fromGeo: { lat: -28.261, lng: -52.406 }, toGeo: { lat: -28.285, lng: -52.43 } },
   { id: 'r3', client: 'Cláudia R.', service: 'Eletricista: trocar chuveiro', from: 'Rua Tamandaré, 310', to: null, price: 120, distanceKm: 1.8 },
   { id: 'r4', client: 'Pizzaria da Praça', service: 'Encanador: vazamento na cozinha', from: 'Praça da Sé, 12', to: null, price: 150, distanceKm: 2.9 },
-];
+]);
 
 // ---------- Administração (demonstração) ----------
 // Na versão real, o login de administrador fica no servidor, com senha criptografada e verificação em duas etapas.
@@ -447,16 +448,16 @@ export const platformStats = {
   blockedFakes: 213,
 };
 
-export const reports = [
+export const reports = soExemplo([
   { id: 'rp1', kind: 'Fake news', target: 'Perfil "Notícias Já"', claim: 'A gasolina vai a R$ 15 amanhã', detail: 'Post diz que a gasolina vai a R$ 15 amanhã. A IA não achou nenhuma reportagem que confirme.', aiScore: 94, status: 'aberta', count: 37 },
   { id: 'rp2', kind: 'Golpe', target: 'Loja "iPhone Barato SP"', detail: 'Anuncia iPhone por R$ 900 e pede pagamento fora do Realyz.', aiScore: 98, status: 'aberta', count: 12 },
   { id: 'rp3', kind: 'Prestador', target: 'Rafael Costa (motoboy)', detail: 'Cliente relata atraso de 40 minutos na entrega.', aiScore: 20, status: 'aberta', count: 1 },
   { id: 'rp4', kind: 'Conteúdo ofensivo', target: 'Comentário em post da Moda Brasil', detail: 'Ofensa a outro usuário.', aiScore: 81, status: 'aberta', count: 4 },
-];
+]);
 
-export const pendingSignups = [
+export const pendingSignups = soExemplo([
   { id: 'sg1', name: 'Padaria Pão Quente', type: 'Empresa', doc: 'CNPJ 45.987.123/0001-08', biometria: true, receita: 'Ativa', status: 'pendente' },
   { id: 'sg2', name: 'Gustavo Prado', type: 'Prestador · Eletricista', doc: 'MEI 38.221.904/0001-50', biometria: true, receita: 'Ativa', status: 'pendente' },
   { id: 'sg3', name: 'Atacado Sul Bebidas', type: 'Fornecedor', doc: 'CNPJ 11.234.567/0001-99', biometria: true, receita: 'Ativa', status: 'pendente' },
   { id: 'sg4', name: 'Loja Mega Ofertas', type: 'Empresa', doc: 'CNPJ 00.000.000/0000-00', biometria: false, receita: 'Não encontrada', status: 'pendente' },
-];
+]);
