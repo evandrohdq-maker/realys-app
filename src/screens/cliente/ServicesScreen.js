@@ -487,7 +487,7 @@ export default function ServicesScreen({ explore, navigate }) {
         onPick={setSelected}
         extra={
           tab === 'servicos'
-            ? [{ label: 'Hotelaria', ion: 'bed-outline', sub: 'hotéis e pousadas', onPress: () => navigate && navigate({ tab: 'home', top: 'anuncios', kind: 'hotel' }) }]
+            ? [{ label: 'Hotelaria', ion: 'bed-outline', sub: 'hotéis e pousadas', onPress: () => navigate && navigate({ tab: 'hospedagem' }) }]
             : null
         }
       />

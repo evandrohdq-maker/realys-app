@@ -54,6 +54,26 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
       pretos na transmissão; conferir em Android 12–14.
 - [ ] Rever com advogado as regras de vídeo ao vivo (ECA Digital, ANPD: caso Discord, ago/2026).
 
+## Hospedagem e FNRH (feito em 05/12/2026) — testar com um hotel de verdade
+
+- [x] Aba **Hospedagem** (cliente: Serviços › Hotelaria, menu ⋮ e Lotus) e **Painel › Hospedagem** (empresa):
+      hotel, pousada, hostel, temporada e quarto mensal. Sem anúncios fictícios: cidade sem anúncio mostra
+      o cartão "Sua hospedagem aqui".
+- [x] Reserva com o titular verificado; hotel/pousada pede a ficha de todos os hóspedes; temporada com o
+      titular responsável (ou todos os adultos verificados, se o anfitrião quiser); menores só com a
+      declaração do responsável. Valor retido pela Garantia Realyz e liberado no check-in (10% do Realyz).
+- [x] Envio direto à FNRH (API v2, server/src/fnrh.js): chave da API do hotel cifrada, teste obrigatório
+      antes de enviar, envio automático na reserva, check-in, check-out, não comparecimento e cancelamento.
+      Dados pessoais dos hóspedes apagados 90 dias depois do fim da reserva.
+- [ ] **Homologação com um hotel piloto de Passo Fundo**: gerar a chave no ambiente de homologação
+      (orientação "Ambiente de Homologação do Gov.br" no site do Ministério do Turismo), fazer uma reserva
+      de teste e conferir no módulo do meio de hospedagem. A própria documentação da API tem diferenças
+      entre a referência e os exemplos (caminhos e aninhamento de `contato`/`documento_id`); se a FNRH
+      recusar algum campo, ajustar só `hospedeFnrh()` em server/src/fnrh.js. Suporte Serpro:
+      https://form.omni.serpro.gov.br/geral?codigo=3490
+- [ ] Rever com advogado/contador: termo da reserva (responsabilidade do titular, LGPD, ECA para menores)
+      e a política de cancelamento (grátis até 48 h antes da entrada).
+
 ## Rádios e TVs (Stream)
 
 - [ ] **Sky Plus** (rádio principal, https://stm1.voxpainel.com.br:7004/stream): confirmar no celular que

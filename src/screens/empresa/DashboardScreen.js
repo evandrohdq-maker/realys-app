@@ -71,6 +71,7 @@ export default function DashboardScreen({ goTo, navigate }) {
           { icon: 'film-outline', label: 'Reel', go: () => setReeling(true) },
           { icon: 'gift-outline', label: 'Presentear', go: () => dispatch({ type: 'OPEN_GIFT', asCompany: true }) },
           { icon: 'bus-outline', label: 'Ônibus', go: () => (navigate ? navigate({ tab: 'onibus' }) : goTo && goTo('onibus')) },
+          { icon: 'bed-outline', label: 'Hospedagem', go: () => (navigate ? navigate({ tab: 'hospedar' }) : goTo && goTo('hospedar')) },
         ].map((a) => (
           <TouchableOpacity key={a.label} style={dash.atalho} onPress={a.go} activeOpacity={0.8} accessibilityLabel={a.label}>
             <View style={dash.bola}>

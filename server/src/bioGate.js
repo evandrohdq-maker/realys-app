@@ -25,6 +25,7 @@ export const ROTAS_COM_BIOMETRIA = [
   ['POST', '/negocios/anuncios'], // anunciar imóvel, veículo ou máquina
   ['POST', '/negocios/leads/:id/liberar'], // pagar para liberar a conversa
   ['POST', '/negocios/plano'], // plano do anunciante
+  ['POST', '/hospedagem/reservas'], // reservar hospedagem
 ];
 const chave = (method, path) => `${method} ${path}`;
 const TRAVADAS = new Set(ROTAS_COM_BIOMETRIA.map(([m, p]) => chave(m, p)));

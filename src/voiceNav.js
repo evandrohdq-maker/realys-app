@@ -101,6 +101,7 @@ export const NAV_TARGETS = [
   T('Tecnologia', { tab: 'tecnologia' }, ['tecnologia', 'tech', 'tec', 'tecnologias']),
   T('Inteligência artificial', { tab: 'tecnologia', seg: 'ia' }, ['inteligencia artificial', 'ia']),
   T('Robótica', { tab: 'tecnologia', seg: 'robotica' }, ['robotica', 'robos', 'robo']),
+  T('Hospedagem', { tab: 'hospedagem' }, ['hospedagem', 'hotel', 'hoteis', 'pousada', 'pousadas', 'hostel', 'temporada', 'reservar quarto', 'minhas reservas']),
   T('Transporte público', { tab: 'transporte' }, ['transporte', 'transporte publico', 'onibus', 'metro', 'transportes']),
   T('Socorro e saúde', { tab: 'socorro' }, ['socorro e saude', 'saude', 'sos', 'emergencias', 'pagina de socorro']),
   T('Hospitais', { tab: 'socorro', seg: 'hospitais' }, ['hospitais', 'hospital', 'upa', 'pronto socorro']),

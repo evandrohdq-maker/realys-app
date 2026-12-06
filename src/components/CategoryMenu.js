@@ -121,6 +121,17 @@ export const CATEGORIES = [
     ],
   },
   {
+    key: 'hospedagem',
+    title: 'Hospedagem',
+    hint: 'Hotéis, pousadas e temporada com hóspede verificado',
+    icon: 'bed-outline',
+    subs: [
+      { label: 'Hotéis e pousadas', hint: 'Diárias com a ficha do hóspede pronta', icon: 'bed-outline', go: { tab: 'hospedagem', tipo: 'hotel' } },
+      { label: 'Casa por temporada', hint: 'Casas e apartamentos', icon: 'home-outline', go: { tab: 'hospedagem', tipo: 'temporada' } },
+      { label: 'Quarto mensal', hint: 'Para estudantes e quem vem trabalhar', icon: 'school-outline', go: { tab: 'hospedagem', tipo: 'quarto' } },
+    ],
+  },
+  {
     key: 'transporte',
     title: 'Transporte público',
     hint: 'Ônibus e metrô com GPS, entre cidades e estados',

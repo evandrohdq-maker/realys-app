@@ -99,6 +99,8 @@ import ProviderProfile from './src/screens/cliente/ProviderProfile';
 import { ProviderPreviewModal } from './src/components/ProviderPreview';
 import TransitScreen from './src/screens/cliente/TransitScreen';
 import TransporteEmpresaScreen from './src/screens/empresa/TransporteEmpresaScreen';
+import HospedagemScreen from './src/screens/cliente/HospedagemScreen';
+import HospedagemEmpresaScreen from './src/screens/empresa/HospedagemEmpresaScreen';
 import TrabalhoEmpresaScreen from './src/screens/cliente/TrabalhoEmpresaScreen';
 import { ConviteEquipeHost, MaletaTrabalho } from './src/components/EquipeKit';
 import SosScreen from './src/screens/cliente/SosScreen';
@@ -199,6 +201,8 @@ const TABS = {
     // Date: sem botão na barra. Abre pelo coraçãozinho discreto do Perfil (e pelo menu ⋮ e pela Lotus).
     { key: 'encontros', label: 'Date', icon: 'heart-outline', Comp: EncontrosScreen, hidden: true },
     { key: 'transporte', label: 'Transporte', icon: 'bus-outline', Comp: TransitScreen, hidden: true },
+    // Hospedagem: hotéis, pousadas e temporada (Serviços › Hotelaria, menu ⋮ e Lotus).
+    { key: 'hospedagem', label: 'Hospedagem', icon: 'bed-outline', Comp: HospedagemScreen, hidden: true },
     // Trabalho na empresa: o painel do funcionário que uma empresa liberou (maleta no topo).
     { key: 'trabalho', label: 'Trabalho', icon: 'briefcase-outline', Comp: TrabalhoEmpresaScreen, hidden: true },
     { key: 'socorro', label: 'Socorro', icon: 'medkit-outline', Comp: SosScreen, hidden: true },
@@ -243,6 +247,8 @@ const TABS = {
     { key: 'salas', label: 'Hub de Negócios', icon: 'headset-outline', Comp: SalasScreen, hidden: true },
     // Community para a empresa ver o feed sem trocar de perfil (quando a conta não tem perfil de usuário).
     { key: 'stories', label: 'Início', icon: 'people-circle-outline', Comp: StoriesScreen, hidden: true },
+    // Hotel, pousada ou temporada: anúncios, reservas e a ligação com a FNRH (Painel › Hospedagem).
+    { key: 'hospedar', label: 'Hospedagem', icon: 'bed-outline', Comp: HospedagemEmpresaScreen, hidden: true },
   ],
   // Sem botão "Início": ele repetia a Community. A Community é o feed (o mesmo do usuário).
   prestador: [

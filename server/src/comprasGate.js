@@ -28,6 +28,7 @@ export const ROTAS_DE_COMPRA = [
   ['POST', '/cargas/:id/escolher'],
   ['POST', '/entregas/pedido/:orderId'],
   ['POST', '/ofertas-fornecedor/:id/pedir'],
+  ['POST', '/hospedagem/reservas'], // reservar hospedagem (o valor fica retido)
 ];
 const chave = (method, path) => `${method} ${path}`;
 const TRAVADAS = new Set(ROTAS_DE_COMPRA.map(([m, p]) => chave(m, p)));

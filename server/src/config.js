@@ -77,6 +77,10 @@ export function loadConfig(overrides = {}) {
     // Serviços: o Realyz fica com 15% da taxa de visita e 18% do valor das corridas e entregas.
     visitFeePct: num(env.VISIT_FEE_PCT, 15),
     showFeePct: num(env.SHOW_FEE_PCT, 10),
+    // Hospedagem: 10% da reserva, descontados do anfitrião quando o hóspede faz o check-in.
+    hospedagemFeePct: num(env.HOSPEDAGEM_FEE_PCT, 10),
+    // FNRH (ficha de hóspedes do Ministério do Turismo): tempo máximo de cada chamada à API.
+    fnrhTimeoutMs: num(env.FNRH_TIMEOUT_MS, 20000),
     // Notificações com o app fechado: caminho do JSON da conta de serviço do Firebase (ou o JSON inteiro).
     firebaseServiceAccount: env.FIREBASE_SERVICE_ACCOUNT || null,
     rideFeePct: num(env.RIDE_FEE_PCT, 18),

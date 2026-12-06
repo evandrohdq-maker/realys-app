@@ -24,6 +24,7 @@ import eventosRoutes from './routes/eventos.js';
 import musicasRoutes from './routes/musicas.js';
 import livesRoutes from './routes/lives.js';
 import transporteRoutes from './routes/transporte.js';
+import hospedagemRoutes from './routes/hospedagem.js';
 import equipeRoutes, { makeEquipe } from './routes/equipe.js';
 import mediaRoutes from './routes/media.js';
 import adminRoutes from './routes/admin.js';
@@ -220,6 +221,8 @@ export function createApp(cfg) {
   // Hub de Negócios e Arena Gamer (espaços de cada cliente, salas privadas e voz em grupo).
   deps.espacos = espacosRoutes(router, deps);
   [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, transporteRoutes, equipeRoutes, vitrineRoutes].forEach((r) => r(router, deps));
+  // Hospedagem (hotéis, pousadas, temporada) com envio direto à FNRH.
+  deps.hospedagem = hospedagemRoutes(router, deps);
   router.get('/health', () => ({ ok: true, name: 'Realyz', time: now() }), { auth: false });
   // O que está ligado agora (o app pergunta ao abrir e mostra o aviso de compras bloqueadas).
   router.get('/status', () => ({

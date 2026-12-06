@@ -1835,6 +1835,104 @@ const MIGRATIONS = [
   `
   ALTER TABLE lives ADD COLUMN embed TEXT;
   `,
+  // Hospedagem: hotéis, pousadas e aluguel por temporada. Reserva com o titular verificado e os
+  // acompanhantes; os dados dos hóspedes ficam cifrados e vão direto para a FNRH (Ministério do Turismo)
+  // pela API do hotel (routes/hospedagem.js e src/fnrh.js).
+  `
+  CREATE TABLE IF NOT EXISTS hosp_anuncios (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL REFERENCES companies(id),
+    tipo TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    endereco TEXT NOT NULL DEFAULT '',
+    descricao TEXT NOT NULL DEFAULT '',
+    fotos TEXT NOT NULL DEFAULT '[]',
+    comodidades TEXT NOT NULL DEFAULT '[]',
+    preco INTEGER NOT NULL,
+    unidade TEXT NOT NULL DEFAULT 'noite',
+    capacidade INTEGER NOT NULL,
+    unidades INTEGER NOT NULL DEFAULT 1,
+    regra_hospedes TEXT NOT NULL DEFAULT 'titular',
+    aceita_menores INTEGER NOT NULL DEFAULT 1,
+    cadastur TEXT,
+    status TEXT NOT NULL DEFAULT 'ativo',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS hosp_anuncios_co ON hosp_anuncios(company_id, status);
+  CREATE INDEX IF NOT EXISTS hosp_anuncios_cidade ON hosp_anuncios(status, cidade);
+  CREATE TABLE IF NOT EXISTS hosp_reservas (
+    id TEXT PRIMARY KEY,
+    anuncio_id TEXT NOT NULL REFERENCES hosp_anuncios(id),
+    company_id TEXT NOT NULL REFERENCES companies(id),
+    cliente_id TEXT NOT NULL REFERENCES users(id),
+    entrada TEXT NOT NULL,
+    saida TEXT NOT NULL,
+    noites INTEGER NOT NULL,
+    adultos INTEGER NOT NULL,
+    menores INTEGER NOT NULL DEFAULT 0,
+    valor INTEGER NOT NULL,
+    from_gift INTEGER NOT NULL DEFAULT 0,
+    pay_state TEXT NOT NULL DEFAULT 'retida',
+    status TEXT NOT NULL DEFAULT 'confirmada',
+    motivo_viagem TEXT,
+    meio_transporte TEXT,
+    termo_em INTEGER NOT NULL,
+    fnrh_status TEXT NOT NULL DEFAULT 'nao_se_aplica',
+    fnrh_reserva_id TEXT,
+    fnrh_erro TEXT,
+    checkin_at INTEGER,
+    checkout_at INTEGER,
+    dados_apagados INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS hosp_reservas_co ON hosp_reservas(company_id, entrada);
+  CREATE INDEX IF NOT EXISTS hosp_reservas_cli ON hosp_reservas(cliente_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS hosp_reservas_an ON hosp_reservas(anuncio_id, status);
+  CREATE TABLE IF NOT EXISTS hosp_hospedes (
+    id TEXT PRIMARY KEY,
+    reserva_id TEXT NOT NULL REFERENCES hosp_reservas(id),
+    principal INTEGER NOT NULL DEFAULT 0,
+    user_id TEXT,
+    nome TEXT NOT NULL,
+    menor INTEGER NOT NULL DEFAULT 0,
+    dados TEXT,
+    fnrh_hospede_id TEXT,
+    ordem INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS hosp_hospedes_res ON hosp_hospedes(reserva_id, ordem);
+  CREATE TABLE IF NOT EXISTS hosp_bloqueios (
+    anuncio_id TEXT NOT NULL REFERENCES hosp_anuncios(id),
+    data TEXT NOT NULL,
+    PRIMARY KEY (anuncio_id, data)
+  );
+  CREATE TABLE IF NOT EXISTS hosp_fnrh (
+    company_id TEXT PRIMARY KEY REFERENCES companies(id),
+    ambiente TEXT NOT NULL DEFAULT 'homologacao',
+    usuario TEXT NOT NULL,
+    segredo TEXT NOT NULL,
+    cpf_solicitante TEXT NOT NULL,
+    automatico INTEGER NOT NULL DEFAULT 1,
+    ligado INTEGER NOT NULL DEFAULT 1,
+    teste_em INTEGER,
+    teste_ok INTEGER,
+    teste_msg TEXT,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS hosp_fnrh_log (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    reserva_id TEXT,
+    acao TEXT NOT NULL,
+    ok INTEGER NOT NULL,
+    http INTEGER,
+    mensagem TEXT,
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS hosp_fnrh_log_co ON hosp_fnrh_log(company_id, at DESC);
+  `,
 ];
 
 export function openDb(file) {
