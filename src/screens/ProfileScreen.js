@@ -671,7 +671,8 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
 
 const styles = StyleSheet.create({
   // Capa 3:1: acompanha a largura (celular ou computador) sem distorcer.
-  banner: { width: '100%', aspectRatio: 3, minHeight: 110, maxHeight: 260, borderRadius: 22, overflow: 'hidden', marginTop: 4 },
+  // Capa maior (dez/2026): mais alta, para as capas desenhadas e as fotos aparecerem bem.
+  banner: { width: '100%', aspectRatio: 2.2, minHeight: 150, maxHeight: 340, borderRadius: 22, overflow: 'hidden', marginTop: 4 },
   bannerImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   coverEdit: { position: 'absolute', right: 10, bottom: 10, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.88)', alignItems: 'center', justifyContent: 'center' },
   bannerGlow: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,240,190,0.25)' },

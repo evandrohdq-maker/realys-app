@@ -98,6 +98,8 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     const mp = d.myProfile || {};
     return {
       cover: midia(mp.cover) ? mp.cover : null,
+      // Capa desenhada (tema do app) quando a pessoa não usa foto.
+      coverTone: typeof mp.coverTone === 'string' && /^[a-z0-9_-]{1,30}$/.test(mp.coverTone) ? mp.coverTone : null,
       gallery: {
         photos: arr(g.photos).filter((x) => x && midia(x.uri)).slice(0, 120),
         videos: arr(g.videos).filter((x) => x && midia(x.uri || x.video)).slice(0, 60),

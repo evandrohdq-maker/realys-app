@@ -3,7 +3,7 @@
 //  • Estúdio (portfólio de trabalhos e criações: música, vídeo, arte, foto, projeto) — cada criação
 //    escolhe onde aparece: no Social, no Portfólio e/ou na parte Empresarial (página do CNPJ).
 // Também: editar o perfil e o "modo invisível" (não expor o perfil para ninguém).
-import ThemeArt, { FUTURE_THEMES } from './ThemeArt';
+import ThemeArt, { FUTURE_THEMES, capasSugeridas } from './ThemeArt';
 import { KeyboardLift } from '../keyboard';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, TouchableOpacity, StyleSheet, Modal, ScrollView, Switch, Alert, Animated, Easing } from 'react-native';
@@ -201,14 +201,44 @@ export function ProfileEditor({ visible, onClose }) {
             <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 8 }}>Trocar foto</Text>
           </TouchableOpacity>
 
-          {/* Capa de fundo: foto da galeria ou um tom suave */}
+          {/* Capa de fundo: capa desenhada (sugerida pela profissão), foto da galeria ou um tom suave */}
           <Text style={styles.label}>Capa de fundo</Text>
-          <View style={{ height: 84, borderRadius: 14, overflow: 'hidden', backgroundColor: coverTone(f.coverTone).color, marginBottom: 8 }}>
+          <View style={{ width: '100%', aspectRatio: 2.2, borderRadius: 16, overflow: 'hidden', backgroundColor: coverTone(f.coverTone).color, marginBottom: 10 }}>
             {!f.cover && coverTone(f.coverTone).art ? <ThemeArt theme={coverTone(f.coverTone).art} /> : null}
             {f.cover ? <Photo uri={f.cover} style={{ width: '100%', height: '100%' }} /> : null}
           </View>
+          {(() => {
+            const social = f.social && typeof f.social === 'object' ? Object.values(f.social).filter((x) => typeof x === 'string') : [];
+            const extra = [...social, state.gamer && (state.gamer.jogos || []).length ? 'gamer' : ''];
+            const sugeridas = capasSugeridas(f.profession, extra).slice(0, 4);
+            const resto = FUTURE_THEMES.map((t) => t.key).filter((k) => !sugeridas.includes(k));
+            const Capa = ({ k, sugerida }) => {
+              const t = FUTURE_THEMES.find((x) => x.key === k);
+              const on = !f.cover && f.coverTone === k;
+              return (
+                <TouchableOpacity onPress={() => setF({ ...f, cover: null, coverTone: k })} style={{ marginRight: 8, alignItems: 'center' }} accessibilityLabel={`Capa ${t.label}`}>
+                  <View style={{ width: sugerida ? 132 : 104, aspectRatio: 2.2, borderRadius: 12, overflow: 'hidden', borderWidth: on ? 2.5 : 1, borderColor: on ? colors.primary : colors.borderStrong }}>
+                    <ThemeArt theme={k} />
+                  </View>
+                  <Text numberOfLines={1} style={{ color: on ? colors.primary : colors.muted, fontSize: 11, fontWeight: on ? '800' : '600', marginTop: 3 }}>{t.label}</Text>
+                </TouchableOpacity>
+              );
+            };
+            return (
+              <>
+                <Text style={[styles.small, { marginBottom: 6 }]}>{f.profession ? `Sugeridas para ${f.profession}` : 'Sugeridas para você (preencha a profissão abaixo para combinar)'}</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                  {sugeridas.map((k) => <Capa key={k} k={k} sugerida />)}
+                </ScrollView>
+                <Text style={[styles.small, { marginBottom: 6 }]}>Todas as capas</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                  {resto.map((k) => <Capa key={k} k={k} />)}
+                </ScrollView>
+              </>
+            );
+          })()}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-            {COVER_TONES.map((t) => {
+            {COVER_TONES.filter((t) => !t.art).map((t) => {
               const on = !f.cover && coverTone(f.coverTone).key === t.key;
               return (
                 <TouchableOpacity

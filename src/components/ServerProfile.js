@@ -15,7 +15,7 @@ import { Photo, PostPhoto } from './ui';
 import { api, API_URL } from '../api';
 import { addFriend, removeFriend } from '../serverFriends';
 import { openMedia } from './MediaViewer';
-import { futureTheme } from './ThemeArt';
+import ThemeArt, { futureTheme } from './ThemeArt';
 import { GamerCard } from './GamerProfile';
 import { TestimonialComposer } from './SocialProfile';
 
@@ -93,10 +93,11 @@ function ServerProfile({ id, preview, onClose }) {
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}>
-        <View style={[st.cover, { height: 140 + insets.top, paddingTop: insets.top + 8 }]}>
+        <View style={[st.cover, { height: 190 + insets.top, paddingTop: insets.top + 8 }]}>
+          {p && !p.cover && p.coverTone && futureTheme(p.coverTone) ? <ThemeArt theme={p.coverTone} /> : null}
           {p && p.cover ? <Photo uri={full(p.cover)} style={StyleSheet.absoluteFill} fallback="" /> : null}
           {/* Faixa escura em cima: hora e bateria do celular continuam legíveis por cima da capa. */}
-          {p && p.cover ? <View pointerEvents="none" style={[st.coverShade, { height: insets.top + 10 }]} /> : null}
+          {p && (p.cover || (p.coverTone && futureTheme(p.coverTone))) ? <View pointerEvents="none" style={[st.coverShade, { height: insets.top + 10 }]} /> : null}
           <TouchableOpacity onPress={onClose} style={st.back} accessibilityLabel="Voltar">
             <Ionicons name="arrow-back" size={20} color={colors.text} />
           </TouchableOpacity>
@@ -364,7 +365,7 @@ function Btn({ icon, label, onPress, solid }) {
 
 const st = StyleSheet.create({
   pagina: { color: colors.muted, fontSize: 12.5, fontWeight: '600', textAlign: 'center', marginTop: 8, marginBottom: 2 },
-  cover: { height: 140, backgroundColor: '#F1E7CF', paddingHorizontal: 14, overflow: 'hidden' },
+  cover: { height: 190, backgroundColor: '#F1E7CF', paddingHorizontal: 14, overflow: 'hidden' },
   coverShade: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
   ask: { color: colors.text, marginTop: 10, fontWeight: '600' },
   back: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },

@@ -1046,7 +1046,7 @@ export function ProfilePreviewModal({ visible, onClose }) {
           </View>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 + insets.bottom }}>
-          <View style={{ height: 96, borderRadius: 18, overflow: 'hidden', backgroundColor: coverTone(prof.coverTone).color, marginBottom: -40 }}>
+          <View style={{ width: '100%', aspectRatio: 2.2, borderRadius: 18, overflow: 'hidden', backgroundColor: coverTone(prof.coverTone).color, marginBottom: -40 }}>
             {!prof.cover && coverTone(prof.coverTone).art ? <ThemeArt theme={coverTone(prof.coverTone).art} /> : null}
             {prof.cover ? <Photo uri={prof.cover} style={{ width: '100%', height: '100%' }} /> : null}
           </View>
