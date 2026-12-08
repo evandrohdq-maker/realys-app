@@ -177,6 +177,8 @@ export function loadConfig(overrides = {}) {
     getnetSellerId: env.GETNET_SELLER_ID || '',
     getnetAmbiente: ['sandbox', 'homologacao', 'producao'].includes(env.GETNET_AMBIENTE) ? env.GETNET_AMBIENTE : '',
     getnetPix: bool(env.GETNET_PIX, false),
+    getnetApi: ['v1', 'sep'].includes(env.GETNET_API) ? env.GETNET_API : 'v1', // a nova API da GetNet é a 'sep'
+    getnetCanal: env.GETNET_CANAL || 'XX', // x-transaction-channel-entry da API sep
     getnetPixExpiraSeg: num(env.GETNET_PIX_EXPIRA_SEG, 900),
     // Pix manual (enquanto a API Pix do banco não está ligada): a chave da conta do Realyz aparece no app,
     // o cliente paga pelo banco dele e o administrador confirma o depósito no painel.

@@ -24,7 +24,7 @@ const send = async (method, url, headers, body) => {
     const b = JSON.parse(body);
     const id = 'pay-' + (gn.cobs.size + 1);
     gn.cobs.set(id, { payment_id: id, status: 'WAITING', amount: b.amount });
-    return { status: 201, json: { payment_id: id, status: 'WAITING', additional_data: { transaction_id: 't1', qr_code: `00020101GN${id}` } } };
+    return { status: 201, json: { payment_id: id, status: 'WAITING', additional_data: { transaction_id: 't1', qr_code: `00020101GN${id}#${'0'.repeat(60)}` } } };
   }
   const id = decodeURIComponent(url.split('/v1/payments/qrcode/pix/')[1] || '');
   if (method === 'GET' && gn.cobs.has(id)) return { status: 200, json: gn.cobs.get(id) };
@@ -82,7 +82,7 @@ test('depósito por Pix pela GetNet: saldo só entra depois de pago e uma vez s�
   const d = (await call('POST', '/wallet/deposit', u.accessToken, { amount: 25.5, method: 'pix' })).data;
   assert.equal(d.status, 'pendente');
   assert.match(d.pix.copiaECola, /^00020101GNpay-/);
-  const pid = d.pix.copiaECola.replace('00020101GN', '');
+  const pid = d.pix.copiaECola.slice(10).split('#')[0];
   assert.equal(gn.cobs.get(pid).amount, 2550); // GetNet recebe em centavos
   assert.equal((await call('GET', `/wallet/deposits/${d.id}`, u.accessToken)).data.status, 'pendente');
   assert.equal((await call('GET', '/wallet', u.accessToken)).data.balance, 0);
@@ -96,4 +96,27 @@ test('sem GETNET_PIX=true a GetNet não cobra nada (só o teste de chaves funcio
   const g = makeGetnet({ getnetClientId: 'a', getnetClientSecret: 'b', getnetSellerId: 'c', getnetAmbiente: 'producao', getnetPix: false }, { send });
   assert.equal(g.ready, false);
   assert.match(g.pendencias().join(' '), /GETNET_PIX=true/);
+});
+
+test('API SEP: login novo, cabeçalho x-seller-id e o código Pix achado onde estiver na resposta', async () => {
+  const chamadas = [];
+  const fake = async (method, url, headers, body) => {
+    chamadas.push({ method, url, headers, body });
+    if (url.endsWith('/authentication/oauth2/access_token')) return { status: 200, json: { access_token: 'tok-sep', expires_in: 3599 } };
+    if (method === 'POST') return { status: 200, json: { payment_id: 'sep-1', status: 'PENDING', payment: { qr_code: { emv: '000201' + 'X'.repeat(80) } } } };
+    return { status: 200, json: { payments: [{ payment_id: 'sep-1', status: 'APPROVED' }] } };
+  };
+  const g = makeGetnet({ getnetClientId: 'a', getnetClientSecret: 'b', getnetSellerId: 'sel', getnetAmbiente: 'producao', getnetApi: 'sep', getnetPix: true }, { send: fake });
+  assert.equal(g.ready, true);
+  const c = await g.cobrar(100, 'teste', { clienteId: 'u1' });
+  assert.equal(c.txid, 'sep-1');
+  assert.match(c.copiaECola, /^000201X/);
+  const post = chamadas.find((x) => x.method === 'POST' && x.url.includes('/qrcode/pix'));
+  assert.equal(post.url, 'https://api.globalgetnet.com/dpm/payments-gwproxy/v2/payments/qrcode/pix');
+  assert.equal(post.headers['x-seller-id'], 'sel');
+  assert.equal(JSON.parse(post.body).data.amount, 100);
+  assert.deepEqual(await g.consultar('sep-1'), { status: 'pago', valor: null });
+  const d = await g.diagnosticoPix();
+  assert.equal(d.achou.codigoPix, true);
+  assert.ok(!JSON.stringify(d).includes('sep-1') && !JSON.stringify(d).includes('tok-sep'), 'o diagnóstico não mostra ids nem token');
 });

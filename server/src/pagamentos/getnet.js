@@ -57,10 +57,26 @@ const erroGetnet = (r) => {
   return String(det || j.message || j.error_description || j.error || `GetNet respondeu ${r && r.status}.`).slice(0, 200);
 };
 
+// Procura numa resposta (qualquer profundidade) o primeiro valor que passa no teste.
+function achar(obj, teste, prof = 0) {
+  if (!obj || typeof obj !== 'object' || prof > 6) return null;
+  for (const [k, v] of Object.entries(obj)) {
+    if (teste(k, v)) return v;
+    const f = achar(v, teste, prof + 1);
+    if (f != null) return f;
+  }
+  return null;
+}
+// Código Pix copia e cola: sempre começa com 000201 (padrão do Banco Central).
+const acharEmv = (j) => achar(j, (k, v) => typeof v === 'string' && /^000201/.test(v) && v.length > 50);
+const acharId = (j) => achar(j, (k, v) => /^payment_?id$/i.test(k) && typeof v === 'string' && v.length > 0);
+const acharStatus = (j) => String(achar(j, (k, v) => /^status$/i.test(k) && typeof v === 'string') || '').toUpperCase();
+
 export function makeGetnet(cfg, { send } = {}) {
   const doSend = send || enviarHttps;
   const temChaves = !!(cfg.getnetClientId && cfg.getnetClientSecret);
-  const base = GETNET_V1[cfg.getnetAmbiente] || '';
+  const sep = cfg.getnetApi === 'sep';
+  const base = (sep ? GETNET_SEP : GETNET_V1)[cfg.getnetAmbiente] || '';
   const ready = !!(cfg.getnetPix && temChaves && cfg.getnetSellerId && base);
 
   const basic = () => Buffer.from(`${cfg.getnetClientId}:${cfg.getnetClientSecret}`).toString('base64');
@@ -70,8 +86,8 @@ export function makeGetnet(cfg, { send } = {}) {
   let tokenExp = 0;
   async function auth() {
     if (token && Date.now() < tokenExp - 60000) return token;
-    const form = 'scope=oob&grant_type=client_credentials';
-    const r = await doSend('POST', `${base}/auth/oauth/v2/token`, formHeaders(form), form);
+    const form = sep ? 'grant_type=client_credentials' : 'scope=oob&grant_type=client_credentials';
+    const r = await doSend('POST', sep ? `${base}/authentication/oauth2/access_token` : `${base}/auth/oauth/v2/token`, formHeaders(form), form);
     if (r.status >= 300 || !r.json || !r.json.access_token) throw new Error(`GetNet recusou o acesso (${r.status}).`);
     token = r.json.access_token;
     tokenExp = Date.now() + (Number(r.json.expires_in) || 3600) * 1000;
@@ -80,22 +96,32 @@ export function makeGetnet(cfg, { send } = {}) {
   async function api(method, path, body, extra = {}) {
     const t = await auth();
     const payload = body ? JSON.stringify(body) : null;
-    const headers = { Authorization: `Bearer ${t}`, seller_id: cfg.getnetSellerId, Accept: 'application/json', ...extra };
+    const headers = sep
+      ? { Authorization: `Bearer ${t}`, 'x-seller-id': cfg.getnetSellerId, 'x-transaction-channel-entry': cfg.getnetCanal || 'XX', Accept: 'application/json', ...extra }
+      : { Authorization: `Bearer ${t}`, seller_id: cfg.getnetSellerId, Accept: 'application/json', ...extra };
     if (payload) Object.assign(headers, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(payload) });
     const r = await doSend(method, `${base}${path}`, headers, payload);
     if (r.status >= 300) throw new Error(erroGetnet(r));
     return r.json || {};
   }
 
-  // Lê o código Pix da resposta (a GetNet já mudou o nome dos campos entre versões).
-  const lerPix = (j) => {
-    const a = j.additional_data || j.additionalData || {};
+  // Lê o código Pix da resposta. Os nomes dos campos mudam entre as APIs, então procura pelo
+  // formato: o copia e cola sempre começa com 000201.
+  const lerPix = (j) => ({ paymentId: acharId(j), copia: acharEmv(j), status: acharStatus(j) });
+
+  // Monta o pedido de Pix de cada API.
+  const novoId = () => [8, 4, 4, 4, 12].map((n) => randomBytes(n / 2).toString('hex')).join('-'); // formato UUID
+  const pedidoPix = (cents, clienteId, exp) => {
+    const orderId = ('RZ' + randomBytes(12).toString('hex')).toUpperCase(); // até 36 letras
+    const customerId = String(clienteId || 'realyz').slice(0, 100);
+    if (!sep) return { path: '/v1/payments/qrcode/pix', body: { amount: cents, currency: 'BRL', order_id: orderId, customer_id: customerId }, extra: { 'x-qrcode-expiration-time': String(exp) } };
     return {
-      paymentId: j.payment_id || j.paymentId || a.payment_id || null,
-      copia: a.qr_code || a.qrcode || a.emv || j.qr_code || j.qr_code_text || j.emv || null,
-      status: String(j.status || a.status || '').toUpperCase(),
+      path: '/dpm/payments-gwproxy/v2/payments/qrcode/pix',
+      body: { idempotency_key: novoId(), request_id: novoId(), order_id: orderId, data: { amount: cents, currency: 'BRL', customer_id: customerId, payment: { payment_method: 'PIX', expiration_time: exp } } },
+      extra: {},
     };
   };
+  const caminhoConsulta = (id) => (sep ? `/dpm/hub-payment-info/v1/payments/info/${encodeURIComponent(id)}` : `/v1/payments/qrcode/pix/${encodeURIComponent(id)}`);
 
   return {
     provedor: 'getnet',
@@ -103,20 +129,15 @@ export function makeGetnet(cfg, { send } = {}) {
     // Cria a cobrança Pix. Devolve { txid, copiaECola, imagem, expiraEm } (mesmo formato do Pix do banco).
     async cobrar(cents, descricao, { clienteId } = {}) {
       const exp = Math.max(60, cfg.getnetPixExpiraSeg || 900);
-      const orderId = ('RZ' + randomBytes(12).toString('hex')).toUpperCase(); // até 36 letras
-      const j = await api(
-        'POST',
-        '/v1/payments/qrcode/pix',
-        { amount: cents, currency: 'BRL', order_id: orderId, customer_id: String(clienteId || 'realyz').slice(0, 100) },
-        { 'x-qrcode-expiration-time': String(exp) }
-      );
+      const p0 = pedidoPix(cents, clienteId, exp);
+      const j = await api('POST', p0.path, p0.body, p0.extra);
       const p = lerPix(j);
       if (!p.paymentId || !p.copia) throw new Error('A GetNet criou a cobrança, mas não devolveu o código Pix.');
       return { txid: p.paymentId, copiaECola: p.copia, imagem: null, expiraEm: Date.now() + exp * 1000, descricao };
     },
     // Consulta: 'pago' | 'aguardando' | 'expirado'
     async consultar(paymentId) {
-      const j = await api('GET', `/v1/payments/qrcode/pix/${encodeURIComponent(paymentId)}`);
+      const j = await api('GET', caminhoConsulta(paymentId));
       const s = lerPix(j).status;
       if (s === 'APPROVED' || s === 'PAID' || s === 'CONFIRMED') return { status: 'pago', valor: Number.isFinite(Number(j.amount)) ? Number(j.amount) : null };
       if (['DENIED', 'CANCELED', 'CANCELLED', 'EXPIRED', 'ERROR'].includes(s)) return { status: 'expirado' };
@@ -127,6 +148,7 @@ export function makeGetnet(cfg, { send } = {}) {
       if (!temChaves) f.push('GETNET_CLIENT_ID e GETNET_CLIENT_SECRET');
       if (!cfg.getnetSellerId) f.push('GETNET_SELLER_ID');
       if (!base) f.push('GETNET_AMBIENTE (sandbox, homologacao ou producao: use o botão Testar chaves)');
+      if (!['v1', 'sep'].includes(cfg.getnetApi)) f.push('GETNET_API (v1 ou sep: use o botão Testar chaves)');
       if (!cfg.getnetPix) f.push('GETNET_PIX=true (ligar o Pix pela GetNet)');
       return f;
     },
@@ -137,9 +159,36 @@ export function makeGetnet(cfg, { send } = {}) {
         sellerId: !!cfg.getnetSellerId,
         ambiente: cfg.getnetAmbiente || null,
         ambienteNome: NOME_AMBIENTE[cfg.getnetAmbiente] || null,
+        api: cfg.getnetApi || null,
         pixLigado: ready,
         faltando: this.pendencias(),
       };
+    },
+    // Diagnóstico: cria UMA cobrança Pix (que ninguém paga e expira sozinha), consulta e devolve só o
+    // formato das respostas (nomes dos campos e tipos), sem ids, códigos, chaves nem token.
+    async diagnosticoPix(cents = 100) {
+      const forma = (v, prof = 0) => {
+        if (Array.isArray(v)) return v.length ? [forma(v[0], prof + 1)] : [];
+        if (v && typeof v === 'object') return prof > 6 ? '{...}' : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^status|_?status$|^code$|^message$|^description/i.test(k) && typeof x === 'string' ? x.slice(0, 80) : forma(x, prof + 1)]));
+        if (typeof v === 'string') return /^000201/.test(v) ? `<código Pix, ${v.length} letras>` : `<texto, ${v.length} letras>`;
+        return typeof v === 'number' ? '<número>' : v;
+      };
+      const exp = 120;
+      const p0 = pedidoPix(cents, 'diagnostico', exp);
+      const t = await auth();
+      const payload = JSON.stringify(p0.body);
+      const h = sep
+        ? { Authorization: `Bearer ${t}`, 'x-seller-id': cfg.getnetSellerId, 'x-transaction-channel-entry': cfg.getnetCanal || 'XX', Accept: 'application/json', ...p0.extra }
+        : { Authorization: `Bearer ${t}`, seller_id: cfg.getnetSellerId, Accept: 'application/json', ...p0.extra };
+      const r1 = await doSend('POST', `${base}${p0.path}`, { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(payload) }, payload);
+      const saida = { api: sep ? 'sep' : 'v1', ambiente: cfg.getnetAmbiente, criar: { status: r1.status, resposta: forma(r1.json) } };
+      const p = lerPix(r1.json || {});
+      saida.achou = { paymentId: !!p.paymentId, codigoPix: !!p.copia, statusLido: p.status || null };
+      if (p.paymentId) {
+        const r2 = await doSend('GET', `${base}${caminhoConsulta(p.paymentId)}`, h, null);
+        saida.consultar = { status: r2.status, resposta: forma(r2.json), statusLido: lerPix(r2.json || {}).status || null };
+      }
+      return saida;
     },
     // Testa as chaves em cada ambiente das duas APIs só pedindo o "login" (token).
     // Não cria cobrança, não mexe em dinheiro e não devolve token nem chave.
@@ -170,9 +219,7 @@ export function makeGetnet(cfg, { send } = {}) {
       if (!certos.length) resumo = 'Nenhum ambiente aceitou as chaves. Confira se copiou o client_id e o client_secret inteiros, sem espaços.';
       else {
         const c = certos[0];
-        resumo = `As chaves são de ${c.ambienteNome}, na API ${c.api === 'v1' ? 'v1 (Brasil)' : 'SEP (nova)'}.`;
-        if (c.api === 'v1') resumo += ` Coloque GETNET_AMBIENTE=${c.ambiente} no .env.`;
-        else resumo += ' O Pix do Realyz ainda está montado na API v1: avise o Claude que deu SEP para ele ajustar.';
+        resumo = `As chaves são de ${c.ambienteNome}, na API ${c.api === 'v1' ? 'v1 (Brasil)' : 'SEP (nova)'}. Coloque GETNET_API=${c.api} e GETNET_AMBIENTE=${c.ambiente} no .env.`;
       }
       return { ok: certos.length > 0, resultados, resumo };
     },
