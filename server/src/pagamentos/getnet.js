@@ -156,7 +156,11 @@ export function makeGetnet(cfg, { send } = {}) {
       if (!j) throw new Error(ultimoErro || 'A GetNet recusou a cobrança.');
       const p = lerPix(j);
       if (!p.paymentId || !p.copia) throw new Error('A GetNet criou a cobrança, mas não devolveu o código Pix.');
-      return { txid: p.paymentId, copiaECola: p.copia, imagem: null, expiraEm: Date.now() + exp * 1000, descricao };
+      // Prazo real do QR Code (a GetNet pode usar um prazo menor que o pedido, ex.: 3 minutos).
+      const expTxt = achar(j, (k, v) => /^expiration_date/i.test(k) && typeof v === 'string');
+      const expReal = expTxt ? Date.parse(expTxt) : NaN;
+      const expiraEm = Number.isFinite(expReal) && expReal > Date.now() ? Math.min(expReal, Date.now() + exp * 1000) : Date.now() + exp * 1000;
+      return { txid: p.paymentId, copiaECola: p.copia, imagem: null, expiraEm, descricao };
     },
     // Consulta: 'pago' | 'aguardando' | 'expirado'
     async consultar(paymentId) {

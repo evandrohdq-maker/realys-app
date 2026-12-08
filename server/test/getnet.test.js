@@ -104,7 +104,7 @@ test('API SEP: login novo, cabeçalho x-seller-id e o código Pix achado onde es
     chamadas.push({ method, url, headers, body });
     if (url.endsWith('/authentication/oauth2/access_token')) return { status: 200, json: { access_token: 'tok-sep', expires_in: 3599 } };
     if (method === 'POST' && !JSON.parse(body).payment) return { status: 400, json: { details: [{ status: 'DENIED', description: 'payment is invalid', description_detail: '"payment" is required' }] } };
-    if (method === 'POST') return { status: 200, json: { payment_id: 'sep-1', status: 'PENDING', payment: { qr_code: { emv: '000201' + 'X'.repeat(80) } } } };
+    if (method === 'POST') return { status: 200, json: { payment_id: 'sep-1', status: 'WAITING', additional_data: { qr_code: '000201' + 'X'.repeat(80), expiration_date_qrcode: new Date(Date.now() + 180000).toISOString() } } };
     return { status: 200, json: { payments: [{ payment_id: 'sep-1', status: 'APPROVED' }] } };
   };
   const g = makeGetnet({ getnetClientId: 'a', getnetClientSecret: 'b', getnetSellerId: 'sel', getnetAmbiente: 'producao', getnetApi: 'sep', getnetPix: true }, { send: fake });
@@ -112,6 +112,7 @@ test('API SEP: login novo, cabeçalho x-seller-id e o código Pix achado onde es
   const c = await g.cobrar(100, 'teste', { clienteId: 'u1' });
   assert.equal(c.txid, 'sep-1');
   assert.match(c.copiaECola, /^000201X/);
+  assert.ok(c.expiraEm <= Date.now() + 181000, 'usa o prazo real do QR Code (3 min), não o pedido');
   const posts = chamadas.filter((x) => x.method === 'POST' && x.url.includes('/qrcode/pix'));
   assert.equal(posts.length, 2); // o 1º formato foi recusado, o 2º aceito
   const post = posts[1];
