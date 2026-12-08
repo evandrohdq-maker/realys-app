@@ -93,3 +93,20 @@ Observação: as regras de prazo e de repasse acima estão, por enquanto, só na
 - Persistência do chat do pedido.
 - Modelo de empresa com funcionários e aceite obrigatório do termo da empresa.
 - Pagamento e repasse reais, que dependem de um meio de pagamento contratado.
+
+## 10. GetNet (Pix online pela conta de lojista)
+
+1. No servidor, edite `server/.env` (esse arquivo nunca vai para o GitHub) e coloque:
+   ```
+   GETNET_CLIENT_ID=...
+   GETNET_CLIENT_SECRET=...
+   GETNET_SELLER_ID=...
+   ```
+   Reinicie: `systemctl restart realys`.
+2. No app, entre como administrador › Geral › cartão **GetNet** › **Testar chaves GetNet**.
+   O teste só pede o login à GetNet (não cobra nada) e diz se as chaves são de teste ou de produção.
+3. Coloque no `.env` o ambiente que o teste mostrou (`GETNET_AMBIENTE=sandbox`, `homologacao` ou `producao`)
+   e `GETNET_PIX=true`. Reinicie. A partir daí os depósitos e assinaturas por Pix saem pela GetNet.
+4. As compras continuam travadas até `COMPRAS_LIBERADAS=true`. Antes de liberar, o administrador faz um
+   depósito pequeno de verdade (ex.: R$ 1) e confere se o saldo entrou.
+5. Nunca mande o `GETNET_CLIENT_SECRET` por chat, e-mail ou print. Se vazar, gere outro no portal da GetNet.

@@ -16,6 +16,8 @@ app.server.listen(cfg.port, cfg.host, () => {
   app.startPix();
   if (cfg.pixProvider && !app.pix.ready) console.log('Pix do banco desligado. Falta configurar: ' + app.pix.pendencias().join('; '));
   if (app.pix.ready) console.log('Pix do banco ligado: depósitos por cobrança Pix na conta do Realyz.');
+  if (cfg.getnetPix && !app.pix.ready) console.log('Pix da GetNet desligado. Falta configurar: ' + app.getnet.pendencias().join('; '));
+  if (app.pix.provedor === 'getnet') console.log(`Pix da GetNet ligado (${cfg.getnetAmbiente}): depósitos por cobrança Pix na conta de lojista.`);
   app.fiscal.start();
   const falta = app.fiscal.pendenciasConfig();
   if (falta.length) console.log('Notas fiscais desligadas. Falta configurar: ' + falta.join('; '));

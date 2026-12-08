@@ -40,6 +40,7 @@ import { makeBiometria } from './biometria/service.js';
 import { makeMaintenance } from './maintenance.js';
 import { makeMeiValores } from './meiValores.js';
 import { makePix } from './pagamentos/pix.js';
+import { makeGetnet } from './pagamentos/getnet.js';
 import { makeIA } from './ia/index.js';
 import { makeAtendente } from './ia/atendente.js';
 import iaRoutes from './routes/ia.js';
@@ -117,8 +118,10 @@ export function createApp(cfg) {
   const matcher = cfg.matcher || makeMatcher(cfg);
   const biometria = makeBiometria({ db, cfg, matcher, cipher });
   const fiscal = makeFiscal({ db, cfg, hub, clients: cfg.fiscalClients || {} });
-  // Pix de verdade dos depósitos (Santander). Sem credenciais no .env, fica desligado.
-  const pix = cfg.pix || makePix(cfg);
+  // GetNet (conta de lojista): teste das chaves no admin e, com GETNET_PIX=true, o Pix dos depósitos.
+  const getnet = cfg.getnet || makeGetnet(cfg);
+  // Pix de verdade dos depósitos: GetNet quando ligada, senão Santander. Sem credenciais, fica desligado.
+  const pix = cfg.pix || (getnet.ready ? getnet : makePix(cfg));
   // Notificações com o app fechado (Firebase). Sem a chave no .env, ficam desligadas.
   const push = makePush({ db, cfg });
   hub.offline = push.aviso;
@@ -134,7 +137,7 @@ export function createApp(cfg) {
       equipe.espelhar(userId, type, data);
     } catch (e) {}
   };
-  const deps = { db, cfg, wallet, hub, equipe, userById, publicUser, cipher, matcher, biometria, fiscal, pix, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
+  const deps = { db, cfg, wallet, hub, equipe, userById, publicUser, cipher, matcher, biometria, fiscal, pix, getnet, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
   // IA do Realyz (atendente das empresas e copiloto de vendas).
   deps.ia = cfg.ia || makeIA(cfg);
   deps.planos = makePlanos(db);
@@ -369,5 +372,5 @@ export function createApp(cfg) {
     } catch (e) {}
   }, 60000);
   if (crmTimer.unref) crmTimer.unref();
-  return { server, db, hub, wallet, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, startPix };
+  return { server, db, hub, wallet, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
 }

@@ -71,7 +71,7 @@ export default function walletRoutes(r, { db, cfg, wallet, hub, userById, biomet
       return { id, status: 'confirmado', teste: true, wallet: view(user.id) };
     }
     if (pix && pix.ready && method === 'pix') {
-      const c = await pix.cobrar(amount, `Depósito na carteira Realyz (${user.name})`);
+      const c = await pix.cobrar(amount, `Depósito na carteira Realyz (${user.name})`, { clienteId: user.id });
       db.prepare('INSERT INTO deposits (id, user_id, amount, method, status, created_at, txid, pix_copia, expira_em) VALUES (?,?,?,?,?,?,?,?,?)').run(id, user.id, amount, 'pix', 'pendente', now(), c.txid, c.copiaECola, c.expiraEm);
       return { id, status: 'pendente', pix: { copiaECola: c.copiaECola, imagem: c.imagem, expiraEm: c.expiraEm }, wallet: view(user.id) };
     }

@@ -33,6 +33,62 @@ function CaixaRealyz() {
   );
 }
 
+// GetNet (servidor): mostra se as chaves estão no .env e testa em qual ambiente elas funcionam.
+// O teste só pede o "login" à GetNet: não cobra nada e nunca mostra as chaves.
+function GetnetAdmin() {
+  const { state } = useStore();
+  const [g, setG] = useState(null);
+  const [teste, setTeste] = useState(null);
+  const [testando, setTestando] = useState(false);
+  useEffect(() => {
+    if (!serverOn()) return;
+    api('GET', '/admin/getnet').then(setG).catch(() => setG(null));
+  }, []);
+  if (!g) return null;
+  const testar = () => {
+    if (state.user && state.user.readOnly) return Alert.alert('Acesso de analista', 'Só o administrador testa as chaves.');
+    setTestando(true);
+    api('POST', '/admin/getnet/testar')
+      .then(setTeste)
+      .catch((e) => Alert.alert('Não deu certo', (e && e.message) || 'Tente de novo.'))
+      .finally(() => setTestando(false));
+  };
+  const ok = (v) => <Text style={{ color: v ? colors.success : '#C0392B', fontWeight: '800' }}>{v ? 'sim' : 'não'}</Text>;
+  return (
+    <Card>
+      <Text style={{ fontWeight: '800', color: colors.text, fontSize: 16 }}>💳 GetNet</Text>
+      <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
+        <Text style={{ color: colors.muted }}>Chaves no servidor</Text>
+        {ok(g.chaves)}
+      </Row>
+      <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
+        <Text style={{ color: colors.muted }}>Seller ID</Text>
+        {ok(g.sellerId)}
+      </Row>
+      <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
+        <Text style={{ color: colors.muted }}>Pix pela GetNet</Text>
+        <Text style={{ color: g.pixLigado ? colors.success : colors.muted, fontWeight: '800' }}>{g.pixLigado ? `ligado · ${g.ambienteNome}` : 'desligado'}</Text>
+      </Row>
+      {g.chaves ? <Button small title={testando ? 'Testando…' : 'Testar chaves GetNet'} disabled={testando} onPress={testar} style={{ marginTop: 10 }} /> : null}
+      {teste ? (
+        <>
+          <Text style={{ color: teste.ok ? colors.success : '#C0392B', fontWeight: '800', marginTop: 10 }}>{teste.resumo}</Text>
+          {teste.resultados.map((x) => (
+            <Text key={x.api + x.ambiente} style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>
+              {x.ok ? '✅' : '✖️'} API {x.api} · {x.ambienteNome}{x.ok ? '' : x.status ? ` (${x.status})` : ' (sem resposta)'}
+            </Text>
+          ))}
+        </>
+      ) : null}
+      {!g.chaves || (g.faltando || []).length ? (
+        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>
+          {g.chaves ? `Falta no .env: ${(g.faltando || []).join('; ')}.` : 'Coloque GETNET_CLIENT_ID, GETNET_CLIENT_SECRET e GETNET_SELLER_ID no .env do servidor e reinicie.'} Ligar a GetNet não libera as compras (isso é COMPRAS_LIBERADAS).
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
+
 // Primeira tele grátis (servidor): quanto o Realyz já pagou neste mês e quanto sobra do orçamento.
 function TeleGratisAdmin() {
   const [t, setT] = useState(null);
@@ -347,6 +403,7 @@ export function AdminOverview() {
       <Title sub="Controle geral da plataforma Realyz">Administração</Title>
       <AtualizacaoAdmin />
       <CaixaRealyz />
+      <GetnetAdmin />
       <TeleGratisAdmin />
       <PedidosPlanoAdmin />
       <ContasTesteAdmin />

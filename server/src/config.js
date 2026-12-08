@@ -170,6 +170,14 @@ export function loadConfig(overrides = {}) {
     pixClientId: env.PIX_CLIENT_ID || '',
     pixClientSecret: env.PIX_CLIENT_SECRET || '',
     pixChave: env.PIX_CHAVE || '',
+    // GetNet (src/pagamentos/getnet.js): Pix online pela conta de lojista. Chaves só aqui no .env.
+    // GETNET_PIX=true troca o Pix do Santander pelo da GetNet nos depósitos e assinaturas.
+    getnetClientId: env.GETNET_CLIENT_ID || '',
+    getnetClientSecret: env.GETNET_CLIENT_SECRET || '',
+    getnetSellerId: env.GETNET_SELLER_ID || '',
+    getnetAmbiente: ['sandbox', 'homologacao', 'producao'].includes(env.GETNET_AMBIENTE) ? env.GETNET_AMBIENTE : '',
+    getnetPix: bool(env.GETNET_PIX, false),
+    getnetPixExpiraSeg: num(env.GETNET_PIX_EXPIRA_SEG, 900),
     // Pix manual (enquanto a API Pix do banco não está ligada): a chave da conta do Realyz aparece no app,
     // o cliente paga pelo banco dele e o administrador confirma o depósito no painel.
     pixChaveManual: env.PIX_CHAVE_MANUAL || '',

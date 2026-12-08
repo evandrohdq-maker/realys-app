@@ -79,7 +79,7 @@ export function makeCobrancas({ db, cfg, wallet, hub, pix, extras = [] }) {
     const id = newId('dp');
     const dest = JSON.stringify(destino);
     if (pix && pix.ready) {
-      const c = await pix.cobrar(valor, descricao);
+      const c = await pix.cobrar(valor, descricao, { clienteId: user.id });
       db.prepare('INSERT INTO deposits (id, user_id, amount, method, status, created_at, txid, pix_copia, expira_em, destino) VALUES (?,?,?,?,?,?,?,?,?,?)').run(id, user.id, valor, 'pix', 'pendente', now(), c.txid, c.copiaECola, c.expiraEm, dest);
       return { id, status: 'pendente', pix: { copiaECola: c.copiaECola, imagem: c.imagem, expiraEm: c.expiraEm }, valor: toReais(valor) };
     }

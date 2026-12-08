@@ -2,9 +2,17 @@
 import { fail, now, toReais } from '../http.js';
 import { tx } from '../db.js';
 
-export default function adminRoutes(r, { db, wallet, hub, publicUser, cobrancas }) {
+export default function adminRoutes(r, { db, wallet, hub, publicUser, cobrancas, getnet, pix }) {
   const A = { auth: 'admin' };
   const count = (sql, ...a) => db.prepare(sql).get(...a).n;
+
+  // GetNet: situação (sem mostrar chaves) e teste das chaves (só pede o login à GetNet, não cobra nada).
+  r.get('/admin/getnet', () => ({ ...(getnet ? getnet.situacao() : { chaves: false, faltando: [] }), pixEmUso: pix && pix.ready ? pix.provedor || 'santander' : null }), A);
+  // POST: o analista (só leitura) não chega aqui.
+  r.post('/admin/getnet/testar', async () => {
+    if (!getnet) fail(503, 'Módulo da GetNet indisponível.');
+    return getnet.testarChaves();
+  }, A);
 
   r.get('/admin/stats', () => {
     const day = now() - 86400000;
