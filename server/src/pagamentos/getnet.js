@@ -93,12 +93,14 @@ export function makeGetnet(cfg, { send } = {}) {
     tokenExp = Date.now() + (Number(r.json.expires_in) || 3600) * 1000;
     return token;
   }
+  const cabecalhos = (t) =>
+    sep
+      ? { Authorization: `Bearer ${t}`, 'x-seller-id': cfg.getnetSellerId, 'x-transaction-channel-entry': cfg.getnetCanal || 'XX', Accept: 'application/json' }
+      : { Authorization: `Bearer ${t}`, seller_id: cfg.getnetSellerId, Accept: 'application/json' };
   async function api(method, path, body, extra = {}) {
     const t = await auth();
     const payload = body ? JSON.stringify(body) : null;
-    const headers = sep
-      ? { Authorization: `Bearer ${t}`, 'x-seller-id': cfg.getnetSellerId, 'x-transaction-channel-entry': cfg.getnetCanal || 'XX', Accept: 'application/json', ...extra }
-      : { Authorization: `Bearer ${t}`, seller_id: cfg.getnetSellerId, Accept: 'application/json', ...extra };
+    const headers = { ...cabecalhos(t), ...extra };
     if (payload) Object.assign(headers, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(payload) });
     const r = await doSend(method, `${base}${path}`, headers, payload);
     if (r.status >= 300) throw new Error(erroGetnet(r));
@@ -109,18 +111,25 @@ export function makeGetnet(cfg, { send } = {}) {
   // formato: o copia e cola sempre começa com 000201.
   const lerPix = (j) => ({ paymentId: acharId(j), copia: acharEmv(j), status: acharStatus(j) });
 
-  // Monta o pedido de Pix de cada API.
+  // Monta o pedido de Pix de cada API. Na SEP há mais de um formato possível: o servidor tenta em
+  // ordem e guarda o que a GetNet aceitou (um pedido recusado com 400 não cria cobrança).
   const novoId = () => [8, 4, 4, 4, 12].map((n) => randomBytes(n / 2).toString('hex')).join('-'); // formato UUID
-  const pedidoPix = (cents, clienteId, exp) => {
+  const FORMATOS_SEP = [
+    (b) => ({ ...b.ids, amount: b.cents, currency: 'BRL', customer_id: b.cliente }),
+    (b) => ({ ...b.ids, amount: b.cents, currency: 'BRL', customer_id: b.cliente, payment: { payment_method: 'PIX' } }),
+    (b) => ({ ...b.ids, amount: b.cents, currency: 'BRL', customer_id: b.cliente, expiration_time: b.exp }),
+  ];
+  let formatoSep = 0;
+  const pedidoPix = (cents, clienteId, exp, formato = formatoSep) => {
     const orderId = ('RZ' + randomBytes(12).toString('hex')).toUpperCase(); // até 36 letras
     const customerId = String(clienteId || 'realyz').slice(0, 100);
     if (!sep) return { path: '/v1/payments/qrcode/pix', body: { amount: cents, currency: 'BRL', order_id: orderId, customer_id: customerId }, extra: { 'x-qrcode-expiration-time': String(exp) } };
-    return {
-      path: '/dpm/payments-gwproxy/v2/payments/qrcode/pix',
-      body: { idempotency_key: novoId(), request_id: novoId(), order_id: orderId, data: { amount: cents, currency: 'BRL', customer_id: customerId, payment: { payment_method: 'PIX', expiration_time: exp } } },
-      extra: {},
-    };
+    const ids = { idempotency_key: novoId(), request_id: novoId(), order_id: orderId };
+    return { path: '/dpm/payments-gwproxy/v2/payments/qrcode/pix', body: FORMATOS_SEP[formato]({ ids, cents, cliente: customerId, exp }), extra: {} };
   };
+  // Erro de formato do pedido (campo faltando ou inválido): vale tentar o próximo formato.
+  const erroDeFormato = (r) => r.status === 400 && /required|invalid|not allowed|must be/i.test(JSON.stringify(r.json || {}));
+
   const caminhoConsulta = (id) => (sep ? `/dpm/hub-payment-info/v1/payments/info/${encodeURIComponent(id)}` : `/v1/payments/qrcode/pix/${encodeURIComponent(id)}`);
 
   return {
@@ -129,8 +138,22 @@ export function makeGetnet(cfg, { send } = {}) {
     // Cria a cobrança Pix. Devolve { txid, copiaECola, imagem, expiraEm } (mesmo formato do Pix do banco).
     async cobrar(cents, descricao, { clienteId } = {}) {
       const exp = Math.max(60, cfg.getnetPixExpiraSeg || 900);
-      const p0 = pedidoPix(cents, clienteId, exp);
-      const j = await api('POST', p0.path, p0.body, p0.extra);
+      let j = null;
+      let ultimoErro = null;
+      for (let f = formatoSep; f < (sep ? FORMATOS_SEP.length : 1); f++) {
+        const p0 = pedidoPix(cents, clienteId, exp, f);
+        const t = await auth();
+        const payload = JSON.stringify(p0.body);
+        const r = await doSend('POST', `${base}${p0.path}`, { ...cabecalhos(t), ...p0.extra, 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(payload) }, payload);
+        if (r.status < 300) {
+          j = r.json || {};
+          formatoSep = f;
+          break;
+        }
+        ultimoErro = erroGetnet(r);
+        if (!sep || !erroDeFormato(r)) break;
+      }
+      if (!j) throw new Error(ultimoErro || 'A GetNet recusou a cobrança.');
       const p = lerPix(j);
       if (!p.paymentId || !p.copia) throw new Error('A GetNet criou a cobrança, mas não devolveu o código Pix.');
       return { txid: p.paymentId, copiaECola: p.copia, imagem: null, expiraEm: Date.now() + exp * 1000, descricao };
@@ -174,18 +197,24 @@ export function makeGetnet(cfg, { send } = {}) {
         return typeof v === 'number' ? '<número>' : v;
       };
       const exp = 120;
-      const p0 = pedidoPix(cents, 'diagnostico', exp);
       const t = await auth();
-      const payload = JSON.stringify(p0.body);
-      const h = sep
-        ? { Authorization: `Bearer ${t}`, 'x-seller-id': cfg.getnetSellerId, 'x-transaction-channel-entry': cfg.getnetCanal || 'XX', Accept: 'application/json', ...p0.extra }
-        : { Authorization: `Bearer ${t}`, seller_id: cfg.getnetSellerId, Accept: 'application/json', ...p0.extra };
-      const r1 = await doSend('POST', `${base}${p0.path}`, { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(payload) }, payload);
-      const saida = { api: sep ? 'sep' : 'v1', ambiente: cfg.getnetAmbiente, criar: { status: r1.status, resposta: forma(r1.json) } };
-      const p = lerPix(r1.json || {});
+      const saida = { api: sep ? 'sep' : 'v1', ambiente: cfg.getnetAmbiente, tentativas: [] };
+      let criado = null;
+      for (let f = 0; f < (sep ? FORMATOS_SEP.length : 1); f++) {
+        const p0 = pedidoPix(cents, 'diagnostico', exp, f);
+        const payload = JSON.stringify(p0.body);
+        const r1 = await doSend('POST', `${base}${p0.path}`, { ...cabecalhos(t), ...p0.extra, 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(payload) }, payload);
+        const tent = { formato: f + 1, status: r1.status };
+        if (r1.status < 300) tent.resposta = forma(r1.json);
+        else tent.erro = erroGetnet(r1);
+        saida.tentativas.push(tent);
+        if (r1.status < 300) { criado = r1.json || {}; break; }
+        if (!sep || !erroDeFormato(r1)) break;
+      }
+      const p = lerPix(criado || {});
       saida.achou = { paymentId: !!p.paymentId, codigoPix: !!p.copia, statusLido: p.status || null };
       if (p.paymentId) {
-        const r2 = await doSend('GET', `${base}${caminhoConsulta(p.paymentId)}`, h, null);
+        const r2 = await doSend('GET', `${base}${caminhoConsulta(p.paymentId)}`, cabecalhos(t), null);
         saida.consultar = { status: r2.status, resposta: forma(r2.json), statusLido: lerPix(r2.json || {}).status || null };
       }
       return saida;

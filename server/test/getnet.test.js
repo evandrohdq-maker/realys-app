@@ -103,6 +103,7 @@ test('API SEP: login novo, cabeçalho x-seller-id e o código Pix achado onde es
   const fake = async (method, url, headers, body) => {
     chamadas.push({ method, url, headers, body });
     if (url.endsWith('/authentication/oauth2/access_token')) return { status: 200, json: { access_token: 'tok-sep', expires_in: 3599 } };
+    if (method === 'POST' && !JSON.parse(body).payment) return { status: 400, json: { details: [{ status: 'DENIED', description: 'payment is invalid', description_detail: '"payment" is required' }] } };
     if (method === 'POST') return { status: 200, json: { payment_id: 'sep-1', status: 'PENDING', payment: { qr_code: { emv: '000201' + 'X'.repeat(80) } } } };
     return { status: 200, json: { payments: [{ payment_id: 'sep-1', status: 'APPROVED' }] } };
   };
@@ -111,12 +112,18 @@ test('API SEP: login novo, cabeçalho x-seller-id e o código Pix achado onde es
   const c = await g.cobrar(100, 'teste', { clienteId: 'u1' });
   assert.equal(c.txid, 'sep-1');
   assert.match(c.copiaECola, /^000201X/);
-  const post = chamadas.find((x) => x.method === 'POST' && x.url.includes('/qrcode/pix'));
+  const posts = chamadas.filter((x) => x.method === 'POST' && x.url.includes('/qrcode/pix'));
+  assert.equal(posts.length, 2); // o 1º formato foi recusado, o 2º aceito
+  const post = posts[1];
   assert.equal(post.url, 'https://api.globalgetnet.com/dpm/payments-gwproxy/v2/payments/qrcode/pix');
   assert.equal(post.headers['x-seller-id'], 'sel');
-  assert.equal(JSON.parse(post.body).data.amount, 100);
+  assert.equal(JSON.parse(post.body).amount, 100);
+  await g.cobrar(200, 'de novo');
+  assert.equal(chamadas.filter((x) => x.method === 'POST' && x.url.includes('/qrcode/pix')).length, 3); // lembra o formato aceito
   assert.deepEqual(await g.consultar('sep-1'), { status: 'pago', valor: null });
   const d = await g.diagnosticoPix();
   assert.equal(d.achou.codigoPix, true);
+  assert.equal(d.tentativas.length, 2);
+  assert.match(d.tentativas[0].erro, /payment/);
   assert.ok(!JSON.stringify(d).includes('sep-1') && !JSON.stringify(d).includes('tok-sep'), 'o diagnóstico não mostra ids nem token');
 });
