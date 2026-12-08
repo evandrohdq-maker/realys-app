@@ -192,7 +192,7 @@ export function makeGetnet(cfg, { send } = {}) {
     async diagnosticoPix(cents = 100) {
       const forma = (v, prof = 0) => {
         if (Array.isArray(v)) return v.length ? [forma(v[0], prof + 1)] : [];
-        if (v && typeof v === 'object') return prof > 6 ? '{...}' : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^status|_?status$|^code$|^message$|^description/i.test(k) && typeof x === 'string' ? x.slice(0, 80) : forma(x, prof + 1)]));
+        if (v && typeof v === 'object') return prof > 6 ? '{...}' : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /status|code|message|description|reason|error|detail|payment_method|currency|country|rel$/i.test(k) && !/id$|key$|href/i.test(k) && typeof x === 'string' ? x.slice(0, 80) : forma(x, prof + 1)]));
         if (typeof v === 'string') return /^000201/.test(v) ? `<código Pix, ${v.length} letras>` : `<texto, ${v.length} letras>`;
         return typeof v === 'number' ? '<número>' : v;
       };
