@@ -68,11 +68,15 @@ jobs:
       - name: Renomear APK
         run: cp android/app/build/outputs/apk/release/app-release.apk realys-demo.apk
 
+      # Cópia para o robô de testes (Test Lab). Se o espaço de artefatos do GitHub encher, não
+      # trava a publicação do APK (o link de download vem da página de Releases, logo abaixo).
       - name: Guardar APK nos artefatos
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: realys-demo-apk
           path: realys-demo.apk
+          retention-days: 3
 
       - name: Publicar APK na página de Releases (link para baixar no celular)
         uses: softprops/action-gh-release@v2
