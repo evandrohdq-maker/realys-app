@@ -13,6 +13,8 @@
 import { buscarJson as buscarJsonPadrao } from './acervoFontes.js';
 
 const HORA = 3600000;
+// A pessoa está esperando na tela: a Apple ou o YouTube que demorar mais que isso fica de fora desta vez.
+const ESPERA_MAX = 6000;
 // Estilo do Realyz → o que procurar nas lojas (Brasil). Trap gringo e DJs famosos também.
 export const BUSCA_POR_ESTILO = {
   Funk: ['funk', 'mc funk'],
@@ -84,7 +86,7 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
   const apple = (termo, limite = 25) =>
     guardado(`a|${termo}|${limite}`, 12 * HORA, async () => {
       const url = `https://itunes.apple.com/search?term=${encodeURIComponent(termo)}&media=music&entity=song&country=BR&lang=pt_br&limit=${limite}`;
-      const r = await buscar(url);
+      const r = await buscar(url, { timeoutMs: ESPERA_MAX });
       return ((r && r.results) || []).map(daApple).filter(Boolean);
     });
   const youtube = (termo, limite = 10) =>
@@ -95,7 +97,7 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
           const url =
             'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&videoSyndicated=true' +
             `&regionCode=BR&relevanceLanguage=pt&safeSearch=moderate&maxResults=${limite}&q=${encodeURIComponent(termo)}&key=${encodeURIComponent(chaveYt)}`;
-          const r = await buscar(url);
+          const r = await buscar(url, { timeoutMs: ESPERA_MAX });
           return ((r && r.items) || []).map(doYoutube).filter(Boolean);
         });
   // Uma fonte fora do ar não derruba a outra.

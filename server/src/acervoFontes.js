@@ -45,11 +45,12 @@ export async function fetchOuCurl(url, op = {}) {
     return await fetch(url, op);
   } catch (e) {
     if (op.signal && op.signal.aborted && /timeout/i.test(String(op.signal.reason))) throw e;
-    return viaCurl(url, { headers: op.headers || {} });
+    return viaCurl(url, { headers: op.headers || {}, timeoutMs: op.timeoutMs || 60000 });
   }
 }
-export const buscarJson = async (url) => {
-  const res = await fetchOuCurl(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+// timeoutMs: quanto esperar o site (a busca de músicas de fora usa pouco: a pessoa está esperando).
+export const buscarJson = async (url, { timeoutMs = 30000 } = {}) => {
+  const res = await fetchOuCurl(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs), timeoutMs });
   if (!res.ok) throw new Error(`HTTP ${res.status} em ${new URL(url).hostname}`);
   return JSON.parse(await res.text());
 };

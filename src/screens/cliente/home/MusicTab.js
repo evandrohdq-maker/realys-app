@@ -1,7 +1,7 @@
 // Stream › Músicas: galeria dos artistas (ouvir grátis com propaganda), comprar para baixar,
 // playlists do ouvinte, plano Premium sem propaganda (3 meses grátis) e a área do artista.
 // Toca pelo mesmo player das rádios: a barrinha continua em qualquer tela e na notificação do celular.
-import React, { useEffect, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { KeyboardLift } from '../../../keyboard';
 import { View, StyleSheet, TouchableOpacity, Alert, Modal, ScrollView } from 'react-native';
 import { Text, TextInput } from '../../../responsive';
@@ -28,7 +28,7 @@ import { SugestoesExternas, BuscaExterna } from '../../../components/MusicaExter
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
   subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
-  nextTrack, prevTrack, lastTrack, galeriaOrdenada, setPagePlayerOn, setPagePlayerMin, usePagePlayer,
+  nextTrack, prevTrack, lastTrack, buscarNaGaleria, estiloDoTermo, setPagePlayerOn, setPagePlayerMin, usePagePlayer,
 } from '../../../music';
 
 const SEGS = [
@@ -49,7 +49,6 @@ export default function MusicTab() {
   const now = useRadioNow();
   const [seg, setSeg] = useState('galeria');
   const [q, setQ] = useState('');
-  // Busca fora do Realyz (Apple Music e YouTube): só roda quando a pessoa aperta buscar.
   // Busca fora do Realyz (Apple Music): acompanha a digitação (espera a pessoa parar um instante).
   // Apertar buscar no teclado traz também os clipes do YouTube (que têm cota por dia).
   const [buscado, setBuscado] = useState({ termo: '', youtube: false });
@@ -57,7 +56,7 @@ export default function MusicTab() {
     const t = q.trim();
     if (t.length < 2) return setBuscado({ termo: '', youtube: false });
     if (t === buscado.termo) return;
-    const id = setTimeout(() => setBuscado({ termo: t, youtube: false }), 600);
+    const id = setTimeout(() => setBuscado({ termo: t, youtube: false }), 350);
     return () => clearTimeout(id);
   }, [q]);
   const [genre, setGenre] = useState(null);
@@ -212,9 +211,17 @@ export default function MusicTab() {
     );
   };
 
-  const term = q.trim().toLowerCase();
-  // Por estilo e, dentro de cada estilo, em ordem alfabética.
-  const gallery = galeriaOrdenada().filter((t) => (!genre || t.genre === genre) && (!etq || temEtiqueta(state, 'music', t.id, etq)) && (!term || `${t.title} ${t.artist} ${t.genre}`.toLowerCase().includes(term)));
+  // A lista filtra com o texto "atrasado" um instante (useDeferredValue): a letra aparece na hora
+  // no campo de busca, e a lista se atualiza logo depois, sem travar a digitação.
+  const qLista = useDeferredValue(q);
+  const term = qLista.trim().toLowerCase();
+  // Digitou o nome de um estilo ("funk"): o botão do estilo acende e as músicas dele vêm primeiro.
+  const estiloBuscado = genre ? null : estiloDoTermo(term);
+  // Por estilo e, dentro de cada estilo, em ordem alfabética (busca sem acento, por todas as palavras).
+  const gallery = useMemo(
+    () => buscarNaGaleria(term).filter((t) => (!genre || t.genre === genre) && (!etq || temEtiqueta(state, 'music', t.id, etq))),
+    [term, genre, etq, m.server, m.mine, m.acervo, etq ? state : null],
+  );
   const mineBought = tracks.filter((t) => bought[t.id]);
   // "Curtidas": as músicas do coração, como uma playlist automática.
   const liked = favList('music').map((x) => x.id).filter((id) => trackById(id));
@@ -276,8 +283,8 @@ export default function MusicTab() {
           {!q.trim() ? <ReelsStrip title="Reels dos artistas" reels={reelsArtistas} /> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 8 }}>
             {[null, ...MUSIC_GENRES].map((g) => (
-              <TouchableOpacity key={g || 'todos'} style={[st.chip, genre === g && st.chipOn]} onPress={() => setGenre(g)}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, genre === g && { color: '#fff' }]}>{g || 'Tudo'}</Text>
+              <TouchableOpacity key={g || 'todos'} style={[st.chip, (genre || estiloBuscado) === g && st.chipOn]} onPress={() => (!g && estiloBuscado ? setQ('') : setGenre(g))}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, (genre || estiloBuscado) === g && { color: '#fff' }]}>{g || 'Tudo'}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
