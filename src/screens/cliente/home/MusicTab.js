@@ -24,6 +24,7 @@ import { usePublicarComo } from '../../../serverPaginas';
 import ReelsStrip from '../../../components/ReelsStrip';
 import { useServerReels, publicarReel } from '../../../serverReels';
 import { useFavs, favList } from '../../../favorites';
+import { SugestoesExternas, BuscaExterna } from '../../../components/MusicaExterna';
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
   subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
@@ -48,6 +49,8 @@ export default function MusicTab() {
   const now = useRadioNow();
   const [seg, setSeg] = useState('galeria');
   const [q, setQ] = useState('');
+  // Busca fora do Realyz (Apple Music e YouTube): só roda quando a pessoa aperta buscar.
+  const [buscado, setBuscado] = useState('');
   const [genre, setGenre] = useState(null);
   const [etq, setEtq] = useState(null); // etiqueta (pasta) escolhida: filtra a galeria
   // Mostra as músicas aos poucos (30 de cada vez): abrir e sair das Músicas fica rápido.
@@ -251,13 +254,19 @@ export default function MusicTab() {
           {/* Pesquisa logo no topo: pelo nome da música, do artista ou pelo estilo. */}
           <View style={st.search}>
             <Ionicons name="search-outline" size={17} color={colors.muted} />
-            <TextInput value={q} onChangeText={setQ} placeholder="Pesquisar música pelo nome, artista ou estilo" placeholderTextColor={colors.muted} style={st.searchInput} returnKeyType="search" />
+            <TextInput value={q} onChangeText={(t) => (setQ(t), !t.trim() && setBuscado(''))} onSubmitEditing={() => setBuscado(q.trim())} placeholder="Pesquisar música pelo nome, artista ou estilo" placeholderTextColor={colors.muted} style={st.searchInput} returnKeyType="search" />
             {q ? (
-              <TouchableOpacity onPress={() => setQ('')} accessibilityLabel="Limpar a pesquisa">
+              <TouchableOpacity onPress={() => (setQ(''), setBuscado(''))} accessibilityLabel="Limpar a pesquisa">
                 <Ionicons name="close-circle" size={18} color={colors.muted} />
               </TouchableOpacity>
             ) : null}
           </View>
+          {q.trim().length >= 2 && q.trim() !== buscado ? (
+            <TouchableOpacity style={st.buscarFora} onPress={() => setBuscado(q.trim())} accessibilityLabel={`Buscar ${q.trim()} também fora do Realyz`}>
+              <Ionicons name="globe-outline" size={15} color={colors.primaryDark} />
+              <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 12.5, marginLeft: 6 }} numberOfLines={1}>Buscar "{q.trim()}" também fora do Realyz</Text>
+            </TouchableOpacity>
+          ) : null}
           {/* Reels dos artistas: vídeos curtos com a música deles (quem tem pacote aparece mais). */}
           {!q.trim() ? <ReelsStrip title="Reels dos artistas" reels={reelsArtistas} /> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 8 }}>
@@ -293,6 +302,8 @@ export default function MusicTab() {
                   </TouchableOpacity>
                 ))}
               </ScrollView>
+              {/* Poucas músicas de fora, pelos estilos que a pessoa mais ouve (o resto, só pela busca). */}
+              <SugestoesExternas />
               <Text style={st.h}>Músicas</Text>
             </>
           ) : null}
@@ -311,7 +322,8 @@ export default function MusicTab() {
               <Text style={st.chipText}>Mostrar mais músicas ({gallery.length - mostrar})</Text>
             </TouchableOpacity>
           ) : null}
-          {!gallery.length ? <Text style={st.empty}>Nenhuma música encontrada.</Text> : null}
+          {!gallery.length ? <Text style={st.empty}>Nenhuma música encontrada no Realyz.</Text> : null}
+          {buscado && q.trim() ? <BuscaExterna termo={buscado} /> : null}
           {gallery.some((t) => t.free) ? (
             // Créditos das músicas livres: em vez do paredão de nomes, um link que abre a lista (um artista por linha).
             <TouchableOpacity style={{ alignSelf: 'center', paddingVertical: 8 }} onPress={() => setCreditosOpen(true)} accessibilityLabel="Ver créditos e licenças das músicas livres">
@@ -1005,6 +1017,7 @@ const st = StyleSheet.create({
   segOn: { borderBottomColor: colors.primary },
   segText: { color: colors.menu, fontWeight: '700', fontSize: 13 },
   search: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 12, minHeight: 42, borderWidth: 1, borderColor: colors.border },
+  buscarFora: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginTop: 8, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   searchInput: { flex: 1, marginLeft: 8, color: colors.text, paddingVertical: 8 },
   chip: { paddingHorizontal: 13, minHeight: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', marginRight: 6 },
   chipOn: { backgroundColor: colors.text, borderColor: colors.text },

@@ -1,0 +1,12 @@
+// Músicas de fora do Realyz (Apple Music e YouTube): só busca e sugestões, para ouvir a prévia ou
+// ver o clipe e ir para a loja. Nunca vendidas, nunca baixadas, nada vai para o banco.
+// Precisa estar logado (protege a cota do YouTube e o limite da Apple).
+import { makeMusicaExterna, ESTILOS_EXTERNOS } from '../musicaExterna.js';
+
+export default function musicaExternaRoutes(r, deps) {
+  const ext = deps.musicaExterna || (deps.musicaExterna = makeMusicaExterna({ cfg: deps.cfg }));
+  r.get('/musica-externa/buscar', ({ query }) => ext.buscar(String(query.q || '')));
+  r.get('/musica-externa/sugestoes', ({ query }) =>
+    ext.sugestoes(String(query.estilos || '').split(',').map((s) => s.trim()).filter((s) => ESTILOS_EXTERNOS.includes(s))),
+  );
+}

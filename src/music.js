@@ -17,7 +17,7 @@ export const MUSIC_ARTIST_SUGGESTED = TAXAS.musicaVenda.artistaSugerido;
 export const MUSIC_PLAN_PRICE = TAXAS.musicaPremium.valor;
 export const MUSIC_PLAN_FREE_MONTHS = TAXAS.musicaPremium.gratisMeses;
 export const ADS_EVERY = 3; // sem o plano: uma propaganda a cada 3 músicas
-export const MUSIC_GENRES = ['Sertanejo', 'Funk', 'Pagode', 'Rap', 'Eletrônica', 'Remix', 'Pop', 'Rock', 'Gospel', 'MPB', 'Forró', 'Instrumental'];
+export const MUSIC_GENRES = ['Sertanejo', 'Funk', 'Pagode', 'Rap', 'Trap', 'Eletrônica', 'Remix', 'Pop', 'Rock', 'Gospel', 'MPB', 'Forró', 'Instrumental'];
 const r2 = (n) => Math.round(n * 100) / 100;
 // Preço da música = o que o artista quer receber + R$ 0,99 do Realyz.
 export const priceFor = (artistValue) => r2(artistValue + MUSIC_FEE);
@@ -214,6 +214,37 @@ export function countPlay(t) {
   return adDue;
 }
 
+// ---------- Gosto do cliente (para as sugestões de músicas de fora) ----------
+// Conta, no próprio celular, quantas vezes a pessoa ouviu cada estilo. As sugestões pedem os 3 mais ouvidos.
+export function registrarGosto(estilo) {
+  if (!estilo || !MUSIC_GENRES.includes(estilo)) return;
+  const g = { ...(data.gostos || {}) };
+  g[estilo] = (g[estilo] || 0) + 1;
+  data = { ...data, gostos: g }; // sem emit: não precisa redesenhar a tela por isso
+  save();
+}
+export const estilosDoCliente = () =>
+  Object.entries(data.gostos || {})
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([e]) => e);
+
+// ---------- Músicas de fora do Realyz (Apple Music e YouTube) ----------
+// Não são nossas: nunca vendidas nem baixadas, não entram na Galeria, nas playlists nem no offline.
+// Nada disso carrega ao abrir o app: a busca só roda quando a pessoa aperta "buscar", e as
+// sugestões (poucas, pelo gosto dela) só quando abre a Galeria das Músicas.
+let sugestoesCache = null; // { chave, ate, valor }
+export async function sugestoesExternas() {
+  if (!serverOn()) return null;
+  const estilos = estilosDoCliente();
+  const chave = estilos.join(',');
+  if (sugestoesCache && sugestoesCache.chave === chave && sugestoesCache.ate > Date.now()) return sugestoesCache.valor;
+  const valor = await api('GET', `/musica-externa/sugestoes?estilos=${encodeURIComponent(chave)}`);
+  sugestoesCache = { chave, ate: Date.now() + 30 * 60000, valor };
+  return valor;
+}
+export const buscarExterna = (q) => (serverOn() ? api('GET', `/musica-externa/buscar?q=${encodeURIComponent(q)}`) : Promise.resolve(null));
+
 // ---------- Tocar e passar para a próxima sozinho ----------
 // A fila é a lista em que a pessoa tocou a música (Galeria, uma playlist, Compradas). Quando a faixa
 // termina, entra a seguinte; no fim da lista, volta para a primeira.
@@ -258,6 +289,7 @@ const contarNoServidor = (t) => {
 };
 export function playTrack(t, list) {
   contarNoServidor(t);
+  registrarGosto(t && t.genre);
   if (list && list.length) queue = list.filter(Boolean);
   if (t) lastId = t.id;
   if (countPlay(t) && adHook) {

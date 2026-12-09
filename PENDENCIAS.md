@@ -74,6 +74,17 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Rever com advogado/contador: termo da reserva (responsabilidade do titular, LGPD, ECA para menores)
       e a política de cancelamento (grátis até 48 h antes da entrada).
 
+## Músicas de fora do Realyz: Apple Music e YouTube (feito em 09/12/2026)
+
+- [x] Busca fora do Realyz (só quando a pessoa aperta buscar) e "Sugestões para você" pelos estilos que ela
+      mais ouve. Apple Music: prévia de 30 s com o botão "Ouvir no Apple Music". YouTube: clipe no player oficial.
+      Nunca vendidas, baixadas, nem postas em playlist/offline. Deezer e Spotify ficaram de fora pelos termos deles.
+- [ ] **Chave do YouTube**: no Google Cloud (projeto do Firebase realyz-70ae7), ligar a "YouTube Data API v3",
+      criar uma chave de API e pôr `YOUTUBE_API_KEY=` no .env do servidor. Sem ela, só aparece o Apple Music.
+      Cota grátis: 10 mil pontos por dia (cada busca nova gasta 100; buscas repetidas vêm do cache por 24 h).
+- [ ] Trocar o botão "Ouvir no Apple Music" pelo selo oficial da Apple (Apple Music Identity Guidelines).
+- [ ] Testar no próximo APK: busca, prévia (para a rádio e volta), clipe do YouTube abrindo e fechando.
+
 ## Rádios e TVs (Stream)
 
 - [ ] **Sky Plus** (rádio principal, https://stm1.voxpainel.com.br:7004/stream): confirmar no celular que
