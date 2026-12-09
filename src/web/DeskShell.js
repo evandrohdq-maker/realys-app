@@ -105,6 +105,9 @@ function Side({ tabs, currentKey, onTab, onLotus, onMenu, onProfile, profileOn, 
 }
 
 // Atalhos da Community, que no computador saem de baixo dos stories e vêm para cá.
+// Carteira em verde (cor de dinheiro), no app e no site.
+const VERDE_CARTEIRA = '#1E9E5A';
+
 const SHORTCUTS = [
   { top: 'noticias', label: 'Notícias', icon: 'newspaper-outline' },
   { top: 'eventos', label: 'Eventos', icon: 'sparkles-outline' },
@@ -134,12 +137,12 @@ function Rail({ onOrders, onLotus, onGo, commTop, currentKey }) {
         })}
       </View>
 
-      {/* Carteira (dourada, sem mostrar o saldo) e, ao lado, um botãozinho para o carrinho. */}
+      {/* Carteira (verde, cor de dinheiro, sem mostrar o saldo) e, ao lado, um botãozinho para o carrinho. */}
       <View style={[st.box, st.walletRow]}>
         <TouchableOpacity onPress={() => setWallet(true)} style={st.walletBtn} accessibilityLabel="Abrir a carteira">
-          <Ionicons name="wallet" size={18} color={colors.gold} />
+          <Ionicons name="wallet" size={18} color={VERDE_CARTEIRA} />
           <Text style={st.walletGold}>Carteira</Text>
-          <Ionicons name="eye-off-outline" size={14} color={colors.gold} style={{ marginLeft: 6 }} />
+          <Ionicons name="eye-off-outline" size={14} color={VERDE_CARTEIRA} style={{ marginLeft: 6 }} />
         </TouchableOpacity>
         <TouchableOpacity onPress={() => dispatch({ type: 'OPEN_CART' })} style={st.cartBtn} accessibilityLabel={count ? `Abrir o carrinho: ${count} ${count === 1 ? 'item' : 'itens'}` : 'Abrir o carrinho'}>
           <Ionicons name="cart-outline" size={18} color={colors.text} />
@@ -239,7 +242,7 @@ const st = StyleSheet.create({
   shortText: { marginLeft: 12, fontSize: 15, color: colors.text, fontWeight: '600' },
   walletRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   walletBtn: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  walletGold: { color: colors.gold, fontWeight: '800', fontSize: 15, marginLeft: 8 },
+  walletGold: { color: VERDE_CARTEIRA, fontWeight: '800', fontSize: 15, marginLeft: 8 },
   cartBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   cartBadge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   cartBadgeText: { color: colors.onPrimary, fontSize: 10, fontWeight: '800' },

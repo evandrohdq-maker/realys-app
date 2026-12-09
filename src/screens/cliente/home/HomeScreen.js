@@ -66,6 +66,7 @@ import { LIVES_EM_BREVE, avisarEmBreve } from '../../../livesEmBreve';
 import CompartilharSheet from '../../../components/CompartilharSheet';
 import { linkPost } from '../../../compartilhar';
 import { SalvarEmColecao, postParaSalvar } from '../../../components/Colecoes';
+import { TrendsNoFeed, DicaArrastar } from '../../../components/TrendsNoFeed';
 
 // Aba Shop (barra de baixo): só a loja. Eventos, Promoções, Anúncios e Lives
 // agora ficam na barra do topo da página Community (ver CommunityExtras abaixo).
@@ -87,8 +88,9 @@ export const COMMUNITY_TOP = [
   { key: 'viagens', label: 'Viagens', icon: 'airplane-outline', go: { tab: 'hospedagem' } },
   // Stream: rádios e TV online (entrou no lugar dos botões Promoções e Anúncios).
   { key: 'stream', label: 'Play', icon: 'play-circle-outline' }, // rádios, canais de TV e músicas
-  // Trends: o que está em alta (Reels, publicações, IA e assuntos). Também abre arrastando para o lado.
-  { key: 'trends', label: 'Trends', icon: 'flame-outline' },
+  // Trends: o que está em alta (Reels, publicações, IA e assuntos). No app, sem botão na barra: abre
+  // arrastando a tela do Início para o lado, pela Lotus e pela busca. No site, continua nos atalhos.
+  { key: 'trends', label: 'Trends', icon: 'flame-outline', hidden: true },
   { key: 'lives', label: 'Ao vivo', icon: 'radio-outline', red: true }, // em vermelho, como AO VIVO
   // Sem botão no topo: continuam abrindo pelo menu ⋮, pela busca e pela Lotus.
   { key: 'promo', label: 'Promoções', icon: 'pricetags-outline', hidden: true },
@@ -893,6 +895,13 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
     if (feed.length && !k) feed.push({ type: 'info', k: 0 });
   }
 
+  // Trends no feed: volta e meia uma faixa "Em alta" com os Reels mais vistos (cada uma, um pedaço
+  // diferente do ranking). A primeira depois do 3º item, depois a cada 8.
+  {
+    let k = 0;
+    for (let pos = 3; pos <= feed.length; pos += 9) feed.splice(pos, 0, { type: 'trends', k: k++ });
+  }
+
   // Sugestões de amizade (como no Instagram): um carrossel depois dos dois primeiros itens do feed.
   if (conectado(state) && feed.length) feed.splice(Math.min(2, feed.length), 0, { type: 'sug' });
 
@@ -949,6 +958,8 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
       {seg === 'posts' ? (
         <View onLayout={(e) => (feedY.current = e.nativeEvent.layout.y)}>
           <ServerPendingTestimonials pending={srvDeps.pending} />
+          {/* Dica de uma vez só: arrastar para os lados abre Trends e Reels. */}
+          <DicaArrastar />
           {/* Feed vazio (conta nova, sem amigos ainda): convite para publicar e achar pessoas. */}
           {!feed.length ? (
             <View style={styles.emptyFeed}>
@@ -975,6 +986,8 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
           {feed.map((it, idx) => [idx === 2 ? <ArtistaPatrocinado key="artista-patrocinado" /> : null,
             it.type === 'sug' ? (
               <SugestoesCarrossel key="sugestoes" on />
+            ) : it.type === 'trends' ? (
+              <TrendsNoFeed key={'trends' + it.k} k={it.k} />
             ) : it.type === 'info' ? (
               <ComoFuncionaCard key={'info' + it.k} indice={it.k} />
             ) : it.type === 'ong' ? (
