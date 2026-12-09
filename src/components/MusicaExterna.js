@@ -48,17 +48,39 @@ function tocarPrevia(t) {
       const a = new window.Audio(t.preview);
       a.onended = () => previa && previa.id === t.id && pararPrevia();
       a.play().catch(() => pararPrevia());
-      previa = { id: t.id, player: a, web: true };
+      previa = { id: t.id, t, player: a, web: true };
     } else if (EA && EA.createAudioPlayer) {
       const p = EA.createAudioPlayer({ uri: t.preview });
       const sub = p.addListener && p.addListener('playbackStatusUpdate', (s) => s && s.didJustFinish && previa && previa.id === t.id && pararPrevia());
       p.play();
-      previa = { id: t.id, player: p, sub };
+      previa = { id: t.id, t, player: p, sub };
     }
   } catch (e) {
     previa = null;
   }
   avisa();
+}
+// Pausar/continuar e onde está (para o player da prévia).
+function pausarOuContinuar() {
+  if (!previa) return;
+  try {
+    const p = previa.player;
+    if (previa.web ? !p.paused : p.playing) p.pause();
+    else {
+      const n = radioNow();
+      if (n.radio && n.status !== 'parado' && n.status !== 'pausado') pauseRadio();
+      previa.web ? p.play().catch(() => {}) : p.play();
+    }
+  } catch (e) {}
+}
+function estadoPrevia() {
+  if (!previa) return null;
+  try {
+    const p = previa.player;
+    return { tocando: previa.web ? !p.paused : !!p.playing, pos: Number(p.currentTime) || 0, dur: Number(p.duration) || 30 };
+  } catch (e) {
+    return { tocando: false, pos: 0, dur: 30 };
+  }
 }
 // A pessoa deu play numa música ou rádio do Realyz: a prévia para.
 onRadioNow((n) => {
@@ -73,6 +95,51 @@ function usePreviaAtual() {
   return id;
 }
 const abrir = (url) => url && Linking.openURL(url).catch(() => {});
+const mmss = (n) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+
+// Player da prévia: aparece logo acima das músicas em que a pessoa tocou (capa, nome, tempo,
+// pausar/continuar, fechar e o botão da loja). Só a prévia de 30 s: a completa fica no Apple Music.
+function PlayerPrevia() {
+  const id = usePreviaAtual();
+  const [e, setE] = useState(estadoPrevia());
+  useEffect(() => {
+    if (!id) return;
+    setE(estadoPrevia());
+    const timer = setInterval(() => setE(estadoPrevia()), 500);
+    return () => clearInterval(timer);
+  }, [id]);
+  if (!id || !previa || !e) return null;
+  const t = previa.t;
+  const pct = e.dur ? Math.min(100, (e.pos / e.dur) * 100) : 0;
+  return (
+    <View style={st.pp}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={st.ppCapa}>{t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} /> : <Ionicons name="musical-notes" size={26} color={colors.primary} />}</View>
+        <View style={{ flex: 1, marginLeft: 12, minWidth: 0 }}>
+          <Text style={st.ppTag} numberOfLines={1}>{e.tocando ? 'PRÉVIA DE 30 S · TOCANDO' : 'PRÉVIA DE 30 S · PAUSADA'}</Text>
+          <Text style={st.ppNome} numberOfLines={1}>{t.title}</Text>
+          <Text style={st.artista} numberOfLines={1}>{t.artist}</Text>
+        </View>
+        <TouchableOpacity onPress={pausarOuContinuar} style={st.ppBtn} accessibilityLabel={e.tocando ? 'Pausar a prévia' : 'Continuar a prévia'}>
+          <Ionicons name={e.tocando ? 'pause' : 'play'} size={22} color="#fff" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={pararPrevia} style={{ padding: 6, marginLeft: 4 }} accessibilityLabel="Fechar a prévia">
+          <Ionicons name="close" size={22} color={colors.muted} />
+        </TouchableOpacity>
+      </View>
+      <View style={st.ppBarra}>
+        <View style={[st.ppBarraCheia, { width: `${pct}%` }]} />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+        <Text style={[st.artista, { flex: 1 }]}>{mmss(e.pos)} / {mmss(e.dur)}</Text>
+        <TouchableOpacity style={[st.selo, { marginTop: 0 }]} onPress={() => abrir(t.link)} accessibilityLabel={`Ouvir ${t.title} completa no Apple Music`}>
+          <Ionicons name="logo-apple" size={13} color="#fff" />
+          <Text style={st.seloT} numberOfLines={1}>Ouvir completa no Apple Music</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
 
 // ---------- Peças ----------
 // Música da Apple: capa (toca a prévia), nome, artista e o botão da loja logo embaixo.
@@ -143,6 +210,7 @@ function Faixas({ titulo, sub, apple = [], youtube = [] }) {
     <View style={{ marginTop: 6, marginBottom: 4 }}>
       <Text style={st.h}>{titulo}</Text>
       {sub ? <Text style={st.sub}>{sub}</Text> : null}
+      {apple.some((t) => t.id === tocandoId) ? <PlayerPrevia /> : null}
       {apple.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
           {apple.map((t) => (
@@ -219,5 +287,12 @@ const st = StyleSheet.create({
   cardYt: { width: 200, marginRight: 10 },
   capaYt: { width: 200, height: 112, borderRadius: 12, overflow: 'hidden', backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' },
   ytPlay: { width: 52, height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
+  pp: { backgroundColor: colors.card, borderRadius: 14, padding: 12, marginTop: 8, borderWidth: 1, borderColor: colors.border },
+  ppCapa: { width: 56, height: 56, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  ppTag: { color: colors.primaryDark, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.5 },
+  ppNome: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  ppBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
+  ppBarra: { height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: 10, overflow: 'hidden' },
+  ppBarraCheia: { height: 4, backgroundColor: colors.primary },
   clipeTopo: { flexDirection: 'row', alignItems: 'center', paddingTop: 36, paddingHorizontal: 10, paddingBottom: 8 },
 });
