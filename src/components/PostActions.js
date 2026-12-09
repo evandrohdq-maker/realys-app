@@ -1,11 +1,13 @@
 // Curtir, comentar e compartilhar um post de loja. O cliente interage com os posts à vontade;
 // conversa direta com a loja não existe — o contato nasce da compra (vitrine e produtos).
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Share } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Modal, ScrollView } from 'react-native';
 import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
 import { colors } from '../theme';
+import CompartilharSheet from './CompartilharSheet';
+import { linkPost } from '../compartilhar';
 
 export default function PostActions({ post, author }) {
   const { state, dispatch } = useStore();
@@ -13,8 +15,8 @@ export default function PostActions({ post, author }) {
   const [txt, setTxt] = useState('');
   const liked = !!(state.liked && state.liked[post.id]);
   const mine = (state.postComments && state.postComments[post.id]) || [];
-  const share = () =>
-    Share.share({ message: `${author ? author + ': ' : ''}${post.text || 'Veja este post'} (via Realyz · realyz.com.br)` }).catch(() => {});
+  const [compartilhar, setCompartilhar] = useState(false);
+  const share = () => setCompartilhar(true);
   const send = () => {
     const v = txt.trim();
     if (!v) return;
@@ -33,10 +35,17 @@ export default function PostActions({ post, author }) {
           <Text style={styles.n}>{(post.comments || 0) + mine.length}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.btn} onPress={share} accessibilityLabel="Compartilhar">
-          <Ionicons name="paper-plane-outline" size={19} color={colors.text} />
+          <Ionicons name="share-outline" size={20} color={colors.text} />
           <Text style={styles.n}>Compartilhar</Text>
         </TouchableOpacity>
       </View>
+      <CompartilharSheet
+        visible={compartilhar}
+        onClose={() => setCompartilhar(false)}
+        link={post.serverId ? linkPost(post.serverId) : null}
+        titulo={author ? `o post de ${author}` : 'o post'}
+        texto={`${author ? author + ': ' : ''}${post.text || 'Veja este post'}`}
+      />
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.back} onPress={() => setOpen(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.sheet}>

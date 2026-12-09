@@ -11,10 +11,19 @@ if ! grep -q "# realyz-site" /etc/caddy/Caddyfile; then
 
 # realyz-site: o site do Realyz (o mesmo app, no navegador), publicado por deploy/publicar-site.sh
 realyz.com.br, www.realyz.com.br {
+	# realyz-compartilhar: /p/ (post) e /u/ (perfil) vêm do servidor, com a prévia do link
 	encode gzip
-	root * /opt/realys/www/site
-	try_files {path} /index.html
-	file_server
+	handle /p/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /u/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		root * /opt/realys/www/site
+		try_files {path} /index.html
+		file_server
+	}
 }
 CADDY
   caddy validate --config /etc/caddy/Caddyfile >/dev/null && systemctl reload caddy && echo "✅ Caddy pronto para servir realyz.com.br"

@@ -36,6 +36,7 @@ realyz.com.br, www.realyz.com.br {
 CADDY
   systemctl reload caddy && echo "✅ Caddy servindo realyz.com.br"
 fi
+bash /opt/realys/server/deploy/ligar-compartilhar.sh || true
 
 # 3) Traz o APK e o site agora (depois, a atualização automática repete a cada 5 minutos).
 bash "$REPO/server/deploy/publicar-site.sh"

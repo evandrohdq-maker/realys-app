@@ -522,3 +522,12 @@ Shopee), taxa da Uber e da 99, GetNinjas, Sympla e TikTok Live.
       trabalho e cadastro de marceneiro) ou empresa (com a página da loja), sem CPF/CNPJ, para ver o app como cada um.
 - [x] Prestador: preço "a combinar" (em branco) em todas as profissões menos motorista e motoboy; o cliente vê
       "A combinar na visita" ou "A combinar no orçamento". O que se digita em "O que você faz" entra sozinho.
+
+## Compartilhar fora do Realyz (dezembro de 2026)
+
+- [x] Janelinha de compartilhar com QR Code, Copiar link, Enviar para apps e Salvar QR (PDF).
+- [x] Página do link no servidor (/p/<post> e /u/<usuário>) com a prévia (foto e título) para o WhatsApp,
+      e o botão "Baixar o Realyz" para quem ainda não tem. Só mostra post público de perfil aberto.
+- [ ] Quando o site realyz.com.br estiver no servidor (o update.sh liga o Caddy sozinho), pôr
+      `"shareUrl": "https://realyz.com.br"` em app.json › extra, para os links ficarem mais curtos.
+- [ ] Depois: abrir o link direto no app instalado (App Links do Android) e compartilhar perfis e lojas.
