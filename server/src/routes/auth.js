@@ -326,8 +326,8 @@ export default function authRoutes(r, { db, cfg, wallet, publicUser, limitLogin,
     try {
       await mailer.send({
         to: u.email,
-        subject: `Realyz: seu código para trocar a senha é ${codigo}`,
-        text: `Olá, ${u.name}!\n\nSeu código para criar uma senha nova no Realyz: ${codigo}\nEle vale 15 minutos.\n\nSe não foi você que pediu, ignore este e-mail: sua senha continua a mesma.`,
+        subject: `Realyz: *${u.username}, seu código para trocar a senha é ${codigo}`,
+        text: `Olá, ${u.name}!\n\nSeu usuário no Realyz: *${u.username}\nSeu código para criar uma senha nova: ${codigo}\nEle vale 15 minutos.\n\nSe não foi você que pediu, ignore este e-mail: sua senha continua a mesma.`,
       });
     } catch (e) {
       fail(503, 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.');
