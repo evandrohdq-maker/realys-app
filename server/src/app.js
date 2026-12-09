@@ -63,6 +63,7 @@ import { makeAcervo } from './acervo.js';
 import baixarRoutes from './routes/baixar.js';
 import compartilharRoutes from './routes/compartilhar.js';
 import privacidadeRoutes from './routes/privacidade.js';
+import cotacoesRoutes from './routes/cotacoes.js';
 import { makePrivacidade } from './privacidade.js';
 import trabalhoRoutes, { trabalhoAdminRoutes } from './routes/trabalho.js';
 import suporteRoutes from './routes/suporte.js';
@@ -228,7 +229,7 @@ export function createApp(cfg) {
   deps.clearLogin = (key) => attempts.delete(key);
   // Hub de Negócios e Arena Gamer (espaços de cada cliente, salas privadas e voz em grupo).
   deps.espacos = espacosRoutes(router, deps);
-  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, transporteRoutes, equipeRoutes, vitrineRoutes].forEach((r) => r(router, deps));
+  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, cotacoesRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, transporteRoutes, equipeRoutes, vitrineRoutes].forEach((r) => r(router, deps));
   // Hospedagem (hotéis, pousadas, temporada) com envio direto à FNRH.
   deps.hospedagem = hospedagemRoutes(router, deps);
   router.get('/health', () => ({ ok: true, name: 'Realyz', time: now() }), { auth: false });

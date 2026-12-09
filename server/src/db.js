@@ -1973,6 +1973,18 @@ const MIGRATIONS = [
   ALTER TABLE users ADD COLUMN exclusao_em INTEGER;
   ALTER TABLE users ADD COLUMN excluida_em INTEGER;
   `,
+  // Insumos do agro (adubo, diesel, defensivos...) informados pela equipe, com fonte e data (src/cotacoes.js).
+  `
+  CREATE TABLE IF NOT EXISTS cotacoes_manuais (
+    id TEXT PRIMARY KEY,
+    label TEXT NOT NULL,
+    unidade TEXT NOT NULL,
+    valor INTEGER NOT NULL,
+    fonte TEXT NOT NULL,
+    grupo TEXT NOT NULL DEFAULT 'outros',
+    atualizado_em INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function openDb(file) {

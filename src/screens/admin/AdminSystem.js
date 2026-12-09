@@ -8,6 +8,7 @@ import { useStore } from '../../store';
 import { colors, soft } from '../../theme';
 import { Screen, Title } from '../../components/ui';
 import { VERSION_LABEL } from '../../updates';
+import AdminInsumos from '../../components/AdminInsumos';
 
 // Situação de cada parte do app na demonstração.
 export const STATUS = {
@@ -172,6 +173,7 @@ export function AdminSystem({ openArea }) {
     <Screen>
       <AnalystBanner />
       <Title sub="Todas as telas do Realyz, a situação de cada uma e as suas anotações">Mapa do sistema</Title>
+      <AdminInsumos />
 
       <View style={styles.statusRow}>
         {Object.entries(STATUS).map(([k, s]) => {
