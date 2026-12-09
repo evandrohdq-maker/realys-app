@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, TouchableOpacity, StyleSheet, ScrollView, Image, PixelRatio } from 'react-native';
 import { Text, TextInput } from '../responsive';
 import { colors, soft } from '../theme';
+import { comecouRolar, parouRolar } from '../rolagem';
 
 export function Screen({ children, scroll = true, scrollRef, onScroll, onScrollEnd }) {
   if (!scroll) return <View style={styles.screen}>{children}</View>;
@@ -13,8 +14,11 @@ export function Screen({ children, scroll = true, scrollRef, onScroll, onScrollE
       keyboardShouldPersistTaps="handled"
       onScroll={onScroll}
       scrollEventThrottle={onScroll ? 100 : undefined}
-      onMomentumScrollEnd={onScrollEnd}
-      onScrollEndDrag={onScrollEnd}
+      // A flor da Lotus sai da frente enquanto rola e volta quando para.
+      onScrollBeginDrag={comecouRolar}
+      onMomentumScrollBegin={comecouRolar}
+      onMomentumScrollEnd={(e) => (parouRolar(), onScrollEnd && onScrollEnd(e))}
+      onScrollEndDrag={(e) => (parouRolar(), onScrollEnd && onScrollEnd(e))}
     >
       {children}
     </ScrollView>
