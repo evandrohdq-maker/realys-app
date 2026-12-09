@@ -48,6 +48,11 @@ test('busca: Apple sem chave; YouTube só com a chave; a mesma busca usa o cache
   const r2 = await com.buscar('trap');
   assert.equal(r2.youtube[0].videoId, 'vid1234567a');
   assert.ok(urls.some((u) => u.includes('videoEmbeddable=true') && u.includes('key=k')));
+  // Enquanto digita: só a Apple (não gasta a cota do YouTube).
+  const antes = urls.filter((u) => u.includes('googleapis')).length;
+  const r3 = await com.buscar('alok', { comYoutube: false });
+  assert.deepEqual(r3.youtube, []);
+  assert.equal(urls.filter((u) => u.includes('googleapis')).length, antes);
 });
 
 test('uma fonte fora do ar não derruba a outra', async () => {

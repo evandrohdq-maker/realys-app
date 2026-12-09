@@ -671,6 +671,14 @@ function Shell({ inviteTick }) {
       ? { left: backHome }
       : {};
 
+  // A página que aparece colada na borda durante o arraste (para não ver o que está por baixo).
+  const INFO_PAGINA = new Map([
+    [openTrends, { nome: 'Trends', icone: 'flame' }],
+    [openReels, { nome: 'Reels', icone: 'film', escuro: true }],
+    [backHome, { nome: 'Início', icone: 'home' }],
+  ]);
+  const swipeInfo = { left: swipe.right && INFO_PAGINA.get(swipe.right), right: swipe.left && INFO_PAGINA.get(swipe.left) };
+
   const mapped = SYSTEM_MAP.flatMap((g) => g.items).filter((i) => i.role === state.activeRole && i.tab === current.key);
   const where = mapped.length === 1 ? mapped[0].name : `${ROLE_LABELS[state.activeRole]} › ${current.label}`;
 
@@ -853,7 +861,7 @@ function Shell({ inviteTick }) {
           puxar para a direita → Reels, puxar para a esquerda → Perfil. De lá, o gesto contrário volta. */}
       {/* Empresa: primeiro menu, no alto da tela */}
       {topMenu.length && !desk ? <View style={styles.topMenu}>{topMenu.map((t) => renderTab(t, true))}</View> : null}
-      <SwipePages onLeft={swipe.left} onRight={swipe.right}>
+      <SwipePages onLeft={swipe.left} onRight={swipe.right} leftInfo={swipeInfo.left} rightInfo={swipeInfo.right}>
         <TelaSegura nome={state.activeRole + ':' + current.key} onInicio={backHome}>
           {telas.map((t) => (
             <AbaSuave key={t.key} ativa={t.key === current.key}>

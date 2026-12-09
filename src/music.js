@@ -243,7 +243,7 @@ export async function sugestoesExternas() {
   sugestoesCache = { chave, ate: Date.now() + 30 * 60000, valor };
   return valor;
 }
-export const buscarExterna = (q) => (serverOn() ? api('GET', `/musica-externa/buscar?q=${encodeURIComponent(q)}`) : Promise.resolve(null));
+export const buscarExterna = (q, comYoutube = true) => (serverOn() ? api('GET', `/musica-externa/buscar?q=${encodeURIComponent(q)}${comYoutube ? '' : '&yt=0'}`) : Promise.resolve(null));
 
 // ---------- Tocar e passar para a próxima sozinho ----------
 // A fila é a lista em que a pessoa tocou a música (Galeria, uma playlist, Compradas). Quando a faixa
