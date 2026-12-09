@@ -248,8 +248,15 @@ export function SugestoesExternas() {
 
 // Resultado da busca fora do Realyz. Enquanto a pessoa digita, vem só a Apple (atualiza sozinho);
 // ao apertar buscar (youtube = true), entram também os clipes do YouTube.
+// Buscas já feitas ficam guardadas no aparelho por 30 min: apagar uma letra e digitar de novo, ou
+// voltar a um estilo, mostra o resultado na hora, sem esperar o servidor.
+const buscasFeitas = new Map(); // chave → { ate, valor }
+const guardada = (k) => {
+  const c = buscasFeitas.get(k);
+  return c && c.ate > Date.now() ? c.valor : null;
+};
 export function BuscaExterna({ termo, youtube = false }) {
-  const [r, setR] = useState(null);
+  const [r, setR] = useState(() => guardada(String(termo || '').trim().toLowerCase() + (youtube ? '|yt' : '')) || guardada(String(termo || '').trim().toLowerCase()));
   const [carregando, setCarregando] = useState(false);
   const ultimo = useRef('');
   useEffect(() => {
@@ -261,10 +268,23 @@ export function BuscaExterna({ termo, youtube = false }) {
     const chave = q.toLowerCase() + (youtube ? '|yt' : '');
     if (chave === ultimo.current) return;
     ultimo.current = chave;
+    // Já buscado antes: aparece na hora. Sem os clipes ainda, mostra a Apple enquanto eles chegam.
+    const pronta = guardada(chave);
+    if (pronta) {
+      setCarregando(false);
+      return setR(pronta);
+    }
+    const soApple = youtube ? guardada(q.toLowerCase()) : null;
+    if (soApple) setR(soApple);
     let vivo = true;
     setCarregando(true);
     buscarExterna(q, youtube)
-      .then((x) => vivo && setR(x))
+      .then((x) => {
+        if (!x) return;
+        if (buscasFeitas.size > 200) buscasFeitas.delete(buscasFeitas.keys().next().value);
+        buscasFeitas.set(chave, { ate: Date.now() + 30 * 60000, valor: x });
+        if (vivo) setR(x);
+      })
       .catch(() => {})
       .finally(() => vivo && setCarregando(false));
     return () => {
@@ -273,8 +293,15 @@ export function BuscaExterna({ termo, youtube = false }) {
   }, [termo, youtube]);
   useEffect(() => () => pararPrevia(), []);
   // Enquanto busca de novo, o resultado anterior continua na tela (sem piscar).
-  if (!r) return carregando ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} /> : null;
-  if (!r.apple.length && !r.youtube.length) return carregando ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} /> : <Text style={st.sub}>Nada encontrado fora do Realyz.</Text>;
+  // Procurando: uma linha pequena com o aviso (as músicas do Realyz já aparecem logo abaixo).
+  const procurando = (
+    <View style={st.procurando}>
+      <ActivityIndicator size="small" color={colors.primary} />
+      <Text style={[st.sub, { marginTop: 0, marginLeft: 8 }]}>Procurando também fora do Realyz…</Text>
+    </View>
+  );
+  if (!r) return carregando ? procurando : null;
+  if (!r.apple.length && !r.youtube.length) return carregando ? procurando : <Text style={st.sub}>Nada encontrado fora do Realyz.</Text>;
   return (
     <View style={{ opacity: carregando ? 0.6 : 1 }}>
       <Faixas titulo="Fora do Realyz" sub="Ouça a prévia aqui; a completa fica na loja. Não são vendidas no Realyz." apple={r.apple} youtube={r.youtube} />
@@ -285,6 +312,7 @@ export function BuscaExterna({ termo, youtube = false }) {
 
 const st = StyleSheet.create({
   h: { color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 8 },
+  procurando: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   sub: { color: colors.muted, fontSize: 12, marginTop: 2 },
   credito: { color: colors.muted, fontSize: 11, marginBottom: 4 },
   card: { width: 132, marginRight: 10 },

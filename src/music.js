@@ -332,6 +332,44 @@ export function galeriaOrdenada() {
   }
   return ordem.list;
 }
+
+// ---------- Busca na Galeria ----------
+// O texto de busca de cada música (nome, artista, estilo, álbum, sem acento) é montado uma vez só,
+// quando a lista muda; a cada letra digitada só se compara texto pronto (rápido mesmo com milhares).
+let indice = { list: null, textos: [] };
+function indiceDaGaleria() {
+  const list = galeriaOrdenada();
+  if (indice.list !== list) indice = { list, textos: list.map((t) => chave(`${t.title} ${t.artist} ${t.genre || ''} ${t.album || ''}`)) };
+  return indice;
+}
+// "funk", "Eletronica", "forro"… → o estilo do Realyz com esse nome (ou null).
+export const estiloDoTermo = (q) => {
+  const k = chave(String(q || '').trim());
+  return (k && MUSIC_GENRES.find((g) => chave(g) === k)) || null;
+};
+// Músicas da Galeria que batem com a busca (todas as palavras, em qualquer ordem, sem acento).
+// Buscou o nome de um estilo: as músicas desse estilo vêm primeiro, depois as outras que citam a palavra.
+let ultimaBusca = { list: null, q: null, out: [] };
+export function buscarNaGaleria(q) {
+  const { list, textos } = indiceDaGaleria();
+  const termo = chave(String(q || '').trim());
+  if (!termo) return list;
+  if (ultimaBusca.list === list && ultimaBusca.q === termo) return ultimaBusca.out;
+  const palavras = termo.split(/\s+/);
+  const doEstilo = [];
+  const outras = [];
+  const g = estiloDoTermo(termo);
+  for (let i = 0; i < list.length; i++) {
+    const tx = textos[i];
+    let ok = true;
+    for (const p of palavras) if (!tx.includes(p)) { ok = false; break; }
+    if (!ok) continue;
+    (g && list[i].genre === g ? doEstilo : outras).push(list[i]);
+  }
+  const out = doEstilo.concat(outras);
+  ultimaBusca = { list, q: termo, out };
+  return out;
+}
 // A "pasta" do artista: as músicas dele em ordem alfabética.
 const pastaDo = (artist, genre) => allTracks().filter((t) => t.artist === artist && (!genre || t.genre === genre)).sort((a, b) => az(a.title, b.title));
 // Próximo artista do mesmo estilo (em ordem alfabética, volta ao primeiro no fim).
