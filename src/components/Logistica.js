@@ -41,7 +41,7 @@ const Chip = ({ on, label, onPress }) => (
 );
 const Btn = ({ title, onPress, light, small }) => (
   <TouchableOpacity onPress={onPress} style={[st.btn, light && st.btnLight, small && { paddingVertical: 7 }]}>
-    <Text style={[st.btnTxt, light && { color: colors.primary }]}>{title}</Text>
+    <Text style={[st.btnTxt, light && { color: colors.primaryDark }]}>{title}</Text>
   </TouchableOpacity>
 );
 
@@ -104,7 +104,7 @@ export function EntregasEntregador() {
           <Text style={st.muted}>📍 {o.coleta} → {o.destino}</Text>
           <Text style={st.muted}>{VEIC[o.veiculo]}{o.km ? ` · ${n(o.km)} km de entrega` : ''}{o.ateColetaKm != null ? ` · ${n(o.ateColetaKm)} km até a coleta` : ''}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
-            <Text style={{ flex: 1, color: colors.primary, fontWeight: '800' }}>Você recebe {brl(o.entregadorRecebe)}{o.rota ? ` (taxa de rota ${o.rota.taxaPct}%)` : ''}</Text>
+            <Text style={{ flex: 1, color: colors.primaryDark, fontWeight: '800' }}>Você recebe {brl(o.entregadorRecebe)}{o.rota ? ` (taxa de rota ${o.rota.taxaPct}%)` : ''}</Text>
             <Btn small title={o.rota ? 'Pegar junto' : 'Aceitar'} onPress={() => aceitar(o)} />
           </View>
         </View>
@@ -124,7 +124,7 @@ function CargaOferta({ c, onAceitar, onPropor }) {
       <Text style={st.title}>{c.loja} · {VEIC[c.veiculo]}</Text>
       <Text style={st.muted}>📍 {c.coleta} → {c.destino}{c.km ? ` · ${n(c.km)} km` : ''}</Text>
       <Text style={{ color: colors.text, marginTop: 4 }}>{c.descricao}</Text>
-      <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 4 }}>A empresa paga {brl(c.valor)} (você recebe {brl(c.entregadorRecebe)})</Text>
+      <Text style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 4 }}>A empresa paga {brl(c.valor)} (você recebe {brl(c.entregadorRecebe)})</Text>
       {c.minhaProposta ? (
         <Text style={[st.muted, { marginTop: 6 }]}>Sua proposta: {brl(c.minhaProposta.valor / 100)} · aguardando a empresa</Text>
       ) : (
@@ -199,7 +199,7 @@ export function CargasLoja() {
     <View style={[st.card, { marginBottom: 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text style={[st.title, { flex: 1 }]}>🚚 Fretes para transportadoras</Text>
-        <TouchableOpacity onPress={() => setForm({ coleta: '', destino: '', descricao: '', valor: '', veiculo: 'van' })}><Text style={{ color: colors.primary, fontWeight: '800' }}>+ Publicar</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => setForm({ coleta: '', destino: '', descricao: '', valor: '', veiculo: 'van' })}><Text style={{ color: colors.primaryDark, fontWeight: '800' }}>+ Publicar</Text></TouchableOpacity>
       </View>
       <Text style={st.muted}>Volumes grandes da Loja (móveis, eletrodomésticos, atacado): transportadoras perto aceitam ou mandam proposta.</Text>
       {lista.map((c) => (
@@ -259,7 +259,7 @@ export function EntregasCliente() {
           {e.status !== 'entregue' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
               <Text style={{ color: colors.text, flex: 1 }}>Passe este código só quando receber:</Text>
-              <Text style={{ fontSize: 26, fontWeight: '900', letterSpacing: 4, color: colors.primary }}>{e.codigo}</Text>
+              <Text style={{ fontSize: 26, fontWeight: '900', letterSpacing: 4, color: colors.primaryDark }}>{e.codigo}</Text>
             </View>
           ) : null}
         </View>
@@ -395,10 +395,10 @@ const st = StyleSheet.create({
   title: { color: colors.text, fontWeight: '800', fontSize: 15 },
   muted: { color: colors.muted, fontSize: 12.5 },
   sec: { color: colors.text, fontWeight: '800', fontSize: 14, marginTop: 6, marginBottom: 6 },
-  badge: { color: colors.primary, fontWeight: '800', fontSize: 11.5 },
+  badge: { color: colors.primaryDark, fontWeight: '800', fontSize: 11.5 },
   btn: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center', marginTop: 8 },
   btnLight: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.primary },
-  btnTxt: { color: '#fff', fontWeight: '800' },
+  btnTxt: { color: colors.onPrimary, fontWeight: '800' },
   input: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#EFE6CC', padding: 10, color: colors.text, marginTop: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
   chip: { borderWidth: 1, borderColor: colors.primary, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6, marginRight: 6, marginTop: 6 },

@@ -17,7 +17,7 @@ const corta = (s, n) => {
   const t = String(s || '').replace(/\s+/g, ' ').trim();
   return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t;
 };
-const ESTRELA = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L14.2 9.8 L23 12 L14.2 14.2 L12 23 L9.8 14.2 L1 12 L9.8 9.8 Z" fill="#C99A2E"/></svg>';
+const ESTRELA = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L14.2 9.8 L23 12 L14.2 14.2 L12 23 L9.8 14.2 L1 12 L9.8 9.8 Z" fill="#F5B800"/></svg>';
 
 function pagina({ titulo, descricao, imagem, url, apiBase, corpo }) {
   const og = [
@@ -40,7 +40,7 @@ function pagina({ titulo, descricao, imagem, url, apiBase, corpo }) {
 <meta name="description" content="${esc(descricao)}">
 ${og}
 <meta name="twitter:card" content="${imagem ? 'summary_large_image' : 'summary'}">
-<meta name="theme-color" content="#B07A0C">
+<meta name="theme-color" content="#F5B800">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#FBF8F1;color:#14120E;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
@@ -53,7 +53,7 @@ header{display:flex;align-items:center;gap:10px;margin-bottom:18px}header b{lett
 .capa{height:140px;background:#F5EFE2 center/cover}
 .btns{display:flex;flex-direction:column;gap:10px;margin-top:18px}
 .b{display:block;text-align:center;text-decoration:none;font-weight:700;border-radius:999px;padding:14px}
-.b1{background:#946C00;color:#fff}.b2{border:1.5px solid #E6DAC0;color:#7A5806;background:#fff}
+.b1{background:#F5B800;color:#14120E}.b2{border:1.5px solid #E6DAC0;color:#7A5806;background:#fff}
 .lema{text-align:center;color:#5B564B;font-size:13px;margin-top:18px}
 </style>
 </head>

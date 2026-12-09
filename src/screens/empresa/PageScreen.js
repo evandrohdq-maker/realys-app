@@ -474,7 +474,7 @@ export default function PageScreen() {
         ) : (
           <TouchableOpacity onPress={() => setAddAtv(true)} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }} accessibilityLabel="Adicionar outra atividade">
             <Ionicons name="add-circle-outline" size={18} color={colors.primary} />
-            <Text style={{ color: colors.primary, fontWeight: '800', marginLeft: 6 }}>Adicionar outra atividade</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '800', marginLeft: 6 }}>Adicionar outra atividade</Text>
           </TouchableOpacity>
         )}
       </Card>
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
   headIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   kind: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: colors.border, marginHorizontal: 3 },
   kindOn: { backgroundColor: '#FFFFFF', borderColor: colors.primary },
-  kindText: { fontSize: 11, fontWeight: '700', color: colors.primary, marginTop: 3 },
+  kindText: { fontSize: 11, fontWeight: '700', color: colors.primaryDark, marginTop: 3 },
   file: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderStyle: 'dashed', borderColor: colors.primary, borderRadius: 12, padding: 12, marginBottom: 10 },
 
   preview: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 16, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
@@ -655,7 +655,7 @@ const styles = StyleSheet.create({
   previewGlowBlue: { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(47,116,208,0.28)', bottom: -80, left: -50 },
   previewLogo: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#FFFDF8', borderWidth: 2, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   previewName: { color: colors.text, fontWeight: '800', fontSize: 18 },
-  previewTag: { color: colors.primary, fontWeight: '700', fontSize: 12, marginTop: 2 },
+  previewTag: { color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginTop: 2 },
   previewSub: { color: colors.muted, fontSize: 11, marginTop: 4 },
   previewBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.gold, borderRadius: 12, paddingVertical: 9, marginTop: 14 },
   previewBtnText: { color: NIGHT, fontWeight: '800', marginLeft: 6 },
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
   gCap: { color: colors.muted, fontSize: 11, marginTop: 1 },
   gDel: { position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(217,83,79,0.9)', alignItems: 'center', justifyContent: 'center' },
   prodRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
-  order: { color: colors.primary, fontWeight: '800', marginRight: 8 },
+  order: { color: colors.primaryDark, fontWeight: '800', marginRight: 8 },
   expose: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 9, paddingVertical: 5 },
   exposeOn: { borderColor: colors.success },
   exposeText: { color: colors.muted, fontWeight: '700', fontSize: 11, marginLeft: 4 },

@@ -514,7 +514,7 @@ export function StoryComposer({ visible, onClose, onPublish }) {
           </TouchableOpacity>
           <Text style={{ color: ink, fontWeight: '700', fontSize: 16 }}>Novo registro</Text>
           <TouchableOpacity style={[styles.publish, light && { backgroundColor: colors.primary }, !ready && { opacity: 0.5 }]} onPress={publish}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '800' }}>Publicar</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '800' }}>Publicar</Text>
           </TouchableOpacity>
         </View>
         {/* Adicionar música: abre a galeria de músicas do Realyz. Com música, mostra a figurinha (tocar troca). */}

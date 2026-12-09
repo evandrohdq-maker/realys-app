@@ -81,7 +81,7 @@ const CSS = `
 .rz-hero{background:radial-gradient(ellipse at 72% 40%,#FFFFFF 0%,#FFF8E4 32%,#F8EBC8 62%,var(--marfim) 100%);color:var(--tinta);position:relative;overflow:hidden;min-height:100vh;display:flex;align-items:center;padding:120px 0 80px}
 .rz-hero .rz-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;width:100%}
 .rz-hero h1{font:800 clamp(44px,6.4vw,92px)/.98 Unbounded,sans-serif;letter-spacing:-.02em;margin:0 0 26px}
-.rz-hero h1 span{display:block;color:#B8860B}
+.rz-hero h1 span{display:block;color:#F5B800}
 .rz-hero p{font-size:20px;line-height:1.55;color:var(--cinza);max-width:31em;margin:0 0 34px}
 .rz-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .rz-apk{margin-left:8px;font-weight:700;color:#8A6208!important;text-underline-offset:4px}
@@ -221,9 +221,9 @@ export default function Landing({ onEnter }) {
           <button className="rz-btn" onClick={() => onEnter('cadastro')}>Criar minha conta</button>
           {/* Piloto: as vagas de pioneiro para empresas, motoboys e motoristas. */}
           <p style={{ marginTop: 18 }}>
-            <a href="/pioneiro.html" style={{ color: '#7A5806', fontWeight: 700 }}>Tenho uma empresa: quero ser Pioneiro</a>
+            <a href="/pioneiro.html" style={{ color: '#C28800', fontWeight: 700 }}>Tenho uma empresa: quero ser Pioneiro</a>
             {'  ·  '}
-            <a href="/entregador.html" style={{ color: '#7A5806', fontWeight: 700 }}>Sou motoboy ou motorista</a>
+            <a href="/entregador.html" style={{ color: '#C28800', fontWeight: 700 }}>Sou motoboy ou motorista</a>
           </p>
         </div>
       </section>

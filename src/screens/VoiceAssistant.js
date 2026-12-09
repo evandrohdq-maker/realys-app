@@ -1733,7 +1733,7 @@ export default function VoiceAssistant({ visible, onClose, initialCommand, wakeL
                         <Photo uri={p.photo} style={[styles.pPhoto, compact && styles.photoSide]} fallback="🧑" />
                         <View style={{ flex: 1, marginLeft: 10 }}>
                           <Text style={styles.itemTitle} numberOfLines={1}>
-                            {p.name} · <Text style={{ color: colors.primary, fontWeight: '700' }}>★ {p.rating}</Text>
+                            {p.name} · <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>★ {p.rating}</Text>
                           </Text>
                           <Text style={styles.itemSub} numberOfLines={compact ? 2 : undefined}>
                             {p.distanceKm.toFixed(1)} km · {p.functions.join(', ')}
@@ -1968,7 +1968,7 @@ const styles = StyleSheet.create({
   itemTag: { color: colors.accent, fontSize: 10, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
   itemTitle: { color: colors.text, fontWeight: '700', fontSize: 15 },
   itemSub: { color: colors.muted, fontSize: 12 },
-  itemPrice: { color: colors.primary, fontWeight: '700', fontSize: 13 },
+  itemPrice: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
   pPhoto: { width: 44, height: 44, borderRadius: 22 },
   rPhoto: { width: 54, height: 54, borderRadius: 14 },
   callBtn: { backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },

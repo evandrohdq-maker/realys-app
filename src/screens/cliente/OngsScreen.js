@@ -182,7 +182,7 @@ function NovaCampanha({ ong, onClose }) {
               <TextInput value={d.valor} onChangeText={(v) => setC((x) => ({ ...x, destino: x.destino.map((y, j) => (j === i ? { ...y, valor: v } : y)) }))} placeholder="R$" placeholderTextColor={colors.muted} keyboardType="decimal-pad" style={[st.input, { width: 90 }]} />
             </View>
           ))}
-          <TouchableOpacity onPress={() => setC((x) => ({ ...x, destino: [...x.destino, { item: '', valor: '' }] }))}><Text style={{ color: colors.primary, fontWeight: '800', marginTop: 6 }}>+ Mais um item</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setC((x) => ({ ...x, destino: [...x.destino, { item: '', valor: '' }] }))}><Text style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 6 }}>+ Mais um item</Text></TouchableOpacity>
           <Text style={[st.muted, { marginTop: 14 }]}>Uma campanha grátis por mês. Depois de cada mês, a ONG mostra a prestação de contas no perfil.</Text>
         </ScrollView>
       </View>

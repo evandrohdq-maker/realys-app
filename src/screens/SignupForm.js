@@ -133,7 +133,7 @@ export default function SignupForm({ onDone, onGoLogin }) {
         ].map(([k, icon, title, sub]) => (
           <TouchableOpacity key={k} style={[styles.kind, kind === k && styles.kindOn]} onPress={() => switchKind(k)} activeOpacity={0.85}>
             <Ionicons name={icon} size={22} color={kind === k ? colors.primary : colors.muted} />
-            <Text style={[styles.kindTitle, kind === k && { color: colors.primary }]}>{title}</Text>
+            <Text style={[styles.kindTitle, kind === k && { color: colors.primaryDark }]}>{title}</Text>
             <Text style={styles.kindSub}>{sub}</Text>
           </TouchableOpacity>
         ))}
@@ -180,7 +180,7 @@ export default function SignupForm({ onDone, onGoLogin }) {
       {empresa ? (
         <TouchableOpacity onPress={() => setMeiOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', marginTop: -4, marginBottom: 10 }} accessibilityLabel="Ainda não tenho CNPJ: como abrir o MEI">
           <Ionicons name="school-outline" size={16} color={colors.primary} />
-          <Text style={{ color: colors.primary, fontWeight: '800', marginLeft: 6 }}>Ainda não tem CNPJ? Veja como abrir seu MEI (grátis)</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '800', marginLeft: 6 }}>Ainda não tem CNPJ? Veja como abrir seu MEI (grátis)</Text>
         </TouchableOpacity>
       ) : null}
       <MeiGuia visible={meiOpen} onClose={() => setMeiOpen(false)} profKey={quiz.prof || null} />
@@ -352,7 +352,7 @@ export default function SignupForm({ onDone, onGoLogin }) {
           <Text style={authStyles.checkText}>Li e aceito o Termo de Adesão ao Realyz</Text>
           <Text style={authStyles.checkSub}>Uma pessoa, uma conta. Inclui as regras de reconhecimento facial e de documentos.</Text>
           <TouchableOpacity onPress={() => setTermoOpen(true)} hitSlop={8} accessibilityLabel="Ler o termo de adesão">
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', fontSize: 12, marginTop: 4 }}>Ler o termo completo ›</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginTop: 4 }}>Ler o termo completo ›</Text>
           </TouchableOpacity>
         </View>
       </TouchableOpacity>

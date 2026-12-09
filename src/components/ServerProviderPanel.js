@@ -148,7 +148,7 @@ export default function ServerProviderPanel() {
       <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>
         <Text style={{ fontWeight: '800', color: colors.text, fontSize: 16 }}>🔔 Chamados do Realyz</Text>
         <TouchableOpacity onPress={load} accessibilityLabel="Atualizar chamados">
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>Atualizar</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Atualizar</Text>
         </TouchableOpacity>
       </Row>
 
@@ -255,7 +255,7 @@ export default function ServerProviderPanel() {
               {perfil.service} · {perfil.price ? `${brl(perfil.price)} por ${perfil.priceUnit}` : (perfil.visitFee ? 'a combinar na visita' : 'a combinar no orçamento')}{perfil.visitFee ? ` · visita ${brl(perfil.visitFee)}` : ''}{perfil.visitFeeFiel ? ` · cliente fiel ${brl(perfil.visitFeeFiel)}` : ''}
             </Text>
             <TouchableOpacity onPress={() => { setForm({ service: perfil.service, outros: perfil.outros || [], functions: perfil.functions || [], novaFuncao: '', price: String(perfil.price).replace('.', ','), priceUnit: perfil.priceUnit, visitFee: perfil.visitFee ? String(perfil.visitFee).replace('.', ',') : '', visitFeeFiel: perfil.visitFeeFiel ? String(perfil.visitFeeFiel).replace('.', ',') : '', vehicle: perfil.vehicle || '' }); setTrocando(false); setAddOutra(false); setEditing(true); }}>
-              <Text style={{ color: colors.primary, fontWeight: '700' }}>Editar</Text>
+              <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Editar</Text>
             </TouchableOpacity>
           </Row>
           <Button
@@ -318,7 +318,7 @@ export default function ServerProviderPanel() {
 const ps = StyleSheet.create({
   h: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 14, marginBottom: 8 },
   small: { color: colors.muted, fontSize: 12.5 },
-  link: { color: colors.primary, fontWeight: '800' },
+  link: { color: colors.primaryDark, fontWeight: '800' },
   prof: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: colors.primary, backgroundColor: '#FFFBEF' },
   outra: { marginTop: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', paddingVertical: 9 },
   profNome: { color: colors.text, fontWeight: '800', fontSize: 15 },

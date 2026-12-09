@@ -160,7 +160,7 @@ const st = StyleSheet.create({
   rowText: { color: colors.text, flex: 1, marginRight: 8 },
   small: { color: colors.muted, fontSize: 12.5, marginTop: 4 },
   link: { flexDirection: 'row', alignItems: 'center', marginRight: 16, marginBottom: 6, paddingVertical: 4 },
-  linkText: { color: colors.primary, fontWeight: '700', marginLeft: 5 },
+  linkText: { color: colors.primaryDark, fontWeight: '700', marginLeft: 5 },
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 12, marginTop: 14, borderWidth: 1, borderColor: '#E4E0FF' },
   tag: { color: '#2E8B57', fontWeight: '800', fontSize: 11.5 },
   linha: { color: colors.muted, marginBottom: 3 },

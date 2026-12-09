@@ -92,7 +92,7 @@ export default function B2BScreen() {
               <Text style={{ color: colors.text, marginTop: 4 }}>
                 {o.qty}× {item.emoji} {item.name}
               </Text>
-              <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 2 }}>
+              <Text style={{ color: colors.primaryDark, fontWeight: '700', marginTop: 2 }}>
                 {brl(unit)}/un. ({o.discount}% off) · total {brl(o.qty * unit)}
               </Text>
               <Text style={{ color: colors.muted, fontSize: 12 }}>Válida até {o.validUntil} · {o.createdAt}</Text>
@@ -265,5 +265,5 @@ const vs = StyleSheet.create({
   name: { color: colors.text, fontWeight: '800', fontSize: 14 },
   sub: { color: colors.muted, fontSize: 12, marginTop: 2, minHeight: 32 },
   meta: { color: colors.muted, fontSize: 11, flexShrink: 1 },
-  go: { color: colors.primary, fontWeight: '800', fontSize: 12, marginLeft: 6 },
+  go: { color: colors.primaryDark, fontWeight: '800', fontSize: 12, marginLeft: 6 },
 });

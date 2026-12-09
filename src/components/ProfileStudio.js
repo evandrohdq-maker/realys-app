@@ -193,12 +193,12 @@ export function ProfileEditor({ visible, onClose }) {
             accessibilityLabel="Trocar foto do perfil"
           >
             <View style={styles.avatarRing}>
-              {f.photo ? <Photo uri={f.photo} style={styles.avatar} /> : <Text style={{ fontSize: 36, fontWeight: '800', color: colors.primary }}>{(state.user.name || '?')[0]}</Text>}
+              {f.photo ? <Photo uri={f.photo} style={styles.avatar} /> : <Text style={{ fontSize: 36, fontWeight: '800', color: colors.primaryDark }}>{(state.user.name || '?')[0]}</Text>}
               <View style={styles.camBadge}>
                 <Ionicons name="camera" size={14} color="#FFFFFF" />
               </View>
             </View>
-            <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 8 }}>Trocar foto</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '700', marginTop: 8 }}>Trocar foto</Text>
           </TouchableOpacity>
 
           {/* Capa de fundo: capa desenhada (sugerida pela profissão), foto da galeria ou um tom suave */}

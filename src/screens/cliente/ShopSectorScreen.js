@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: colors.text, fontWeight: '700', fontSize: 15, marginTop: 2 },
   who: { fontWeight: '700', fontSize: 12, marginTop: 3 },
   detail: { color: colors.muted, fontSize: 13, marginTop: 4 },
-  price: { color: colors.primary, fontWeight: '700', fontSize: 14, flex: 1 },
+  price: { color: colors.primaryDark, fontWeight: '700', fontSize: 14, flex: 1 },
   cta: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10 },
   ctaText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   empty: { color: colors.muted, textAlign: 'center', padding: 20 },

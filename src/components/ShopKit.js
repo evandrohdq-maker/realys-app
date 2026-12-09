@@ -146,7 +146,7 @@ export function ShopHead({ title, action, onAction }) {
       <Text style={styles.sectionTitle}>{title}</Text>
       {action ? (
         <TouchableOpacity onPress={onAction}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '600', fontSize: 13 }}>{action}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '600', fontSize: 13 }}>{action}</Text>
         </TouchableOpacity>
       ) : null}
     </View>
@@ -282,9 +282,9 @@ const styles = StyleSheet.create({
   catIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   catTitle: { color: colors.text, fontWeight: '800', fontSize: 15 },
   catSub: { color: colors.muted, fontSize: 11.5, marginTop: 1 },
-  catNum: { color: colors.primary, fontWeight: '900', fontSize: 17 },
+  catNum: { color: colors.primaryDark, fontWeight: '900', fontSize: 17 },
   catNumSub: { color: colors.muted, fontSize: 9 },
-  catSwap: { color: colors.primary, fontWeight: '800', fontSize: 13, marginRight: 2 },
+  catSwap: { color: colors.primaryDark, fontWeight: '800', fontSize: 13, marginRight: 2 },
   pickBack: { flex: 1, backgroundColor: 'rgba(31,42,68,0.25)' },
   pickSheet: { backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 16, paddingTop: 8 },
   pickGrip: { alignSelf: 'center', width: 44, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginBottom: 12 },
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   launch: { color: colors.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.6, marginTop: 6 },
   prodName: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 8, minHeight: 34 },
   prodStore: { color: colors.muted, fontSize: 11, marginTop: 2 },
-  prodPrice: { color: colors.primary, fontWeight: '700', fontSize: 15, marginTop: 4 },
+  prodPrice: { color: colors.primaryDark, fontWeight: '700', fontSize: 15, marginTop: 4 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',

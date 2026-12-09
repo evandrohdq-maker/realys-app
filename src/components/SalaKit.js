@@ -131,7 +131,7 @@ export function SalaConfig({ open, cfg, nome, onSave, onClose }) {
         <TouchableOpacity onPress={() => setPlanos(true)} style={st.planRow} accessibilityLabel="Ver planos">
           <Ionicons name="diamond-outline" size={16} color={colors.primary} />
           <Text style={st.planRowText}>Plano: {SALA_PLANOS[plano].label}</Text>
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>{pago ? 'Trocar' : 'Ver planos'}</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>{pago ? 'Trocar' : 'Ver planos'}</Text>
         </TouchableOpacity>
 
         <Text style={st.label}>Senha (opcional)</Text>
@@ -339,7 +339,7 @@ export function ModeracaoSheet({ open, onClose, cfg, pessoas, me, onCfg, onKick,
             <View key={n} style={st.person}>
               <Text style={{ flex: 1, color: colors.muted }}>{n}</Text>
               <TouchableOpacity onPress={() => onCfg({ ...cfg, banidos: cfg.banidos.filter((x) => x !== n) })}>
-                <Text style={{ color: colors.primary, fontWeight: '700' }}>Desbanir</Text>
+                <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Desbanir</Text>
               </TouchableOpacity>
             </View>
           ))}

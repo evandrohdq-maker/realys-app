@@ -167,6 +167,6 @@ const styles = StyleSheet.create({
   subIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   subLabel: { color: colors.text, fontWeight: '800', fontSize: 14 },
   subMeta: { color: colors.muted, fontSize: 11, marginTop: 1 },
-  subCount: { color: colors.primary, fontWeight: '800', fontSize: 12 },
+  subCount: { color: colors.primaryDark, fontWeight: '800', fontSize: 12 },
   empty: { color: colors.muted, textAlign: 'center', marginVertical: 24 },
 });

@@ -47,7 +47,7 @@ export function ServiceCallCard({ call }) {
     <Card style={{ borderColor: colors.primary, borderWidth: 1.5 }}>
       <Row style={{ marginBottom: 8 }}>
         <Ionicons name={(serviceType(call.serviceKey) || {}).ion || 'navigate'} size={16} color={colors.primary} />
-        <Text style={{ fontWeight: '700', color: colors.primary, marginLeft: 6 }}>{call.status}</Text>
+        <Text style={{ fontWeight: '700', color: colors.primaryDark, marginLeft: 6 }}>{call.status}</Text>
       </Row>
       <Row>
         <Photo uri={p.photo} style={styles.avatarSm} fallback="🧑" />
@@ -92,7 +92,7 @@ export function ServiceCallCard({ call }) {
             Chega em {call.eta} min · {call.fare ? `corrida estimada ${brl(call.fare.total)} (${call.fare.km} km, ~${call.fare.minutes} min)` : priceText(p)} · acompanhe pelo GPS na aba Serviços
           </Text>
           {call.fare && call.fare.mult > 1 ? (
-            <Text style={{ color: colors.primary, fontSize: 12, marginTop: 4 }}>
+            <Text style={{ color: colors.primaryDark, fontSize: 12, marginTop: 4 }}>
               Valor dinâmico {String(call.fare.mult).replace('.', ',')}x: {surgeText(call.fare)}. Normal seria {brl(call.fare.normal)}.
             </Text>
           ) : null}
@@ -622,7 +622,7 @@ export default function ServicesScreen({ explore, navigate }) {
             {nearestP && sel && nearestP.id !== sel.id ? (
               <TouchableOpacity style={[styles.quickBtn, styles.quickGhost]} onPress={() => setSelId(nearestP.id)}>
                 <Ionicons name="navigate-outline" size={16} color={colors.primary} />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', marginLeft: 6 }}>Ver o mais perto</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 6 }}>Ver o mais perto</Text>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity style={[styles.quickBtn, styles.quickMain]} onPress={() => hire(sel)}>
@@ -789,7 +789,7 @@ const styles = StyleSheet.create({
   meDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#6C5CE7', borderWidth: 2, borderColor: colors.bg },
   pin: { position: 'absolute', marginLeft: -15, marginTop: -15, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   pinOn: { width: 38, height: 38, borderRadius: 19, marginLeft: -19, marginTop: -19, backgroundColor: colors.primary, borderColor: '#FFFFFF', borderWidth: 2, shadowColor: colors.primary, shadowOpacity: 0.8, shadowRadius: 12, elevation: 8 },
-  pinText: { color: colors.primary, fontWeight: '700', fontSize: 12 },
+  pinText: { color: colors.primaryDark, fontWeight: '700', fontSize: 12 },
   routeLine: { position: 'absolute', height: 2, borderRadius: 1, backgroundColor: colors.primary, opacity: 0.55 },
   mapSel: { position: 'absolute', left: 10, top: 10, maxWidth: '80%', flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.94)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   mapSelText: { color: colors.text, fontSize: 11, fontWeight: '700', marginLeft: 4, flexShrink: 1 },
@@ -819,10 +819,10 @@ const styles = StyleSheet.create({
   pCardSponsored: { borderColor: 'rgba(108,92,231,0.45)', backgroundColor: '#FBFAFF' },
   avatar: { width: 60, height: 60, borderRadius: 20 },
   numDot: { position: 'absolute', right: -6, bottom: -6, minWidth: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  numText: { color: colors.primary, fontWeight: '800', fontSize: 11 },
+  numText: { color: colors.primaryDark, fontWeight: '800', fontSize: 11 },
   pName: { color: colors.text, fontWeight: '700', fontSize: 16, flexShrink: 1 },
   pMeta: { color: colors.muted, fontSize: 12, marginTop: 3 },
-  pPrice: { color: colors.primary, fontWeight: '700', fontSize: 13, marginTop: 3 },
+  pPrice: { color: colors.primaryDark, fontWeight: '700', fontSize: 13, marginTop: 3 },
   rating: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, marginLeft: 8 },
   ratingText: { color: colors.primaryDark, fontWeight: '800', fontSize: 12, marginLeft: 3 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },

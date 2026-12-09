@@ -5,6 +5,7 @@
 // Perfil social é atividade entre amigos: quem pode ver o social vê tudo — capa, publicações,
 // galeria (fotos, vídeos, destaques), mural e depoimentos — e pode conversar.
 import React, { useEffect, useState } from 'react';
+import { EsqueletoPerfil } from './Esqueleto';
 import { View, StyleSheet, Modal, TouchableOpacity, ScrollView, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
@@ -127,12 +128,12 @@ function ServerProfile({ id, preview, onClose }) {
             </View>
           </View>
         ) : null}
-        {!p && !err ? <ActivityIndicator color={colors.primary} style={{ marginTop: preview ? 16 : 40 }} /> : null}
+        {!p && !err ? <EsqueletoPerfil style={{ marginTop: preview ? 8 : 16, paddingHorizontal: 16 }} /> : null}
         {err ? (
           <View style={{ alignItems: 'center' }}>
             <Text style={st.err}>{err}</Text>
             <TouchableOpacity onPress={load} style={{ marginTop: 10, borderWidth: 1, borderColor: colors.primary, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8 }} accessibilityLabel="Tentar de novo">
-              <Text style={{ color: colors.primary, fontWeight: '800' }}>Tentar de novo</Text>
+              <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>Tentar de novo</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -385,7 +386,7 @@ const st = StyleSheet.create({
   stat: { marginRight: 22 },
   statN: { color: colors.text, fontWeight: '800', fontSize: 16 },
   statL: { color: colors.muted, fontSize: 12 },
-  teste: { alignSelf: 'flex-start', marginTop: 4, color: '#7A5806', backgroundColor: '#FFF4D6', fontSize: 11, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
+  teste: { alignSelf: 'flex-start', marginTop: 4, color: '#C28800', backgroundColor: '#FFF4D6', fontSize: 11, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
   locked: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardAlt, borderRadius: 12, padding: 12, marginTop: 8 },
   h: { color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 18, marginBottom: 8 },
   post: { backgroundColor: '#fff', borderRadius: 14, padding: 12, marginBottom: 10, ...soft },

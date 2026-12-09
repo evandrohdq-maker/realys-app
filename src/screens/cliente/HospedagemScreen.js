@@ -310,7 +310,7 @@ function Detalhe({ id, entrada0, saida0, pessoas0, saldo, onVoltar, onReservou }
     <Screen>
       <TouchableOpacity onPress={onVoltar} style={[st.linha, { marginBottom: 10 }]} accessibilityLabel="Voltar">
         <Ionicons name="chevron-back" size={18} color={colors.primary} />
-        <Text style={{ color: colors.primary, fontWeight: '700' }}>Hospedagem</Text>
+        <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Hospedagem</Text>
       </TouchableOpacity>
       {a.fotos.length ? (
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
@@ -482,12 +482,12 @@ const st = StyleSheet.create({
   chipT: { color: colors.menu, fontSize: 12, fontWeight: '600' },
   chipTOn: { color: colors.primaryDark, fontWeight: '800' },
   botao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 999, paddingVertical: 10, marginTop: 10 },
-  botaoT: { color: '#fff', fontWeight: '800', marginLeft: 6 },
+  botaoT: { color: colors.onPrimary, fontWeight: '800', marginLeft: 6 },
   card: { backgroundColor: colors.card, borderRadius: 16, marginBottom: 12, overflow: 'hidden' },
   foto: { width: '100%', height: 150 },
   semFoto: { backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   fotoGrande: { width: 320, height: 200, borderRadius: 14, marginRight: 8 },
-  tipo: { color: colors.primary, fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4 },
+  tipo: { color: colors.primaryDark, fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4 },
   nome: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 2 },
   titulo: { color: colors.text, fontWeight: '800', fontSize: 19, marginTop: 2 },
   texto: { color: colors.text, marginTop: 8, lineHeight: 19 },

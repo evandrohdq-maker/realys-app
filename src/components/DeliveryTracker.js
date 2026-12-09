@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   moverPulse: { position: 'absolute', width: 36, height: 36, borderRadius: 18, backgroundColor: GOLD },
   moverIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.primary },
   eta: { marginHorizontal: 16, marginTop: 12, backgroundColor: colors.card, borderRadius: 18, padding: 14, ...soft },
-  etaBig: { color: colors.primary, fontWeight: '900', fontSize: 26 },
+  etaBig: { color: colors.primaryDark, fontWeight: '900', fontSize: 26 },
   etaSub: { color: colors.text, fontSize: 13, marginTop: 2 },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.cardAlt, marginTop: 10, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3, backgroundColor: GOLD },

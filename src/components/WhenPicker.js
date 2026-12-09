@@ -97,7 +97,7 @@ export default function WhenPicker({ provider, eta, onPick, onClose }) {
               return (
                 <TouchableOpacity key={t.key} disabled={!ok} style={[st.turno, on && st.turnoOn, !ok && { opacity: 0.35 }]} onPress={() => sel(c)} accessibilityLabel={`${t.label}, ${t.faixa}`}>
                   <Ionicons name={t.icon} size={17} color={on ? colors.primary : colors.text} />
-                  <Text style={[st.turnoTitle, on && { color: colors.primary }]}>{t.label}</Text>
+                  <Text style={[st.turnoTitle, on && { color: colors.primaryDark }]}>{t.label}</Text>
                   <Text style={st.turnoSub}>{t.faixa}</Text>
                 </TouchableOpacity>
               );
@@ -111,7 +111,7 @@ export default function WhenPicker({ provider, eta, onPick, onClose }) {
               const on = isSel(c);
               return (
                 <TouchableOpacity key={h} disabled={!ok} style={[st.hour, on && st.hourOn, !ok && { opacity: 0.3 }]} onPress={() => sel(c)} accessibilityLabel={`${h} horas`}>
-                  <Text style={[st.hourTxt, on && { color: colors.primary, fontWeight: '800' }]}>{h}h</Text>
+                  <Text style={[st.hourTxt, on && { color: colors.primaryDark, fontWeight: '800' }]}>{h}h</Text>
                 </TouchableOpacity>
               );
             })}
@@ -151,7 +151,7 @@ const st = StyleSheet.create({
   dayOn: { borderColor: colors.gold, backgroundColor: '#F6EDD6' },
   dayTop: { color: colors.muted, fontSize: 11.5, fontWeight: '700' },
   dayNum: { color: colors.text, fontSize: 13, fontWeight: '800', marginTop: 2 },
-  dayTxtOn: { color: colors.primary },
+  dayTxtOn: { color: colors.primaryDark },
   row: { flexDirection: 'row', marginTop: 8 },
   turno: { flex: 1, alignItems: 'center', paddingVertical: 10, marginHorizontal: 3, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   turnoOn: { borderColor: colors.gold, backgroundColor: '#FFF8E4' },

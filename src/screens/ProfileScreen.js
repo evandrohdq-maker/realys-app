@@ -59,7 +59,7 @@ const ROLE_ICON = { cliente: '🛍️', empresa: '🏪', prestador: '🛵', forn
 
 // Opção do menu ⋮ do Perfil (aba "Minha conta"): quadrinho com o ícone num círculo colorido.
 // Abre o painel logo abaixo, na largura toda (ou vai para outra tela, com onPress).
-const TILE_TINTS = ['#946C00', '#6C5CE7', '#0E8BC9', '#1E9E63', '#D9468F', '#E4572E', '#0D9488', '#55607A'];
+const TILE_TINTS = ['#C28800', '#6C5CE7', '#0E8BC9', '#1E9E63', '#D9468F', '#E4572E', '#0D9488', '#55607A'];
 const tintFor = (t) => TILE_TINTS[[...String(t)].reduce((a, c) => a + c.charCodeAt(0), 0) % TILE_TINTS.length];
 function Item({ k, icon, title, sub, onPress, children, danger, open, onToggle }) {
   const isOpen = open === k;
@@ -570,7 +570,7 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
               {voicePrintSupported() ? (
                 <Row style={{ marginTop: 10 }}>
                   <TouchableOpacity onPress={openEnroll} style={{ marginRight: 18 }}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>{vp ? 'Refazer cadastro da voz' : 'Cadastrar minha voz'}</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 13 }}>{vp ? 'Refazer cadastro da voz' : 'Cadastrar minha voz'}</Text>
                   </TouchableOpacity>
                   {vp ? (
                     <TouchableOpacity
@@ -590,7 +590,7 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
                 <View style={{ marginTop: 12 }}>
                   <TratoPicker value={vp.trato || { key: 'nome' }} onChange={(t) => setTrato(t)} userName={state.user && state.user.name} />
                   <TouchableOpacity onPress={() => setPhrasesOpen((v) => !v)} style={{ paddingVertical: 8 }}>
-                    <Text style={{ color: colors.primary, fontWeight: '700' }}>
+                    <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>
                       {vp.phrases && vp.phrases.question ? 'Trocar pergunta e respostas de segurança' : 'Cadastrar pergunta e respostas de segurança'}
                     </Text>
                   </TouchableOpacity>

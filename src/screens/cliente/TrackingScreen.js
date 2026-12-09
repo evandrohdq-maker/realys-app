@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(168,121,10,0.4)',
   },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginRight: 8 },
-  liveText: { color: colors.primary, fontWeight: '700', fontSize: 12 },
+  liveText: { color: colors.primaryDark, fontWeight: '700', fontSize: 12 },
   sheet: {
     flex: 1,
     marginTop: -28,
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   small: { color: colors.muted, fontSize: 12 },
   eta: { color: colors.text, fontSize: 30, fontWeight: '700', marginTop: 2 },
   codeLabel: { color: colors.muted, fontSize: 10, letterSpacing: 1 },
-  code: { color: colors.primary, fontSize: 21, fontWeight: '700', letterSpacing: 4, marginTop: 2 },
+  code: { color: colors.primaryDark, fontSize: 21, fontWeight: '700', letterSpacing: 4, marginTop: 2 },
   steps: { flexDirection: 'row', marginHorizontal: -3, marginBottom: 14 },
   stepBar: { height: 4, borderRadius: 2, backgroundColor: '#F5EFE2' },
   stepBarOn: { backgroundColor: colors.primary },
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(168,121,10,0.55)',
   },
-  profileText: { color: colors.primary, fontWeight: '700', fontSize: 13, marginLeft: 6 },
+  profileText: { color: colors.primaryDark, fontWeight: '700', fontSize: 13, marginLeft: 6 },
   mainBtn: { minHeight: 48, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   mainText: { color: colors.onPrimary, fontWeight: '700' },
   action: {

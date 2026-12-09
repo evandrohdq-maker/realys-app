@@ -305,7 +305,7 @@ function ClipPlayer({ clips, index, onIndex, onClose, food }) {
               <ProductThumb product={p} size={46} />
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700' }}>{p.name}</Text>
-                <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 2 }}>{brl(p.price)}</Text>
+                <Text style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 2 }}>{brl(p.price)}</Text>
               </View>
               <TouchableOpacity style={styles.buy} onPress={add} accessibilityLabel={`Adicionar ${p.name} ao carrinho`}>
                 <Ionicons name={food ? 'restaurant' : 'cart'} size={15} color="#fff" />
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
   // Aba escolhida: dourado suave (não o bloco amarelo forte), igual ao menu lateral do site.
   segOn: { backgroundColor: '#F6EDD6' },
   segText: { color: colors.menu, fontSize: 11.5, fontWeight: '700', marginTop: 3 },
-  segTextOn: { color: colors.primary, fontWeight: '800' },
+  segTextOn: { color: colors.primaryDark, fontWeight: '800' },
   segBadge: { position: 'absolute', top: -5, right: -12, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#FF3B5C', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   segBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
 

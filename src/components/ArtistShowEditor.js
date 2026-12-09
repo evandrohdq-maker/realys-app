@@ -330,7 +330,7 @@ const st = StyleSheet.create({
   steps: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10, marginBottom: 4 },
   step: { alignItems: 'center', marginRight: 14, marginBottom: 6 },
   stepText: { color: colors.menu, fontWeight: '700', fontSize: 13 },
-  stepOn: { color: colors.primary, fontWeight: '800' },
+  stepOn: { color: colors.primaryDark, fontWeight: '800' },
   bar: { width: 16, height: 3, borderRadius: 2, marginTop: 4, backgroundColor: 'transparent' },
   tags: { flexDirection: 'row', flexWrap: 'wrap' },
   tag: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.cardAlt, marginRight: 6, marginBottom: 6 },

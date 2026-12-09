@@ -103,7 +103,7 @@ export default function AtendenteIA() {
       ) : null}
 
       <TouchableOpacity onPress={() => setAberto(!aberto)} style={{ marginTop: 10 }}>
-        <Text style={{ color: colors.primary, fontWeight: '700' }}>{aberto ? 'Fechar a ficha' : 'Editar o que a IA sabe'}</Text>
+        <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>{aberto ? 'Fechar a ficha' : 'Editar o que a IA sabe'}</Text>
       </TouchableOpacity>
       {aberto ? (
         <View>
@@ -121,7 +121,7 @@ export default function AtendenteIA() {
             </View>
           ))}
           <TouchableOpacity onPress={() => setF({ ...f, faq: [...faq, { q: '', a: '' }] })} style={{ marginTop: 8 }}>
-            <Text style={{ color: colors.primary, fontWeight: '700' }}>+ Adicionar pergunta</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>+ Adicionar pergunta</Text>
           </TouchableOpacity>
           <Row style={{ justifyContent: 'space-between', marginTop: 12 }}>
             <Text style={{ color: colors.text, flex: 1 }}>A IA pode negociar desconto e orçamento</Text>

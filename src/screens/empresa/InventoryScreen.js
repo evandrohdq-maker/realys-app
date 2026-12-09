@@ -111,7 +111,7 @@ export default function InventoryScreen() {
                   </TouchableOpacity>
                 </Row>
                 <TouchableOpacity onPress={() => dispatch({ type: 'COUNTER_SALE', id: p.id })}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontSize: 12, fontWeight: '700', marginTop: 6 }}>Venda no balcão</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontSize: 12, fontWeight: '700', marginTop: 6 }}>Venda no balcão</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => {

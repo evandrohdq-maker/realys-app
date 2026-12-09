@@ -69,7 +69,7 @@ export default function ServerEventsPanel() {
       <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>
         <Text style={{ fontWeight: '800', color: colors.text, fontSize: 16 }}>🎟️ Eventos e ingressos</Text>
         <TouchableOpacity onPress={() => setNovo(!novo)} accessibilityLabel="Publicar evento">
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>{novo ? 'Fechar' : 'Publicar evento'}</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>{novo ? 'Fechar' : 'Publicar evento'}</Text>
         </TouchableOpacity>
       </Row>
       {novo ? (

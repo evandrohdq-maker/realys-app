@@ -196,13 +196,13 @@ export function CommunityExtras({ top, explore, navigate }) {
 // Atalhos do Shop: ícones pequenos dentro de um círculo, com o nome embaixo.
 // Tecnologia e Agro (que se conversam: agro é tech) e os setores com subgrupos, incluindo Vários.
 const SHOP_SHORTCUTS = [
-  { key: 'tecnologia', label: 'Tecnologia', ion: 'hardware-chip-outline', color: colors.primary },
-  { key: 'agro', label: 'Agro', ion: 'leaf-outline', color: colors.primary },
+  { key: 'tecnologia', label: 'Tecnologia', ion: 'hardware-chip-outline', color: colors.primaryDark },
+  { key: 'agro', label: 'Agro', ion: 'leaf-outline', color: colors.primaryDark },
   ...SHOP_SECTOR_KEYS.map((k) => ({
     key: k,
     label: { casa: 'Utensílios', eletrodomesticos: 'Eletrodomésticos', moveis: 'Móveis' }[k] || SHOP_SECTORS[k].title,
     ion: SHOP_SECTORS[k].ion,
-    color: colors.primary, // uma cor só nos atalhos (visual clean)
+    color: colors.primaryDark, // uma cor só nos atalhos (visual clean)
   })),
 ];
 
@@ -351,7 +351,7 @@ function ShopSearchResults({ q, notFood, goTo, navigate, onAdd }) {
                 <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700' }}>{it.title}</Text>
                 <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 12 }}>{(SHOP_SECTORS[it.sector] || {}).title} · {it.who}</Text>
               </View>
-              <Text style={{ color: colors.primary, fontWeight: '800' }}>{brl(it.price)}</Text>
+              <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>{brl(it.price)}</Text>
             </TouchableOpacity>
           ))}
         </>
@@ -472,7 +472,7 @@ function EventsTab({ group, setGroup, onContact, navigate }) {
         onPress={() => Alert.alert('Divulgar no Realyz', 'Casas noturnas, bares, restaurantes e organizadores podem anunciar festas e promoções para pessoas verificadas por biometria. Patrocinados aparecem primeiro.')}
       >
         <Ionicons name="add-circle-outline" size={20} color={colors.primary} />
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', marginLeft: 8 }}>Divulgar festa ou promoção</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 8 }}>Divulgar festa ou promoção</Text>
       </TouchableOpacity>
     </Screen>
   );
@@ -617,7 +617,7 @@ function AdsTab({ kind, setKind, onContact }) {
         onPress={() => Alert.alert('Anunciar no Realyz', 'Imóveis, veículos, máquinas e produtos. Pessoas verificadas por biometria veem o seu anúncio.')}
       >
         <Ionicons name="add-circle-outline" size={20} color={colors.primary} />
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', marginLeft: 8 }}>Criar anúncio</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 8 }}>Criar anúncio</Text>
       </TouchableOpacity>
 
       {list.map((l) => (
@@ -958,7 +958,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.emptyBtn, styles.emptyBtnLine]} onPress={() => setSearching(true)} accessibilityLabel="Encontrar amigos">
                   <Ionicons name="person-add-outline" size={16} color={colors.primary} />
-                  <Text numberOfLines={1} style={[styles.emptyBtnText, { color: colors.primary }]}>Encontrar amigos</Text>
+                  <Text numberOfLines={1} style={[styles.emptyBtnText, { color: colors.primaryDark }]}>Encontrar amigos</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -1217,7 +1217,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
             onPress={() => Alert.alert('Convidar amigos', 'Mande o convite: quem entra no Realyz passa pela verificação por biometria.')}
           >
             <Ionicons name="person-add-outline" size={18} color={colors.primary} />
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', marginLeft: 8 }}>Convidar para o Realyz</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 8 }}>Convidar para o Realyz</Text>
           </TouchableOpacity>
           {people.map((ct) => (
             <View key={ct.id} style={styles.convRow}>
@@ -1240,7 +1240,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                 // Loja: o cliente segue, mas não manda mensagem nem liga. Conversa só dentro dos pedidos.
                 <View style={styles.followChip}>
                   <Ionicons name="checkmark" size={14} color={colors.primary} />
-                  <Text numberOfLines={1} style={{ color: colors.primary, fontWeight: '700', fontSize: 12, marginLeft: 4 }}>Seguindo</Text>
+                  <Text numberOfLines={1} style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginLeft: 4 }}>Seguindo</Text>
                 </View>
               ) : (
                 <>
@@ -1267,7 +1267,7 @@ function SectionHead({ title, action, onAction }) {
       <Text style={styles.sectionTitle}>{title}</Text>
       {action ? (
         <TouchableOpacity onPress={onAction}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '600', fontSize: 13 }}>{action}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '600', fontSize: 13 }}>{action}</Text>
         </TouchableOpacity>
       ) : null}
     </View>

@@ -24,7 +24,7 @@ const STAGES = [
 ];
 const DAYS = ['Hoje', 'Amanhã', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
 const HOURS = ['9h', '10h', '11h', '14h', '15h', '16h', '17h'];
-const matchColor = (m) => (m >= 85 ? '#1E9E63' : m >= 70 ? '#946C00' : '#5B564B');
+const matchColor = (m) => (m >= 85 ? '#1E9E63' : m >= 70 ? '#C28800' : '#5B564B');
 
 export default function HRScreen() {
   const { state, dispatch } = useStore();
@@ -102,7 +102,7 @@ export default function HRScreen() {
         {[
           [open.length, 'Vagas abertas', colors.primary],
           [newOnes, 'Novos', '#2F74D0'],
-          [interviews, 'Entrevistas', '#946C00'],
+          [interviews, 'Entrevistas', '#C28800'],
           [hired, 'Contratados', colors.success],
         ].map(([n, l, c]) => (
           <View key={l} style={styles.stat}>
@@ -119,7 +119,7 @@ export default function HRScreen() {
         </TouchableOpacity>
         <TouchableOpacity style={[styles.bigBtn, styles.bigBtnLight]} onPress={() => setTalents(true)}>
           <Ionicons name="people" size={18} color={colors.primary} />
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bigBtnText, { color: colors.primary }]}>Banco de talentos</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bigBtnText, { color: colors.primaryDark }]}>Banco de talentos</Text>
         </TouchableOpacity>
       </View>
 
@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
   primaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.borderStrong, marginTop: 16 },
   primaryText: { color: colors.primaryDark, fontWeight: '800', fontSize: 15, marginLeft: 6 },
   ghostBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 42, borderRadius: 21, borderWidth: 1, borderColor: colors.border, backgroundColor: '#FFFFFF' },
-  ghostText: { color: colors.primary, fontWeight: '700', marginLeft: 5 },
+  ghostText: { color: colors.primaryDark, fontWeight: '700', marginLeft: 5 },
   pick: { paddingHorizontal: 12, minHeight: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 6, marginBottom: 6 },
   pickOn: { backgroundColor: '#FFFFFF', borderColor: colors.primary },
   pickText: { color: colors.text, fontWeight: '600', fontSize: 12 },

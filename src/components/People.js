@@ -276,7 +276,7 @@ export function UserProfileModal() {
             {st === 'recebido' ? null : <FriendButton member={m} />}
             <TouchableOpacity style={[styles.msgBtn, st === 'recebido' && { marginLeft: 0 }]} onPress={openChat} accessibilityLabel={`Mensagem para ${m.name}`}>
               <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.primary} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', marginLeft: 6 }}>Mensagem</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 6 }}>Mensagem</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.msgBtn, { paddingHorizontal: 12 }]} onPress={() => dispatch({ type: 'OPEN_GIFT', to: memberTarget(m) })} accessibilityLabel={`Presentear ${m.name}`}>
               <Ionicons name="gift-outline" size={18} color={colors.primary} />
@@ -287,7 +287,7 @@ export function UserProfileModal() {
           {st === 'amigo' ? (
             <TouchableOpacity style={styles.depBtn} onPress={() => setWriting(true)} activeOpacity={0.85} accessibilityLabel={`Deixar depoimento para ${m.name}`}>
               <Ionicons name="chatbox-ellipses-outline" size={18} color={colors.primary} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', marginLeft: 6 }}>Deixar depoimento para {m.name.split(' ')[0]}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 6 }}>Deixar depoimento para {m.name.split(' ')[0]}</Text>
             </TouchableOpacity>
           ) : null}
 
@@ -429,7 +429,7 @@ export function ProfilePeek({ m, onClose, onMessage, onFull }) {
 
           {onFull ? (
             <TouchableOpacity style={styles.peekFull} onPress={onFull} activeOpacity={0.85} accessibilityLabel={`Ver o perfil completo de ${m.name}`}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '800' }}>Ver perfil completo</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '800' }}>Ver perfil completo</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.primary} />
             </TouchableOpacity>
           ) : (
@@ -691,7 +691,7 @@ export function PeopleSearchModal({ visible, onClose, navigate }) {
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={[styles.section, { flex: 1 }]}>Recentes</Text>
                 <TouchableOpacity onPress={() => limparBuscas(dono)} accessibilityLabel="Limpar todas as buscas recentes">
-                  <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13, marginTop: 10 }}>Limpar tudo</Text>
+                  <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 13, marginTop: 10 }}>Limpar tudo</Text>
                 </TouchableOpacity>
               </View>
               {recentes.slice(0, 8).map((r) => (

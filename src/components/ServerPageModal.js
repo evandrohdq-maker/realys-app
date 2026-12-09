@@ -390,7 +390,7 @@ export default function ServerPageModal() {
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 }}>
             {erro ? <Text style={{ color: colors.text, textAlign: 'center' }}>{erro}</Text> : <ActivityIndicator color={colors.primary} />}
             <TouchableOpacity onPress={fecharPagina} style={{ marginTop: 18 }} accessibilityLabel="Fechar">
-              <Text style={{ color: colors.primary, fontWeight: '800' }}>Fechar</Text>
+              <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>Fechar</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -473,7 +473,7 @@ export default function ServerPageModal() {
                   <View key={d.id} style={[st.dep, { backgroundColor: T.card }]}>
                     <Photo uri={full(d.fromPhoto)} style={{ width: 34, height: 34, borderRadius: 17 }} fallback={d.fromPagina ? '📄' : '🙂'} />
                     <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={{ color: T.text, fontWeight: '800' }} numberOfLines={1}>{d.fromName}{d.fromPagina ? <Text style={{ color: colors.primary, fontSize: 11.5 }}> · página</Text> : null}</Text>
+                      <Text style={{ color: T.text, fontWeight: '800' }} numberOfLines={1}>{d.fromName}{d.fromPagina ? <Text style={{ color: colors.primaryDark, fontSize: 11.5 }}> · página</Text> : null}</Text>
                       <Text style={{ color: T.text, marginTop: 2, lineHeight: 19 }}>{d.text}</Text>
                       <Text style={{ color: T.muted, fontSize: 11.5, marginTop: 4 }}>{tempoCurto(d.createdAt)}</Text>
                     </View>

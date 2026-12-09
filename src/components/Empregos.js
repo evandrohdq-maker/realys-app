@@ -190,7 +190,7 @@ export function CurriculoEditor({ onClose, onSalvo }) {
           <Text style={st.hint}>PDF, Word, OpenDocument, texto ou foto. O Realyz lê e já preenche para você. Só a empresa que você escolher vê o arquivo.</Text>
           <View style={st.wrap}>
             <TouchableOpacity style={[st.btn, { marginRight: 8 }]} onPress={() => anexar(false)}><Ionicons name="document-attach-outline" size={17} color="#fff" /><Text style={st.btnTxt}>Anexar arquivo</Text></TouchableOpacity>
-            <TouchableOpacity style={[st.btn, st.btnLight]} onPress={() => anexar(true)}><Ionicons name="camera-outline" size={17} color={colors.primary} /><Text style={[st.btnTxt, { color: colors.primary }]}>Foto do currículo</Text></TouchableOpacity>
+            <TouchableOpacity style={[st.btn, st.btnLight]} onPress={() => anexar(true)}><Ionicons name="camera-outline" size={17} color={colors.primary} /><Text style={[st.btnTxt, { color: colors.primaryDark }]}>Foto do currículo</Text></TouchableOpacity>
           </View>
           {lendo ? <Text style={[st.hint, { marginTop: 8 }]}>Lendo o currículo…</Text> : null}
           {arquivo ? <Text style={[st.hint, { marginTop: 8, color: colors.success }]}>📎 {arquivo.nome}</Text> : null}
@@ -233,7 +233,7 @@ export function CurriculoEditor({ onClose, onSalvo }) {
           <Text style={st.hint}>Escolha da sua galeria do Realyz (pratos, eventos, certificados). Vão junto quando você se candidatar.</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {(cv.fotos || []).map((u) => <Photo key={u} uri={full(u)} style={{ width: 70, height: 70, borderRadius: 10, marginRight: 6 }} />)}
-            <TouchableOpacity onPress={() => setGaleria(true)} style={[st.addFoto]}><Ionicons name="images-outline" size={22} color={colors.primary} /><Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>Galeria</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setGaleria(true)} style={[st.addFoto]}><Ionicons name="images-outline" size={22} color={colors.primary} /><Text style={{ color: colors.primaryDark, fontSize: 11, fontWeight: '700' }}>Galeria</Text></TouchableOpacity>
           </ScrollView>
 
           <Text style={st.passo}>3 · Aberto a propostas</Text>
@@ -540,7 +540,7 @@ const st = StyleSheet.create({
   title: { color: colors.text, fontWeight: '800', fontSize: 15 },
   muted: { color: colors.muted, fontSize: 12.5 },
   sec: { color: colors.text, fontWeight: '800', fontSize: 14, marginTop: 14, marginBottom: 4 },
-  passo: { color: colors.primary, fontWeight: '900', fontSize: 15, marginTop: 18, marginBottom: 4 },
+  passo: { color: colors.primaryDark, fontWeight: '900', fontSize: 15, marginTop: 18, marginBottom: 4 },
   hint: { color: colors.muted, fontSize: 12.5, marginBottom: 6 },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#EFE6CC' },
   save: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8, minWidth: 80, alignItems: 'center' },
@@ -551,7 +551,7 @@ const st = StyleSheet.create({
   input: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#EFE6CC', padding: 10, color: colors.text, marginTop: 6 },
   btn: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 },
   btnLight: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.primary },
-  btnTxt: { color: '#fff', fontWeight: '800', marginLeft: 6 },
+  btnTxt: { color: colors.onPrimary, fontWeight: '800', marginLeft: 6 },
   search: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, borderWidth: 1, borderColor: '#EFE6CC', marginBottom: 8 },
   check: { position: 'absolute', top: 8, right: 8, backgroundColor: colors.primary, borderRadius: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   addFoto: { width: 70, height: 70, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },

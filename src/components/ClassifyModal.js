@@ -15,7 +15,7 @@ export const LISTAS_PADRAO = [
   { id: 'trabalho', name: 'Trabalho', color: '#2F6FED' },
   { id: 'clientes', name: 'Clientes', color: '#1E9E63' },
 ];
-export const CORES = ['#E5484D', '#2F6FED', '#1E9E63', '#946C00', '#8E44AD', '#E67E22', '#0E9AA7', '#D6336C'];
+export const CORES = ['#E5484D', '#2F6FED', '#1E9E63', '#C28800', '#8E44AD', '#E67E22', '#0E9AA7', '#D6336C'];
 const MAX = 12;
 // Cor de cada classificação (as antigas, sem cor, ganham uma pela posição).
 export const corDe = (l, i) => l.color || (LISTAS_PADRAO.find((p) => p.id === l.id) || {}).color || CORES[i % CORES.length];
@@ -86,7 +86,7 @@ export default function ClassifyModal({ visible, contactId, name, onClose }) {
           {nova === null ? (
             <TouchableOpacity onPress={() => setNova('')} style={st.linha} accessibilityLabel="Criar classificação">
               <Ionicons name="add-circle-outline" size={22} color={colors.primary} />
-              <Text style={[st.nome, { color: colors.primary }]}>Criar classificação</Text>
+              <Text style={[st.nome, { color: colors.primaryDark }]}>Criar classificação</Text>
             </TouchableOpacity>
           ) : (
             <View style={{ marginTop: 10 }}>
@@ -133,7 +133,7 @@ export function EtiquetasModal({ visible, onClose, pessoas = [], filtro, setFilt
           <ScrollView keyboardShouldPersistTaps="handled">
             <Text style={st.title}>Etiquetas</Text>
             <Text style={st.sub}>Escolha o que ver na lista de conversas.</Text>
-            {[{ id: null, name: 'Todas as conversas', color: colors.text }, { id: '__grupos', name: 'Grupos', color: colors.primary, grupos: true }, ...listas].map((l) => {
+            {[{ id: null, name: 'Todas as conversas', color: colors.text }, { id: '__grupos', name: 'Grupos', color: colors.primaryDark, grupos: true }, ...listas].map((l) => {
               const on = filtro === l.id;
               return (
                 <TouchableOpacity key={l.id || 'todas'} onPress={() => (setFiltro(l.id), onClose())} style={st.linha} accessibilityLabel={`Ver ${l.name}`}>

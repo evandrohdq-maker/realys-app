@@ -124,7 +124,7 @@ export function NoteModal({ visible, where, onClose }) {
           <Text style={styles.noteTitle}>Anotar mudança</Text>
           <View style={styles.wherePill}>
             <Ionicons name="location-outline" size={13} color={colors.primary} />
-            <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700', marginLeft: 4 }}>{where}</Text>
+            <Text style={{ color: colors.primaryDark, fontSize: 12, fontWeight: '700', marginLeft: 4 }}>{where}</Text>
           </View>
           <TextInput
             style={styles.noteInput}
@@ -212,7 +212,7 @@ export function AdminSystem({ openArea }) {
             <Ionicons name={n.done ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={n.done ? colors.success : colors.muted} />
           </TouchableOpacity>
           <View style={{ flex: 1, marginLeft: 10 }}>
-            <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>
+            <Text style={{ color: colors.primaryDark, fontSize: 11, fontWeight: '700' }}>
               {n.where} · {fmtDate(n.at)}
             </Text>
             <Text style={{ color: colors.text, marginTop: 3, textDecorationLine: n.done ? 'line-through' : 'none' }}>{n.text}</Text>

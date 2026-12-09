@@ -333,7 +333,7 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
               />
             </View>
             {hint ? (
-              <Text style={[styles.hint, (info.kind === 'cpf' || info.kind === 'cnpj') && { color: colors.primary }]}>{hint}</Text>
+              <Text style={[styles.hint, (info.kind === 'cpf' || info.kind === 'cnpj') && { color: colors.primaryDark }]}>{hint}</Text>
             ) : null}
 
             <Text style={[styles.label, { marginTop: 14 }]}>Senha</Text>
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
   tab: { flex: 1, minHeight: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(168,121,10,0.35)' },
   tabText: { color: colors.muted, fontWeight: '700', fontSize: 15 },
-  tabTextOn: { color: colors.primary },
+  tabTextOn: { color: colors.primaryDark },
   sub: { color: colors.muted, fontSize: 12, marginTop: -4, marginBottom: 12 },
   savedRow: {
     flexDirection: 'row',
@@ -502,5 +502,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 6,
   },
-  otherText: { color: colors.primary, fontWeight: '700', fontSize: 15, marginLeft: 8 },
+  otherText: { color: colors.primaryDark, fontWeight: '700', fontSize: 15, marginLeft: 8 },
 });

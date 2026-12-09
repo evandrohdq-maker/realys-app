@@ -45,7 +45,7 @@ const isMarket = (s) => !!s && s.category === 'Mercado';
 // Atalhos redondos da Loja (mesmo visual do Shop).
 // Comida e mercado não entram na Loja: ficam no Food.
 const CATEGORIES = [
-  { key: 'Todos', label: 'Todos', ion: 'grid-outline', color: colors.primary },
+  { key: 'Todos', label: 'Todos', ion: 'grid-outline', color: colors.primaryDark },
   { key: 'Roupas', label: 'Roupas', ion: 'shirt-outline', color: '#C2255C' },
   { key: 'Eletrônicos', label: 'Eletrônicos', ion: 'phone-portrait-outline', color: colors.accent },
 ];
@@ -195,7 +195,7 @@ export default function StoreScreen({ openVoice, goTo, explore, navigate, food }
                   <Text style={{ fontWeight: '700', color: colors.text }}>{p.name}</Text>
                   <Text style={{ color: colors.muted, fontSize: 12 }}>{storeOf(state, p.storeId).name}</Text>
                   {c.options ? <Text style={{ color: colors.muted, fontSize: 12 }}>{optionsLabel(c.options)}</Text> : null}
-                  <Text style={{ color: colors.primary, fontWeight: '700' }}>
+                  <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>
                     {c.qty} × {brl(p.price)}
                   </Text>
                 </View>
@@ -219,7 +219,7 @@ export default function StoreScreen({ openVoice, goTo, explore, navigate, food }
           ) : null}
           <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
             <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>Total</Text>
-            <Text style={{ fontWeight: '700', fontSize: 16, color: colors.primary }}>{brl(total)}</Text>
+            <Text style={{ fontWeight: '700', fontSize: 16, color: colors.primaryDark }}>{brl(total)}</Text>
           </Row>
         </Card>
         <Button title="Pagar com saldo Realyz" onPress={checkout} disabled={!state.cart.length} />
@@ -264,7 +264,7 @@ export default function StoreScreen({ openVoice, goTo, explore, navigate, food }
           <Text style={{ color: colors.success, fontWeight: '800', marginBottom: 6 }}>🛵 Tele grátis acima de {brl(s.teleGratisMin || 40)}</Text>
         ) : null}
         <TouchableOpacity style={styles.pageBtn} onPress={() => dispatch({ type: 'OPEN_COMPANY', id: s.id })}>
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>Ver página da empresa ›</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Ver página da empresa ›</Text>
           <Text style={{ color: colors.muted, fontSize: 12 }}>Apresentação, conteúdos, vídeos e seguir</Text>
         </TouchableOpacity>
         <Row style={{ marginBottom: 14 }}>
@@ -642,14 +642,14 @@ const styles = StyleSheet.create({
   tipos: { paddingHorizontal: 12, marginBottom: 8, marginTop: 2 },
   tipo: { width: 74, alignItems: 'center', paddingTop: 4, paddingHorizontal: 2 },
   tipoText: { color: colors.menu, fontWeight: '700', fontSize: 12, marginTop: 3 },
-  tipoTextOn: { color: colors.primary, fontWeight: '800' },
+  tipoTextOn: { color: colors.primaryDark, fontWeight: '800' },
   tipoBar: { width: 18, height: 3, borderRadius: 2, marginTop: 5, backgroundColor: 'transparent' },
   tipoBarOn: { backgroundColor: colors.primary },
   reserveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.gold, borderRadius: 14, paddingVertical: 11, paddingHorizontal: 12, marginBottom: 10 },
   reserveText: { color: colors.text, fontWeight: '800', marginLeft: 8 },
   pageBtn: { borderWidth: 1, borderColor: colors.primary, borderRadius: 12, padding: 10, marginBottom: 10, backgroundColor: colors.primaryLight },
   h1: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: 6 },
-  back: { color: colors.primary, fontWeight: '700', marginBottom: 10, fontSize: 15 },
+  back: { color: colors.primaryDark, fontWeight: '700', marginBottom: 10, fontSize: 15 },
   mic: {
     width: 48,
     height: 46,

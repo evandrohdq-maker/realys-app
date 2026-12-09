@@ -72,7 +72,7 @@ const st = StyleSheet.create({
   nome: { color: colors.text, fontWeight: '800', fontSize: 15 },
   sub: { color: colors.muted, fontSize: 12.5, marginTop: 1 },
   trocar: { paddingHorizontal: 10, paddingVertical: 6 },
-  trocarText: { color: colors.primary, fontWeight: '800' },
+  trocarText: { color: colors.primaryDark, fontWeight: '800' },
   vazio: { color: colors.muted, fontSize: 12.5, marginTop: 8 },
 });
 
@@ -134,11 +134,11 @@ export function ProfissaoInfo({ profKey, onMei }) {
         <Text style={[st.infoText, { marginTop: 4 }]}>Profissão regulamentada: não pode ser MEI. Você trabalha com o seu registro profissional.</Text>
       ) : i.mei ? (
         <TouchableOpacity onPress={onMei} disabled={!onMei} accessibilityLabel="Como abrir o MEI">
-          <Text style={[st.infoText, { marginTop: 4 }]}>MEI: {i.mei.ocupacao} · CNAE {i.mei.cnae}{onMei ? <Text style={{ color: colors.primary, fontWeight: '800' }}>  Como abrir meu MEI ›</Text> : null}</Text>
+          <Text style={[st.infoText, { marginTop: 4 }]}>MEI: {i.mei.ocupacao} · CNAE {i.mei.cnae}{onMei ? <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>  Como abrir meu MEI ›</Text> : null}</Text>
         </TouchableOpacity>
       ) : onMei ? (
         <TouchableOpacity onPress={onMei} accessibilityLabel="Como abrir o MEI">
-          <Text style={[st.infoText, { marginTop: 4, color: colors.primary, fontWeight: '800' }]}>Como abrir meu MEI ›</Text>
+          <Text style={[st.infoText, { marginTop: 4, color: colors.primaryDark, fontWeight: '800' }]}>Como abrir meu MEI ›</Text>
         </TouchableOpacity>
       ) : null}
     </View>

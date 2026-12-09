@@ -327,7 +327,7 @@ function WriteReview({ company, onClose }) {
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.ctaText}>Enviar depoimento</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.ctaGhost, { marginLeft: 8 }]} onPress={onClose}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Cancelar</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>Cancelar</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -493,7 +493,7 @@ export function BusinessPageModal({ p, media, MediaList }) {
             <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 14 }}>
               <TouchableOpacity style={[styles.cta, following && styles.ctaOn]} onPress={() => dispatch({ type: 'FOLLOW', id: p.id })}>
                 <Ionicons name={following ? 'checkmark' : 'add'} size={16} color={following ? colors.primary : NIGHT} />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.ctaText, following && { color: colors.primary }]}>{following ? 'Seguindo' : 'Seguir empresa'}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.ctaText, following && { color: colors.primaryDark }]}>{following ? 'Seguindo' : 'Seguir empresa'}</Text>
               </TouchableOpacity>
               {/* Cliente (usuário) não abre conversa direta com a loja: só compra pela vitrine e pelos produtos,
                 e curte, comenta e compartilha os posts. Pedir orçamento fica só entre empresas (fornecedor ↔ empresa).
@@ -586,7 +586,7 @@ export function BusinessPageModal({ p, media, MediaList }) {
                 </View>
                 {products.length > showcase.length ? (
                   <TouchableOpacity style={styles.more} onPress={() => setTab('produtos')}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Ver todos os {products.length} produtos</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>Ver todos os {products.length} produtos</Text>
                     <Ionicons name="chevron-forward" size={16} color={colors.primary} />
                   </TouchableOpacity>
                 ) : null}
@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
   logo: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#FFFDF8', borderWidth: 2, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
 
   heroName: { color: colors.text, fontSize: 20, fontWeight: '800', marginTop: 12, letterSpacing: 0.3 },
-  tagline: { color: colors.primary, fontSize: 14, fontWeight: '700', marginTop: 4 },
+  tagline: { color: colors.primaryDark, fontSize: 14, fontWeight: '700', marginTop: 4 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
   glassBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 9, paddingVertical: 4, marginRight: 6, marginBottom: 6 },
   glassBadgeText: { color: colors.text, fontSize: 11, fontWeight: '700', marginLeft: 4 },
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
   glassBtnText: { color: colors.text, fontWeight: '700', fontSize: 13, marginLeft: 6 },
   bio: { color: colors.text, marginTop: 14, lineHeight: 20 },
   hours: { color: colors.muted, fontSize: 12, marginTop: 6 },
-  heroH: { color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 2.5, marginTop: 20, marginBottom: 10 },
+  heroH: { color: colors.primaryDark, fontSize: 11, fontWeight: '800', letterSpacing: 2.5, marginTop: 20, marginBottom: 10 },
   sector: { width: 220, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 12, marginRight: 10 },
   sectorHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   sectorIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight },
@@ -714,7 +714,7 @@ const styles = StyleSheet.create({
   pCardBig: { width: '100%', borderColor: colors.gold, borderWidth: 1.5, paddingVertical: 16, overflow: 'hidden' },
   pGlow: { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(226,182,73,0.16)', top: -90 },
   launch: { color: colors.accent, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginTop: 4 },
-  price: { color: colors.primary, fontWeight: '800', marginVertical: 5, fontSize: 15 },
+  price: { color: colors.primaryDark, fontWeight: '800', marginVertical: 5, fontSize: 15 },
   addBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
   addText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12, marginLeft: 4 },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10 },
@@ -729,7 +729,7 @@ const styles = StyleSheet.create({
   verified: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(30,158,99,0.1)', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3 },
   verifiedText: { color: colors.success, fontSize: 10, fontWeight: '700', marginLeft: 3 },
   reviewText: { color: colors.text, marginTop: 10, lineHeight: 20 },
-  reviewProduct: { color: colors.primary, fontSize: 12, fontWeight: '700', marginTop: 6 },
+  reviewProduct: { color: colors.primaryDark, fontSize: 12, fontWeight: '700', marginTop: 6 },
   write: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1.5, borderColor: colors.gold, padding: 12, marginBottom: 12 },
   writeInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 10, minHeight: 80, textAlignVertical: 'top', color: colors.text },
 

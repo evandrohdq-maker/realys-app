@@ -73,7 +73,7 @@ export default function FeedScreen({ goTo, navigate }) {
                 <View style={styles.productBar}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontWeight: '700', color: colors.text }}>{product.name}</Text>
-                    <Text style={{ color: colors.primary, fontWeight: '700' }}>{brl(product.price)}</Text>
+                    <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>{brl(product.price)}</Text>
                   </View>
                   <Button
                     small
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   author: { fontWeight: '700', color: colors.text },
-  verified: { color: colors.primary, fontSize: 11, fontWeight: '700' },
+  verified: { color: colors.primaryDark, fontSize: 11, fontWeight: '700' },
   meta: { fontSize: 11, color: colors.muted },
   image: { width: '100%', aspectRatio: 1 },
   play: {

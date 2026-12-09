@@ -30,7 +30,7 @@ export default function ClimaCard({ compact, onOpen }) {
       <View style={st.card}>
         <Text style={st.meta}>Não consegui ver o clima agora. Ligue a localização do celular para o Realyz e toque em atualizar.</Text>
         <TouchableOpacity onPress={() => carregar(true)} style={{ marginTop: 8 }} accessibilityLabel="Atualizar o clima">
-          <Text style={{ color: colors.primary, fontWeight: '800' }}>Atualizar</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>Atualizar</Text>
         </TouchableOpacity>
       </View>
     );

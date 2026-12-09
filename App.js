@@ -2,7 +2,10 @@ import './src/pipModal'; // janelinha: só o player por cima (antes de qualquer 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, TouchableOpacity, StyleSheet, Platform, Alert, BackHandler, ToastAndroid, ActivityIndicator, Image } from 'react-native';
-import { Text, setTextBoost, BIG_TEXT_KEY } from './src/responsive';
+import { Text, setTextBoost, BIG_TEXT_KEY, fontesProntas } from './src/responsive';
+import { useFonts } from 'expo-font';
+import { Sora_700Bold } from '@expo-google-fonts/sora';
+import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
 import { BackProvider, createBackStack } from './src/back';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -1159,6 +1162,15 @@ function Root() {
 }
 
 export default function App() {
+  // Fontes do Realyz (Sora nos títulos, Manrope no texto). Se demorar ou falhar, segue com a do sistema.
+  const [fontes, erroFontes] = useFonts({ Sora_700Bold, Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold });
+  const [esperou, setEsperou] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setEsperou(true), 2500);
+    return () => clearTimeout(t);
+  }, []);
+  fontesProntas(fontes && !erroFontes);
+  if (!fontes && !erroFontes && !esperou) return null;
   const app = (
     <SafeAreaProvider>
       <StoreProvider>
@@ -1205,15 +1217,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight,
   },
   idText: { color: colors.primaryDark, fontSize: 11, fontWeight: '600', marginLeft: 5 },
+  // Barra de baixo: vidro claro (no site, com desfoque) e uma linha dourada fininha no topo.
   tabbar: {
     flexDirection: 'row',
-    backgroundColor: colors.card,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(245,184,0,0.45)',
+    ...(Platform.OS === 'web' ? { backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } : null),
     paddingTop: 8,
     paddingHorizontal: 4,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     elevation: 12,
-    shadowColor: '#7A5806',
+    shadowColor: '#C28800',
     shadowOpacity: 0.08,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: -3 },

@@ -155,7 +155,7 @@ export function CentralSeguranca() {
           <Row style={{ marginTop: 10 }}>
             {x.local && x.local.lat != null ? (
               <TouchableOpacity onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${x.local.lat},${x.local.lon}`).catch(() => {})} style={{ marginRight: 16 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Mapa</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>Mapa</Text>
               </TouchableOpacity>
             ) : null}
             {!x.tratadoPor ? (
@@ -222,7 +222,7 @@ function OperadoresCentral() {
       <Row style={{ marginTop: 10 }}>
         <TextInput value={q} onChangeText={setQ} placeholder="*usuário da pessoa" placeholderTextColor={colors.muted} autoCapitalize="none" style={{ flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, color: colors.text }} />
         <TouchableOpacity onPress={() => q.trim() && mudar(q.trim(), true)} style={{ marginLeft: 10 }}>
-          <Text style={{ color: colors.primary, fontWeight: '800' }}>Adicionar</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>Adicionar</Text>
         </TouchableOpacity>
       </Row>
     </Card>
@@ -438,7 +438,7 @@ export function AdminOverview() {
               {x.status === 'aberto' ? (
                 <Row style={{ marginTop: 10 }}>
                   <TouchableOpacity onPress={() => dispatch({ type: 'PANIC_REAL', id: x.id })} style={{ marginRight: 18 }}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Atendido (era real)</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>Atendido (era real)</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() =>
@@ -483,7 +483,7 @@ export function AdminOverview() {
                   const url = CONSULTA_URL[cons] || `https://www.google.com/search?q=${encodeURIComponent(`consulta inscrição ${cons || ''} ${c.uf || ''} ${c.number}`)}`;
                   return (
                     <TouchableOpacity onPress={() => Linking.openURL(url).catch(() => {})} style={{ marginTop: 6 }}>
-                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Abrir a consulta do {c.gov ? 'órgão' : cons || 'conselho'} ({c.number})</Text>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>Abrir a consulta do {c.gov ? 'órgão' : cons || 'conselho'} ({c.number})</Text>
                     </TouchableOpacity>
                   );
                 })()}
@@ -600,7 +600,7 @@ export function AdminOverview() {
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
             <Text style={{ color: colors.text, flex: 1, fontWeight: '700' }}>Projetos e lucro do Realyz ({GIFT_FUND_SPLIT.realys}%)</Text>
-            <Text style={{ fontWeight: '800', color: colors.primary }}>{brl(giftSplit.realys)}</Text>
+            <Text style={{ fontWeight: '800', color: colors.primaryDark }}>{brl(giftSplit.realys)}</Text>
           </Row>
         </Card>
       </Section>

@@ -127,7 +127,7 @@ function Onboarding({ openTerms }) {
             <TouchableOpacity style={styles.termsLink} onPress={openTerms}>
               <Ionicons name="document-text-outline" size={20} color={colors.primary} />
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={{ color: colors.primary, fontWeight: '700' }}>Ler os termos completos</Text>
+                <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Ler os termos completos</Text>
                 <Text style={{ color: colors.muted, fontSize: 11 }}>{TERMS_VERSION}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
@@ -781,7 +781,7 @@ function Settings({ openTerms, openProfile, openPlans }) {
       <TouchableOpacity style={styles.termsLink} onPress={openTerms}>
         <Ionicons name="document-text-outline" size={20} color={colors.primary} />
         <View style={{ flex: 1, marginLeft: 10 }}>
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>Termos do Encontros</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Termos do Encontros</Text>
           <Text style={{ color: colors.muted, fontSize: 11 }}>Aceitos · {e.termsVersion}</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />

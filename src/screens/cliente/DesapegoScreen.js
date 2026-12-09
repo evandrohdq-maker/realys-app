@@ -165,7 +165,7 @@ function SellModal({ visible, onClose }) {
           </TouchableOpacity>
         </Row>
         <TouchableOpacity style={st.photoBox} onPress={pick}>
-          {photo ? <Image source={{ uri: photo }} style={{ width: '100%', height: '100%', borderRadius: 14 }} /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>+ Foto do item</Text>}
+          {photo ? <Image source={{ uri: photo }} style={{ width: '100%', height: '100%', borderRadius: 14 }} /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>+ Foto do item</Text>}
         </TouchableOpacity>
         <TextInput style={st.input} value={title} onChangeText={setTitle} placeholder="O que você está vendendo?" placeholderTextColor={colors.muted} maxLength={80} />
         <TextInput style={st.input} value={price} onChangeText={setPrice} placeholder="Preço (R$)" placeholderTextColor={colors.muted} keyboardType="decimal-pad" />
@@ -200,11 +200,11 @@ function SellModal({ visible, onClose }) {
 
 const st = StyleSheet.create({
   sell: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 13, marginBottom: 10 },
-  sellText: { color: '#fff', fontWeight: '800', marginLeft: 8 },
+  sellText: { color: colors.onPrimary, fontWeight: '800', marginLeft: 8 },
   search: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, marginBottom: 10 },
   chip: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 6, marginRight: 8, marginBottom: 8 },
   chipOn: { backgroundColor: colors.primary },
-  chipText: { color: colors.primary, fontWeight: '700', fontSize: 13 },
+  chipText: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   item: { width: '48%', backgroundColor: '#fff', borderRadius: 14, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   img: { width: '100%', height: 130 },
@@ -213,7 +213,7 @@ const st = StyleSheet.create({
   itemSub: { color: colors.muted, fontSize: 12, marginHorizontal: 10, marginTop: 2, marginBottom: 8 },
   close: { position: 'absolute', right: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   buy: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 18 },
-  buyText: { color: '#fff', fontWeight: '800' },
+  buyText: { color: colors.onPrimary, fontWeight: '800' },
   photoBox: { height: 180, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   input: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, marginBottom: 10 },
   label: { color: colors.text, fontWeight: '800', marginTop: 6, marginBottom: 6 },

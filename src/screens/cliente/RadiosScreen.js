@@ -126,7 +126,7 @@ export default function RadiosScreen() {
 
 const st = StyleSheet.create({
   own: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 16, padding: 14, marginBottom: 14 },
-  ownText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  ownText: { color: colors.onPrimary, fontWeight: '800', fontSize: 15 },
   ownSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 },
   form: { backgroundColor: '#fff', borderRadius: 16, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: '#EFE6CC' },
   formTitle: { fontWeight: '800', fontSize: 16, color: colors.text, marginBottom: 6 },

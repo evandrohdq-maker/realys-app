@@ -220,5 +220,5 @@ const st = StyleSheet.create({
   quando: { color: colors.primaryDark, fontSize: 11.5, fontWeight: '700' },
   nT: { color: colors.text, fontWeight: '800', fontSize: 14.5, marginTop: 1 },
   rodape: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 },
-  link: { color: colors.primary, fontWeight: '800', fontSize: 13 },
+  link: { color: colors.primaryDark, fontWeight: '800', fontSize: 13 },
 });

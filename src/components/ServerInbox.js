@@ -75,7 +75,7 @@ export default function ServerInbox() {
   const lista = convs.filter((c) => c.with && match(c.with) && naEtiqueta(c.with.id));
   const novos = friends.filter((u) => !has.has(u.id) && match(u) && naEtiqueta(u.id));
   const pessoas = [...convs.filter((c) => c.with).map((c) => c.with), ...friends.filter((u) => !has.has(u.id))];
-  const vendo = soGrupos ? { id: '__grupos', name: 'Grupos', color: colors.primary } : filtro ? listas.find((l) => l.id === filtro) : null;
+  const vendo = soGrupos ? { id: '__grupos', name: 'Grupos', color: colors.primaryDark } : filtro ? listas.find((l) => l.id === filtro) : null;
   if (!convs.length && !friends.length && !grupos.length) return null;
   return (
     <View style={{ marginBottom: 10 }}>

@@ -261,10 +261,10 @@ const st = StyleSheet.create({
   bubble: { maxWidth: '86%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, marginTop: 8 },
   mine: { alignSelf: 'flex-end', backgroundColor: '#F6EBC9' },
   theirs: { alignSelf: 'flex-start', backgroundColor: colors.cardAlt },
-  who: { color: colors.primary, fontWeight: '800', fontSize: 11.5, marginBottom: 2 },
+  who: { color: colors.primaryDark, fontWeight: '800', fontSize: 11.5, marginBottom: 2 },
   system: { color: colors.muted, fontSize: 12, textAlign: 'center', marginVertical: 8, paddingHorizontal: 10 },
   ticketInfo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
-  urgent: { color: colors.primary, fontWeight: '800', fontSize: 11 },
+  urgent: { color: colors.primaryDark, fontWeight: '800', fontSize: 11 },
   reply: { flex: 1, backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 9, color: colors.text, maxHeight: 110 },
   send: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
 });

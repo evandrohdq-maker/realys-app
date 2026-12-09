@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
   kicker: { color: colors.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1.4, marginBottom: 8 },
   role: { flexDirection: 'row', alignItems: 'center', height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(168,121,10,0.45)', backgroundColor: 'rgba(168,121,10,0.08)', marginRight: 6 },
   roleOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  roleTxt: { color: colors.primary, fontWeight: '700', fontSize: 12, marginLeft: 5 },
+  roleTxt: { color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginLeft: 5 },
   shortcuts: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18 },
   shortcut: { alignItems: 'center', width: '16%' },
   shortIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },

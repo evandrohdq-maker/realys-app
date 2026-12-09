@@ -29,7 +29,7 @@ export function PageCard({ pg, onPress }) {
         <Text style={st.name} numberOfLines={1}>{pg.name}</Text>
         <Row style={{ marginTop: 3 }}>
           <Ionicons name={pg.anon ? 'eye-off-outline' : 'shield-checkmark'} size={13} color={pg.anon ? colors.muted : colors.primary} />
-          <Text style={[st.sign, !pg.anon && { color: colors.primary }]} numberOfLines={1}>{signatureOf(pg)}</Text>
+          <Text style={[st.sign, !pg.anon && { color: colors.primaryDark }]} numberOfLines={1}>{signatureOf(pg)}</Text>
         </Row>
         <Text style={st.meta} numberOfLines={1}>{cat.label} · {pg.followers.toLocaleString('pt-BR')} seguidores</Text>
       </View>
