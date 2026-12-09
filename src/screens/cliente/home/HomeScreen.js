@@ -87,8 +87,9 @@ export const COMMUNITY_TOP = [
   { key: 'viagens', label: 'Viagens', icon: 'airplane-outline', go: { tab: 'hospedagem' } },
   // Stream: rádios e TV online (entrou no lugar dos botões Promoções e Anúncios).
   { key: 'stream', label: 'Play', icon: 'play-circle-outline' }, // rádios, canais de TV e músicas
-  // Trends: o que está em alta (Reels, publicações, IA e assuntos). Também abre arrastando para o lado.
-  { key: 'trends', label: 'Trends', icon: 'flame-outline' },
+  // Trends: o que está em alta (Reels, publicações, IA e assuntos). No app, sem botão na barra: abre
+  // arrastando a tela do Início para o lado, pela Lotus e pela busca. No site, continua nos atalhos.
+  { key: 'trends', label: 'Trends', icon: 'flame-outline', hidden: true },
   { key: 'lives', label: 'Ao vivo', icon: 'radio-outline', red: true }, // em vermelho, como AO VIVO
   // Sem botão no topo: continuam abrindo pelo menu ⋮, pela busca e pela Lotus.
   { key: 'promo', label: 'Promoções', icon: 'pricetags-outline', hidden: true },

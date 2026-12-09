@@ -399,15 +399,15 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
             t: myPages(state).length ? `Minhas páginas · ${myPages(state).length}` : 'Criar página',
             go: () => nav(myPages(state).length ? { tab: 'paginas', seg: 'minhas' } : { tab: 'paginas', seg: 'minhas', criar: true }),
           },
-          { k: 'wallet', icon: 'wallet-outline', t: 'Carteira', extra: 'R$ ••••', go: () => setWalletOpen(true) },
+          { k: 'wallet', icon: 'wallet-outline', t: 'Carteira', extra: 'R$ ••••', cor: '#1E9E5A', go: () => setWalletOpen(true) }, // verde: cor de dinheiro
           // Operador da central 24 h (designado pelo administrador).
           state.user && state.user.central ? { k: 'central', icon: 'shield-outline', t: 'Central 24 h', go: () => nav({ tab: 'central' }) } : null,
         ]
           .filter(Boolean)
           .map((it, i, arr) => (
             <TouchableOpacity key={it.k} onPress={it.go} activeOpacity={0.6} style={[styles.linha, i === arr.length - 1 && { borderBottomWidth: 0 }]} accessibilityLabel={it.t}>
-              <Ionicons name={it.icon} size={20} color={colors.primary} />
-              <Text numberOfLines={1} style={styles.linhaT}>{it.t}</Text>
+              <Ionicons name={it.icon} size={20} color={it.cor || colors.primary} />
+              <Text numberOfLines={1} style={[styles.linhaT, it.cor && { color: it.cor, fontWeight: '700' }]}>{it.t}</Text>
               {it.extra ? <Text style={styles.linhaX}>{it.extra}</Text> : null}
               <Ionicons name="chevron-forward" size={16} color="#B5AFA3" />
             </TouchableOpacity>
