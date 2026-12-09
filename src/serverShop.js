@@ -142,6 +142,12 @@ export async function cancelarPedido(order, dispatch) {
   return r;
 }
 
+// Rastreio do envio por transportadora: o servidor confere no Melhor Envio e a lista é recarregada.
+export async function atualizarRastreio(order, dispatch) {
+  await api('POST', `/orders/${order.serverId}/rastreio`, {});
+  await carregarPedidos(dispatch);
+}
+
 // Aviso em tempo real "order" (a loja mudou o status): atualiza a lista.
 export const statusDoAviso = (e) => ({ serverId: e.id, status: STATUS[e.status] || e.status });
 
@@ -162,7 +168,7 @@ export function totalServidor(state, frete = 0) {
 
 // Finaliza o carrinho: primeiro o que é do servidor (dinheiro de verdade), depois o de demonstração.
 // Devolve { ok, message }. Não lança erro.
-export async function finalizarCompra(state, dispatch, { address, cep, frete } = {}) {
+export async function finalizarCompra(state, dispatch, { address, cep, frete, endereco } = {}) {
   // Compras temporariamente bloqueadas: nada é cobrado e o carrinho fica guardado.
   if (comprasTravadas(state)) {
     return { ok: false, message: state.comprasAviso || 'Compras e pagamentos estão temporariamente bloqueados no Realyz. Seu carrinho fica guardado.' };
@@ -180,7 +186,7 @@ export async function finalizarCompra(state, dispatch, { address, cep, frete } =
         items: srvLines.map((c) => ({ productId: c.productId.slice(SRV.length), qty: c.qty })),
         address: address || undefined,
         // Frete nacional escolhido por loja ({ id da loja no servidor: id do serviço }); o preço é do servidor.
-        ...(frete && Object.keys(frete).length ? { cep, frete } : {}),
+        ...(frete && Object.keys(frete).length ? { cep, frete, endereco } : {}),
         // Indicação: quem divulgou o produto para este cliente (ganha 2% quando o pedido for entregue).
         ...(state.indicacao && state.indicacao.ref ? { ref: state.indicacao.ref } : {}),
         ...(ponto ? { destLat: ponto.lat, destLng: ponto.lon } : {}),

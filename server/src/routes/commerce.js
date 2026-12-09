@@ -13,14 +13,15 @@ const ORDER_STATUS = ['Recebido', 'Preparando', 'A caminho', 'Entregue', 'Cancel
 // ENTREGUE (cancelado não paga), uma vez por pedido.
 export const INDICACAO = { pct: 2, minCents: 50, extraLojaPct: 5 };
 
-export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fiscal, protecao, teleGratis, lojaPlano, crm, freteNacional }) {
+export default function commerceRoutes(r, deps) {
+  const { db, cfg, wallet, hub, biometria, fiscal, protecao, teleGratis, lojaPlano, crm, freteNacional } = deps;
   const companyOf = (userId) => db.prepare('SELECT * FROM companies WHERE owner_id = ?').get(userId);
   const myCompany = (user) => {
     const c = companyOf(user.id);
     if (!c) fail(403, 'Só contas de empresa (CNPJ) podem fazer isso.');
     return c;
   };
-  const companyView = (c) => c && { id: c.id, name: c.name, segment: c.segment, about: c.about, logo: c.logo, address: c.address, lat: c.lat, lng: c.lng, cep: c.cep ? formatarCep(c.cep) : null, ownerId: c.owner_id, indicacaoExtra: c.indicacao_extra_pct || 0 };
+  const companyView = (c) => c && { id: c.id, name: c.name, segment: c.segment, about: c.about, logo: c.logo, address: c.address, lat: c.lat, lng: c.lng, cep: c.cep ? formatarCep(c.cep) : null, envio: jsonDe(c.envio), ownerId: c.owner_id, indicacaoExtra: c.indicacao_extra_pct || 0 };
   const SECOES = ['mercearia', 'hortifruti', 'acougue', 'frios', 'padaria', 'congelados', 'limpeza', 'bebidas', 'outros'];
   const secaoOf = (v) => {
     if (v === undefined || v === null || v === '') return null;
@@ -48,6 +49,34 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
   const productView = (p) => ({ id: p.id, companyId: p.company_id, company: p.company_name, name: p.name, description: p.description, category: p.category, secao: p.secao || null, classe: p.classe || null, subclasse: p.subclasse || null, modos: p.modos ? JSON.parse(p.modos) : null, maioridade: !!p.maioridade, price: toReais(p.price), stock: p.stock, photo: p.photo, sponsored: !!p.sponsored, active: !!p.active, pesoG: p.peso_g || null, altCm: p.alt_cm || null, largCm: p.larg_cm || null, compCm: p.comp_cm || null });
   // Peso (g) e medidas (cm) do produto embalado: para a cotação do frete nacional. Vazio = pacote padrão.
   const medida = (v, nome, max) => (v === undefined ? undefined : v === null || v === '' || Number(v) === 0 ? null : int(v, nome, { min: 1, max }));
+  // Endereço completo (rua, número, bairro, cidade, UF): o que a transportadora pede na etiqueta.
+  const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+  const enderecoDe = (e, quem, { telefone = false } = {}) => {
+    if (!e || typeof e !== 'object') fail(400, `Informe o endereço ${quem}.`);
+    const t = (v, nome, max, opt) => str(v, nome, { optional: !!opt, max, min: opt ? 0 : 1 });
+    const end = {
+      rua: t(e.rua, `a rua ${quem}`, 100),
+      numero: t(e.numero, `o número ${quem}`, 10),
+      complemento: t(e.complemento, 'o complemento', 40, true) || '',
+      bairro: t(e.bairro, `o bairro ${quem}`, 60),
+      cidade: t(e.cidade, `a cidade ${quem}`, 60),
+      uf: String(e.uf || '').toUpperCase().slice(0, 2),
+    };
+    if (!UFS.includes(end.uf)) fail(400, `Estado (UF) inválido no endereço ${quem}.`);
+    if (telefone || e.telefone) {
+      const tel = soDigitos(e.telefone);
+      if (tel.length < 10 || tel.length > 11) fail(400, `Informe o telefone ${quem} com DDD.`);
+      end.telefone = tel;
+    }
+    return end;
+  };
+  const jsonDe = (t) => {
+    try {
+      return t ? JSON.parse(t) : null;
+    } catch (e) {
+      return null;
+    }
+  };
   const medidasDe = (body) => {
     const f = {};
     const m = { peso_g: medida(body.pesoG, 'o peso (g)', 30000), alt_cm: medida(body.altCm, 'a altura (cm)', 100), larg_cm: medida(body.largCm, 'a largura (cm)', 100), comp_cm: medida(body.compCm, 'o comprimento (cm)', 100) };
@@ -84,6 +113,8 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
       if (body.cep && !cepValido(body.cep)) fail(400, 'CEP inválido: use os 8 números.');
       f.cep = body.cep ? soDigitos(body.cep) : null;
     }
+    // Endereço de despacho (vai como remetente na etiqueta) e telefone da loja.
+    if (body.envio !== undefined) f.envio = body.envio ? JSON.stringify(enderecoDe(body.envio, 'da loja', { telefone: true })) : null;
     // Bônus de indicação da loja: 0 (desligado) ou 5% a mais para quem indicar os produtos dela.
     if (body.indicacaoExtra !== undefined) f.indicacao_extra_pct = body.indicacaoExtra ? INDICACAO.extraLojaPct : 0;
     const k = Object.keys(f);
@@ -248,6 +279,8 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
     const cepDestino = fretes.size ? soDigitos(body.cep) : null;
     const address = str(body.address, 'o endereço', { optional: true, max: 200 });
     if (fretes.size && (!address || address.length < 10)) fail(400, 'Para enviar pela transportadora, informe o endereço completo (rua e número).');
+    // Endereço completo do cliente (vai como destinatário na etiqueta).
+    const destinoEnd = fretes.size && body.endereco ? JSON.stringify(enderecoDe(body.endereco, 'de entrega', { telefone: true })) : null;
     // Ponto do endereço no mapa (para a central de entregas achar o entregador e a rota).
     // Quem indicou (link de indicação): conta real, ativa, e não pode ser o próprio comprador.
     const refUser = body.ref ? db.prepare("SELECT id FROM users WHERE id = ? AND status = 'ativo' AND kind != 'sistema'").get(String(body.ref)) : null;
@@ -292,7 +325,7 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
         if (frete) wallet.move('realys', 'saldo', frete, 'Frete', `Frete ${fr.nome} do pedido ${id}`, id);
         const t = now();
         db.prepare('INSERT INTO orders (id, buyer_id, company_id, total, from_gift, from_wallet, fee, protection, address, status, created_at, updated_at, dest_lat, dest_lng) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, user.id, companyId, total, fromGift, fromWallet, fee, prot, address, 'Recebido', t, t, destino ? destino.lat : null, destino ? destino.lng : null);
-        if (fr) db.prepare('UPDATE orders SET frete = ?, frete_servico = ?, frete_nome = ?, frete_prazo = ?, cep_destino = ? WHERE id = ?').run(frete, fr.id, fr.nome, fr.prazoDias, cepDestino, id);
+        if (fr) db.prepare('UPDATE orders SET frete = ?, frete_servico = ?, frete_nome = ?, frete_prazo = ?, cep_destino = ?, destino = ?, frete_pacotes = ? WHERE id = ?').run(frete, fr.id, fr.nome, fr.prazoDias, cepDestino, destinoEnd, JSON.stringify(fr.pacotes || []), id);
         // Indicação: guarda quem indicou (o dono da loja não ganha indicação da própria venda).
         if (refId && refId !== g.owner) {
           const extra = (db.prepare('SELECT indicacao_extra_pct FROM companies WHERE id = ?').get(companyId) || {}).indicacao_extra_pct || 0;
@@ -317,7 +350,7 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
   const orderView = (o) => ({
     id: o.id, company: o.company_name, companyId: o.company_id, buyer: o.buyer_name, total: toReais(o.total), protection: toReais(o.protection || 0), fromGift: toReais(o.from_gift),
     fromWallet: toReais(o.from_wallet), status: o.status, address: o.address, createdAt: o.created_at, updatedAt: o.updated_at,
-    frete: o.frete ? { valor: toReais(o.frete), nome: o.frete_nome, prazoDias: o.frete_prazo, cep: o.cep_destino ? formatarCep(o.cep_destino) : null, rastreio: o.rastreio || null } : null,
+    frete: o.frete ? { valor: toReais(o.frete), nome: o.frete_nome, prazoDias: o.frete_prazo, cep: o.cep_destino ? formatarCep(o.cep_destino) : null, rastreio: o.rastreio || null, situacao: o.rastreio_status || null, etiqueta: !!o.me_ids } : null,
     items: db.prepare('SELECT product_id AS productId, name, price, qty FROM order_items WHERE order_id = ?').all(o.id).map((i) => ({ ...i, price: toReais(i.price) })),
   });
   const ORDER_SQL = 'SELECT o.*, c.name AS company_name, b.name AS buyer_name FROM orders o JOIN companies c ON c.id = o.company_id JOIN users b ON b.id = o.buyer_id';
@@ -341,7 +374,7 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
   r.get('/companies/me/orders', ({ user }) => db.prepare(`${ORDER_SQL} WHERE o.company_id = ? ORDER BY o.created_at DESC LIMIT 100`).all(myCompany(user).id).map(orderView));
 
   // A loja muda o status. Cancelar devolve o dinheiro ao cliente (no mesmo bolso de onde saiu) e o estoque.
-  r.patch('/orders/:id', ({ user, params, body }) => {
+  r.patch('/orders/:id', async ({ user, params, body }) => {
     const c = myCompany(user);
     const o = db.prepare('SELECT * FROM orders WHERE id = ? AND company_id = ?').get(params.id, c.id);
     if (!o) fail(404, 'Pedido não encontrado na sua loja.');
@@ -351,6 +384,19 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
     if (body.status !== 'Cancelado' && lojaPlano) lojaPlano.exigir(c);
     // Venda: o lojista confirma o rosto para mexer no pedido.
     biometria.consume(user.id, 'venda', o.id);
+    // Cancelar pedido com etiqueta: o pacote não pode ter sido postado; a etiqueta é cancelada no
+    // Melhor Envio (o valor volta para o saldo do Realyz lá).
+    if (body.status === 'Cancelado' && o.me_ids) {
+      if (o.rastreio_status === 'postado' || o.rastreio_status === 'entregue') fail(409, 'O pacote já foi postado na transportadora: não dá para cancelar. Fale com o cliente pelo chat.');
+      if (o.rastreio_status !== 'cancelada') {
+        try {
+          await freteNacional.cancelar(jsonDe(o.me_ids) || [], `Pedido ${o.id} cancelado por ${c.name}`);
+        } catch (e) {
+          fail(502, `Não foi possível cancelar a etiqueta: ${e.message}`, 'melhor_envio');
+        }
+        db.prepare("UPDATE orders SET rastreio_status = 'cancelada' WHERE id = ?").run(o.id);
+      }
+    }
     tx(db, () => {
       if (body.status === 'Cancelado') {
         wallet.move(c.owner_id, 'saldo', -(o.total - o.fee), 'Vendas', `Pedido ${o.id} cancelado`, o.id);
@@ -387,6 +433,103 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
     hub.send(o.buyer_id, 'order', { id: o.id, company: c.name, status: body.status });
     return orderView(db.prepare(`${ORDER_SQL} WHERE o.id = ?`).get(o.id));
   });
+
+  // ── Etiqueta do frete nacional ──
+  // A loja toca em "Gerar etiqueta": o Realyz compra a etiqueta no Melhor Envio (com o frete que o
+  // cliente já pagou), gera e devolve o link do PDF. O pedido passa para "Preparando" (o cliente não
+  // cancela mais sozinho: a etiqueta já foi paga).
+  const pedidoDaLoja = (user, id) => {
+    const c = myCompany(user);
+    const o = db.prepare('SELECT * FROM orders WHERE id = ? AND company_id = ?').get(String(id), c.id);
+    if (!o) fail(404, 'Pedido não encontrado na sua loja.');
+    return { c, o };
+  };
+  const idsDe = (o) => jsonDe(o.me_ids) || [];
+  const gerando = new Set(); // pedidos com etiqueta sendo comprada agora (evita comprar duas vezes)
+  r.post('/orders/:id/etiqueta', async ({ user, params }) => {
+    const { c, o } = pedidoDaLoja(user, params.id);
+    if (!o.frete_servico) fail(409, 'Este pedido não tem frete por transportadora.');
+    if (o.me_ids) fail(409, 'A etiqueta deste pedido já foi gerada.', 'etiqueta_ja_gerada');
+    if (o.status === 'Cancelado' || o.status === 'Entregue') fail(409, `Este pedido já está ${o.status.toLowerCase()}.`);
+    if (!freteNacional || !freteNacional.ligado()) fail(503, 'O frete nacional não está ligado no servidor.');
+    if (lojaPlano) lojaPlano.exigir(c);
+    const envio = jsonDe(c.envio);
+    if (!envio || !c.cep) fail(409, 'Preencha o endereço de despacho da loja (CEP, rua, número, bairro, cidade e telefone) antes de gerar a etiqueta.', 'loja_sem_endereco');
+    const destino = jsonDe(o.destino);
+    if (!destino || !o.cep_destino) fail(409, 'Este pedido não tem o endereço completo do cliente. Combine a entrega com ele pelo chat.', 'pedido_sem_endereco');
+    if (gerando.has(o.id)) fail(409, 'A etiqueta deste pedido já está sendo gerada. Aguarde um instante.');
+    gerando.add(o.id);
+    try {
+      const dono = db.prepare('SELECT email, phone FROM users WHERE id = ?').get(c.owner_id) || {};
+      const cliente = db.prepare('SELECT name, doc, email, phone FROM users WHERE id = ?').get(o.buyer_id) || {};
+      const itens = db.prepare('SELECT name, qty, price FROM order_items WHERE order_id = ?').all(o.id);
+      const nota = db.prepare("SELECT chave FROM fiscal_notas WHERE tipo = 'nfe' AND ref = ? AND status = 'emitida' AND chave IS NOT NULL").get(o.id);
+      const r = await freteNacional.gerarEtiqueta({
+        servico: o.frete_servico,
+        pedidoId: o.id,
+        de: { nome: c.name, cnpj: c.cnpj, email: dono.email, telefone: envio.telefone || dono.phone, ...envio, cep: c.cep },
+        para: { nome: cliente.name, cpf: cliente.doc && cliente.doc.length === 11 ? cliente.doc : undefined, cnpj: cliente.doc && cliente.doc.length === 14 ? cliente.doc : undefined, email: cliente.email, ...destino, telefone: destino.telefone || cliente.phone, cep: o.cep_destino },
+        produtos: itens.map((i) => ({ nome: i.name, qtd: i.qty, valorCents: i.price })),
+        pacotes: jsonDe(o.frete_pacotes) || [],
+        seguroCents: o.total,
+        nfeChave: nota ? nota.chave : null,
+      });
+      const t = now();
+      db.prepare("UPDATE orders SET me_ids = ?, etiqueta_url = ?, rastreio_status = 'etiqueta', status = CASE WHEN status = 'Recebido' THEN 'Preparando' ELSE status END, updated_at = ? WHERE id = ?").run(JSON.stringify(r.ids), r.url, t, o.id);
+      if (o.status === 'Recebido') hub.send(o.buyer_id, 'order', { id: o.id, company: c.name, status: 'Preparando' });
+      return { url: r.url, pedido: orderView(db.prepare(`${ORDER_SQL} WHERE o.id = ?`).get(o.id)) };
+    } catch (e) {
+      if (e.status && !e.code) fail(502, e.message, 'melhor_envio');
+      throw e;
+    } finally {
+      gerando.delete(o.id);
+    }
+  });
+  // Imprimir de novo: link novo do PDF (o link antigo pode expirar).
+  r.get('/orders/:id/etiqueta', async ({ user, params }) => {
+    const { o } = pedidoDaLoja(user, params.id);
+    if (!o.me_ids) fail(404, 'A etiqueta deste pedido ainda não foi gerada.');
+    try {
+      const url = await freteNacional.imprimir(idsDe(o));
+      if (url) db.prepare('UPDATE orders SET etiqueta_url = ? WHERE id = ?').run(url, o.id);
+      return { url: url || o.etiqueta_url };
+    } catch (e) {
+      if (o.etiqueta_url) return { url: o.etiqueta_url };
+      fail(502, e.message, 'melhor_envio');
+    }
+  });
+  // Rastreio: confere no Melhor Envio e guarda o código. Postado → "A caminho".
+  const SITUACAO = { pending: 'etiqueta', released: 'etiqueta', generated: 'etiqueta', posted: 'postado', delivered: 'entregue', canceled: 'cancelada', undelivered: 'nao_entregue' };
+  async function atualizarRastreio(o) {
+    if (!o.me_ids || !freteNacional || !freteNacional.ligado()) return o;
+    const r = await freteNacional.rastrear(idsDe(o));
+    const sit = SITUACAO[r.status] || r.status || o.rastreio_status;
+    const vaiACaminho = (sit === 'postado' || sit === 'entregue') && (o.status === 'Recebido' || o.status === 'Preparando');
+    db.prepare(`UPDATE orders SET rastreio = COALESCE(?, rastreio), rastreio_status = ?, rastreio_em = ?${vaiACaminho ? ", status = 'A caminho', updated_at = ?" : ''} WHERE id = ?`).run(...[r.codigo, sit, now(), ...(vaiACaminho ? [now()] : []), o.id]);
+    if (vaiACaminho) {
+      const c = db.prepare('SELECT name FROM companies WHERE id = ?').get(o.company_id) || {};
+      hub.send(o.buyer_id, 'order', { id: o.id, company: c.name, status: 'A caminho' });
+    }
+    return db.prepare(`${ORDER_SQL} WHERE o.id = ?`).get(o.id);
+  }
+  r.post('/orders/:id/rastreio', async ({ user, params }) => {
+    const o = db.prepare('SELECT o.* FROM orders o JOIN companies c ON c.id = o.company_id WHERE o.id = ? AND (o.buyer_id = ? OR c.owner_id = ?)').get(String(params.id), user.id, user.id);
+    if (!o) fail(404, 'Pedido não encontrado.');
+    if (!o.me_ids) return orderView(db.prepare(`${ORDER_SQL} WHERE o.id = ?`).get(o.id));
+    // No máximo uma consulta a cada 10 min por pedido.
+    if (o.rastreio_em && now() - o.rastreio_em < 10 * 60000) return orderView(db.prepare(`${ORDER_SQL} WHERE o.id = ?`).get(o.id));
+    try {
+      return orderView(await atualizarRastreio(o));
+    } catch (e) {
+      return orderView(db.prepare(`${ORDER_SQL} WHERE o.id = ?`).get(o.id));
+    }
+  });
+  // De tempos em tempos (app.js): confere o rastreio dos pedidos com etiqueta ainda não entregues.
+  deps.conferirRastreios = async () => {
+    const lista = db.prepare("SELECT * FROM orders WHERE me_ids IS NOT NULL AND status NOT IN ('Entregue','Cancelado') AND COALESCE(rastreio_status,'') NOT IN ('entregue','cancelada') AND (rastreio_em IS NULL OR rastreio_em < ?) LIMIT 50").all(now() - 2 * 3600000);
+    for (const o of lista) await atualizarRastreio(o).catch(() => {});
+    return lista.length;
+  };
 
   // O cliente cancela enquanto a loja ainda não começou a preparar (status "Recebido").
   // Quem cancela paga as taxas: a comissão do Realyz e a taxa de proteção ficam retidas;

@@ -395,5 +395,10 @@ export function createApp(cfg) {
     } catch (e) {}
   }, 60000);
   if (crmTimer.unref) crmTimer.unref();
-  return { server, db, hub, wallet, privacidade: deps.privacidade, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
+  // Rastreio dos envios por transportadora (Melhor Envio): confere a cada hora; postado → "A caminho".
+  const rastreioTimer = setInterval(() => {
+    if (deps.conferirRastreios && deps.freteNacional && deps.freteNacional.ligado()) deps.conferirRastreios().catch(() => {});
+  }, 3600000);
+  if (rastreioTimer.unref) rastreioTimer.unref();
+  return { server, db, hub, wallet, privacidade: deps.privacidade, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, conferirRastreios: () => deps.conferirRastreios(), close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); clearInterval(rastreioTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
 }

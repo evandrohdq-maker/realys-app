@@ -43,7 +43,8 @@ export default function FreteNacional({ state, onChange }) {
   const [escolhas, setEscolhas] = useState({}); // companyId → opção
   const ultimo = useRef('');
   // Endereço de entrega (a transportadora precisa dele completo).
-  const [end, setEnd] = useState({ rua: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' });
+  const [end, setEnd] = useState({ rua: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '', telefone: '' });
+  const [cepAchado, setCepAchado] = useState(false); // o CEP já trouxe cidade e UF
   const enderecoTexto = () => {
     const d = soDigitos(cep);
     const linha1 = [end.rua.trim(), end.numero.trim(), end.complemento.trim()].filter(Boolean).join(', ');
@@ -64,7 +65,10 @@ export default function FreteNacional({ state, onChange }) {
       frete[id] = o.id;
       total += o.preco;
     }
-    onChange && onChange({ cep: soDigitos(cep), frete, total: +total.toFixed(2), address: enderecoTexto(), enderecoOk: !!(end.rua.trim() && end.numero.trim()) });
+    const tel = String(end.telefone || '').replace(/\D/g, '');
+    const enderecoOk = !!(end.rua.trim() && end.numero.trim() && end.bairro.trim() && end.cidade.trim() && /^[A-Za-z]{2}$/.test(end.uf.trim()) && tel.length >= 10 && tel.length <= 11);
+    const endereco = { rua: end.rua.trim(), numero: end.numero.trim(), complemento: end.complemento.trim(), bairro: end.bairro.trim(), cidade: end.cidade.trim(), uf: end.uf.trim().toUpperCase(), telefone: tel };
+    onChange && onChange({ cep: soDigitos(cep), frete, total: +total.toFixed(2), address: enderecoTexto(), endereco, enderecoOk });
   }, [escolhas, end]);
 
   const calcular = async (d = soDigitos(cep)) => {
@@ -72,7 +76,10 @@ export default function FreteNacional({ state, onChange }) {
     setErro('');
     setCarregando(true);
     try {
-      enderecoDoCep(d).then((e) => e && setEnd((x) => ({ ...x, ...e, rua: e.rua || x.rua })));
+      enderecoDoCep(d).then((e) => {
+        setCepAchado(!!(e && e.cidade));
+        if (e) setEnd((x) => ({ ...x, ...e, rua: e.rua || x.rua, bairro: e.bairro || x.bairro }));
+      });
       const r = await cotarFrete(state, d);
       ultimo.current = d;
       setRes(r);
@@ -156,9 +163,15 @@ export default function FreteNacional({ state, onChange }) {
             <TextInput style={[styles.cep, { flex: 0.6 }]} value={end.numero} onChangeText={(t) => setEnd({ ...end, numero: t })} placeholder="Número" placeholderTextColor={colors.muted} maxLength={10} accessibilityLabel="Número" />
             <TextInput style={[styles.cep, { marginLeft: 6 }]} value={end.complemento} onChangeText={(t) => setEnd({ ...end, complemento: t })} placeholder="Complemento (opcional)" placeholderTextColor={colors.muted} maxLength={40} accessibilityLabel="Complemento" />
           </Row>
-          {!end.cidade ? (
-            <TextInput style={[styles.cep, { marginTop: 6 }]} value={end.bairro} onChangeText={(t) => setEnd({ ...end, bairro: t })} placeholder="Bairro" placeholderTextColor={colors.muted} maxLength={60} accessibilityLabel="Bairro" />
+          {/* Bairro: o CEP de cidade pequena às vezes não traz; aí a pessoa digita. */}
+          <TextInput style={[styles.cep, { marginTop: 6 }]} value={end.bairro} onChangeText={(t) => setEnd({ ...end, bairro: t })} placeholder="Bairro" placeholderTextColor={colors.muted} maxLength={60} accessibilityLabel="Bairro" />
+          {!cepAchado ? (
+            <Row style={{ marginTop: 6 }}>
+              <TextInput style={styles.cep} value={end.cidade} onChangeText={(t) => setEnd({ ...end, cidade: t })} placeholder="Cidade" placeholderTextColor={colors.muted} maxLength={60} accessibilityLabel="Cidade" />
+              <TextInput style={[styles.cep, { flex: 0.3, marginLeft: 6 }]} value={end.uf} onChangeText={(t) => setEnd({ ...end, uf: t.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() })} placeholder="UF" placeholderTextColor={colors.muted} maxLength={2} autoCapitalize="characters" accessibilityLabel="Estado (UF)" />
+            </Row>
           ) : null}
+          <TextInput style={[styles.cep, { marginTop: 6 }]} value={end.telefone} onChangeText={(t) => setEnd({ ...end, telefone: t.replace(/[^\d() -]/g, '').slice(0, 16) })} placeholder="Celular com DDD (para a transportadora)" placeholderTextColor={colors.muted} keyboardType="phone-pad" accessibilityLabel="Celular com DDD" />
         </View>
       ) : null}
     </Card>
