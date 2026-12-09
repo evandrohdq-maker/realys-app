@@ -13,6 +13,7 @@ import { Photo } from './ui';
 import { stockOf } from '../productOptions';
 import { isFoodStore } from '../data';
 import { isServerId, cotarFreteProduto, ultimoCep, guardarCep, preferirFrete } from '../serverShop';
+import { EscolherEndereco, principal } from './Enderecos';
 
 let EV = null;
 try {
@@ -79,7 +80,8 @@ function Sheet({ p }) {
   };
   // Frete antes do carrinho: CEP → opções com preço e prazo (o mesmo cálculo do carrinho).
   const comFrete = temFrete(p, state);
-  const [cep, setCep] = useState(() => ultimoCep());
+  // CEP: o último usado; se não tiver, o do endereço principal salvo.
+  const [cep, setCep] = useState(() => ultimoCep() || ((principal(state) || {}).cep || ''));
   const [frete, setFrete] = useState(null); // resposta do servidor
   const [freteErro, setFreteErro] = useState('');
   const [calculando, setCalculando] = useState(false);
@@ -186,6 +188,14 @@ function Sheet({ p }) {
             {comFrete ? (
               <View style={st.frete}>
                 <Text style={st.optTitle}>Frete e prazo</Text>
+                <EscolherEndereco
+                  style={{ marginTop: 8 }}
+                  selecionado={((state.enderecos || []).find((e) => e.cep === String(cep || '').replace(/\D/g, '')) || {}).id}
+                  onEscolher={(e) => {
+                    setCep(e.cep);
+                    calcular(e.cep);
+                  }}
+                />
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                   <TextInput
                     style={st.cep}

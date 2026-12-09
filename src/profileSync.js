@@ -42,6 +42,8 @@ export function payloadOf(state) {
     savedReels: state.savedReels || {},
     savedPosts: state.savedPosts || {},
     colecoes: state.colecoes || [],
+    // Endereços de entrega: só o dono vê (iguais no app e no site).
+    enderecos: state.enderecos || [],
     // Etiquetas das rádios e canais (mesmas no app e no site).
     etiquetas: state.etiquetas,
   };

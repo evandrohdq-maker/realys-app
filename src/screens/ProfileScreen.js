@@ -41,6 +41,7 @@ import { isArtistClass } from '../artistShows';
 import { GamerPanel } from '../components/GamerProfile';
 import { StoriesSalvos } from '../components/Destacar';
 import { SalvosComColecoes } from '../components/Colecoes';
+import { MeusEnderecos } from '../components/Enderecos';
 import { segOfService } from '../providerSegments';
 
 // Perfil responsivo pela função: cada classe vê só as ferramentas dela.
@@ -176,6 +177,7 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
   const ehArtista = isArtistClass(socialCls) || (!!state.myProvider && segOfService(state.myProvider.service) === 'artistas');
   const [checking, setChecking] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
+  const [enderecosOpen, setEnderecosOpen] = useState(false);
   const [cvOpen, setCvOpen] = useState(false); // Meu currículo (conta real)
   const [editing, setEditing] = useState(false);
   const [previewing, setPreviewing] = useState(false); // ver o perfil como os outros veem
@@ -399,6 +401,7 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
             t: myPages(state).length ? `Minhas páginas · ${myPages(state).length}` : 'Criar página',
             go: () => nav(myPages(state).length ? { tab: 'paginas', seg: 'minhas' } : { tab: 'paginas', seg: 'minhas', criar: true }),
           },
+          { k: 'enderecos', icon: 'location-outline', t: 'Endereços de entrega', extra: (state.enderecos || []).length ? String(state.enderecos.length) : null, go: () => setEnderecosOpen(true) },
           { k: 'wallet', icon: 'wallet-outline', t: 'Carteira', extra: 'R$ ••••', cor: '#1E9E5A', go: () => setWalletOpen(true) }, // verde: cor de dinheiro
           // Operador da central 24 h (designado pelo administrador).
           state.user && state.user.central ? { k: 'central', icon: 'shield-outline', t: 'Central 24 h', go: () => nav({ tab: 'central' }) } : null,
@@ -660,6 +663,7 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
       <SupportCenter visible={helpOpen} onClose={() => setHelpOpen(false)} />
       <TaxasModal visible={taxasOpen} onClose={() => setTaxasOpen(false)} />
       <WalletScreen visible={walletOpen} onClose={() => setWalletOpen(false)} />
+      <MeusEnderecos visible={enderecosOpen} onClose={() => setEnderecosOpen(false)} />
       <ProfileEditor visible={editing} onClose={() => setEditing(false)} />
       <ProfilePreviewModal visible={previewing} onClose={() => setPreviewing(false)} />
       <PeopleSearchModal visible={friendsOpen} onClose={() => setFriendsOpen(false)} navigate={navigate} />
