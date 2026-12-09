@@ -8,7 +8,7 @@ import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, brl } from '../theme';
 import { Card, Row, Photo } from './ui';
-import { cotarFrete, linhasDoServidor, conectado } from '../serverShop';
+import { cotarFrete, linhasDoServidor, conectado, ultimoCep, guardarCep, fretePreferido } from '../serverShop';
 
 const MOTIVO = {
   comida: null, // comida é entrega local: não mostra nada
@@ -36,7 +36,7 @@ async function enderecoDoCep(d) {
 export default function FreteNacional({ state, onChange }) {
   const linhas = conectado(state) ? linhasDoServidor(state) : [];
   const assinatura = linhas.map((c) => `${c.productId}x${c.qty}`).join(',');
-  const [cep, setCep] = useState('');
+  const [cep, setCep] = useState(() => ultimoCep()); // já vem o CEP usado na tela do produto
   const [res, setRes] = useState(null);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
@@ -57,6 +57,9 @@ export default function FreteNacional({ state, onChange }) {
     setRes(null);
     setEscolhas({});
     ultimo.current = '';
+    // Já tem CEP (da tela do produto ou de antes): calcula sozinho, sem precisar digitar de novo.
+    const d = soDigitos(cep);
+    if (d.length === 8 && linhas.length) calcular(d);
   }, [assinatura]);
   useEffect(() => {
     const frete = {};
@@ -75,6 +78,7 @@ export default function FreteNacional({ state, onChange }) {
     if (d.length !== 8) return setErro('Digite os 8 números do CEP.');
     setErro('');
     setCarregando(true);
+    guardarCep(d);
     try {
       enderecoDoCep(d).then((e) => {
         setCepAchado(!!(e && e.cidade));
@@ -85,7 +89,8 @@ export default function FreteNacional({ state, onChange }) {
       setRes(r);
       // Já marca a opção mais barata de cada loja (a pessoa pode trocar).
       const pre = {};
-      for (const l of r.lojas || []) if (l.opcoes && l.opcoes.length) pre[l.companyId] = l.opcoes[0];
+      // A transportadora que a pessoa escolheu na tela do produto, se ainda existir; se não, a mais barata.
+      for (const l of r.lojas || []) if (l.opcoes && l.opcoes.length) pre[l.companyId] = l.opcoes.find((o) => o.nome === fretePreferido(l.companyId)) || l.opcoes[0];
       setEscolhas(pre);
     } catch (e) {
       setErro(e.message || 'Não foi possível calcular o frete.');

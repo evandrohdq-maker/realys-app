@@ -1,4 +1,4 @@
-import { openProduct } from '../../../components/ProductSheet';
+import { openProduct, addOrChoose } from '../../../components/ProductSheet';
 import { ComoFuncionaCard } from '../../../components/ComoFunciona';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import LinkCard from '../../../components/LinkCard';
@@ -249,7 +249,7 @@ function ShopTab({ goTo, explore, navigate }) {
   const grid = withSponsored(featured, sponsored);
   const stores = state.stores.filter((st) => !isFoodStore(st)).sort(byStoreTrust(state));
   const demo = demoVisivel(state, 'loja');
-  const add = (p) => dispatch({ type: 'ADD_TO_CART', productId: p.id });
+  const add = (p) => addOrChoose(dispatch, p); // produto de loja real: abre a tela com o frete antes
   // Toque no anúncio da vitrine: mostra o produto e leva para a loja ou para o carrinho.
   const openAd = (ad) => {
     const p = state.products.find((x) => x.id === ad.productId);
@@ -588,7 +588,7 @@ function PromoTab() {
                 <Ionicons name="time-outline" size={11} color={colors.accent} /> {until}
               </Text>
             </View>
-            <TouchableOpacity style={styles.addRound} onPress={() => dispatch({ type: 'ADD_TO_CART', productId: p.id })} accessibilityLabel="Adicionar ao carrinho">
+            <TouchableOpacity style={styles.addRound} onPress={() => addOrChoose(dispatch, p)} accessibilityLabel="Adicionar ao carrinho">
               <Ionicons name="cart" size={18} color={colors.onPrimary} />
             </TouchableOpacity>
           </View>

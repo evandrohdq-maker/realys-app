@@ -1,4 +1,4 @@
-import { openProduct } from './ProductSheet';
+import { openProduct, needsChoice } from './ProductSheet';
 import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Modal, ScrollView } from 'react-native';
 import { Text } from '../responsive';
@@ -187,7 +187,7 @@ export function ShopProductCard({ p, storeName, onAdd, style, sponsored, onPress
       {storeName ? <Text style={styles.prodStore}>{storeName}</Text> : null}
       <Text style={styles.prodPrice}>{brl(p.price)}</Text>
       {p.stock === undefined || p.stock > 0 ? (
-        <TouchableOpacity style={[styles.addBtn, dark && { backgroundColor: NIGHT }]} onPress={() => (p.options && p.options.length ? openProduct(p) : onAdd && onAdd())} accessibilityLabel={`Adicionar ${p.name} ao carrinho`}>
+        <TouchableOpacity style={[styles.addBtn, dark && { backgroundColor: NIGHT }]} onPress={() => (needsChoice(p) ? openProduct(p) : onAdd && onAdd())} accessibilityLabel={`Adicionar ${p.name} ao carrinho`}>
           <Ionicons name="add" size={16} color={dark ? GOLD : colors.onPrimary} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.addText, dark && { color: GOLD }]}>Carrinho</Text>
         </TouchableOpacity>

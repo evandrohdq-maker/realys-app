@@ -247,6 +247,31 @@ export const aPagar = (state, totalLocal, frete = 0) => (conectado(state) ? tota
 
 // Frete nacional: quanto custa e quanto demora para chegar no CEP (uma lista de opções por loja).
 // Devolve { ligado, cep, lojas: [{ companyId, company, opcoes: [{ id, nome, preco, prazoDias }], estimado, motivo }] }.
+// Frete de um produto só, na tela do produto (antes de pôr no carrinho).
+export async function cotarFreteProduto(productId, qty, cep) {
+  if (!isServerId(productId)) return { ligado: false, lojas: [] };
+  return api('POST', '/frete/cotar', { cep, items: [{ productId: productId.slice(SRV.length), qty: Math.max(1, qty || 1) }] });
+}
+
+// Último CEP usado (tela do produto e carrinho usam o mesmo, para a pessoa digitar uma vez só).
+let cepGuardado = '';
+const CHAVE_CEP = 'realyz_cep_frete';
+try {
+  require('@react-native-async-storage/async-storage').default.getItem(CHAVE_CEP).then((v) => { if (v && !cepGuardado) cepGuardado = v; }).catch(() => {});
+} catch (e) {}
+export const ultimoCep = () => cepGuardado;
+// Transportadora escolhida na tela do produto (por loja): o carrinho já vem com ela marcada.
+const preferidas = {};
+export const preferirFrete = (companyId, nomeOpcao) => companyId && nomeOpcao && (preferidas[companyId] = nomeOpcao);
+export const fretePreferido = (companyId) => preferidas[companyId] || null;
+export function guardarCep(d) {
+  if (!/^\d{8}$/.test(String(d || ''))) return;
+  cepGuardado = d;
+  try {
+    require('@react-native-async-storage/async-storage').default.setItem(CHAVE_CEP, d).catch(() => {});
+  } catch (e) {}
+}
+
 export async function cotarFrete(state, cep) {
   const linhas = linhasDoServidor(state);
   if (!conectado(state) || !linhas.length) return { ligado: false, lojas: [] };
