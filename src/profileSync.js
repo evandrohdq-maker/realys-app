@@ -37,6 +37,11 @@ export function payloadOf(state) {
     // Stories salvos: só o dono vê (o servidor não devolve isto no perfil dos outros).
     storyArchive: (state.storyArchive || []).slice(0, 200),
     extraPerfil: state.extraPerfil,
+    // Salvos e coleções: só o dono vê (o perfil público não devolve nada disto). Vão para a conta para
+    // aparecer iguais no celular e no site.
+    savedReels: state.savedReels || {},
+    savedPosts: state.savedPosts || {},
+    colecoes: state.colecoes || [],
     // Etiquetas das rádios e canais (mesmas no app e no site).
     etiquetas: state.etiquetas,
   };
@@ -45,6 +50,7 @@ export function payloadOf(state) {
     delete data.creations;
   }
   if (JSON.stringify(data).length > 850 * 1024) delete data.storyArchive;
+  if (JSON.stringify(data).length > 850 * 1024) delete data.savedPosts;
   if (JSON.stringify(data).length > 850 * 1024) delete data.mural;
   return data;
 }
