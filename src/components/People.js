@@ -28,6 +28,7 @@ import { conectado } from '../serverShop';
 import { openServerProfile } from './ServerProfile';
 import { refreshFriends, useServerFriends } from '../serverFriends';
 import { artistByRef } from '../artistShows';
+import { EmAltaGrade } from './TrendsNoFeed';
 import { guardarBusca, tirarBusca, limparBuscas, useBuscasRecentes } from '../buscasRecentes';
 
 // Foto do perfil: tocar abre os stories da pessoa (anel dourado = tem story novo);
@@ -716,6 +717,8 @@ export function PeopleSearchModal({ visible, onClose, navigate }) {
               ))}
             </>
           ) : null}
+          {/* Lupa sem nada digitado: o que está em alta (como o Explorar do Instagram). */}
+          {!q.trim() ? <EmAltaGrade max={9} onVerTudo={navigate ? () => (onClose(), navigate({ tab: 'stories', top: 'trends' })) : null} /> : null}
           {/* Seus amigos de verdade primeiro (tocar em "Amigos" no perfil abre aqui). */}
           {!q.trim() && srv.on && srv.friends.length ? (
             <>

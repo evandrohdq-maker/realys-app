@@ -3,13 +3,15 @@
 // E a dica, mostrada uma vez só, de que arrastar a tela do Início para os lados abre Trends e Reels
 // (no app, o Trends saiu da barra de cima).
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform, Image } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
 import { useStore } from '../store';
 import { colors, soft } from '../theme';
 import { ClipStrip } from './AdKit';
+import { ReelsViewer } from './Reels';
+import { shortNum } from '../adsData';
 import { SHOP_CLIPS, FOOD_CLIPS, MERCADO_CLIPS, SERVICE_CLIPS, NEGOCIO_CLIPS, COMMUNITY_CLIPS } from '../adsData';
 
 const pontos = (r) => (r.likes || 0) * 3 + (r.views || 0) + (r.comments || 0) * 5; // o mesmo do Trends
@@ -51,6 +53,39 @@ export function TrendsNoFeed({ k = 0 }) {
   );
 }
 
+// Busca (lupa do topo) sem nada digitado: grade "Em alta", como o Explorar do Instagram.
+export function EmAltaGrade({ onVerTudo, max = 12 }) {
+  const todos = useEmAlta();
+  const [abrir, setAbrir] = useState(null);
+  const lista = todos.slice(0, max);
+  if (!lista.length) return null;
+  return (
+    <View style={{ marginTop: 6 }}>
+      <View style={st.gradeHead}>
+        <Text style={st.gradeT}>🔥 Em alta</Text>
+        {onVerTudo ? (
+          <TouchableOpacity onPress={onVerTudo} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel="Ver o Trends">
+            <Text style={st.verT}>Ver Trends</Text>
+            <Ionicons name="chevron-forward" size={14} color={colors.primaryDark} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+      <View style={st.grade}>
+        {lista.map((r, i) => (
+          <TouchableOpacity key={r.id} style={st.cel} onPress={() => setAbrir(i)} activeOpacity={0.9} accessibilityLabel={`Ver ${r.title || 'Reel'}`}>
+            {r.poster ? <Image source={typeof r.poster === 'string' ? { uri: r.poster } : r.poster} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+            <View style={st.celFoot}>
+              <Ionicons name="play" size={11} color="#fff" />
+              <Text style={st.celT}>{shortNum(r.views || 0)}</Text>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <ReelsViewer reels={lista} index={abrir} onClose={() => setAbrir(null)} />
+    </View>
+  );
+}
+
 const CHAVE_DICA = 'realyz_dica_arrastar_v1';
 
 // Dica de uma vez só: some no "Entendi" (ou no X) e não volta mais neste aparelho.
@@ -87,6 +122,12 @@ const st = StyleSheet.create({
   box: { marginTop: 4, marginBottom: 12 },
   ver: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', marginTop: -6, paddingVertical: 4 },
   verT: { color: colors.primaryDark, fontWeight: '700', fontSize: 13, marginRight: 2 },
+  gradeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, marginBottom: 8 },
+  gradeT: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  grade: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -1 },
+  cel: { width: '33.333%', aspectRatio: 9 / 14, padding: 1, backgroundColor: '#14120E', borderWidth: 1, borderColor: colors.bg, overflow: 'hidden' },
+  celFoot: { position: 'absolute', left: 6, bottom: 5, flexDirection: 'row', alignItems: 'center' },
+  celT: { color: '#fff', fontSize: 11, fontWeight: '700', marginLeft: 3, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
   dica: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
   dicaIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' },
   dicaT: { color: colors.text, fontWeight: '800', fontSize: 14 },
