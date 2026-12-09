@@ -6,7 +6,7 @@
 // (A rádio tem a barrinha dela em RadioKit.js, que também é flutuante.)
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Alert, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, useWindowDimensions, Platform } from 'react-native';
 import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import Floating from './Floating';
@@ -142,6 +142,20 @@ export function TvFloat({ bottom = 150 }) {
   // Janelinha por cima dos outros apps: só o vídeo do canal (src/pip.js).
   // Minimizar: o Realyz sai da frente e o vídeo fica numa janelinha; o som continua.
   const pip = () => minimizeApp('tv');
+  // Computador: pede a tela cheia do navegador já no clique (pedir depois, no efeito, o navegador pode recusar).
+  const telaCheia = () => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined' && !full) {
+      try {
+        const el = document.documentElement;
+        const pedir = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (pedir && !document.fullscreenElement) {
+          const r = pedir.call(el);
+          if (r && r.catch) r.catch(() => {});
+        }
+      } catch (e) {}
+    }
+    rot.toggle();
+  };
   return (
     <Floating full={inPip || full} place={{ right: 12, bottom }} style={[st.tv, { width: w, height: h }]}>
       {EV ? (
@@ -183,7 +197,7 @@ export function TvFloat({ bottom = 150 }) {
         <TouchableOpacity onPress={pip} style={st.btn} hitSlop={6} accessibilityLabel="Minimizar: continuar assistindo com a tela livre">
           <Ionicons name="remove" size={17} color="#fff" />
         </TouchableOpacity>
-        <TouchableOpacity onPress={rot.toggle} style={st.btn} hitSlop={6} accessibilityLabel={full ? 'Sair da tela cheia' : 'Tela cheia'}>
+        <TouchableOpacity onPress={telaCheia} style={st.btn} hitSlop={6} accessibilityLabel={full ? 'Sair da tela cheia' : 'Tela cheia'}>
           <Ionicons name={full ? 'contract' : 'expand'} size={15} color="#fff" />
         </TouchableOpacity>
         <TouchableOpacity onPress={stopTv} style={st.btn} hitSlop={6} accessibilityLabel="Fechar o canal">
