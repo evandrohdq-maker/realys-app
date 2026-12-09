@@ -9,6 +9,11 @@ export const ORDER_DEADLINE = { food: 60 * 60000, shop: 7 * 86400000 };
 
 const DONE = ['Entregue', 'Reembolsado', 'Cancelado'];
 
+// O pedido é de comida? Vale a marca gravada na compra (food). Ter entregador NÃO quer dizer comida:
+// roupa, eletrônico etc. também vão de motoboy. Pedidos antigos sem a marca: pela loja ser restaurante.
+export const pedidoDeComida = (o, stores = [], isFoodStore = () => false) =>
+  !!o && (o.food != null ? !!o.food : isFoodStore((stores || []).find((x) => x.name === o.store)));
+
 export const orderDeadline = (o) => o.deadline || (o.at ? o.at + (o.food ? ORDER_DEADLINE.food : ORDER_DEADLINE.shop) : null);
 export const orderLate = (o, now = Date.now()) => !DONE.includes(o.status) && !!orderDeadline(o) && now > orderDeadline(o);
 

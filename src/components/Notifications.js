@@ -8,6 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
 import { colors, brl } from '../theme';
 import { memberById } from '../people';
+import { pedidoDeComida } from '../orderContact';
+import { isFoodStore } from '../data';
 import { wantsNotify, favLiveAlerts, streamerKey, useFavs } from '../favorites';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -23,7 +25,7 @@ export function buildNotifs(state) {
   });
   (state.orders || []).forEach((o) => {
     if (o.status === 'Entregue' || o.status === 'Reembolsado') return;
-    out.push({ id: `ped-${o.id}-${o.status}`, at: o.at, icon: o.courier ? 'bicycle-outline' : 'cube-outline', text: `Pedido ${o.store ? `em ${o.store}` : ''}: ${String(o.status).toLowerCase()}`, sub: 'Ver em Pedidos', go: { tab: 'pedidos', seg: o.courier ? 'comida' : 'compras' } });
+    out.push({ id: `ped-${o.id}-${o.status}`, at: o.at, icon: o.courier ? 'bicycle-outline' : 'cube-outline', text: `Pedido ${o.store ? `em ${o.store}` : ''}: ${String(o.status).toLowerCase()}`, sub: 'Ver em Pedidos', go: { tab: 'pedidos', seg: pedidoDeComida(o, state.stores, isFoodStore) ? 'comida' : 'compras' } });
   });
   (state.visits || []).forEach((v) => {
     if (v.status === 'aceita') out.push({ id: `vis-${v.id}-aceita`, at: v.at, icon: 'construct-outline', text: `${first(v.provider && v.provider.name)} aceitou o seu chamado`, sub: v.serviceLabel || 'Serviço', go: { tab: 'pedidos', seg: 'servicos' } });
