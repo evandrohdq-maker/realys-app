@@ -18,7 +18,9 @@ const respostaME = [
 ];
 
 test('opção do Melhor Envio: usa o preço e prazo com desconto da conta; com erro fica de fora', () => {
-  assert.deepEqual(daOpcao(respostaME[0]), { id: '1', nome: 'Correios PAC', empresa: 'Correios', logo: 'https://x/correios.png', precoCents: 2250, prazoDias: 9 });
+  assert.deepEqual(daOpcao(respostaME[0]), { id: '1', nome: 'Correios PAC', empresa: 'Correios', logo: 'https://x/correios.png', precoCents: 2250, prazoDias: 9, pacotes: [] });
+  assert.equal(daOpcao({ id: 12, name: 'éFácil', price: '18.13', company: { name: 'LATAM Cargo' } }), null, 'pede agência: fica de fora');
+  assert.deepEqual(daOpcao({ ...respostaME[0], packages: [{ weight: '0.30', dimensions: { height: 6, width: 11, length: 16 } }] }).pacotes, [{ alt: 6, larg: 11, comp: 16, peso: 0.3 }]);
   assert.equal(daOpcao(respostaME[2]), null);
   assert.equal(daOpcao({ id: 9, name: 'X', price: '0' }), null);
 });
@@ -66,9 +68,26 @@ test('cotação: POST com token, sandbox por padrão, ordenada pelo preço e gua
 // ── Pelo app (servidor de verdade, Melhor Envio falso) ──
 let app, base, dir;
 let precoPac = '22.50';
+// Melhor Envio falso para a etiqueta: guarda as chamadas e responde como a API.
+const chamadasME = [];
+let semSaldo = false;
+let statusRastreio = 'released';
+async function meFalso(url, op) {
+  const caminho = new URL(url).pathname;
+  const corpo = op.body ? JSON.parse(op.body) : null;
+  chamadasME.push({ caminho, metodo: op.method, corpo });
+  if (caminho === '/api/v2/me/cart' && op.method === 'POST') return { status: 201, json: { id: `me-${chamadasME.length}` } };
+  if (caminho.startsWith('/api/v2/me/cart/') && op.method === 'DELETE') return { status: 204, json: null };
+  if (caminho.endsWith('/shipment/checkout')) return semSaldo ? { status: 422, json: { message: 'Saldo insuficiente para a compra.' } } : { status: 200, json: { purchase: { id: 'p1' } } };
+  if (caminho.endsWith('/shipment/generate')) return { status: 200, json: {} };
+  if (caminho.endsWith('/shipment/print')) return { status: 200, json: { url: 'https://melhorenvio.com.br/imprimir/abc' } };
+  if (caminho.endsWith('/shipment/tracking')) return { status: 200, json: { [corpo.orders[0]]: { status: statusRastreio, tracking: statusRastreio === 'posted' ? 'AB123456789BR' : null } } };
+  if (caminho.endsWith('/shipment/cancel')) return { status: 200, json: {} };
+  return { status: 404, json: { message: 'não existe' } };
+}
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'realys-frete-'));
-  const freteNacional = makeFreteNacional({ cfg: { melhorEnvioToken: 'tk' }, buscar: async () => respostaME.map((x) => (x.id === 1 ? { ...x, custom_price: precoPac } : x)) });
+  const freteNacional = makeFreteNacional({ cfg: { melhorEnvioToken: 'tk' }, buscar: async () => respostaME.map((x) => (x.id === 1 ? { ...x, custom_price: precoPac } : x)), chamar: meFalso });
   app = createApp(loadConfig({ dataDir: dir, jwtSecret: 'segredo-de-teste', testDeposits: true, verificacaoAcoes: false, orderFeePct: 10, freteNacional }));
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${app.server.address().port}`;
@@ -126,7 +145,7 @@ test('carrinho cota o frete, o pedido cobra o frete do servidor e o cancelamento
   const realyzDepois = app.db.prepare("SELECT balance FROM wallets WHERE user_id = 'realys'").get().balance;
   assert.equal(realyzDepois - realyzAntes, 599 + 99 + 2250); // comissão + proteção + frete (centavos)
   const meus = await ok('GET', '/orders', cli.accessToken);
-  assert.deepEqual(meus[0].frete, { valor: 22.5, nome: 'Correios PAC', prazoDias: 9, cep: '01310-100', rastreio: null });
+  assert.deepEqual(meus[0].frete, { valor: 22.5, nome: 'Correios PAC', prazoDias: 9, cep: '01310-100', rastreio: null, situacao: null, etiqueta: false });
 
   // Cliente cancela antes de a loja preparar: frete volta inteiro (comissão e proteção ficam).
   const cancel = await ok('POST', `/orders/${o.id}/cancelar`, cli.accessToken);
@@ -137,3 +156,73 @@ test('carrinho cota o frete, o pedido cobra o frete do servidor e o cancelamento
   const o2 = (await ok('POST', '/orders', cli.accessToken, { items: itens })).orders[0];
   assert.equal(o2.frete, 0);
 });
+
+test('etiqueta: a loja gera, imprime, o rastreio avança e o cancelamento devolve a etiqueta', async () => {
+  const loja = await ok('POST', '/auth/signup', null, { kind: 'empresa', titularNome: 'Titular Envio', titularCpf: '39053344705', name: 'Loja Envio', doc: '45.723.174/0001-10', username: 'lojaenvio', email: 'le@t.com', password: 'senha1234', aceiteTermos: TERMO_ADESAO_VERSAO, segment: 'Roupas' });
+  const cli = await ok('POST', '/auth/signup', null, { kind: 'pessoa', name: 'Cliente Etiqueta', doc: '11144477735', username: 'clienteetq', email: 'ce@t.com', password: 'senha1234', nascimento: '10/05/1990', aceiteTermos: TERMO_ADESAO_VERSAO });
+  const p = await ok('POST', '/products', loja.accessToken, { name: 'Jaqueta', price: 120, stock: 5, category: 'Roupas' });
+  await ok('POST', '/wallet/deposit', cli.accessToken, { amount: 500 });
+  await ok('PATCH', '/companies/me', loja.accessToken, { cep: '99010000' });
+  await ok('POST', '/companies/me/plano', loja.accessToken, { plan: 'mensal' });
+  const itens = [{ productId: p.id, qty: 1 }];
+  const endereco = { rua: 'Av. Paulista', numero: '1000', bairro: 'Bela Vista', cidade: 'São Paulo', uf: 'SP', telefone: '(11) 98888-7777' };
+  const comprar = async () => (await ok('POST', '/orders', cli.accessToken, { items: itens, cep: '01310100', frete: { [p.companyId]: '1' }, address: 'Av. Paulista, 1000 - São Paulo/SP', endereco })).orders[0];
+  const o = await comprar();
+
+  // Sem o endereço de despacho da loja: não gera.
+  let r = await call('POST', `/orders/${o.id}/etiqueta`, loja.accessToken);
+  assert.equal(r.data.code, 'loja_sem_endereco');
+  assert.equal((await call('PATCH', '/companies/me', loja.accessToken, { envio: { rua: 'Rua Morom', numero: '10', bairro: 'Centro', cidade: 'Passo Fundo', uf: 'XX', telefone: '54999998888' } })).status, 400);
+  const c = await ok('PATCH', '/companies/me', loja.accessToken, { envio: { rua: 'Rua Morom', numero: '10', bairro: 'Centro', cidade: 'Passo Fundo', uf: 'rs', telefone: '(54) 99999-8888' } });
+  assert.equal(c.envio.uf, 'RS');
+
+  // Sem saldo no Melhor Envio: erro claro e o envio sai do carrinho deles.
+  semSaldo = true;
+  r = await call('POST', `/orders/${o.id}/etiqueta`, loja.accessToken);
+  assert.equal(r.status, 502);
+  assert.match(r.data.error, /Sem saldo/);
+  assert.ok(chamadasME.some((x) => x.metodo === 'DELETE'));
+  semSaldo = false;
+
+  // Outra pessoa não gera a etiqueta da loja.
+  assert.equal((await call('POST', `/orders/${o.id}/etiqueta`, cli.accessToken)).status, 403);
+
+  chamadasME.length = 0;
+  const g = await ok('POST', `/orders/${o.id}/etiqueta`, loja.accessToken);
+  assert.equal(g.url, 'https://melhorenvio.com.br/imprimir/abc');
+  assert.equal(g.pedido.status, 'Preparando');
+  assert.equal(g.pedido.frete.etiqueta, true);
+  const cart = chamadasME.find((x) => x.caminho === '/api/v2/me/cart').corpo;
+  assert.equal(cart.service, 1);
+  assert.equal(cart.from.company_document, '45723174000110');
+  assert.equal(cart.from.city, 'Passo Fundo');
+  assert.equal(cart.from.postal_code, '99010000');
+  assert.equal(cart.to.document, '11144477735');
+  assert.equal(cart.to.phone, '11988887777');
+  assert.equal(cart.to.address, 'Av. Paulista');
+  assert.equal(cart.products[0].unitary_value, '120.00');
+  assert.equal(cart.options.insurance_value, 120);
+  assert.equal((await call('POST', `/orders/${o.id}/etiqueta`, loja.accessToken)).data.code, 'etiqueta_ja_gerada');
+  assert.equal((await ok('GET', `/orders/${o.id}/etiqueta`, loja.accessToken)).url, 'https://melhorenvio.com.br/imprimir/abc');
+  // Com a etiqueta paga, o cliente não cancela mais sozinho.
+  assert.equal((await call('POST', `/orders/${o.id}/cancelar`, cli.accessToken)).status, 409);
+
+  // Postado: código de rastreio e pedido "A caminho".
+  statusRastreio = 'posted';
+  assert.equal(await app.conferirRastreios(), 1);
+  const meu = (await ok('GET', '/orders', cli.accessToken)).find((x) => x.id === o.id);
+  assert.equal(meu.status, 'A caminho');
+  assert.equal(meu.frete.rastreio, 'AB123456789BR');
+  assert.equal(meu.frete.situacao, 'postado');
+  // Já postado: a loja não cancela.
+  assert.equal((await call('PATCH', `/orders/${o.id}`, loja.accessToken, { status: 'Cancelado' })).status, 409);
+
+  // Outro pedido: etiqueta gerada e a loja cancela → etiqueta cancelada no Melhor Envio.
+  statusRastreio = 'released';
+  const o2 = await comprar();
+  await ok('POST', `/orders/${o2.id}/etiqueta`, loja.accessToken);
+  chamadasME.length = 0;
+  await ok('PATCH', `/orders/${o2.id}`, loja.accessToken, { status: 'Cancelado' });
+  assert.ok(chamadasME.some((x) => x.caminho.endsWith('/shipment/cancel')));
+});
+

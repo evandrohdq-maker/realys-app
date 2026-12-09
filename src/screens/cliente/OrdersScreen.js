@@ -3,11 +3,11 @@ import React, { useEffect, useState } from 'react';
 import { GuaranteeButton } from '../../components/Guarantee';
 import { orderCovered, protectionFee, PROTECTION_TEXT } from '../../guarantee';
 import { ReversePost, Subscriptions, LotusNudges } from '../../components/Engage';
-import { View, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Alert, Linking } from 'react-native';
 import { Text } from '../../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore, cartTotal, storeOf } from '../../store';
-import { finalizarCompra, aPagar, cancelarPedido } from '../../serverShop';
+import { finalizarCompra, aPagar, cancelarPedido, atualizarRastreio } from '../../serverShop';
 import MusicCart from '../../components/MusicCart';
 import FreteNacional from '../../components/FreteNacional';
 import { SegTabs } from '../../components/AdKit';
@@ -184,15 +184,15 @@ function CartTab({ onPaid }) {
   const fromGift = Math.min(state.giftCredits || 0, total);
   const hasFood = foodStores.length > 0;
   const pay = () => {
-    if (freteSel.total > 0 && !freteSel.enderecoOk) return Alert.alert('Falta o endereço', 'Preencha a rua e o número para a transportadora entregar.');
+    if (freteSel.total > 0 && !freteSel.enderecoOk) return Alert.alert('Falta o endereço', 'Preencha rua, número, bairro, cidade, UF e o celular com DDD para a transportadora entregar.');
     const avail = state.wallet + (state.giftCredits || 0);
     const due = aPagar(state, total, freteSel.total);
     if (due > avail) return askPix({ amount: due, available: avail, label: 'Carrinho', onPaid: finish });
     finish();
   };
   const finish = async () => {
-    if (freteSel.total > 0 && !freteSel.enderecoOk) return Alert.alert('Falta o endereço', 'Preencha a rua e o número para a transportadora entregar.');
-    const r = await finalizarCompra(state, dispatch, { cep: freteSel.cep, frete: freteSel.frete, address: freteSel.total > 0 ? freteSel.address : undefined });
+    if (freteSel.total > 0 && !freteSel.enderecoOk) return Alert.alert('Falta o endereço', 'Preencha rua, número, bairro, cidade, UF e o celular com DDD para a transportadora entregar.');
+    const r = await finalizarCompra(state, dispatch, { cep: freteSel.cep, frete: freteSel.frete, address: freteSel.total > 0 ? freteSel.address : undefined, endereco: freteSel.total > 0 ? freteSel.endereco : undefined });
     if (!r.ok) return Alert.alert('Compra não finalizada', r.message);
     onPaid(hasFood);
     Alert.alert('Pedido confirmado! ✅', 'Pagamento protegido: o valor fica retido pelo Realyz e só é liberado para a loja quando você confirmar a entrega.');
@@ -566,8 +566,18 @@ export default function OrdersScreen({ navigate, explore }) {
             {o.frete ? (
               <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>
                 📦 {o.frete.nome || 'Transportadora'}{o.frete.valor ? ` · ${brl(o.frete.valor)}` : ''}{o.frete.prazoDias ? ` · até ${o.frete.prazoDias} dias úteis depois de postado` : ''}
-                {o.frete.rastreio ? `\nRastreio: ${o.frete.rastreio}` : o.status !== 'Entregue' && o.status !== 'Cancelado' ? '\nO código de rastreio aparece aqui quando a loja postar.' : ''}
+                {o.frete.rastreio ? '' : o.status !== 'Entregue' && o.status !== 'Cancelado' ? (o.frete.etiqueta ? '\nEtiqueta pronta: a loja vai postar o pacote. O rastreio aparece aqui.' : '\nO código de rastreio aparece aqui quando a loja postar.') : ''}
               </Text>
+            ) : null}
+            {o.frete && o.frete.rastreio ? (
+              <TouchableOpacity onPress={() => Linking.openURL(`https://melhorrastreio.com.br/rastreio/${encodeURIComponent(o.frete.rastreio)}`)} accessibilityLabel={`Rastrear o pacote ${o.frete.rastreio}`}>
+                <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 13, marginTop: 4 }}>🔎 Rastrear: {o.frete.rastreio} ›</Text>
+              </TouchableOpacity>
+            ) : null}
+            {o.frete && o.frete.etiqueta && o.serverId && o.status !== 'Entregue' && o.status !== 'Cancelado' ? (
+              <TouchableOpacity onPress={() => atualizarRastreio(o, dispatch).catch(() => {})} accessibilityLabel="Atualizar o rastreio">
+                <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>↻ Atualizar rastreio</Text>
+              </TouchableOpacity>
             ) : null}
             {o.status === 'A caminho' && !o.frete ? (
               <TouchableOpacity style={styles.trackBtn} onPress={() => setTrack({ order: o })} activeOpacity={0.85} accessibilityLabel="Acompanhar a entrega no mapa">

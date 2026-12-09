@@ -2003,6 +2003,18 @@ const MIGRATIONS = [
   ALTER TABLE orders ADD COLUMN cep_destino TEXT;
   ALTER TABLE orders ADD COLUMN rastreio TEXT;
   `,
+  // Etiqueta do frete nacional: endereço de despacho da loja (rua, número, bairro, cidade, UF,
+  // telefone, em JSON), endereço completo do cliente, caixas cotadas, envios no Melhor Envio,
+  // link do PDF da etiqueta e situação do rastreio.
+  `
+  ALTER TABLE companies ADD COLUMN envio TEXT;
+  ALTER TABLE orders ADD COLUMN destino TEXT;
+  ALTER TABLE orders ADD COLUMN frete_pacotes TEXT;
+  ALTER TABLE orders ADD COLUMN me_ids TEXT;
+  ALTER TABLE orders ADD COLUMN etiqueta_url TEXT;
+  ALTER TABLE orders ADD COLUMN rastreio_status TEXT;
+  ALTER TABLE orders ADD COLUMN rastreio_em INTEGER;
+  `,
 ];
 
 export function openDb(file) {

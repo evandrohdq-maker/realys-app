@@ -546,8 +546,9 @@ Shopee), taxa da Uber e da 99, GetNinjas, Sympla e TikTok Live.
 
 - [x] Cotação no carrinho (CEP → opções de cada loja com preço e prazo), frete cobrado pelo servidor,
       endereço pelo CEP (ViaCEP), peso/medidas no cadastro do produto, CEP da loja no painel de pedidos.
-- [ ] **Conta no sandbox** (sandbox.melhorenvio.com.br) → gerar token → `MELHOR_ENVIO_TOKEN` no .env da VPS.
-- [ ] **Etiqueta**: o Realyz compra e gera a etiqueta pela API (carrinho → checkout → gerar → imprimir)
-      quando a loja marca "pronto para enviar"; código de rastreio no pedido.
-- [ ] Conta de verdade no Melhor Envio (CNPJ do Realyz), saldo para as etiquetas e `MELHOR_ENVIO_SANDBOX=false`.
+- [x] Conta real no Melhor Envio, token no .env da VPS, `MELHOR_ENVIO_SANDBOX=false` (o sandbox bloqueia o IP da Hetzner).
+- [x] **Etiqueta**: a loja toca em "Gerar etiqueta" no pedido → carrinho → compra → geração → PDF; rastreio
+      conferido a cada hora (postado → "A caminho"); cancelar pedido cancela a etiqueta.
+- [ ] **Saldo na conta do Melhor Envio** (Pix) para pagar as etiquetas.
+- [ ] LATAM Cargo, Azul Cargo e Buslog ficaram de fora (pedem escolher a agência na compra).
 
