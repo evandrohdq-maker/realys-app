@@ -105,10 +105,12 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
       return [];
     });
 
-  const buscarTudo = async (q) => {
+  // comYoutube: falso enquanto a pessoa digita (só a Apple, sem gastar a cota do YouTube);
+  // verdadeiro quando ela aperta buscar.
+  const buscarTudo = async (q, { comYoutube = true } = {}) => {
     const termo = limpa(q, 80).toLowerCase();
     if (termo.length < 2) return { apple: [], youtube: [], youtubeLigado: !!chaveYt };
-    const [a, y] = await Promise.all([seguro(apple(termo), 'apple'), seguro(youtube(termo), 'youtube')]);
+    const [a, y] = await Promise.all([seguro(apple(termo), 'apple'), comYoutube ? seguro(youtube(termo), 'youtube') : Promise.resolve([])]);
     return { apple: a, youtube: y, youtubeLigado: !!chaveYt };
   };
 

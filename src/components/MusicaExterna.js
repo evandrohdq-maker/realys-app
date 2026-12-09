@@ -246,31 +246,41 @@ export function SugestoesExternas() {
   return <Faixas titulo="Sugestões para você" sub={`Fora do Realyz · ${r.estilos.join(', ')}. Ouça a prévia ou o clipe; a música completa fica na loja.`} apple={r.apple} youtube={r.youtube} />;
 }
 
-// Resultado da busca fora do Realyz. Só busca quando "termo" muda (a pessoa apertou buscar).
-export function BuscaExterna({ termo }) {
+// Resultado da busca fora do Realyz. Enquanto a pessoa digita, vem só a Apple (atualiza sozinho);
+// ao apertar buscar (youtube = true), entram também os clipes do YouTube.
+export function BuscaExterna({ termo, youtube = false }) {
   const [r, setR] = useState(null);
   const [carregando, setCarregando] = useState(false);
   const ultimo = useRef('');
   useEffect(() => {
     const q = String(termo || '').trim();
-    if (q.length < 2) return setR(null);
-    if (q === ultimo.current) return;
-    ultimo.current = q;
+    if (q.length < 2) {
+      ultimo.current = '';
+      return setR(null);
+    }
+    const chave = q.toLowerCase() + (youtube ? '|yt' : '');
+    if (chave === ultimo.current) return;
+    ultimo.current = chave;
     let vivo = true;
     setCarregando(true);
-    buscarExterna(q)
+    buscarExterna(q, youtube)
       .then((x) => vivo && setR(x))
-      .catch(() => vivo && setR(null))
+      .catch(() => {})
       .finally(() => vivo && setCarregando(false));
     return () => {
       vivo = false;
     };
-  }, [termo]);
+  }, [termo, youtube]);
   useEffect(() => () => pararPrevia(), []);
-  if (carregando) return <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} />;
-  if (!r) return null;
-  if (!r.apple.length && !r.youtube.length) return <Text style={st.sub}>Nada encontrado fora do Realyz.</Text>;
-  return <Faixas titulo="Fora do Realyz" sub="Músicas de outros artistas: prévia ou clipe aqui, a completa na loja. Não são vendidas no Realyz." apple={r.apple} youtube={r.youtube} />;
+  // Enquanto busca de novo, o resultado anterior continua na tela (sem piscar).
+  if (!r) return carregando ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} /> : null;
+  if (!r.apple.length && !r.youtube.length) return carregando ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} /> : <Text style={st.sub}>Nada encontrado fora do Realyz.</Text>;
+  return (
+    <View style={{ opacity: carregando ? 0.6 : 1 }}>
+      <Faixas titulo="Fora do Realyz" sub="Ouça a prévia aqui; a completa fica na loja. Não são vendidas no Realyz." apple={r.apple} youtube={r.youtube} />
+      {!youtube && r.youtubeLigado ? <Text style={st.credito}>Aperte buscar no teclado para ver também os clipes do YouTube.</Text> : null}
+    </View>
+  );
 }
 
 const st = StyleSheet.create({
