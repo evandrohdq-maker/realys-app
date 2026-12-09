@@ -10,7 +10,8 @@
 //   - Etiqueta: a loja toca em "Gerar etiqueta" → o Realyz põe o envio no carrinho do Melhor Envio,
 //     paga com o saldo da conta do Realyz (o frete que o cliente já pagou), gera e devolve o link do
 //     PDF para imprimir. Depois o rastreio é conferido de tempos em tempos.
-//   - LATAM Cargo, Azul Cargo e Buslog pedem a agência de postagem escolhida à mão: ficam de fora.
+//   - LATAM Cargo, Azul Cargo e Buslog pedem a agência de postagem: a loja escolhe a dela uma vez no
+//     painel; sem agência escolhida, essas transportadoras não aparecem para os clientes daquela loja.
 import { buscarJson as buscarJsonPadrao } from './acervoFontes.js';
 
 const MIN = 60000;
@@ -45,12 +46,12 @@ export function produtoParaCotacao(p, qty) {
 }
 
 // Uma opção da resposta do Melhor Envio no formato do Realyz (ou null se veio com erro/sem preço).
-// Transportadoras que exigem escolher a agência na compra da etiqueta (o Realyz ainda não faz isso).
+// Transportadoras que exigem a agência de postagem na compra da etiqueta.
 const PEDE_AGENCIA = /latam|azul|buslog/i;
+export const pedeAgencia = (nomeEmpresa) => PEDE_AGENCIA.test(String(nomeEmpresa || ''));
 
 export function daOpcao(x) {
   if (!x || x.error || x.id == null) return null;
-  if (PEDE_AGENCIA.test((x.company && x.company.name) || '')) return null;
   const preco = Number(x.custom_price != null ? x.custom_price : x.price);
   if (!Number.isFinite(preco) || preco <= 0) return null;
   const prazo = Number(x.custom_delivery_time != null ? x.custom_delivery_time : x.delivery_time);
@@ -62,6 +63,8 @@ export function daOpcao(x) {
     logo: (x.company && x.company.picture) || null,
     precoCents: Math.round(preco * 100),
     prazoDias: Number.isFinite(prazo) && prazo > 0 ? prazo : null,
+    empresaId: x.company && x.company.id != null ? String(x.company.id) : null,
+    pedeAgencia: pedeAgencia(empresa),
     // Como o Melhor Envio embalou (caixas, medidas e peso): é o que vai na etiqueta.
     pacotes: (Array.isArray(x.packages) ? x.packages : []).map((k) => ({
       alt: Number((k.dimensions || {}).height) || 0,
@@ -177,6 +180,7 @@ export function makeFreteNacional({ cfg = {}, buscar = buscarJsonPadrao, chamar 
         if (envio.nfeChave) options.invoice = { key: envio.nfeChave };
         const r = await api('/api/v2/me/cart', 'POST', {
           service: Number(envio.servico),
+          ...(envio.agencia ? { agency: Number(envio.agencia) } : {}),
           from: pessoa(envio.de),
           to: pessoa(envio.para),
           products: envio.produtos.map((p) => ({ name: p.nome, quantity: p.qtd, unitary_value: (p.valorCents / 100).toFixed(2) })),
@@ -215,5 +219,35 @@ export function makeFreteNacional({ cfg = {}, buscar = buscarJsonPadrao, chamar 
     for (const id of ids) await api('/api/v2/me/shipment/cancel', 'POST', { order: { id, reason_id: '2', description: motivo.slice(0, 100) } });
   }
 
-  return { ligado, cotar, gerarEtiqueta, imprimir, rastrear, cancelar, limparCache: () => cache.clear() };
+  // Transportadoras que pedem agência (LATAM, Azul, Buslog...): [{ id, nome, logo }].
+  const lento = new Map(); // listas que quase não mudam: guardadas 1 dia
+  const guardado = async (chave, fn) => {
+    const c = lento.get(chave);
+    if (c && c.ate > agora()) return c.valor;
+    const valor = await fn();
+    lento.set(chave, { ate: agora() + 24 * 60 * MIN, valor });
+    return valor;
+  };
+  async function transportadorasComAgencia() {
+    if (!ligado()) return [];
+    return guardado('empresas', async () => {
+      const r = await api('/api/v2/me/shipment/companies', 'GET');
+      return (Array.isArray(r) ? r : []).filter((x) => pedeAgencia(x.name)).map((x) => ({ id: String(x.id), nome: x.name, logo: x.picture || null }));
+    });
+  }
+  // Agências de uma transportadora numa cidade: [{ id, nome, endereco }].
+  async function agencias(empresaId, uf, cidade) {
+    if (!ligado()) return [];
+    const q = `company=${encodeURIComponent(empresaId)}&country=BR&state=${encodeURIComponent(uf)}&city=${encodeURIComponent(cidade)}`;
+    return guardado(`ag|${q}`, async () => {
+      const r = await api(`/api/v2/me/shipment/agencies?${q}`, 'GET');
+      return (Array.isArray(r) ? r : []).map((a) => {
+        const e = a.address || {};
+        const cid = (e.city && (e.city.city || e.city.name)) || '';
+        return { id: String(a.id), nome: a.name || a.company_name || `Agência ${a.id}`, endereco: [[e.address, e.number].filter(Boolean).join(', '), e.district, cid].filter(Boolean).join(' - ') };
+      });
+    });
+  }
+
+  return { ligado, cotar, gerarEtiqueta, imprimir, rastrear, cancelar, transportadorasComAgencia, agencias, limparCache: () => (cache.clear(), lento.clear()) };
 }

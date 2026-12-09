@@ -15,11 +15,14 @@ const respostaME = [
   { id: 1, name: 'PAC', price: '25.10', custom_price: '22.50', delivery_time: 8, custom_delivery_time: 9, company: { id: 1, name: 'Correios', picture: 'https://x/correios.png' } },
   { id: 2, name: 'SEDEX', price: '45.00', custom_price: '41.90', delivery_time: 3, custom_delivery_time: 4, company: { id: 1, name: 'Correios' } },
   { id: 3, name: '.Package', error: 'Transportadora não atende este trecho.', company: { id: 2, name: 'Jadlog' } },
+  { id: 12, name: 'éFácil', price: '19.00', custom_price: '18.13', delivery_time: 5, custom_delivery_time: 5, company: { id: 6, name: 'LATAM Cargo' } },
 ];
 
 test('opção do Melhor Envio: usa o preço e prazo com desconto da conta; com erro fica de fora', () => {
-  assert.deepEqual(daOpcao(respostaME[0]), { id: '1', nome: 'Correios PAC', empresa: 'Correios', logo: 'https://x/correios.png', precoCents: 2250, prazoDias: 9, pacotes: [] });
-  assert.equal(daOpcao({ id: 12, name: 'éFácil', price: '18.13', company: { name: 'LATAM Cargo' } }), null, 'pede agência: fica de fora');
+  assert.deepEqual(daOpcao(respostaME[0]), { id: '1', nome: 'Correios PAC', empresa: 'Correios', logo: 'https://x/correios.png', precoCents: 2250, prazoDias: 9, empresaId: '1', pedeAgencia: false, pacotes: [] });
+  const latam = daOpcao(respostaME[3]);
+  assert.equal(latam.pedeAgencia, true);
+  assert.equal(latam.empresaId, '6');
   assert.deepEqual(daOpcao({ ...respostaME[0], packages: [{ weight: '0.30', dimensions: { height: 6, width: 11, length: 16 } }] }).pacotes, [{ alt: 6, larg: 11, comp: 16, peso: 0.3 }]);
   assert.equal(daOpcao(respostaME[2]), null);
   assert.equal(daOpcao({ id: 9, name: 'X', price: '0' }), null);
@@ -47,7 +50,7 @@ test('cotação: POST com token, sandbox por padrão, ordenada pelo preço e gua
   const fn = makeFreteNacional({ cfg: { melhorEnvioToken: 'tk', melhorEnvioEmail: 'a@b.com' }, buscar });
   const linhas = [{ p: { id: 'p1', price: 5990 }, qty: 1 }];
   const r = await fn.cotar('99010-000', '01310-100', linhas);
-  assert.deepEqual(r.opcoes.map((o) => o.id), ['1', '2']);
+  assert.deepEqual(r.opcoes.map((o) => o.id), ['12', '1', '2']);
   assert.equal(r.estimado, true);
   const c = chamadas[0];
   assert.equal(c.url, 'https://sandbox.melhorenvio.com.br/api/v2/me/shipment/calculate');
@@ -83,6 +86,8 @@ async function meFalso(url, op) {
   if (caminho.endsWith('/shipment/print')) return { status: 200, json: { url: 'https://melhorenvio.com.br/imprimir/abc' } };
   if (caminho.endsWith('/shipment/tracking')) return { status: 200, json: { [corpo.orders[0]]: { status: statusRastreio, tracking: statusRastreio === 'posted' ? 'AB123456789BR' : null } } };
   if (caminho.endsWith('/shipment/cancel')) return { status: 200, json: {} };
+  if (caminho.endsWith('/shipment/companies')) return { status: 200, json: [{ id: 1, name: 'Correios' }, { id: 6, name: 'LATAM Cargo', picture: 'https://x/latam.png' }] };
+  if (caminho.endsWith('/shipment/agencies')) return { status: 200, json: [{ id: 345, name: 'LATAM Passo Fundo', address: { address: 'Av. Brasil', number: '100', district: 'Centro', city: { city: 'Passo Fundo' } } }] };
   return { status: 404, json: { message: 'não existe' } };
 }
 before(async () => {
@@ -126,7 +131,7 @@ test('carrinho cota o frete, o pedido cobra o frete do servidor e o cancelamento
 
   q = await ok('POST', '/frete/cotar', cli.accessToken, { cep: '01310100', items: itens });
   assert.equal(q.ligado, true);
-  assert.deepEqual(q.lojas[0].opcoes.map((o) => [o.nome, o.preco, o.prazoDias]), [['Correios PAC', 22.5, 9], ['Correios SEDEX', 41.9, 4]]);
+  assert.deepEqual(q.lojas[0].opcoes.map((o) => [o.nome, o.preco, o.prazoDias]), [['Correios PAC', 22.5, 9], ['Correios SEDEX', 41.9, 4]], 'LATAM fica de fora: a loja não escolheu a agência');
   assert.equal(q.lojas[0].estimado, false);
 
   // Serviço que não existe: recusa. O preço que vale é o do servidor.
@@ -224,5 +229,43 @@ test('etiqueta: a loja gera, imprime, o rastreio avança e o cancelamento devolv
   chamadasME.length = 0;
   await ok('PATCH', `/orders/${o2.id}`, loja.accessToken, { status: 'Cancelado' });
   assert.ok(chamadasME.some((x) => x.caminho.endsWith('/shipment/cancel')));
+});
+
+test('agência: a loja escolhe a agência da LATAM, a opção aparece no carrinho e vai na etiqueta', async () => {
+  const loja = await ok('POST', '/auth/signup', null, { kind: 'empresa', titularNome: 'Titular Agencia', titularCpf: '86288366757', name: 'Loja Agencia', doc: '11.444.777/0001-61', username: 'lojaagencia', email: 'la@t.com', password: 'senha1234', aceiteTermos: TERMO_ADESAO_VERSAO, segment: 'Roupas' });
+  const cli = await ok('POST', '/auth/signup', null, { kind: 'pessoa', name: 'Cliente Agencia', doc: '52998224725', username: 'clienteag', email: 'ca@t.com', password: 'senha1234', nascimento: '10/05/1990', aceiteTermos: TERMO_ADESAO_VERSAO }).catch(async () => ok('POST', '/auth/signup', null, { kind: 'pessoa', name: 'Cliente Agencia', doc: '74682489070', username: 'clienteag', email: 'ca@t.com', password: 'senha1234', nascimento: '10/05/1990', aceiteTermos: TERMO_ADESAO_VERSAO }));
+  const p = await ok('POST', '/products', loja.accessToken, { name: 'Bolsa', price: 80, stock: 5, category: 'Roupas' });
+  await ok('POST', '/companies/me/plano', loja.accessToken, { plan: 'mensal' });
+  await ok('POST', '/wallet/deposit', cli.accessToken, { amount: 300 });
+  const itens = [{ productId: p.id, qty: 1 }];
+  assert.equal((await call('GET', '/frete/agencias', loja.accessToken)).data.code, 'loja_sem_endereco');
+  await ok('PATCH', '/companies/me', loja.accessToken, { cep: '99010000', envio: { rua: 'Rua Morom', numero: '10', bairro: 'Centro', cidade: 'Passo Fundo', uf: 'RS', telefone: '54999998888' } });
+
+  const ag = await ok('GET', '/frete/agencias', loja.accessToken);
+  assert.equal(ag.cidade, 'Passo Fundo/RS');
+  assert.deepEqual(ag.transportadoras.map((t) => t.nome), ['LATAM Cargo']);
+  assert.deepEqual(ag.transportadoras[0].agencias[0], { id: '345', nome: 'LATAM Passo Fundo', endereco: 'Av. Brasil, 100 - Centro - Passo Fundo' });
+
+  let q = await ok('POST', '/frete/cotar', cli.accessToken, { cep: '01310100', items: itens });
+  assert.ok(!q.lojas[0].opcoes.some((o) => o.id === '12'), 'sem agência: LATAM não aparece');
+  const c = await ok('PATCH', '/companies/me', loja.accessToken, { agencias: { 6: { id: '345', nome: 'LATAM Passo Fundo', endereco: 'Av. Brasil, 100' } } });
+  assert.equal(c.agencias['6'].id, '345');
+  q = await ok('POST', '/frete/cotar', cli.accessToken, { cep: '01310100', items: itens });
+  assert.deepEqual(q.lojas[0].opcoes.map((o) => o.id), ['12', '1', '2']);
+  assert.equal(q.lojas[0].opcoes[0].agencia, undefined, 'o cliente não vê a agência');
+
+  const endereco = { rua: 'Av. Paulista', numero: '1000', bairro: 'Bela Vista', cidade: 'São Paulo', uf: 'SP', telefone: '11988887777' };
+  const o = (await ok('POST', '/orders', cli.accessToken, { items: itens, cep: '01310100', frete: { [p.companyId]: '12' }, address: 'Av. Paulista, 1000 - São Paulo/SP', endereco })).orders[0];
+  assert.equal(o.freteNome, 'LATAM Cargo éFácil');
+  chamadasME.length = 0;
+  await ok('POST', `/orders/${o.id}/etiqueta`, loja.accessToken);
+  const cart = chamadasME.find((x) => x.caminho === '/api/v2/me/cart').corpo;
+  assert.equal(cart.service, 12);
+  assert.equal(cart.agency, 345);
+
+  // Tirar a agência: LATAM some de novo.
+  await ok('PATCH', '/companies/me', loja.accessToken, { agencias: { 6: null } });
+  q = await ok('POST', '/frete/cotar', cli.accessToken, { cep: '01310100', items: itens });
+  assert.ok(!q.lojas[0].opcoes.some((o) => o.id === '12'));
 });
 

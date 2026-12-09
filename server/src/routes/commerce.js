@@ -21,7 +21,7 @@ export default function commerceRoutes(r, deps) {
     if (!c) fail(403, 'Só contas de empresa (CNPJ) podem fazer isso.');
     return c;
   };
-  const companyView = (c) => c && { id: c.id, name: c.name, segment: c.segment, about: c.about, logo: c.logo, address: c.address, lat: c.lat, lng: c.lng, cep: c.cep ? formatarCep(c.cep) : null, envio: jsonDe(c.envio), ownerId: c.owner_id, indicacaoExtra: c.indicacao_extra_pct || 0 };
+  const companyView = (c) => c && { id: c.id, name: c.name, segment: c.segment, about: c.about, logo: c.logo, address: c.address, lat: c.lat, lng: c.lng, cep: c.cep ? formatarCep(c.cep) : null, envio: jsonDe(c.envio), agencias: jsonDe(c.agencias) || {}, ownerId: c.owner_id, indicacaoExtra: c.indicacao_extra_pct || 0 };
   const SECOES = ['mercearia', 'hortifruti', 'acougue', 'frios', 'padaria', 'congelados', 'limpeza', 'bebidas', 'outros'];
   const secaoOf = (v) => {
     if (v === undefined || v === null || v === '') return null;
@@ -115,6 +115,18 @@ export default function commerceRoutes(r, deps) {
     }
     // Endereço de despacho (vai como remetente na etiqueta) e telefone da loja.
     if (body.envio !== undefined) f.envio = body.envio ? JSON.stringify(enderecoDe(body.envio, 'da loja', { telefone: true })) : null;
+    // Agências de postagem: { id da transportadora: { id, nome, endereco } | null } (junta com as já salvas).
+    if (body.agencias && typeof body.agencias === 'object') {
+      const atual = jsonDe(db.prepare('SELECT agencias FROM companies WHERE owner_id = ?').get(user.id)?.agencias) || {};
+      for (const [emp, a] of Object.entries(body.agencias).slice(0, 20)) {
+        const k = String(emp).replace(/\D/g, '').slice(0, 10);
+        if (!k) continue;
+        if (!a) delete atual[k];
+        else atual[k] = { id: String(a.id).replace(/\D/g, '').slice(0, 12), nome: str(a.nome, 'o nome da agência', { max: 120 }), endereco: str(a.endereco, 'o endereço da agência', { optional: true, max: 200 }) || '' };
+        if (atual[k] && !atual[k].id) fail(400, 'Agência inválida.');
+      }
+      f.agencias = JSON.stringify(atual);
+    }
     // Bônus de indicação da loja: 0 (desligado) ou 5% a mais para quem indicar os produtos dela.
     if (body.indicacaoExtra !== undefined) f.indicacao_extra_pct = body.indicacaoExtra ? INDICACAO.extraLojaPct : 0;
     const k = Object.keys(f);
@@ -220,10 +232,10 @@ export default function commerceRoutes(r, deps) {
   const gruposDoCarrinho = (items) => {
     const lojas = new Map();
     for (const it of items) {
-      const p = db.prepare('SELECT p.*, c.name AS company_name, c.cep AS company_cep FROM products p JOIN companies c ON c.id = p.company_id WHERE p.id = ? AND p.active = 1').get(String(it.productId));
+      const p = db.prepare('SELECT p.*, c.name AS company_name, c.cep AS company_cep, c.agencias AS company_agencias FROM products p JOIN companies c ON c.id = p.company_id WHERE p.id = ? AND p.active = 1').get(String(it.productId));
       if (!p) continue;
       const qty = Math.max(1, Math.min(99, Math.floor(Number(it.qty) || 1)));
-      if (!lojas.has(p.company_id)) lojas.set(p.company_id, { companyId: p.company_id, company: p.company_name, cep: p.company_cep, linhas: [] });
+      if (!lojas.has(p.company_id)) lojas.set(p.company_id, { companyId: p.company_id, company: p.company_name, cep: p.company_cep, agencias: jsonDe(p.company_agencias) || {}, linhas: [] });
       lojas.get(p.company_id).linhas.push({ p, qty });
     }
     return [...lojas.values()];
@@ -237,7 +249,9 @@ export default function commerceRoutes(r, deps) {
     if (!g.cep) return { motivo: 'loja_sem_cep' };
     try {
       const r = await freteNacional.cotar(g.cep, cepDestino, g.linhas);
-      return r.opcoes.length ? { opcoes: r.opcoes, estimado: r.estimado } : { motivo: 'sem_opcoes' };
+      // LATAM, Azul, Buslog...: só aparecem se a loja escolheu a agência onde vai postar.
+      const opcoes = r.opcoes.filter((o) => !o.pedeAgencia || (g.agencias[o.empresaId] && g.agencias[o.empresaId].id)).map((o) => (o.pedeAgencia ? { ...o, agencia: g.agencias[o.empresaId].id } : o));
+      return opcoes.length ? { opcoes, estimado: r.estimado } : { motivo: 'sem_opcoes' };
     } catch (e) {
       console.warn(`[frete] cotação da loja ${g.companyId}: ${e.message}`);
       return { motivo: 'fora_do_ar' };
@@ -326,6 +340,7 @@ export default function commerceRoutes(r, deps) {
         const t = now();
         db.prepare('INSERT INTO orders (id, buyer_id, company_id, total, from_gift, from_wallet, fee, protection, address, status, created_at, updated_at, dest_lat, dest_lng) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, user.id, companyId, total, fromGift, fromWallet, fee, prot, address, 'Recebido', t, t, destino ? destino.lat : null, destino ? destino.lng : null);
         if (fr) db.prepare('UPDATE orders SET frete = ?, frete_servico = ?, frete_nome = ?, frete_prazo = ?, cep_destino = ?, destino = ?, frete_pacotes = ? WHERE id = ?').run(frete, fr.id, fr.nome, fr.prazoDias, cepDestino, destinoEnd, JSON.stringify(fr.pacotes || []), id);
+        if (fr && fr.agencia) db.prepare('UPDATE orders SET frete_agencia = ? WHERE id = ?').run(fr.agencia, id);
         // Indicação: guarda quem indicou (o dono da loja não ganha indicação da própria venda).
         if (refId && refId !== g.owner) {
           const extra = (db.prepare('SELECT indicacao_extra_pct FROM companies WHERE id = ?').get(companyId) || {}).indicacao_extra_pct || 0;
@@ -434,6 +449,26 @@ export default function commerceRoutes(r, deps) {
     return orderView(db.prepare(`${ORDER_SQL} WHERE o.id = ?`).get(o.id));
   });
 
+  // Agências de postagem (para LATAM, Azul, Buslog): a loja vê as transportadoras que pedem agência
+  // e as agências delas na cidade de despacho, e escolhe uma (PATCH /companies/me { agencias }).
+  r.get('/frete/agencias', async ({ user, query }) => {
+    const c = myCompany(user);
+    if (!freteNacional || !freteNacional.ligado()) return { ligado: false, transportadoras: [] };
+    const envio = jsonDe(c.envio);
+    if (!envio) fail(409, 'Salve primeiro o endereço de despacho da loja.', 'loja_sem_endereco');
+    try {
+      const empresas = await freteNacional.transportadorasComAgencia();
+      const escolhidas = jsonDe(c.agencias) || {};
+      const so = query && query.empresa ? String(query.empresa) : null;
+      const transportadoras = await Promise.all(
+        empresas.filter((e) => !so || e.id === so).map(async (e) => ({ ...e, escolhida: escolhidas[e.id] || null, agencias: await freteNacional.agencias(e.id, envio.uf, envio.cidade).catch(() => []) })),
+      );
+      return { ligado: true, cidade: `${envio.cidade}/${envio.uf}`, transportadoras };
+    } catch (e) {
+      fail(502, e.message, 'melhor_envio');
+    }
+  });
+
   // ── Etiqueta do frete nacional ──
   // A loja toca em "Gerar etiqueta": o Realyz compra a etiqueta no Melhor Envio (com o frete que o
   // cliente já pagou), gera e devolve o link do PDF. O pedido passa para "Preparando" (o cliente não
@@ -466,6 +501,7 @@ export default function commerceRoutes(r, deps) {
       const nota = db.prepare("SELECT chave FROM fiscal_notas WHERE tipo = 'nfe' AND ref = ? AND status = 'emitida' AND chave IS NOT NULL").get(o.id);
       const r = await freteNacional.gerarEtiqueta({
         servico: o.frete_servico,
+        agencia: o.frete_agencia || null,
         pedidoId: o.id,
         de: { nome: c.name, cnpj: c.cnpj, email: dono.email, telefone: envio.telefone || dono.phone, ...envio, cep: c.cep },
         para: { nome: cliente.name, cpf: cliente.doc && cliente.doc.length === 11 ? cliente.doc : undefined, cnpj: cliente.doc && cliente.doc.length === 14 ? cliente.doc : undefined, email: cliente.email, ...destino, telefone: destino.telefone || cliente.phone, cep: o.cep_destino },

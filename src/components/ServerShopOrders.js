@@ -88,6 +88,64 @@ function EnvioDaLoja() {
           <Button small title="Salvar endereço" onPress={salvar} style={{ marginTop: 4 }} />
         </View>
       ) : null}
+      {completo ? <AgenciasDaLoja /> : null}
+    </View>
+  );
+}
+
+// Agências de postagem: LATAM Cargo, Azul Cargo e Buslog só entram no carrinho dos clientes depois
+// que a loja escolhe a agência (da cidade dela) onde vai deixar os pacotes.
+function AgenciasDaLoja() {
+  const [abrir, setAbrir] = useState(false);
+  const [dados, setDados] = useState(null);
+  const [erro, setErro] = useState('');
+  const carregar = async () => {
+    setErro('');
+    try {
+      setDados(await api('GET', '/frete/agencias'));
+    } catch (e) {
+      setErro(e.message);
+    }
+  };
+  const escolher = async (t, a) => {
+    try {
+      await api('PATCH', '/companies/me', { agencias: { [t.id]: a ? { id: a.id, nome: a.nome, endereco: a.endereco } : null } });
+      await carregar();
+    } catch (e) {
+      Alert.alert('Agência não salva', e.message);
+    }
+  };
+  return (
+    <View style={{ marginTop: 8 }}>
+      <TouchableOpacity onPress={() => { setAbrir(!abrir); if (!abrir && !dados) carregar(); }} accessibilityLabel="Agências de postagem">
+        <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 13 }}>🏢 Agências para LATAM, Azul e Buslog {abrir ? '▴' : '▾'}</Text>
+        <Text style={{ color: colors.muted, fontSize: 12 }}>Essas transportadoras só aparecem para os seus clientes depois que você escolhe onde vai deixar os pacotes.</Text>
+      </TouchableOpacity>
+      {abrir ? (
+        <View style={{ marginTop: 6 }}>
+          {erro ? <Text style={{ color: colors.danger, fontSize: 12 }}>{erro}</Text> : null}
+          {!dados && !erro ? <Text style={{ color: colors.muted, fontSize: 12 }}>Buscando agências…</Text> : null}
+          {dados && dados.ligado === false ? <Text style={{ color: colors.muted, fontSize: 12 }}>O frete para outras cidades ainda não está ligado.</Text> : null}
+          {dados && (dados.transportadoras || []).map((t) => (
+            <View key={t.id} style={{ marginBottom: 8 }}>
+              <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>{t.nome}</Text>
+              {!t.agencias.length ? <Text style={{ color: colors.muted, fontSize: 12 }}>Nenhuma agência em {dados.cidade}.</Text> : null}
+              {t.agencias.map((a) => {
+                const on = t.escolhida && t.escolhida.id === a.id;
+                return (
+                  <TouchableOpacity key={a.id} onPress={() => escolher(t, on ? null : a)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 5 }} accessibilityRole="radio" accessibilityState={{ checked: !!on }} accessibilityLabel={`${a.nome}, ${a.endereco}`}>
+                    <Text style={{ fontSize: 16, marginRight: 6 }}>{on ? '🔘' : '⚪'}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: colors.text, fontSize: 12, fontWeight: on ? '700' : '400' }}>{a.nome}</Text>
+                      {a.endereco ? <Text style={{ color: colors.muted, fontSize: 11 }}>{a.endereco}</Text> : null}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
