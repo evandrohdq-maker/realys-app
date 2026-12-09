@@ -528,6 +528,5 @@ Shopee), taxa da Uber e da 99, GetNinjas, Sympla e TikTok Live.
 - [x] Janelinha de compartilhar com QR Code, Copiar link, Enviar para apps e Salvar QR (PDF).
 - [x] Página do link no servidor (/p/<post> e /u/<usuário>) com a prévia (foto e título) para o WhatsApp,
       e o botão "Baixar o Realyz" para quem ainda não tem. Só mostra post público de perfil aberto.
-- [ ] Quando o site realyz.com.br estiver no servidor (o update.sh liga o Caddy sozinho), pôr
-      `"shareUrl": "https://realyz.com.br"` em app.json › extra, para os links ficarem mais curtos.
+- [x] Site realyz.com.br no servidor (08/12/2026) e links de compartilhar em realyz.com.br/p/ e /u/.
 - [ ] Depois: abrir o link direto no app instalado (App Links do Android) e compartilhar perfis e lojas.
