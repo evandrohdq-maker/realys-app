@@ -3,7 +3,7 @@
 // Mudar um pedido pede a confirmação do rosto (quando o servidor exige).
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Alert, TouchableOpacity } from 'react-native';
-import { Text } from '../responsive';
+import { Text, TextInput } from '../responsive';
 import { useStore } from '../store';
 import { api } from '../api';
 import { colors, brl } from '../theme';
@@ -12,6 +12,44 @@ import FaceCheck from './FaceCheck';
 import { ChamarEntregador } from './Logistica';
 import { conectado, carregarCarteira } from '../serverShop';
 import { aCada } from '../ritmo';
+
+// CEP de onde a loja despacha: sem ele, o cliente de outra cidade não consegue calcular o frete.
+function CepDaLoja() {
+  const [cep, setCep] = useState(null); // null = carregando
+  const [edit, setEdit] = useState('');
+  useEffect(() => {
+    api('GET', '/companies/me').then((c) => { setCep((c && c.cep) || ''); setEdit((c && c.cep) || ''); }).catch(() => setCep(null));
+  }, []);
+  if (cep === null) return null;
+  const salvar = async () => {
+    try {
+      const c = await api('PATCH', '/companies/me', { cep: edit.replace(/\D/g, '') });
+      setCep(c.cep || '');
+      Alert.alert('CEP salvo ✅', 'Clientes de outras cidades já conseguem calcular o frete dos seus produtos.');
+    } catch (e) {
+      Alert.alert('CEP não salvo', e.message);
+    }
+  };
+  return (
+    <View style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
+      <Text style={{ fontWeight: '700', color: colors.text }}>📦 Envio para todo o Brasil</Text>
+      <Text style={{ color: colors.muted, fontSize: 12 }}>
+        {cep ? `Você despacha do CEP ${cep}. O cliente escolhe a transportadora (Correios, Jadlog, Loggi…) e paga o frete no carrinho.` : 'Informe o CEP de onde você despacha para o cliente de outras cidades calcular o frete.'}
+      </Text>
+      <Row style={{ marginTop: 6 }}>
+        <TextInput
+          value={edit}
+          onChangeText={(t) => setEdit(t.replace(/[^\d-]/g, '').slice(0, 9))}
+          placeholder="CEP da loja"
+          keyboardType="number-pad"
+          style={{ flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, color: colors.text }}
+          accessibilityLabel="CEP de onde a loja despacha"
+        />
+        <Button small title="Salvar" onPress={salvar} style={{ marginLeft: 8 }} />
+      </Row>
+    </View>
+  );
+}
 
 // Bônus de indicação: a loja pode pagar +5% para quem indicar os produtos dela (além dos 2% que o
 // Realyz já repassa da comissão). Só é pago quando o pedido é entregue.
@@ -101,6 +139,7 @@ export default function ServerShopOrders() {
           <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Atualizar</Text>
         </TouchableOpacity>
       </Row>
+      <CepDaLoja />
       <BonusIndicacao />
       {list === null ? <Text style={{ color: colors.muted }}>Carregando…</Text> : null}
       {list && !list.length ? <Text style={{ color: colors.muted }}>Nenhum pedido ainda. Os produtos que você publica aparecem na Loja e na Comida para todos.</Text> : null}
@@ -114,7 +153,13 @@ export default function ServerShopOrders() {
             {o.items.map((i) => `${i.qty}× ${i.name}`).join(' · ')}{o.address ? ` · ${o.address}` : ''}
           </Text>
           <Text style={{ color: colors.text, fontWeight: '700', marginTop: 2 }}>{brl(o.total)}</Text>
-          {o.status !== 'Cancelado' && o.status !== 'Entregue' ? <ChamarEntregador order={o} /> : null}
+          {/* Frete nacional: vai pela transportadora que o cliente escolheu (o Realyz gera a etiqueta). */}
+          {o.frete ? (
+            <Text style={{ color: colors.primaryDark, fontSize: 12, marginTop: 2 }}>
+              📦 Enviar por {o.frete.nome}{o.frete.cep ? ` para o CEP ${o.frete.cep}` : ''}. Frete já pago pelo cliente.
+            </Text>
+          ) : null}
+          {o.status !== 'Cancelado' && o.status !== 'Entregue' && !o.frete ? <ChamarEntregador order={o} /> : null}
           {NEXT[o.status] ? (
             <Row style={{ marginTop: 6 }}>
               <Button small title={LABEL[NEXT[o.status]]} onPress={() => mudar(o.id, NEXT[o.status])} />

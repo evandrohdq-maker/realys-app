@@ -49,8 +49,12 @@ export async function fetchOuCurl(url, op = {}) {
   }
 }
 // timeoutMs: quanto esperar o site (a busca de músicas de fora usa pouco: a pessoa está esperando).
-export const buscarJson = async (url, { timeoutMs = 30000 } = {}) => {
-  const res = await fetchOuCurl(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs), timeoutMs });
+// method/headers/body: para APIs que pedem POST com JSON (ex.: cotação de frete).
+export const buscarJson = async (url, { timeoutMs = 30000, method, headers = {}, body } = {}) => {
+  const op = { headers: { 'User-Agent': UA, Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(timeoutMs), timeoutMs };
+  if (method) op.method = method;
+  if (body !== undefined) op.body = body;
+  const res = await (method && method !== 'GET' ? fetch(url, op) : fetchOuCurl(url, op));
   if (!res.ok) throw new Error(`HTTP ${res.status} em ${new URL(url).hostname}`);
   return JSON.parse(await res.text());
 };

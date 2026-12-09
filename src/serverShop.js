@@ -119,8 +119,10 @@ const orderFromServer = (o) => ({
   serverId: o.id,
   at: o.createdAt || Date.now(),
   items: (o.items || []).map((i) => ({ name: i.name, qty: i.qty, price: i.price })),
-  total: +(o.total + (o.protection || 0)).toFixed(2),
+  total: +(o.total + (o.protection || 0) + (typeof o.frete === 'number' ? o.frete : (o.frete && o.frete.valor) || 0)).toFixed(2),
   protectionFee: o.protection || undefined,
+  // Frete nacional (transportadora): nome, valor, prazo e rastreio quando tiver.
+  frete: o.frete && typeof o.frete === 'object' ? o.frete : typeof o.frete === 'number' && o.frete > 0 ? { valor: o.frete, nome: o.freteNome || null } : undefined,
   status: STATUS[o.status] || o.status,
   store: o.company,
   food: false,
@@ -148,19 +150,19 @@ export const linhasDoServidor = (state) => state.cart.filter((c) => isServerId(c
 
 // Total que o servidor vai cobrar: produtos + R$ 0,99 de proteção (uma vez por compra).
 export const PROTECAO_SERVIDOR = 0.99;
-export function totalServidor(state) {
+export function totalServidor(state, frete = 0) {
   const lines = linhasDoServidor(state);
   if (!lines.length) return 0;
   const sum = lines.reduce((s, c) => {
     const p = state.products.find((x) => x.id === c.productId);
     return s + (p ? p.price * c.qty : 0);
   }, 0);
-  return +(sum + PROTECAO_SERVIDOR).toFixed(2);
+  return +(sum + PROTECAO_SERVIDOR + (frete || 0)).toFixed(2);
 }
 
 // Finaliza o carrinho: primeiro o que é do servidor (dinheiro de verdade), depois o de demonstração.
 // Devolve { ok, message }. Não lança erro.
-export async function finalizarCompra(state, dispatch, { address } = {}) {
+export async function finalizarCompra(state, dispatch, { address, cep, frete } = {}) {
   // Compras temporariamente bloqueadas: nada é cobrado e o carrinho fica guardado.
   if (comprasTravadas(state)) {
     return { ok: false, message: state.comprasAviso || 'Compras e pagamentos estão temporariamente bloqueados no Realyz. Seu carrinho fica guardado.' };
@@ -177,6 +179,8 @@ export async function finalizarCompra(state, dispatch, { address } = {}) {
       const r = await api('POST', '/orders', {
         items: srvLines.map((c) => ({ productId: c.productId.slice(SRV.length), qty: c.qty })),
         address: address || undefined,
+        // Frete nacional escolhido por loja ({ id da loja no servidor: id do serviço }); o preço é do servidor.
+        ...(frete && Object.keys(frete).length ? { cep, frete } : {}),
         // Indicação: quem divulgou o produto para este cliente (ganha 2% quando o pedido for entregue).
         ...(state.indicacao && state.indicacao.ref ? { ref: state.indicacao.ref } : {}),
         ...(ponto ? { destLat: ponto.lat, destLng: ponto.lon } : {}),
@@ -224,8 +228,21 @@ export async function publicarProduto(state, product) {
     photo: product.photo && String(product.photo).startsWith(API_URL) ? product.photo.slice(API_URL.length) : undefined,
     classe: product.classe || undefined,
     subclasse: product.subclasse || undefined,
+    // Embalagem para o frete nacional (opcional).
+    pesoG: product.pesoG || undefined,
+    altCm: product.altCm || undefined,
+    largCm: product.largCm || undefined,
+    compCm: product.compCm || undefined,
   });
 }
 
 // Quanto sai da carteira ao finalizar: conta ligada paga só o que é do servidor.
-export const aPagar = (state, totalLocal) => (conectado(state) ? totalServidor(state) : totalLocal);
+export const aPagar = (state, totalLocal, frete = 0) => (conectado(state) ? totalServidor(state, frete) : totalLocal);
+
+// Frete nacional: quanto custa e quanto demora para chegar no CEP (uma lista de opções por loja).
+// Devolve { ligado, cep, lojas: [{ companyId, company, opcoes: [{ id, nome, preco, prazoDias }], estimado, motivo }] }.
+export async function cotarFrete(state, cep) {
+  const linhas = linhasDoServidor(state);
+  if (!conectado(state) || !linhas.length) return { ligado: false, lojas: [] };
+  return api('POST', '/frete/cotar', { cep, items: linhas.map((c) => ({ productId: c.productId.slice(SRV.length), qty: c.qty })) });
+}
