@@ -1933,6 +1933,46 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS hosp_fnrh_log_co ON hosp_fnrh_log(company_id, at DESC);
   `,
+  // Guarda e limpeza de dados conforme a lei (src/privacidade.js): registros de acesso por 6 meses
+  // (Marco Civil, art. 15), preservação por ordem legal, limite de espaço das conversas, exclusão de
+  // conta com 30 dias para desistir e dados fiscais guardados à parte por 5 anos.
+  `
+  CREATE TABLE IF NOT EXISTS registros_acesso (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    ip TEXT NOT NULL,
+    evento TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS registros_acesso_user ON registros_acesso(user_id, at);
+  CREATE INDEX IF NOT EXISTS registros_acesso_at ON registros_acesso(at);
+  CREATE TABLE IF NOT EXISTS preservacoes (
+    id TEXT PRIMARY KEY,
+    tipo TEXT NOT NULL CHECK (tipo IN ('usuario','conversa','canal')),
+    alvo TEXT NOT NULL,
+    motivo TEXT NOT NULL,
+    ate INTEGER,
+    criado_por TEXT,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS preservacoes_alvo ON preservacoes(tipo, alvo);
+  CREATE TABLE IF NOT EXISTS conversa_espaco (
+    par TEXT PRIMARY KEY,
+    avisado_em INTEGER NOT NULL,
+    limpar_em INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS retencao_legal (
+    user_id TEXT PRIMARY KEY,
+    nome TEXT,
+    doc TEXT,
+    email TEXT,
+    motivo TEXT NOT NULL,
+    excluida_em INTEGER NOT NULL,
+    guardar_ate INTEGER NOT NULL
+  );
+  ALTER TABLE users ADD COLUMN exclusao_em INTEGER;
+  ALTER TABLE users ADD COLUMN excluida_em INTEGER;
+  `,
 ];
 
 export function openDb(file) {

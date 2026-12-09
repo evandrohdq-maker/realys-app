@@ -144,7 +144,13 @@ export function loadConfig(overrides = {}) {
     maintenanceEnabled: bool(env.MAINTENANCE_ENABLED, true),
     maintenanceHours: num(env.MAINTENANCE_HOURS, 24),
     reviewMaxDays: num(env.BIOMETRIA_REVIEW_MAX_DAYS, 30),   // revisão parada além disso é recusada e as fotos apagadas
-    auditKeepDays: num(env.AUDIT_KEEP_DAYS, 1825),           // trilha de auditoria: 5 anos
+    auditKeepDays: num(env.AUDIT_KEEP_DAYS, 1825),
+    // Guarda e limpeza de dados (src/privacidade.js).
+    conversaLimiteMb: num(env.CONVERSA_LIMITE_MB, 500),     // fotos e vídeos por conversa particular
+    canalMaxMsgs: num(env.CANAL_MAX_MSGS, 2000),            // mensagens por canal da Arena/Hub
+    exclusaoDias: num(env.EXCLUSAO_DIAS, 30),               // prazo para desistir de excluir a conta
+    acessoGuardaDias: num(env.ACESSO_GUARDA_DIAS, 183),     // registros de acesso: 6 meses (Marco Civil)
+    fiscalGuardaAnos: num(env.FISCAL_GUARDA_ANOS, 5),       // dados fiscais de conta excluída           // trilha de auditoria: 5 anos
     // Módulo fiscal (src/fiscal). Desligado até ter CNPJ, certificado digital A1 e o contador conferir.
     fiscalAtivo: bool(env.FISCAL_ATIVO, false),
     fiscalAmbiente: num(env.FISCAL_AMBIENTE, 2), // 2 = produção restrita (testes), 1 = produção

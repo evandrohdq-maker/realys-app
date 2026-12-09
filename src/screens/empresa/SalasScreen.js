@@ -22,6 +22,7 @@ import { useCamShare, startCam, stopCam } from '../../camShare';
 import { crmBoard } from '../../crm';
 import { salaById, salaGente, setSalaCfg, salaKick } from '../../salas';
 import { cargoDe, setSalaPlano } from '../../salaPlanos';
+import AvisoLimpezaCanal from '../../components/AvisoLimpezaCanal';
 import { usarServidorHub, hubReal, carregarSala, carregarCanal, onChamado, encerrarSala, hubPorCodigo, addEquipe } from '../../salas';
 import { conectado } from '../../serverShop';
 import { mudo as vozMudo } from '../../vozGrupo';
@@ -255,6 +256,7 @@ function Reception({ sid, me, isCompany, myQueue, onBack, onRoom, cfgFirst, onCf
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <Head title={`# ${ch.name}`} sub={`${s.emoji} ${s.name} · só a equipe`} onBack={() => setCanal(null)} />
         <ScrollView contentContainerStyle={{ padding: 14 }}>
+          {hubReal() ? <AvisoLimpezaCanal canalId={ch.id} /> : null}
           {ch.msgs.length ? ch.msgs.map((m, i) => (
             <View key={i} style={st.msg}>
               <Avatar name={m.who} size={32} />

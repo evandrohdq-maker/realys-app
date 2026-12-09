@@ -22,6 +22,7 @@ export const AVISOS = {
   'date_plano': (d) => ({ title: 'Date+', body: short(d.aviso || 'Seu Date+ venceu.'), go: { tab: 'date' } }),
   'plano_conta': (d) => ({ title: 'Plano da sua conta', body: short(d.aviso || 'Seu plano venceu.'), go: { tab: 'perfil' } }),
   'assinatura_paga': (d) => ({ title: 'Pix recebido', body: short(d.aviso || 'Sua assinatura está ativa.'), go: { tab: 'perfil' } }),
+  'conversa-espaco': (d) => ({ title: 'Conversa sem espaço 📦', body: short(`A conversa com ${d.nome || 'essa pessoa'} passou de ${d.limiteMb || 500} MB de fotos e vídeos. Salve o que quiser em 7 dias: depois saem os mais antigos (o texto fica).`), go: { conversa: d.com } }),
   'grupo-msg': (d) => ({ title: d.name || 'Grupo', body: short(`${d.fromName || 'Alguém'}: ${d.text || ''}`), go: { grupo: d.id } }),
   'grupo-novo': (d) => ({ title: 'Você entrou num grupo 👥', body: `${d.by || 'Um amigo'} pôs você em "${d.name}".`, go: { grupo: d.id } }),
   'grupo-convite': (d) => ({ title: 'Convite para um grupo 👥', body: `${d.by || 'Uma página'} convidou você para "${d.name}".`, go: { grupoConvites: true } }),

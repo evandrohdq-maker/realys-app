@@ -62,6 +62,8 @@ import acervoRoutes from './routes/acervo.js';
 import { makeAcervo } from './acervo.js';
 import baixarRoutes from './routes/baixar.js';
 import compartilharRoutes from './routes/compartilhar.js';
+import privacidadeRoutes from './routes/privacidade.js';
+import { makePrivacidade } from './privacidade.js';
 import trabalhoRoutes, { trabalhoAdminRoutes } from './routes/trabalho.js';
 import suporteRoutes from './routes/suporte.js';
 import dateRoutes from './routes/date.js';
@@ -139,6 +141,8 @@ export function createApp(cfg) {
     } catch (e) {}
   };
   const deps = { db, cfg, wallet, hub, equipe, userById, publicUser, cipher, matcher, biometria, fiscal, pix, getnet, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
+  // Guarda e limpeza de dados conforme a lei (LGPD e Marco Civil): src/privacidade.js.
+  deps.privacidade = makePrivacidade({ db, cfg, biometria, hub, push });
   // IA do Realyz (atendente das empresas e copiloto de vendas).
   deps.ia = cfg.ia || makeIA(cfg);
   deps.planos = makePlanos(db);
@@ -224,7 +228,7 @@ export function createApp(cfg) {
   deps.clearLogin = (key) => attempts.delete(key);
   // Hub de Negócios e Arena Gamer (espaços de cada cliente, salas privadas e voz em grupo).
   deps.espacos = espacosRoutes(router, deps);
-  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, transporteRoutes, equipeRoutes, vitrineRoutes].forEach((r) => r(router, deps));
+  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, transporteRoutes, equipeRoutes, vitrineRoutes].forEach((r) => r(router, deps));
   // Hospedagem (hotéis, pousadas, temporada) com envio direto à FNRH.
   deps.hospedagem = hospedagemRoutes(router, deps);
   router.get('/health', () => ({ ok: true, name: 'Realyz', time: now() }), { auth: false });
@@ -289,6 +293,10 @@ export function createApp(cfg) {
         ctx.user = authUser(token);
         if (!ctx.user) throw new HttpError(401, 'Sessão expirada. Entre de novo.', 'sem_sessao');
         ctx.roles = JSON.parse(ctx.user.roles);
+        // Registro de acesso (Marco Civil, art. 15): data, hora e IP, guardados 6 meses.
+        try {
+          deps.privacidade.acesso(ctx.user.id, ctx.ip);
+        } catch (e) {}
         // Analista: vê todo o painel do administrador (só leitura: GET), sem aprovar, bloquear ou mudar nada.
         const analistaLendo = ctx.roles.includes('analista') && req.method === 'GET';
         if (route.opts.auth === 'admin' && !ctx.roles.includes('admin') && !analistaLendo) throw new HttpError(403, 'Só o administrador pode fazer isso.');
@@ -329,6 +337,14 @@ export function createApp(cfg) {
         throw new HttpError(403, ctx.staff.p.fechar ? 'Na sua empresa o fechamento passa por aprovação: use "Fechar negócio".' : 'A empresa não liberou fechar negócio para o seu setor.', 'precisa_aprovacao');
       }
       const out = await rodarComoTeste(ctx.user, () => route.handler(ctx));
+      // Entrou (senha, cadastro ou sessão do aparelho): registra o acesso. Conta com exclusão marcada:
+      // entrar de novo dentro do prazo cancela a exclusão.
+      if (out && out.user && out.user.id && out.accessToken && /^\/auth\/(login|signup|refresh|titular)/.test(route.path)) {
+        try {
+          deps.privacidade.acesso(out.user.id, ctx.ip, route.path.replace('/auth/', ''));
+          if (deps.privacidade.cancelarExclusao(out.user.id)) out.exclusaoCancelada = true;
+        } catch (e) {}
+      }
       if (res.headersSent) return; // a rota já respondeu sozinha (ex.: arquivo de mídia)
       sendJson(res, route.opts.status || 200, out === undefined ? { ok: true } : out, cors);
     } catch (e) {
@@ -370,8 +386,9 @@ export function createApp(cfg) {
       deps.edicao.renovar();
       deps.gravador.limpar();
       deps.espacos.limpar();
+      deps.privacidade.varrer(); // roda de hora em hora (prazos vencidos)
     } catch (e) {}
   }, 60000);
   if (crmTimer.unref) crmTimer.unref();
-  return { server, db, hub, wallet, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
+  return { server, db, hub, wallet, privacidade: deps.privacidade, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
 }
