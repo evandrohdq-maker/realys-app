@@ -1984,6 +1984,9 @@ const MIGRATIONS = [
     grupo TEXT NOT NULL DEFAULT 'outros',
     atualizado_em INTEGER NOT NULL
   );
+  `,  // Acervo: guarda as tags da fonte (ccMixter) para o estilo poder ser refeito sem baixar de novo.
+  `
+  ALTER TABLE acervo_faixas ADD COLUMN tags TEXT;
   `,
 ];
 

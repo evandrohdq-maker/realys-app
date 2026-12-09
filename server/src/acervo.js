@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { newId, now } from './http.js';
-import { buscarCcmixter, buscarCommons, biografiaWikipedia, gravarNoAcervo, buscarJson, fetchOuCurl, UA } from './acervoFontes.js';
+import { buscarCcmixter, buscarCommons, biografiaWikipedia, gravarNoAcervo, buscarJson, fetchOuCurl, UA, estiloDe, tagsCcmixter } from './acervoFontes.js';
 
 const IC = (file) => `https://incompetech.com/music/royalty-free/mp3-royaltyfree/${encodeURIComponent(file)}`;
 const CAPA = (id) => `https://picsum.photos/seed/realys-cd-${id}/600/600`;
@@ -177,12 +177,63 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetchOuC
     }
   };
 
+  // Refaz o estilo das músicas do ccMixter pelas tags. As antigas (sem tags guardadas) buscam as
+  // tags no ccMixter, 20 por pedido, com calma. Sem estilo do acervo nas tags: fica como estava.
+  let reclassificando = false;
+  const reclassificar = async ({ lote = 20, maximo = 2000 } = {}) => {
+    if (reclassificando) return { ocupado: true };
+    reclassificando = true;
+    let mudaram = 0;
+    let conferidas = 0;
+    const muda = db.prepare('UPDATE acervo_faixas SET tags = ?, genero = COALESCE(?, genero) WHERE externo = ?');
+    try {
+      // 1) As que já têm as tags: só recalcula (sem internet).
+      for (const f of db.prepare(`SELECT externo, tags, genero FROM acervo_faixas WHERE tags IS NOT NULL AND tags != '' AND externo LIKE 'ccmixter:%'`).all()) {
+        const g = estiloDe(f.tags);
+        if (g && g !== f.genero) (muda.run(f.tags, g, f.externo), mudaram++);
+      }
+      // 2) As antigas: pede as tags ao ccMixter.
+      const faltam = db.prepare(`SELECT externo FROM acervo_faixas WHERE tags IS NULL AND externo LIKE 'ccmixter:%' LIMIT ?`).all(maximo).map((x) => x.externo.slice('ccmixter:'.length));
+      for (let i = 0; i < faltam.length; i += lote) {
+        const ids = faltam.slice(i, i + lote);
+        let lista = [];
+        try {
+          lista = await buscar(`https://ccmixter.org/api/query?f=json&ids=${ids.map(encodeURIComponent).join(',')}`);
+        } catch (e) {
+          console.warn(`[acervo] reclassificar: ${e.message}`);
+          break; // site fora do ar: tenta na próxima rodada
+        }
+        const vieram = new Set();
+        for (const u of Array.isArray(lista) ? lista : []) {
+          const id = String(u.upload_id || '');
+          if (!ids.includes(id)) continue;
+          vieram.add(id);
+          const tags = tagsCcmixter(u);
+          const antes = db.prepare('SELECT genero FROM acervo_faixas WHERE externo = ?').get('ccmixter:' + id);
+          const g = estiloDe(tags);
+          muda.run(tags, g, 'ccmixter:' + id);
+          if (g && antes && antes.genero !== g) mudaram++;
+          conferidas++;
+        }
+        // Não veio do ccMixter (apagada lá): marca como conferida para não pedir de novo.
+        ids.filter((id) => !vieram.has(id)).forEach((id) => db.prepare(`UPDATE acervo_faixas SET tags = '' WHERE externo = ?`).run('ccmixter:' + id));
+        await dorme(pausaMs);
+      }
+    } finally {
+      reclassificando = false;
+    }
+    const faltando = db.prepare(`SELECT COUNT(*) n FROM acervo_faixas WHERE tags IS NULL AND externo LIKE 'ccmixter:%'`).get().n;
+    console.log(`[acervo] reclassificação: ${conferidas} conferida(s) no ccMixter, ${mudaram} mudaram de estilo; faltam ${faltando}.`);
+    return { conferidas, mudaram, faltando };
+  };
+
   semear();
   // Produção: busca músicas novas e baixa as cópias um pouco depois de ligar (sem atrasar a
   // subida do servidor) e de novo todo dia.
   const timers = [];
   const rodar = async () => {
     if (cfg.acervoImportar) await importar().catch((e) => console.warn(`[acervo] importar: ${e.message}`));
+    if (cfg.acervoImportar) await reclassificar().catch((e) => console.warn(`[acervo] reclassificar: ${e.message}`));
     if (cfg.acervoBaixar) await baixarCopias().catch(() => {});
   };
   if (cfg.acervoImportar || cfg.acervoBaixar) {
@@ -193,5 +244,5 @@ export function makeAcervo({ db, cfg, ff, buscar = buscarJson, baixar = fetchOuC
     [t1, t2, t3].forEach((t) => t.unref && t.unref());
     timers.push(t1, t2, t3);
   }
-  return { semear, baixarCopias, importar, parar: () => timers.forEach((t) => clearTimeout(t)) };
+  return { semear, baixarCopias, importar, reclassificar, parar: () => timers.forEach((t) => clearTimeout(t)) };
 }

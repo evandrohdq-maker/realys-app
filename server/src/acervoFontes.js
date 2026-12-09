@@ -70,18 +70,24 @@ export function licencaAberta(url, nome = '') {
   if (/^cc by\b/.test(n) || /^attribution(?! ?non| ?share| ?no)/.test(n)) return 'CC BY 4.0';
   return null;
 }
-// Estilo do Realyz pelas tags (ccMixter) ou categorias (Wikimedia).
+// Estilo do Realyz pelas tags (ccMixter) ou categorias (Wikimedia). A ordem importa: vale o primeiro.
+// "Remix" fica por último: um remix de rock é Rock, um de trap é Trap (antes, quase tudo virava Remix).
+// No ccMixter (site gringo) "funk" é o funk americano: vai para Black music. Funk é só o brasileiro.
+// Country não é sertanejo: tem estilo próprio.
 const ESTILOS = [
-  // Gospel primeiro: "trap gospel" é gospel. Sertanejo inclui o country (o mais perto que há nas fontes livres).
-  [/gospel|christian|worship|louvor|\bjesus\b/, 'Gospel'],
-  [/sertanejo|mod[aã]o|brazilian_?country|\bcountry\b|country_/, 'Sertanejo'],
+  [/gospel|christian|worship|louvor|\bjesus\b/, 'Gospel'], // "trap gospel" é gospel
+  [/\bai\b|ai_?generated|\bsuno\b|\budio\b/, 'IA'],
+  [/sertanejo|mod[aã]o|brazilian_?country/, 'Sertanejo'],
+  [/\bcountry\b|country_|bluegrass/, 'Country'],
   [/pagode|samba/, 'Pagode'],
-  [/baile|funk_?carioca|brazilian_?funk|funk_?brasil|\bfunk\b|funky/, 'Funk'],
-  [/remix|mashup/, 'Remix'],
-  [/hip_?hop|\brap\b|trap|drill|mafia|boom_?bap|beat/, 'Rap'],
+  [/baile|funk_?carioca|brazilian_?funk|funk_?brasil|funk_?br\b|mandel[aã]o/, 'Funk'],
+  [/trap|drill|mafia|phonk/, 'Trap'],
+  [/hip_?hop|\brap\b|rapper|boom_?bap/, 'Rap'],
   [/rock|metal|punk|grunge|indie|alternative/, 'Rock'],
   [/\bpop\b|pop_|synth_?pop|dance_?pop/, 'Pop'],
-  [/electro|electronic|edm|techno|house|trance|dubstep|drum_?and_?bass|dnb|synth|future_?bass|bass/, 'Eletrônica'],
+  [/electro|electronic|edm|techno|house|trance|dubstep|drum_?and_?bass|dnb|synth|future_?bass|\bbass\b/, 'Eletrônica'],
+  [/\bfunk\b|funky|\bsoul\b|r_?n_?b|rnb|disco/, 'Black music'],
+  [/remix|mashup/, 'Remix'],
 ];
 // null: não é de nenhum estilo do acervo (fica de fora).
 export const estiloDe = (texto) => {
@@ -90,7 +96,9 @@ export const estiloDe = (texto) => {
   return e ? e[1] : null;
 };
 // Os únicos estilos do acervo.
-export const ESTILOS_ACERVO = ['Eletrônica', 'Remix', 'Rap', 'Funk', 'Pagode', 'Pop', 'Rock', 'Sertanejo', 'Gospel'];
+export const ESTILOS_ACERVO = ['Eletrônica', 'Remix', 'Rap', 'Trap', 'Funk', 'Pagode', 'Pop', 'Rock', 'Sertanejo', 'Country', 'Gospel', 'Black music', 'IA'];
+// As tags da música no ccMixter (o estilo sai delas; ficam guardadas para reclassificar depois).
+export const tagsCcmixter = (u) => (String(u.upload_tags || '') + ' ' + (u.upload_extra && u.upload_extra.usertags ? u.upload_extra.usertags : '')).trim().slice(0, 1000);
 
 // ---------- ccMixter ----------
 // O acervo do Realyz: eletrônica, remix, rap/hip hop, funk, pagode, pop e rock (com rock clássico),
@@ -108,7 +116,7 @@ export function daCcmixter(u) {
   const usuario = String(u.user_name || '').slice(0, 60);
   if (!usuario || !u.upload_id) return null;
   const nome = semHtml(u.user_real_name || usuario).slice(0, 80) || usuario;
-  const tags = String(u.upload_tags || '') + ' ' + (u.upload_extra && u.upload_extra.usertags ? u.upload_extra.usertags : '');
+  const tags = tagsCcmixter(u);
   return {
     artista: {
       externo: 'ccmixter:' + usuario,
@@ -123,6 +131,7 @@ export function daCcmixter(u) {
       externo: 'ccmixter:' + u.upload_id,
       titulo: semHtml(u.upload_name).slice(0, 90) || 'Sem título',
       genero: estiloDe(tags),
+      tags,
       url: mp3,
       fonte: u.file_page_url || `https://ccmixter.org/files/${encodeURIComponent(usuario)}/${u.upload_id}`,
       licenca,
@@ -237,8 +246,8 @@ export function gravarNoAcervo(db, itens, { limitePorArtista = 15 } = {}) {
       art = { id };
     }
     if (db.prepare('SELECT COUNT(*) n FROM acervo_faixas WHERE artista_id = ?').get(art.id).n >= limitePorArtista) continue;
-    db.prepare(`INSERT INTO acervo_faixas (id, artista_id, titulo, genero, url, fonte_url, licenca, created_at, externo, descricao) VALUES (?,?,?,?,?,?,?,?,?,?)`).run(
-      newId('af'), art.id, f.titulo, f.genero, f.url, f.fonte, f.licenca, now(), f.externo, f.descricao
+    db.prepare(`INSERT INTO acervo_faixas (id, artista_id, titulo, genero, url, fonte_url, licenca, created_at, externo, descricao, tags) VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(
+      newId('af'), art.id, f.titulo, f.genero, f.url, f.fonte, f.licenca, now(), f.externo, f.descricao, f.tags || null
     );
     novas++;
   }
