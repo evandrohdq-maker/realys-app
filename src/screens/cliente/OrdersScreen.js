@@ -27,7 +27,7 @@ import { useShows } from '../../artistShows';
 import { sincronizarPedidos } from '../../serverShows';
 import { conectado } from '../../serverShop';
 import { ShowPedidoCard } from '../../components/ArtistBooking';
-import { lateContact, foodLateRefund, canCancel, cancelInfo } from '../../orderContact';
+import { lateContact, foodLateRefund, canCancel, cancelInfo, pedidoDeComida } from '../../orderContact';
 
 // Concluídos nos últimos 7 dias úteis: ainda dá para dar gorjeta e avaliar quem não avaliou na hora.
 function RecentDone() {
@@ -340,7 +340,7 @@ export default function OrdersScreen({ navigate, explore }) {
   const { state, dispatch } = useStore();
   // Serviços que o cliente contratou (não os que ele recebe como prestador).
   const services = state.rides.filter((r) => r.provider && r.serviceKey);
-  const isFood = (o) => !!o.courier || isFoodStore((state.stores || []).find((x) => x.name === o.store));
+  const isFood = (o) => pedidoDeComida(o, state.stores, isFoodStore);
   const food = state.orders.filter(isFood);
   const buys = state.orders.filter((o) => !isFood(o));
   const tickets = state.tickets || [];

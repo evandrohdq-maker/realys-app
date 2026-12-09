@@ -4,6 +4,8 @@
 //   - avaliar, se não avaliou na hora.
 // Vale para comida, compras, serviços chamados e serviços por visita.
 import { orderTargets, callTargets } from './ratings';
+import { pedidoDeComida } from './orderContact';
+import { isFoodStore } from './data';
 
 export const TIP_DAYS = 7; // dias úteis
 
@@ -33,7 +35,7 @@ export function recentDone(state, now = Date.now()) {
         key: 'o' + o.id,
         kind: 'pedido',
         refId: o.id,
-        icon: o.courierId || o.courier ? '🍽️' : '📦',
+        icon: pedidoDeComida(o, state.stores, isFoodStore) ? '🍽️' : '📦',
         title: (o.items || []).map((i) => i.name).join(', ') || o.store,
         sub: o.store,
         doneAt: o.deliveredAt || o.at || 0,
