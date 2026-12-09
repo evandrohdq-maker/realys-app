@@ -8,7 +8,9 @@ import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, brl } from '../theme';
 import { Card, Row, Photo } from './ui';
-import { cotarFrete, linhasDoServidor, conectado } from '../serverShop';
+import { cotarFrete, linhasDoServidor, conectado, ultimoCep, guardarCep, fretePreferido } from '../serverShop';
+import { useStore } from '../store';
+import { EscolherEndereco, principal } from './Enderecos';
 
 const MOTIVO = {
   comida: null, // comida é entrega local: não mostra nada
@@ -36,15 +38,26 @@ async function enderecoDoCep(d) {
 export default function FreteNacional({ state, onChange }) {
   const linhas = conectado(state) ? linhasDoServidor(state) : [];
   const assinatura = linhas.map((c) => `${c.productId}x${c.qty}`).join(',');
-  const [cep, setCep] = useState('');
+  const { dispatch } = useStore();
+  // Endereço salvo: o principal já vem marcado (ou o do mesmo CEP usado na tela do produto).
+  const salvoInicial = (() => {
+    const l = state.enderecos || [];
+    const c = ultimoCep();
+    return (c && l.find((e) => e.cep === c)) || (!c ? principal(state) : null);
+  })();
+  const [salvoId, setSalvoId] = useState(salvoInicial ? salvoInicial.id : null);
+  const [cep, setCep] = useState(() => (salvoInicial ? salvoInicial.cep : ultimoCep())); // já vem o CEP usado na tela do produto
   const [res, setRes] = useState(null);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
   const [escolhas, setEscolhas] = useState({}); // companyId → opção
   const ultimo = useRef('');
   // Endereço de entrega (a transportadora precisa dele completo).
-  const [end, setEnd] = useState({ rua: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '', telefone: '' });
-  const [cepAchado, setCepAchado] = useState(false); // o CEP já trouxe cidade e UF
+  const [end, setEnd] = useState(() => {
+    const e = salvoInicial || {};
+    return { rua: e.rua || '', numero: e.numero || '', complemento: e.complemento || '', bairro: e.bairro || '', cidade: e.cidade || '', uf: e.uf || '', telefone: e.telefone || '' };
+  });
+  const [cepAchado, setCepAchado] = useState(!!salvoInicial); // o CEP já trouxe cidade e UF
   const enderecoTexto = () => {
     const d = soDigitos(cep);
     const linha1 = [end.rua.trim(), end.numero.trim(), end.complemento.trim()].filter(Boolean).join(', ');
@@ -57,6 +70,9 @@ export default function FreteNacional({ state, onChange }) {
     setRes(null);
     setEscolhas({});
     ultimo.current = '';
+    // Já tem CEP (da tela do produto ou de antes): calcula sozinho, sem precisar digitar de novo.
+    const d = soDigitos(cep);
+    if (d.length === 8 && linhas.length) calcular(d, !!salvoId);
   }, [assinatura]);
   useEffect(() => {
     const frete = {};
@@ -71,12 +87,14 @@ export default function FreteNacional({ state, onChange }) {
     onChange && onChange({ cep: soDigitos(cep), frete, total: +total.toFixed(2), address: enderecoTexto(), endereco, enderecoOk });
   }, [escolhas, end]);
 
-  const calcular = async (d = soDigitos(cep)) => {
+  const calcular = async (d = soDigitos(cep), salvo = false) => {
     if (d.length !== 8) return setErro('Digite os 8 números do CEP.');
     setErro('');
     setCarregando(true);
+    guardarCep(d);
     try {
-      enderecoDoCep(d).then((e) => {
+      // Endereço salvo escolhido: já tem tudo, não busca pelo CEP de novo.
+      if (!salvo) enderecoDoCep(d).then((e) => {
         setCepAchado(!!(e && e.cidade));
         if (e) setEnd((x) => ({ ...x, ...e, rua: e.rua || x.rua, bairro: e.bairro || x.bairro }));
       });
@@ -85,7 +103,8 @@ export default function FreteNacional({ state, onChange }) {
       setRes(r);
       // Já marca a opção mais barata de cada loja (a pessoa pode trocar).
       const pre = {};
-      for (const l of r.lojas || []) if (l.opcoes && l.opcoes.length) pre[l.companyId] = l.opcoes[0];
+      // A transportadora que a pessoa escolheu na tela do produto, se ainda existir; se não, a mais barata.
+      for (const l of r.lojas || []) if (l.opcoes && l.opcoes.length) pre[l.companyId] = l.opcoes.find((o) => o.nome === fretePreferido(l.companyId)) || l.opcoes[0];
       setEscolhas(pre);
     } catch (e) {
       setErro(e.message || 'Não foi possível calcular o frete.');
@@ -105,6 +124,18 @@ export default function FreteNacional({ state, onChange }) {
         <Ionicons name="cube-outline" size={18} color={colors.text} />
         <Text style={styles.titulo}>Entrega para todo o Brasil</Text>
       </Row>
+      {/* Endereços salvos: toca e usa (CEP, rua, número… tudo preenchido). */}
+      <EscolherEndereco
+        style={{ marginTop: 8 }}
+        selecionado={salvoId}
+        onEscolher={(e) => {
+          setSalvoId(e.id);
+          setCep(e.cep);
+          setEnd({ rua: e.rua, numero: e.numero, complemento: e.complemento || '', bairro: e.bairro, cidade: e.cidade, uf: e.uf, telefone: e.telefone || '' });
+          setCepAchado(true);
+          calcular(e.cep, true);
+        }}
+      />
       <Row style={{ marginTop: 8 }}>
         <TextInput
           style={styles.cep}
@@ -112,6 +143,7 @@ export default function FreteNacional({ state, onChange }) {
           onChangeText={(t) => {
             const d = soDigitos(t);
             setCep(d);
+            setSalvoId(null);
             if (d.length === 8 && d !== ultimo.current) calcular(d);
           }}
           placeholder="Seu CEP (00000-000)"
@@ -172,6 +204,21 @@ export default function FreteNacional({ state, onChange }) {
             </Row>
           ) : null}
           <TextInput style={[styles.cep, { marginTop: 6 }]} value={end.telefone} onChangeText={(t) => setEnd({ ...end, telefone: t.replace(/[^\d() -]/g, '').slice(0, 16) })} placeholder="Celular com DDD (para a transportadora)" placeholderTextColor={colors.muted} keyboardType="phone-pad" accessibilityLabel="Celular com DDD" />
+          {/* Endereço digitado e completo, ainda não salvo: um toque guarda para as próximas compras. */}
+          {!salvoId && end.rua.trim() && end.numero.trim() && end.bairro.trim() && end.cidade.trim() && /^[A-Za-z]{2}$/.test(end.uf.trim()) && String(end.telefone).replace(/\D/g, '').length >= 10 ? (
+            <TouchableOpacity
+              style={[styles.op, { justifyContent: 'center' }]}
+              onPress={() => {
+                const novo = { id: 'end' + Date.now(), apelido: (state.enderecos || []).length ? 'Endereço' : 'Casa', cep: soDigitos(cep), ...end, uf: end.uf.trim().toUpperCase(), telefone: String(end.telefone).replace(/\D/g, '') };
+                dispatch({ type: 'ENDERECO_SALVAR', endereco: novo });
+                setSalvoId(novo.id);
+              }}
+              accessibilityLabel="Salvar este endereço"
+            >
+              <Ionicons name="bookmark-outline" size={16} color={colors.primaryDark} />
+              <Text style={[styles.opNome, { marginLeft: 6, color: colors.primaryDark }]}>Salvar este endereço para as próximas compras</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       ) : null}
     </Card>

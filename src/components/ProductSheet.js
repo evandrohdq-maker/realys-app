@@ -3,14 +3,17 @@
 // cadastrou (cor com a bolinha da cor, metragem, tamanho, voltagem…) e a ficha do produto.
 // Com opções, o cliente escolhe antes de pôr no carrinho; a escolha vai junto no pedido.
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text } from '../responsive';
+import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore, storeOf } from '../store';
 import { brl } from '../theme';
 import { Photo } from './ui';
 import { stockOf } from '../productOptions';
+import { isFoodStore } from '../data';
+import { isServerId, cotarFreteProduto, ultimoCep, guardarCep, preferirFrete } from '../serverShop';
+import { EscolherEndereco, principal } from './Enderecos';
 
 let EV = null;
 try {
@@ -27,8 +30,11 @@ export const openProduct = (p) => {
   subs.forEach((fn) => fn(current));
 };
 export const closeProduct = () => openProduct(null);
-// O produto precisa da tela antes do carrinho (tem opções para escolher)?
-export const needsChoice = (p) => !!(p && p.options && p.options.length);
+// O produto precisa da tela antes do carrinho? Sim quando tem opções para escolher, e sempre que é
+// produto de loja de verdade que não é comida: o cliente vê o frete e o prazo antes de pôr no carrinho.
+let estado = null; // o ProductSheetHost guarda o estado do app aqui (para saber se a loja é de comida)
+export const temFrete = (p, st = estado) => !!(p && isServerId(p.id) && !isFoodStore(storeOf(st || { stores: [] }, p.storeId)));
+export const needsChoice = (p) => !!(p && ((p.options && p.options.length) || temFrete(p)));
 
 function ProductVideo({ uri }) {
   const player = EV.useVideoPlayer({ uri }, (pl) => {
@@ -46,6 +52,7 @@ export function ProductSheetHost() {
     return () => subs.delete(setId);
   }, []);
   const { state } = useStore();
+  estado = state;
   const p = id ? (state.products || []).find((x) => x.id === id) : null;
   if (!p) return null;
   return <Sheet key={p.id} p={p} />;
@@ -67,9 +74,39 @@ function Sheet({ p }) {
     if (left <= 0) return;
     if (missing.length) return Alert.alert('Falta escolher', `Escolha ${missing.map((g) => g.name.toLowerCase()).join(' e ')} antes de pôr no carrinho.`);
     dispatch({ type: 'ADD_TO_CART', productId: p.id, qty, options: p.options && p.options.length ? picked : undefined });
+    if (frete && opcao && frete.lojas && frete.lojas[0]) preferirFrete(frete.lojas[0].companyId, opcao.nome);
     closeProduct();
     Alert.alert('No carrinho 🛒', `${qty} × ${p.name}${Object.keys(picked).length ? `\n${Object.entries(picked).map(([k, v]) => `${k}: ${v}`).join(' · ')}` : ''}`);
   };
+  // Frete antes do carrinho: CEP → opções com preço e prazo (o mesmo cálculo do carrinho).
+  const comFrete = temFrete(p, state);
+  // CEP: o último usado; se não tiver, o do endereço principal salvo.
+  const [cep, setCep] = useState(() => ultimoCep() || ((principal(state) || {}).cep || ''));
+  const [frete, setFrete] = useState(null); // resposta do servidor
+  const [freteErro, setFreteErro] = useState('');
+  const [calculando, setCalculando] = useState(false);
+  const [opcao, setOpcao] = useState(null);
+  const calcular = async (d = String(cep || '').replace(/\D/g, '')) => {
+    if (d.length !== 8) return setFreteErro('Digite os 8 números do CEP.');
+    setFreteErro('');
+    setCalculando(true);
+    guardarCep(d);
+    try {
+      const r = await cotarFreteProduto(p.id, qty, d);
+      setFrete(r);
+      const l = (r.lojas || [])[0];
+      setOpcao(l && l.opcoes && l.opcoes.length ? l.opcoes[0] : null);
+    } catch (e) {
+      setFreteErro(e.message || 'Não foi possível calcular o frete.');
+    } finally {
+      setCalculando(false);
+    }
+  };
+  // Já tem CEP de antes: calcula sozinho; mudou a quantidade: calcula de novo.
+  useEffect(() => {
+    if (comFrete && String(cep || '').replace(/\D/g, '').length === 8) calcular();
+  }, [qty]);
+  const lojaFrete = frete && (frete.lojas || [])[0];
   const w = win.width;
   return (
     <Modal visible animationType="slide" onRequestClose={closeProduct}>
@@ -148,6 +185,68 @@ function Sheet({ p }) {
                 </View>
               </>
             ) : null}
+            {comFrete ? (
+              <View style={st.frete}>
+                <Text style={st.optTitle}>Frete e prazo</Text>
+                <EscolherEndereco
+                  style={{ marginTop: 8 }}
+                  selecionado={((state.enderecos || []).find((e) => e.cep === String(cep || '').replace(/\D/g, '')) || {}).id}
+                  onEscolher={(e) => {
+                    setCep(e.cep);
+                    calcular(e.cep);
+                  }}
+                />
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+                  <TextInput
+                    style={st.cep}
+                    value={(() => { const d = String(cep || '').replace(/\D/g, '').slice(0, 8); return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d; })()}
+                    onChangeText={(t) => {
+                      const d = t.replace(/\D/g, '').slice(0, 8);
+                      setCep(d);
+                      if (d.length === 8) calcular(d);
+                    }}
+                    placeholder="Seu CEP (00000-000)"
+                    placeholderTextColor={C.muted}
+                    keyboardType="number-pad"
+                    maxLength={9}
+                    accessibilityLabel="CEP para calcular o frete"
+                  />
+                  <TouchableOpacity style={st.cepBtn} onPress={() => calcular()} disabled={calculando} accessibilityLabel="Calcular o frete">
+                    {calculando ? <ActivityIndicator size="small" color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '800' }}>Calcular</Text>}
+                  </TouchableOpacity>
+                </View>
+                {freteErro ? <Text style={[st.freteNota, { color: C.red }]}>{freteErro}</Text> : null}
+                {frete && frete.ligado === false ? <Text style={st.freteNota}>O frete para outras cidades ainda não está ligado. Combine a entrega com a loja.</Text> : null}
+                {lojaFrete && lojaFrete.motivo ? (
+                  <Text style={st.freteNota}>
+                    {lojaFrete.motivo === 'loja_sem_cep' ? 'Esta loja ainda não informou de onde despacha. Combine a entrega com ela.' : lojaFrete.motivo === 'sem_opcoes' ? 'Nenhuma transportadora atende este CEP para esta loja.' : 'Não foi possível calcular agora. Tente de novo em instantes.'}
+                  </Text>
+                ) : null}
+                {lojaFrete && (lojaFrete.opcoes || []).map((o) => {
+                  const on = opcao && opcao.id === o.id;
+                  return (
+                    <TouchableOpacity key={o.id} style={[st.fop, on && st.fopOn]} onPress={() => setOpcao(o)} accessibilityRole="radio" accessibilityState={{ checked: !!on }} accessibilityLabel={`${o.nome}, ${brl(o.preco)}, ${o.prazoDias || '?'} dias úteis`}>
+                      <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={18} color={on ? C.gold : C.muted} />
+                      {o.logo ? <Photo uri={o.logo} style={{ width: 26, height: 26, borderRadius: 6, marginLeft: 8 }} /> : null}
+                      <View style={{ flex: 1, marginLeft: 8 }}>
+                        <Text style={{ color: C.text, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>{o.nome}</Text>
+                        <Text style={{ color: C.muted, fontSize: 12 }}>{o.prazoDias ? `${o.prazoDias} dia${o.prazoDias === 1 ? '' : 's'} úte${o.prazoDias === 1 ? 'il' : 'is'}` : 'prazo a confirmar'}</Text>
+                      </View>
+                      <Text style={{ color: C.text, fontWeight: '800' }}>{brl(o.preco)}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+                {opcao ? (
+                  <View style={st.freteTotal}>
+                    <Text style={{ color: C.muted, fontSize: 13 }}>Produto {brl(p.price * qty)} + frete {brl(opcao.preco)}</Text>
+                    <Text style={{ color: C.text, fontWeight: '800', fontSize: 15 }}>{brl(p.price * qty + opcao.preco)}</Text>
+                  </View>
+                ) : null}
+                {lojaFrete && lojaFrete.estimado ? <Text style={st.freteNota}>Calculado com uma caixa padrão (a loja não informou as medidas).</Text> : null}
+                <Text style={st.freteNota}>No carrinho você confirma a entrega e o endereço. O valor final é conferido de novo na hora do pedido.</Text>
+              </View>
+            ) : null}
+
             <View style={st.guar}>
               <Ionicons name="shield-checkmark-outline" size={16} color={C.gold} />
               <Text style={{ flex: 1, marginLeft: 8, color: C.muted, fontSize: 12 }}>Produto novo, de loja verificada. Pagando pelo Realyz, vale a Garantia: se der problema, o dinheiro volta.</Text>
@@ -196,6 +295,13 @@ const st = StyleSheet.create({
   specRow: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 9 },
   specK: { flex: 1, color: C.muted, fontWeight: '700', fontSize: 13 },
   specV: { flex: 1.4, color: C.text, fontSize: 13 },
+  frete: { marginTop: 18, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 12 },
+  cep: { flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, color: C.text, backgroundColor: '#fff' },
+  cepBtn: { marginLeft: 8, backgroundColor: C.text, borderRadius: 12, paddingHorizontal: 16, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  fop: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 10, marginTop: 8 },
+  fopOn: { borderColor: C.gold, backgroundColor: C.soft },
+  freteTotal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
+  freteNota: { color: C.muted, fontSize: 11.5, marginTop: 8 },
   guar: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.soft, borderRadius: 12, padding: 10, marginTop: 18 },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: 14, paddingTop: 12 },
   qty: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 14, marginRight: 10 },
