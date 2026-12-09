@@ -1988,6 +1988,21 @@ const MIGRATIONS = [
   `
   ALTER TABLE acervo_faixas ADD COLUMN tags TEXT;
   `,
+  // Frete nacional (Melhor Envio): CEP de onde a loja despacha, peso e medidas do produto (para a
+  // cotação) e o frete escolhido no pedido (valor, serviço, transportadora, prazo e CEP de destino).
+  `
+  ALTER TABLE companies ADD COLUMN cep TEXT;
+  ALTER TABLE products ADD COLUMN peso_g INTEGER;
+  ALTER TABLE products ADD COLUMN alt_cm INTEGER;
+  ALTER TABLE products ADD COLUMN larg_cm INTEGER;
+  ALTER TABLE products ADD COLUMN comp_cm INTEGER;
+  ALTER TABLE orders ADD COLUMN frete INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE orders ADD COLUMN frete_servico TEXT;
+  ALTER TABLE orders ADD COLUMN frete_nome TEXT;
+  ALTER TABLE orders ADD COLUMN frete_prazo INTEGER;
+  ALTER TABLE orders ADD COLUMN cep_destino TEXT;
+  ALTER TABLE orders ADD COLUMN rastreio TEXT;
+  `,
 ];
 
 export function openDb(file) {

@@ -3,6 +3,7 @@ import { registrarBusca } from '../inteligencia.js';
 import { exigirParceiroDeTeste } from '../teste.js';
 import { fail, newId, now, money, str, int, toReais, coord } from '../http.js';
 import { tx } from '../db.js';
+import { cepValido, soDigitos, formatarCep } from '../freteNacional.js';
 
 const ORDER_STATUS = ['Recebido', 'Preparando', 'A caminho', 'Entregue', 'Cancelado'];
 // Indicação de produto (regra do Realyz): a comissão do Realyz nas vendas é 10%. Quando a venda veio
@@ -12,14 +13,14 @@ const ORDER_STATUS = ['Recebido', 'Preparando', 'A caminho', 'Entregue', 'Cancel
 // ENTREGUE (cancelado não paga), uma vez por pedido.
 export const INDICACAO = { pct: 2, minCents: 50, extraLojaPct: 5 };
 
-export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fiscal, protecao, teleGratis, lojaPlano, crm }) {
+export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fiscal, protecao, teleGratis, lojaPlano, crm, freteNacional }) {
   const companyOf = (userId) => db.prepare('SELECT * FROM companies WHERE owner_id = ?').get(userId);
   const myCompany = (user) => {
     const c = companyOf(user.id);
     if (!c) fail(403, 'Só contas de empresa (CNPJ) podem fazer isso.');
     return c;
   };
-  const companyView = (c) => c && { id: c.id, name: c.name, segment: c.segment, about: c.about, logo: c.logo, address: c.address, lat: c.lat, lng: c.lng, ownerId: c.owner_id, indicacaoExtra: c.indicacao_extra_pct || 0 };
+  const companyView = (c) => c && { id: c.id, name: c.name, segment: c.segment, about: c.about, logo: c.logo, address: c.address, lat: c.lat, lng: c.lng, cep: c.cep ? formatarCep(c.cep) : null, ownerId: c.owner_id, indicacaoExtra: c.indicacao_extra_pct || 0 };
   const SECOES = ['mercearia', 'hortifruti', 'acougue', 'frios', 'padaria', 'congelados', 'limpeza', 'bebidas', 'outros'];
   const secaoOf = (v) => {
     if (v === undefined || v === null || v === '') return null;
@@ -44,7 +45,15 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
   const ALCOOL = { bar: ['chope', 'drinks', 'vinhos'] };
   const maioridadeDe = (classe, subclasse) => (ALCOOL[classe] && ALCOOL[classe].includes(subclasse) ? 1 : 0);
   const adultoConfirmado = (userId) => db.prepare('SELECT maior_idade FROM users WHERE id = ?').get(userId)?.maior_idade === 1;
-  const productView = (p) => ({ id: p.id, companyId: p.company_id, company: p.company_name, name: p.name, description: p.description, category: p.category, secao: p.secao || null, classe: p.classe || null, subclasse: p.subclasse || null, modos: p.modos ? JSON.parse(p.modos) : null, maioridade: !!p.maioridade, price: toReais(p.price), stock: p.stock, photo: p.photo, sponsored: !!p.sponsored, active: !!p.active });
+  const productView = (p) => ({ id: p.id, companyId: p.company_id, company: p.company_name, name: p.name, description: p.description, category: p.category, secao: p.secao || null, classe: p.classe || null, subclasse: p.subclasse || null, modos: p.modos ? JSON.parse(p.modos) : null, maioridade: !!p.maioridade, price: toReais(p.price), stock: p.stock, photo: p.photo, sponsored: !!p.sponsored, active: !!p.active, pesoG: p.peso_g || null, altCm: p.alt_cm || null, largCm: p.larg_cm || null, compCm: p.comp_cm || null });
+  // Peso (g) e medidas (cm) do produto embalado: para a cotação do frete nacional. Vazio = pacote padrão.
+  const medida = (v, nome, max) => (v === undefined ? undefined : v === null || v === '' || Number(v) === 0 ? null : int(v, nome, { min: 1, max }));
+  const medidasDe = (body) => {
+    const f = {};
+    const m = { peso_g: medida(body.pesoG, 'o peso (g)', 30000), alt_cm: medida(body.altCm, 'a altura (cm)', 100), larg_cm: medida(body.largCm, 'a largura (cm)', 100), comp_cm: medida(body.compCm, 'o comprimento (cm)', 100) };
+    for (const k of Object.keys(m)) if (m[k] !== undefined) f[k] = m[k];
+    return f;
+  };
 
   // ── Empresas ──
   r.get('/companies', ({ query }) => {
@@ -70,6 +79,11 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
     if (body.address !== undefined) f.address = str(body.address, 'o endereço', { optional: true, max: 200 });
     if (body.lat !== undefined) f.lat = coord(body.lat, 'latitude');
     if (body.lng !== undefined) f.lng = coord(body.lng, 'longitude');
+    // CEP de onde a loja despacha (frete nacional).
+    if (body.cep !== undefined) {
+      if (body.cep && !cepValido(body.cep)) fail(400, 'CEP inválido: use os 8 números.');
+      f.cep = body.cep ? soDigitos(body.cep) : null;
+    }
     // Bônus de indicação da loja: 0 (desligado) ou 5% a mais para quem indicar os produtos dela.
     if (body.indicacaoExtra !== undefined) f.indicacao_extra_pct = body.indicacaoExtra ? INDICACAO.extraLojaPct : 0;
     const k = Object.keys(f);
@@ -126,6 +140,9 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
       str(body.photo, 'a foto', { optional: true, max: 300 }) || null, secaoOf(body.secao),
       classeOf(body.classe), subclasseOf(body.subclasse), modosOf(body.modos) ?? JSON.stringify(MODOS), maioridadeDe(classeOf(body.classe), subclasseOf(body.subclasse)), now()
     );
+    const med = medidasDe(body);
+    const mk = Object.keys(med);
+    if (mk.length) db.prepare(`UPDATE products SET ${mk.map((x) => `${x} = ?`).join(', ')} WHERE id = ?`).run(...mk.map((x) => med[x]), id);
     const novo = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
     if (protecao) protecao.produto(novo);
     return productView({ ...novo, company_name: c.name });
@@ -147,6 +164,7 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
     if (body.classe !== undefined) f.classe = classeOf(body.classe);
     if (body.subclasse !== undefined) f.subclasse = subclasseOf(body.subclasse);
     if (body.modos !== undefined) f.modos = modosOf(body.modos);
+    Object.assign(f, medidasDe(body));
     if (body.classe !== undefined || body.subclasse !== undefined) {
       f.maioridade = maioridadeDe(f.classe !== undefined ? f.classe : p.classe, f.subclasse !== undefined ? f.subclasse : p.subclasse);
     }
@@ -166,10 +184,70 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
   // ── Pedidos ──
   // O carrinho pode ter várias lojas: vira um pedido por loja. O preço vem do servidor (não do celular).
   // Pagamento: créditos de presente primeiro, depois o saldo. A loja recebe na carteira dela.
-  r.post('/orders', ({ user, body }) => {
+  // ── Frete nacional (Melhor Envio) ──
+  // Os itens do carrinho agrupados por loja (sem mexer no estoque), para cotar o frete de cada loja.
+  const gruposDoCarrinho = (items) => {
+    const lojas = new Map();
+    for (const it of items) {
+      const p = db.prepare('SELECT p.*, c.name AS company_name, c.cep AS company_cep FROM products p JOIN companies c ON c.id = p.company_id WHERE p.id = ? AND p.active = 1').get(String(it.productId));
+      if (!p) continue;
+      const qty = Math.max(1, Math.min(99, Math.floor(Number(it.qty) || 1)));
+      if (!lojas.has(p.company_id)) lojas.set(p.company_id, { companyId: p.company_id, company: p.company_name, cep: p.company_cep, linhas: [] });
+      lojas.get(p.company_id).linhas.push({ p, qty });
+    }
+    return [...lojas.values()];
+  };
+  // Comida (todos os itens com classe do cardápio) é entrega local: não tem frete nacional.
+  const ehComida = (g) => g.linhas.every((l) => l.p.classe);
+  // Cota o frete de uma loja. Devolve { opcoes, estimado } ou { motivo } quando não dá para cotar.
+  const cotarLoja = async (g, cepDestino) => {
+    if (ehComida(g)) return { motivo: 'comida' };
+    if (!freteNacional || !freteNacional.ligado()) return { motivo: 'desligado' };
+    if (!g.cep) return { motivo: 'loja_sem_cep' };
+    try {
+      const r = await freteNacional.cotar(g.cep, cepDestino, g.linhas);
+      return r.opcoes.length ? { opcoes: r.opcoes, estimado: r.estimado } : { motivo: 'sem_opcoes' };
+    } catch (e) {
+      console.warn(`[frete] cotação da loja ${g.companyId}: ${e.message}`);
+      return { motivo: 'fora_do_ar' };
+    }
+  };
+  const opcaoView = (o) => ({ id: o.id, nome: o.nome, empresa: o.empresa, logo: o.logo, preco: toReais(o.precoCents), prazoDias: o.prazoDias });
+  // O carrinho pergunta: quanto custa e quanto demora para chegar no CEP da pessoa (por loja).
+  r.post('/frete/cotar', async ({ body }) => {
+    const items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
+    if (!cepValido(body.cep)) fail(400, 'Digite o CEP com os 8 números.');
+    const cep = soDigitos(body.cep);
+    const lojas = await Promise.all(
+      gruposDoCarrinho(items).map(async (g) => {
+        const r = await cotarLoja(g, cep);
+        return { companyId: g.companyId, company: g.company, opcoes: (r.opcoes || []).map(opcaoView), estimado: !!r.estimado, motivo: r.motivo || null };
+      }),
+    );
+    return { cep: formatarCep(cep), ligado: !!(freteNacional && freteNacional.ligado()), lojas };
+  });
+
+  r.post('/orders', async ({ user, body }) => {
     const items = Array.isArray(body.items) ? body.items : [];
     if (!items.length || items.length > 50) fail(400, 'O carrinho está vazio.');
+    // Frete nacional escolhido: { [companyId]: id do serviço }. O preço é cotado de novo aqui
+    // (a cotação fica guardada 15 min: é a mesma que a pessoa viu), nunca vem do celular.
+    const escolhas = body.frete && typeof body.frete === 'object' ? body.frete : {};
+    const fretes = new Map(); // companyId → opção
+    if (Object.keys(escolhas).length) {
+      if (!cepValido(body.cep)) fail(400, 'Digite o CEP de entrega com os 8 números.');
+      for (const g of gruposDoCarrinho(items)) {
+        const servico = escolhas[g.companyId];
+        if (servico == null) continue;
+        const r = await cotarLoja(g, soDigitos(body.cep));
+        const op = (r.opcoes || []).find((o) => o.id === String(servico));
+        if (!op) fail(409, `O frete escolhido para ${g.company} não está mais disponível. Calcule o frete de novo.`, 'frete_mudou');
+        fretes.set(g.companyId, op);
+      }
+    }
+    const cepDestino = fretes.size ? soDigitos(body.cep) : null;
     const address = str(body.address, 'o endereço', { optional: true, max: 200 });
+    if (fretes.size && (!address || address.length < 10)) fail(400, 'Para enviar pela transportadora, informe o endereço completo (rua e número).');
     // Ponto do endereço no mapa (para a central de entregas achar o entregador e a rota).
     // Quem indicou (link de indicação): conta real, ativa, e não pode ser o próprio comprador.
     const refUser = body.ref ? db.prepare("SELECT id FROM users WHERE id = ? AND status = 'ativo' AND kind != 'sistema'").get(String(body.ref)) : null;
@@ -203,13 +281,18 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
         if (isFood && !teleGratisUsada && teleGratis) teleGratisUsada = teleGratis.usar(user.id, id, total);
         const prot = protection;
         protection = 0;
-        // O cliente paga os produtos + a taxa de proteção; a loja recebe só os produtos (menos a comissão).
-        const { fromGift, fromWallet } = wallet.pay(user.id, total + prot, 'Compras', `Pedido em ${g.name}`, id);
+        // Frete nacional: fica no Realyz, que compra a etiqueta da transportadora para a loja postar.
+        const fr = fretes.get(companyId) || null;
+        const frete = fr ? fr.precoCents : 0;
+        // O cliente paga os produtos + a taxa de proteção + o frete; a loja recebe só os produtos (menos a comissão).
+        const { fromGift, fromWallet } = wallet.pay(user.id, total + prot + frete, 'Compras', `Pedido em ${g.name}`, id);
         wallet.move(g.owner, 'saldo', total - fee, 'Vendas', `Venda para ${user.name} (pedido ${id})`, id);
         if (fee) wallet.move('realys', 'saldo', fee, 'Comissão', `Comissão do pedido ${id}`, id);
         if (prot) wallet.move('realys', 'saldo', prot, 'Proteção', `Taxa de proteção do pedido ${id}`, id);
+        if (frete) wallet.move('realys', 'saldo', frete, 'Frete', `Frete ${fr.nome} do pedido ${id}`, id);
         const t = now();
         db.prepare('INSERT INTO orders (id, buyer_id, company_id, total, from_gift, from_wallet, fee, protection, address, status, created_at, updated_at, dest_lat, dest_lng) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, user.id, companyId, total, fromGift, fromWallet, fee, prot, address, 'Recebido', t, t, destino ? destino.lat : null, destino ? destino.lng : null);
+        if (fr) db.prepare('UPDATE orders SET frete = ?, frete_servico = ?, frete_nome = ?, frete_prazo = ?, cep_destino = ? WHERE id = ?').run(frete, fr.id, fr.nome, fr.prazoDias, cepDestino, id);
         // Indicação: guarda quem indicou (o dono da loja não ganha indicação da própria venda).
         if (refId && refId !== g.owner) {
           const extra = (db.prepare('SELECT indicacao_extra_pct FROM companies WHERE id = ?').get(companyId) || {}).indicacao_extra_pct || 0;
@@ -221,19 +304,20 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
         // A taxa de proteção é serviço do Realyz para o cliente (tomador = quem comprou).
         if (prot) fiscal.registrar({ origem: 'taxa_protecao', ref: id, tomadorId: user.id, valorCents: prot });
         fiscal.filaNfeDoPedido(id);
-        out.push({ id, owner: g.owner, company: g.name, total, prot, fromGift, fromWallet });
+        out.push({ id, owner: g.owner, company: g.name, total, prot, frete, freteNome: fr ? fr.nome : null, fromGift, fromWallet });
       }
       return out;
     });
     for (const o of created) hub.send(o.owner, 'order', { id: o.id, buyer: user.name, total: toReais(o.total), status: 'Recebido' });
     // CRM: a compra feita pelo app fecha a etapa do atendimento desse cliente com a loja.
     if (crm) for (const o of created) try { crm.aoVender(o.owner, user, o.total, 'Shop'); } catch (e) {}
-    return { teleGratis: teleGratisUsada, orders: created.map((o) => ({ id: o.id, company: o.company, total: toReais(o.total), protection: toReais(o.prot), fromGift: toReais(o.fromGift), fromWallet: toReais(o.fromWallet), status: 'Recebido' })) };
+    return { teleGratis: teleGratisUsada, orders: created.map((o) => ({ id: o.id, company: o.company, total: toReais(o.total), protection: toReais(o.prot), frete: toReais(o.frete), freteNome: o.freteNome, fromGift: toReais(o.fromGift), fromWallet: toReais(o.fromWallet), status: 'Recebido' })) };
   }, { status: 201 });
 
   const orderView = (o) => ({
     id: o.id, company: o.company_name, companyId: o.company_id, buyer: o.buyer_name, total: toReais(o.total), protection: toReais(o.protection || 0), fromGift: toReais(o.from_gift),
     fromWallet: toReais(o.from_wallet), status: o.status, address: o.address, createdAt: o.created_at, updatedAt: o.updated_at,
+    frete: o.frete ? { valor: toReais(o.frete), nome: o.frete_nome, prazoDias: o.frete_prazo, cep: o.cep_destino ? formatarCep(o.cep_destino) : null, rastreio: o.rastreio || null } : null,
     items: db.prepare('SELECT product_id AS productId, name, price, qty FROM order_items WHERE order_id = ?').all(o.id).map((i) => ({ ...i, price: toReais(i.price) })),
   });
   const ORDER_SQL = 'SELECT o.*, c.name AS company_name, b.name AS buyer_name FROM orders o JOIN companies c ON c.id = o.company_id JOIN users b ON b.id = o.buyer_id';
@@ -273,6 +357,7 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
         if (o.fee) wallet.move('realys', 'saldo', -o.fee, 'Comissão', `Pedido ${o.id} cancelado`, o.id);
         // Cancelado pela loja: a taxa de proteção também volta para o cliente (já está dentro do from_gift/from_wallet).
         if (o.protection) wallet.move('realys', 'saldo', -o.protection, 'Proteção', `Pedido ${o.id} cancelado`, o.id);
+        if (o.frete) wallet.move('realys', 'saldo', -o.frete, 'Frete', `Pedido ${o.id} cancelado`, o.id);
         wallet.move(o.buyer_id, 'presente', o.from_gift, 'Estorno', `Pedido ${o.id} cancelado por ${c.name}`, o.id);
         wallet.move(o.buyer_id, 'saldo', o.from_wallet, 'Estorno', `Pedido ${o.id} cancelado por ${c.name}`, o.id);
         for (const i of db.prepare('SELECT product_id, qty FROM order_items WHERE order_id = ?').all(o.id)) db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(i.qty, i.product_id);
@@ -311,10 +396,12 @@ export default function commerceRoutes(r, { db, cfg, wallet, hub, biometria, fis
     if (!o) fail(404, 'Pedido não encontrado.');
     if (o.status !== 'Recebido') fail(409, o.status === 'Cancelado' ? 'Este pedido já está cancelado.' : 'A loja já começou a preparar: não dá mais para cancelar. Se houver problema, use a Garantia Realyz.');
     const c = db.prepare('SELECT * FROM companies WHERE id = ?').get(o.company_id);
-    const back = o.total - o.fee; // o que volta para o cliente
+    // O frete volta inteiro (nada foi despachado ainda).
+    const back = o.total - o.fee + (o.frete || 0); // o que volta para o cliente
     const toGift = Math.min(o.from_gift, back); // créditos de presente voltam como presente (não viram saque)
     tx(db, () => {
-      wallet.move(c.owner_id, 'saldo', -back, 'Vendas', `Pedido ${o.id} cancelado pelo cliente`, o.id);
+      wallet.move(c.owner_id, 'saldo', -(o.total - o.fee), 'Vendas', `Pedido ${o.id} cancelado pelo cliente`, o.id);
+      if (o.frete) wallet.move('realys', 'saldo', -o.frete, 'Frete', `Pedido ${o.id} cancelado pelo cliente (frete devolvido)`, o.id);
       if (toGift) wallet.move(o.buyer_id, 'presente', toGift, 'Estorno', `Pedido ${o.id} cancelado (taxas retidas)`, o.id);
       if (back - toGift) wallet.move(o.buyer_id, 'saldo', back - toGift, 'Estorno', `Pedido ${o.id} cancelado (taxas retidas)`, o.id);
       for (const i of db.prepare('SELECT product_id, qty FROM order_items WHERE order_id = ?').all(o.id)) db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(i.qty, i.product_id);

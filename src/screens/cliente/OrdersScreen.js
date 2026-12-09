@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useStore, cartTotal, storeOf } from '../../store';
 import { finalizarCompra, aPagar, cancelarPedido } from '../../serverShop';
 import MusicCart from '../../components/MusicCart';
+import FreteNacional from '../../components/FreteNacional';
 import { SegTabs } from '../../components/AdKit';
 import { ProductThumb } from '../../components/ui';
 import { promoDiscount } from '../../rewards';
@@ -167,6 +168,8 @@ function ServiceOrder({ r, onTrack }) {
 // Carrinho dentro de Pedidos: o que ainda não foi pago, com quantidade, total e pagamento.
 function CartTab({ onPaid }) {
   const { state, dispatch } = useStore();
+  // Frete para todo o Brasil escolhido no carrinho: { cep, frete: { loja: serviço }, total }.
+  const [freteSel, setFreteSel] = useState({ cep: '', frete: {}, total: 0 });
   const lines = state.cart.map((c) => ({ ...c, p: state.products.find((x) => x.id === c.productId) })).filter((l) => l.p);
   const songs = (state.musicCart || []).length;
   if (!lines.length && !songs) return <Empty text="Seu carrinho está vazio. Adicione produtos na Loja, na Comida ou pela Lotus." />;
@@ -177,17 +180,19 @@ function CartTab({ onPaid }) {
   const foodStores = [...new Set(lines.map((l) => storeOf(state, l.p.storeId)).filter((s) => isFoodStore(s)))];
   const foodSubtotal = lines.filter((l) => foodStores.some((s) => s.id === l.p.storeId)).reduce((n, l) => n + l.p.price * l.qty, 0);
   const tele = teleDoCarrinho(state, foodStores, foodSubtotal);
-  const total = +(cartTotal(state) - promo.off + protection + (tele ? tele.cliente : 0)).toFixed(2);
+  const total = +(cartTotal(state) - promo.off + protection + (tele ? tele.cliente : 0) + freteSel.total).toFixed(2);
   const fromGift = Math.min(state.giftCredits || 0, total);
   const hasFood = foodStores.length > 0;
   const pay = () => {
+    if (freteSel.total > 0 && !freteSel.enderecoOk) return Alert.alert('Falta o endereço', 'Preencha a rua e o número para a transportadora entregar.');
     const avail = state.wallet + (state.giftCredits || 0);
-    const due = aPagar(state, total);
+    const due = aPagar(state, total, freteSel.total);
     if (due > avail) return askPix({ amount: due, available: avail, label: 'Carrinho', onPaid: finish });
     finish();
   };
   const finish = async () => {
-    const r = await finalizarCompra(state, dispatch);
+    if (freteSel.total > 0 && !freteSel.enderecoOk) return Alert.alert('Falta o endereço', 'Preencha a rua e o número para a transportadora entregar.');
+    const r = await finalizarCompra(state, dispatch, { cep: freteSel.cep, frete: freteSel.frete, address: freteSel.total > 0 ? freteSel.address : undefined });
     if (!r.ok) return Alert.alert('Compra não finalizada', r.message);
     onPaid(hasFood);
     Alert.alert('Pedido confirmado! ✅', 'Pagamento protegido: o valor fica retido pelo Realyz e só é liberado para a loja quando você confirmar a entrega.');
@@ -220,6 +225,7 @@ function CartTab({ onPaid }) {
           </Row>
         </Card>
       ))}
+      <FreteNacional state={state} onChange={setFreteSel} />
       <Card>
         {/* Taxa de proteção Realyz: aparece desde o primeiro item, com a explicação ao tocar. */}
         <TouchableOpacity onPress={() => Alert.alert('Taxa de proteção Realyz', PROTECTION_TEXT)} accessibilityLabel="O que é a taxa de proteção Realyz">
@@ -233,6 +239,12 @@ function CartTab({ onPaid }) {
           <Row style={styles.sumRow}>
             <Text style={[styles.sumLabel, { flex: 1 }]} numberOfLines={2}>🛵 {tele.texto}</Text>
             <Text style={[styles.sumValue, tele.cliente === 0 && { color: colors.success }]}>{tele.cliente === 0 ? 'Grátis' : brl(tele.cliente)}</Text>
+          </Row>
+        ) : null}
+        {freteSel.total > 0 ? (
+          <Row style={styles.sumRow}>
+            <Text style={styles.sumLabel}>📦 Frete</Text>
+            <Text style={styles.sumValue}>{brl(freteSel.total)}</Text>
           </Row>
         ) : null}
         {promo.off > 0 ? (
@@ -550,7 +562,14 @@ export default function OrdersScreen({ navigate, explore }) {
                 </TouchableOpacity>
               );
             })}
-            {o.status === 'A caminho' ? (
+            {/* Frete nacional: vai pela transportadora (sem mapa do motoboy); mostra o serviço, o prazo e o rastreio. */}
+            {o.frete ? (
+              <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>
+                📦 {o.frete.nome || 'Transportadora'}{o.frete.valor ? ` · ${brl(o.frete.valor)}` : ''}{o.frete.prazoDias ? ` · até ${o.frete.prazoDias} dias úteis depois de postado` : ''}
+                {o.frete.rastreio ? `\nRastreio: ${o.frete.rastreio}` : o.status !== 'Entregue' && o.status !== 'Cancelado' ? '\nO código de rastreio aparece aqui quando a loja postar.' : ''}
+              </Text>
+            ) : null}
+            {o.status === 'A caminho' && !o.frete ? (
               <TouchableOpacity style={styles.trackBtn} onPress={() => setTrack({ order: o })} activeOpacity={0.85} accessibilityLabel="Acompanhar a entrega no mapa">
                 <Ionicons name="navigate" size={16} color="#0B1124" />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.trackText}>Acompanhar {isFood(o) ? 'o motoboy' : 'a entrega'} no mapa</Text>

@@ -56,6 +56,8 @@ export default function ProductForm({ onSave, onCancel, food = false, categoria 
   const [cost, setCost] = useState('');
   const [stock, setStock] = useState('');
   const [ship, setShip] = useState(true);
+  // Embalagem (frete nacional): peso em gramas e medidas em cm. Vazio = o Realyz usa uma caixa pequena padrão.
+  const [emb, setEmb] = useState({ pesoG: '', altCm: '', largCm: '', compCm: '' });
   const [manual, setManual] = useState(null); // { sector, group } (Shop) ou { classe, subclasse } (Food) quando a loja troca
   const [modosManual, setModosManual] = useState(null); // modos escolhidos pela loja (Food)
   const [choosing, setChoosing] = useState(false);
@@ -163,6 +165,7 @@ export default function ProductForm({ onSave, onCancel, food = false, categoria 
       sector: cls.sector,
       group: cls.group,
       ship,
+      ...(ship ? Object.fromEntries(Object.entries(emb).map(([k, v]) => [k, parseInt(v, 10) || undefined])) : {}),
       options,
       specs: ficha,
       video,
@@ -427,6 +430,17 @@ export default function ProductForm({ onSave, onCancel, food = false, categoria 
         <Text style={{ color: colors.text, flex: 1 }}>Envia para todo o Brasil</Text>
         <Switch value={ship} onValueChange={setShip} trackColor={{ true: GOLD, false: colors.border }} thumbColor="#fff" />
       </Row>
+      {ship ? (
+        <>
+          <Text style={styles.k}>EMBALAGEM PARA O FRETE (PRODUTO JÁ EMBALADO)</Text>
+          <Row>
+            {[['pesoG', 'Peso (g)'], ['altCm', 'Altura cm'], ['largCm', 'Largura cm'], ['compCm', 'Compr. cm']].map(([k, ph], i) => (
+              <TextInput key={k} style={[styles.in, { flex: 1, marginLeft: i ? 6 : 0 }]} placeholder={ph} placeholderTextColor={colors.muted} keyboardType="number-pad" value={emb[k]} onChangeText={(t) => setEmb({ ...emb, [k]: t.replace(/\D/g, '').slice(0, 5) })} accessibilityLabel={ph} />
+            ))}
+          </Row>
+          <Text style={[styles.why, { marginBottom: 6 }]}>Com o peso e as medidas certos, o frete para outras cidades sai no valor exato. Sem eles, o Realyz calcula com uma caixa pequena de 300 g.</Text>
+        </>
+      ) : null}
 
       <Button title="Publicar na minha loja e na Loja do Realyz" onPress={save} style={{ marginTop: 10 }} />
       <Button title="Cancelar" variant="outline" onPress={onCancel} style={{ marginTop: 8 }} />

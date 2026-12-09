@@ -60,6 +60,7 @@ import pioneirosRoutes from './routes/pioneiros.js';
 import reelsRoutes from './routes/reels.js';
 import acervoRoutes from './routes/acervo.js';
 import musicaExternaRoutes from './routes/musicaExterna.js';
+import { makeFreteNacional } from './freteNacional.js';
 import { makeAcervo } from './acervo.js';
 import baixarRoutes from './routes/baixar.js';
 import compartilharRoutes from './routes/compartilhar.js';
@@ -147,6 +148,8 @@ export function createApp(cfg) {
   deps.privacidade = makePrivacidade({ db, cfg, biometria, hub, push });
   // IA do Realyz (atendente das empresas e copiloto de vendas).
   deps.ia = cfg.ia || makeIA(cfg);
+  // Frete nacional (Melhor Envio). Nos testes vem um falso em cfg.freteNacional (sem internet).
+  deps.freteNacional = cfg.freteNacional || makeFreteNacional({ cfg });
   deps.planos = makePlanos(db);
   // Taxa menor dos motoboys e motoristas Pioneiros (src/taxaPioneiro.js).
   deps.taxaPioneiro = makeTaxaPioneiro(db);
