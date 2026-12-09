@@ -64,7 +64,10 @@ export function SegTabs({ items, value, onChange, rows = 1, compact = false }) {
 export function SpotlightCarousel({ ads, onOpen }) {
   const { state, dispatch } = useStore();
   const { width } = useWindowDimensions();
-  const w = width - 32;
+  // Largura da caixa onde o carrossel está (no computador é a coluna do meio, não a janela inteira):
+  // com a largura da janela, as fotos dos patrocinados ficavam maiores que a caixa.
+  const [boxW, setBoxW] = useState(0);
+  const w = boxW || width - 32;
   const ref = useRef(null);
   const [i, setI] = useState(0);
   const seen = useRef({});
@@ -93,7 +96,7 @@ export function SpotlightCarousel({ ads, onOpen }) {
 
   if (!ads.length) return null;
   return (
-    <View style={{ marginBottom: 14 }}>
+    <View style={{ marginBottom: 14 }} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
       <ScrollView
         ref={ref}
         horizontal

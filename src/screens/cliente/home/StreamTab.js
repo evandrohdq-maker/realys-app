@@ -3,7 +3,7 @@
 // TV online: canais que indexaram a URL do próprio sinal de vídeo (ver src/tv.js).
 import { EtiquetaChips, EtiquetaBtn, temEtiqueta } from '../../../components/Etiquetas';
 import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Alert, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, Image, Platform } from 'react-native';
 import { Text, TextInput } from '../../../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, soft } from '../../../theme';
@@ -296,11 +296,48 @@ function TvList() {
 }
 
 // Player da página da TV online: o vídeo do canal no ar, em 16:9, com pausar, próximo, tela cheia e fechar.
+// Tela cheia no computador: o próprio player da página vai para a tela cheia do navegador, na hora
+// do clique (o navegador só deixa entrar em tela cheia direto no clique). Esc ou o botão saem dela.
+// No celular continua pela janela do app (gira a tela).
+const WEB = Platform.OS === 'web' && typeof document !== 'undefined';
+function useTelaCheiaWeb(ref) {
+  const [cheia, setCheia] = useState(false);
+  useEffect(() => {
+    if (!WEB) return undefined;
+    const muda = () => setCheia(!!(document.fullscreenElement || document.webkitFullscreenElement) && (document.fullscreenElement || document.webkitFullscreenElement) === ref.current);
+    document.addEventListener('fullscreenchange', muda);
+    document.addEventListener('webkitfullscreenchange', muda);
+    return () => {
+      document.removeEventListener('fullscreenchange', muda);
+      document.removeEventListener('webkitfullscreenchange', muda);
+    };
+  }, []);
+  const alternar = () => {
+    const el = ref.current;
+    if (!el) return askTvFull();
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        return;
+      }
+      const pedir = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!pedir) return askTvFull();
+      const r = pedir.call(el);
+      if (r && r.catch) r.catch(() => askTvFull());
+    } catch (e) {
+      askTvFull();
+    }
+  };
+  return { cheia, alternar };
+}
+
 function TvStage({ on, first, onWatch }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const ctl = useRef(null);
   const view = useRef(null);
+  const tela = useRef(null);
+  const tc = useTelaCheiaWeb(tela);
   useEffect(() => {
     setFailed(false);
     setPlaying(false);
@@ -319,7 +356,7 @@ function TvStage({ on, first, onWatch }) {
   const cover = !on ? logoSource(ch.cover) : null;
   return (
     <View style={st.stage}>
-      <View style={st.screen}>
+      <View style={[st.screen, tc.cheia && st.screenCheia]} ref={tela}>
         {on && tvVideoOk ? (
           <TvVideo key={on.id} channel={on} viewRef={view} ctl={ctl} onPlaying={setPlaying} onFail={() => setFailed(true)} />
         ) : on ? (
@@ -352,8 +389,8 @@ function TvStage({ on, first, onWatch }) {
             <TouchableOpacity onPress={next} style={st.stageBtn} hitSlop={6} accessibilityLabel="Próximo canal">
               <Ionicons name="play-skip-forward" size={15} color="#fff" />
             </TouchableOpacity>
-            <TouchableOpacity onPress={askTvFull} style={st.stageBtn} hitSlop={6} accessibilityLabel="Tela cheia">
-              <Ionicons name="expand" size={15} color="#fff" />
+            <TouchableOpacity onPress={WEB ? tc.alternar : askTvFull} style={st.stageBtn} hitSlop={6} accessibilityLabel={tc.cheia ? 'Sair da tela cheia' : 'Tela cheia'}>
+              <Ionicons name={tc.cheia ? 'contract' : 'expand'} size={15} color="#fff" />
             </TouchableOpacity>
             <TouchableOpacity onPress={stopTv} style={st.stageBtn} hitSlop={6} accessibilityLabel="Fechar o canal">
               <Ionicons name="close" size={17} color="#fff" />
@@ -383,6 +420,8 @@ function TvStage({ on, first, onWatch }) {
 }
 
 const st = StyleSheet.create({
+  // Tela cheia no computador: ocupa a tela inteira, sem cantos arredondados (o vídeo fica centralizado).
+  screenCheia: { width: '100%', height: '100%', borderRadius: 0, aspectRatio: undefined },
   stage: { backgroundColor: colors.card, borderRadius: 18, overflow: 'hidden', marginBottom: 14, borderWidth: 1, borderColor: '#EAD7A4', ...soft },
   stageInfo: { flexDirection: 'row', alignItems: 'center', padding: 12 },
   stageTag: { color: '#C28800', fontWeight: '800', fontSize: 10, letterSpacing: 0.6 },

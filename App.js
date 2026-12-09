@@ -1,7 +1,7 @@
 import './src/pipModal'; // janelinha: só o player por cima (antes de qualquer tela)
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { View, TouchableOpacity, StyleSheet, Platform, Alert, BackHandler, ToastAndroid, ActivityIndicator, Image } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Platform, Alert, BackHandler, ToastAndroid, ActivityIndicator, Image, Animated, Easing } from 'react-native';
 import { Text, setTextBoost, BIG_TEXT_KEY, fontesProntas } from './src/responsive';
 import { useFonts } from 'expo-font';
 import { Sora_700Bold } from '@expo-google-fonts/sora';
@@ -856,9 +856,9 @@ function Shell({ inviteTick }) {
       <SwipePages onLeft={swipe.left} onRight={swipe.right}>
         <TelaSegura nome={state.activeRole + ':' + current.key} onInicio={backHome}>
           {telas.map((t) => (
-            <View key={t.key} style={t.key === current.key ? { flex: 1 } : { display: 'none' }}>
+            <AbaSuave key={t.key} ativa={t.key === current.key}>
               <AbaGuardada ativa={t.key === current.key || (!!keepTab && t.key === keepTab.key)} Comp={t.Comp} goTo={setTab} openVoice={abrirVoz} explore={t.key === current.key ? explore : exploreDe.current[t.key]} openArea={openArea} navigate={pick} onTop={setCommTop} />
-            </View>
+            </AbaSuave>
           ))}
         </TelaSegura>
       </SwipePages>
@@ -1161,6 +1161,42 @@ function Root() {
   );
 }
 
+// Troca de aba suave: a aba que abre aparece com um esmaecer rápido e sobe um pouquinho.
+// As outras continuam guardadas (escondidas), como antes.
+function AbaSuave({ ativa, children }) {
+  const a = useRef(new Animated.Value(ativa ? 1 : 0)).current;
+  useEffect(() => {
+    if (!ativa) return;
+    a.setValue(0);
+    Animated.timing(a, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
+  }, [ativa]);
+  return (
+    <Animated.View style={ativa ? { flex: 1, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] } : { display: 'none' }}>
+      {children}
+    </Animated.View>
+  );
+}
+
+// Carregando o app: a estrela do Realyz brilhando no meio da tela (no lugar da tela vazia).
+function EstrelaCarregando() {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const l = Animated.loop(Animated.sequence([
+      Animated.timing(a, { toValue: 1, duration: 650, easing: Easing.inOut(Easing.ease), useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(a, { toValue: 0, duration: 650, easing: Easing.inOut(Easing.ease), useNativeDriver: Platform.OS !== 'web' }),
+    ]));
+    l.start();
+    return () => l.stop();
+  }, []);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }} accessibilityLabel="Carregando o Realyz">
+      <Animated.View style={{ opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.12] }) }] }}>
+        <Ionicons name="star" size={44} color={colors.primary} />
+      </Animated.View>
+    </View>
+  );
+}
+
 export default function App() {
   // Fontes do Realyz (Sora nos títulos, Manrope no texto). Se demorar ou falhar, segue com a do sistema.
   const [fontes, erroFontes] = useFonts({ Sora_700Bold, Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold });
@@ -1170,7 +1206,7 @@ export default function App() {
     return () => clearTimeout(t);
   }, []);
   fontesProntas(fontes && !erroFontes);
-  if (!fontes && !erroFontes && !esperou) return null;
+  if (!fontes && !erroFontes && !esperou) return <EstrelaCarregando />;
   const app = (
     <SafeAreaProvider>
       <StoreProvider>
