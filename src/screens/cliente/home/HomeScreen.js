@@ -82,6 +82,8 @@ export const COMMUNITY_TOP = [
   { key: 'comunidade', label: 'Início', icon: 'people-circle-outline' },
   { key: 'noticias', label: 'Notícias', icon: 'newspaper-outline' },
   { key: 'eventos', label: 'Eventos', icon: 'sparkles-outline' },
+  // Viagens: hotéis, pousadas, temporada e passeios. Abre a área própria (aba 'hospedagem'), em destaque.
+  { key: 'viagens', label: 'Viagens', icon: 'airplane-outline', go: { tab: 'hospedagem' } },
   // Stream: rádios e TV online (entrou no lugar dos botões Promoções e Anúncios).
   { key: 'stream', label: 'Play', icon: 'play-circle-outline' }, // rádios, canais de TV e músicas
   // Trends: o que está em alta (Reels, publicações, IA e assuntos). Também abre arrastando para o lado.
@@ -91,7 +93,7 @@ export const COMMUNITY_TOP = [
   { key: 'promo', label: 'Promoções', icon: 'pricetags-outline', hidden: true },
   { key: 'anuncios', label: 'Anúncios', icon: 'megaphone-outline', hidden: true },
 ];
-export const COMMUNITY_TOP_KEYS = COMMUNITY_TOP.map((t) => t.key);
+export const COMMUNITY_TOP_KEYS = COMMUNITY_TOP.filter((t) => !t.go).map((t) => t.key);
 
 export function TopTabs({ items, value, onChange }) {
   return (

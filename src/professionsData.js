@@ -59,7 +59,7 @@ export const PROF_CLASSES = [
     ],
   },
   {
-    key: 'transporte', label: 'Transporte', ion: 'car-sport-outline', emoji: '🚕',
+    key: 'transporte', label: 'Transporte', ion: 'navigate-outline', emoji: '🚕',
     subs: [
       ['motorista'], ['motoboy'], ['frete'],
       ['executivo', 'Motorista executivo', '🕴️', 'car-sport-outline', ['motorista executivo', 'carro executivo', 'motorista particular']],
@@ -123,7 +123,7 @@ export const PROF_CLASSES = [
     ],
   },
   {
-    key: 'eventos', label: 'Festas e eventos', ion: 'musical-notes-outline', emoji: '🎉',
+    key: 'eventos', label: 'Festas e eventos', ion: 'balloon-outline', emoji: '🎉',
     subs: [
       ['dj'], ['fotografo'], ['buffet'], ['decoracao'],
       ['cerimonialista', 'Cerimonialista', '💍', 'ribbon-outline', ['cerimonialista', 'assessoria de casamento', 'organizar casamento']],
@@ -150,7 +150,9 @@ export const PROF_CLASSES = [
   },
   {
     // Gamers: contratados para publicidade em live, coaching, partida em dupla/time e eventos.
-    key: 'gamers', label: 'Gamers e streamers', ion: 'game-controller-outline', emoji: '🎮',
+    // fora: continua no cadastro do perfil (Gamer), mas não aparece em "Qual profissional você precisa?":
+    // gamer e streamer são perfil e conteúdo (Arena Gamer e Ao vivo), não serviço.
+    key: 'gamers', label: 'Gamers e streamers', ion: 'game-controller-outline', emoji: '🎮', fora: 'arena',
     subs: [
       ['streamer', 'Streamer', '📺', 'videocam-outline', ['streamer', 'transmissão de jogo', 'publi em transmissão', 'divulgar na transmissão']],
       ['coachgame', 'Coach de jogos', '🎯', 'school-outline', ['coach de jogo', 'coaching', 'aula de free fire', 'aula de lol', 'melhorar no jogo', 'treinador de e-sports']],
@@ -230,7 +232,8 @@ export const PROF_CLASSES = [
     ],
   },
   {
-    key: 'turismo', label: 'Turismo e passeios', ion: 'map-outline', emoji: '🧭',
+    // fora: guias e passeios ficam na área Viagens (com hotéis, pousadas e temporada), não em Serviços.
+    key: 'turismo', label: 'Turismo e passeios', ion: 'map-outline', emoji: '🧭', fora: 'viagens',
     subs: [
       ['guiaturismo', 'Guia de turismo', '🧭', 'map-outline', ['guia de turismo', 'guia turistico', 'city tour', 'roteiro pela cidade', 'conhecer a cidade']],
       ['ecoturismo', 'Ecoturismo e trilhas', '🥾', 'trail-sign-outline', ['trilha', 'ecoturismo', 'cachoeira', 'rapel', 'passeio na natureza']],
@@ -239,7 +242,7 @@ export const PROF_CLASSES = [
     ],
   },
   {
-    key: 'ambiente', label: 'Meio ambiente e reciclagem', ion: 'leaf-outline', emoji: '♻️',
+    key: 'ambiente', label: 'Meio ambiente e reciclagem', ion: 'earth-outline', emoji: '♻️',
     subs: [
       ['reciclaveis', 'Coleta de recicláveis', '♻️', 'refresh-circle-outline', ['reciclagem', 'coleta de reciclavel', 'reciclaveis', 'catador', 'coleta seletiva', 'oleo de cozinha usado']],
       ['cacamba', 'Caçamba e retirada de entulho', '🚛', 'trash-bin-outline', ['cacamba', 'entulho', 'retirar entulho', 'restos de obra', 'aluguel de cacamba']],
@@ -272,6 +275,12 @@ export function catalogTypes(existing) {
   );
   return out;
 }
+
+// Classes que não são serviço (Gamers, Turismo): ficam no cadastro do perfil, mas fora da escolha
+// de profissional. Turismo aparece na área Viagens.
+export const FORA_DOS_SERVICOS = new Set(PROF_CLASSES.filter((c) => c.fora).map((c) => c.label));
+export const ehServico = (t) => !!t && !FORA_DOS_SERVICOS.has(t.group);
+export const passeiosTypes = (types) => types.filter((t) => t.group === 'Turismo e passeios');
 
 // Classe (grupo) de cada profissão, para a tela de escolha.
 export const classOfGroup = (group) => PROF_CLASSES.find((c) => c.label === group);

@@ -140,6 +140,8 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
   const [marcada, setMarcada] = useState(top);
   useEffect(() => setMarcada(top), [top]);
   const trocarTopo = (k) => {
+    const item = COMMUNITY_TOP.find((t) => t.key === k);
+    if (item && item.go) return navigate && navigate(item.go); // Viagens: área própria
     if (k === top) return setKick((n) => n + 1);
     setMarcada(k);
     startTransition(() => setTop(k));

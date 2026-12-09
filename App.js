@@ -204,8 +204,8 @@ const TABS = {
     // Date: sem botão na barra. Abre pelo coraçãozinho discreto do Perfil (e pelo menu ⋮ e pela Lotus).
     { key: 'encontros', label: 'Date', icon: 'heart-outline', Comp: EncontrosScreen, hidden: true },
     { key: 'transporte', label: 'Transporte', icon: 'bus-outline', Comp: TransitScreen, hidden: true },
-    // Hospedagem: hotéis, pousadas e temporada (Serviços › Hotelaria, menu ⋮ e Lotus).
-    { key: 'hospedagem', label: 'Hospedagem', icon: 'bed-outline', Comp: HospedagemScreen, hidden: true },
+    // Viagens: hotéis, pousadas, temporada e passeios (botão Viagens no topo do Início, menu ⋮ e Lotus).
+    { key: 'hospedagem', label: 'Viagens', icon: 'bed-outline', Comp: HospedagemScreen, hidden: true },
     // Trabalho na empresa: o painel do funcionário que uma empresa liberou (maleta no topo).
     { key: 'trabalho', label: 'Trabalho', icon: 'briefcase-outline', Comp: TrabalhoEmpresaScreen, hidden: true },
     { key: 'socorro', label: 'Socorro', icon: 'medkit-outline', Comp: SosScreen, hidden: true },
