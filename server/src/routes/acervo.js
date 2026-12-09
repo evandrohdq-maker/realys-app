@@ -97,6 +97,8 @@ export default function acervoRoutes(r, { db, acervo }) {
     db.prepare('UPDATE acervo_faixas SET ativo = 0 WHERE id = ?').run(params.id);
     return { ok: true };
   }, { auth: 'admin' });
+  // Refazer o estilo das músicas do ccMixter pelas tags (Remix por último, Trap, Black music…).
+  r.post('/admin/acervo/reclassificar', () => acervo.reclassificar(), { auth: 'admin' });
   // Guardar no servidor as cópias que ainda estão no site de origem.
   r.post('/admin/acervo/baixar', () => acervo.baixarCopias(), { auth: 'admin' });
   // Buscar agora nas fontes livres (ccMixter e Wikimedia Commons).

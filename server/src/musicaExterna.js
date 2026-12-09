@@ -27,6 +27,8 @@ export const BUSCA_POR_ESTILO = {
   Rock: ['rock'],
   MPB: ['mpb'],
   Forró: ['forró'],
+  Country: ['country'],
+  'Black music': ['black music'],
 };
 export const ESTILOS_EXTERNOS = Object.keys(BUSCA_POR_ESTILO);
 

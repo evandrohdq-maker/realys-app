@@ -79,7 +79,7 @@ test('fontes livres: ccMixter (só CC BY/CC0) e Wikimedia (com biografia da Wiki
   const dj = lista.artistas.find((a) => a.nome === 'DJ Teste');
   assert.ok(dj && dj.credito.includes('ccMixter') && dj.licenca === 'CC BY 3.0');
   const faixaDj = lista.faixas.find((f) => f.artistId === dj.id);
-  assert.equal(faixaDj.genre, 'Remix');
+  assert.equal(faixaDj.genre, 'Eletrônica'); // remix de eletrônica é Eletrônica (Remix só sem outro estilo)
   assert.ok(faixaDj.source.includes('ccmixter.org/files'));
   // Clássica não entra no acervo (nem o artista aparece).
   assert.ok(!lista.artistas.some((a) => a.nome === 'Frédéric Chopin'));
@@ -113,7 +113,14 @@ test('site que bloqueia o download (403 ou página no lugar do MP3) não apaga a
   const { estiloDe } = await import('../src/acervoFontes.js');
   assert.equal(estiloDe('trap gospel'), 'Gospel');
   assert.equal(estiloDe('sertanejo modao'), 'Sertanejo');
-  assert.equal(estiloDe('dark_trap mafia'), 'Rap');
+  assert.equal(estiloDe('dark_trap mafia'), 'Trap');
+  assert.equal(estiloDe('remix,rock'), 'Rock');
+  assert.equal(estiloDe('remix,mashup'), 'Remix');
+  assert.equal(estiloDe('funky,remix'), 'Black music'); // funk americano
+  assert.equal(estiloDe('baile_funk'), 'Funk');
+  assert.equal(estiloDe('country,folk'), 'Country');
+  assert.equal(estiloDe('hip_hop,beat'), 'Rap');
+  assert.equal(estiloDe('ai_generated,pop'), 'IA');
   app.db.prepare(`UPDATE acervo_faixas SET url = 'https://incompetech.com/x.mp3', ativo = 1 WHERE id = 'mu3'`).run();
   app.db.prepare(`UPDATE acervo_faixas SET url = 'https://bloqueia.example/y.mp3', ativo = 1 WHERE id = 'mu6'`).run();
   const baixar = async (url) => {
@@ -143,4 +150,36 @@ test('ccMixter: site antigo que o fetch recusa vai pelo curl; MP3 como arquivo q
   await ac.baixarCopias();
   const f = (await call('GET', '/acervo', null, null)).faixas.find((x) => x.id === 'mu3');
   assert.ok(f && /^\/media\//.test(f.url));
+});
+
+test('reclassificar: as antigas pegam as tags no ccMixter e mudam de estilo; site fora não apaga nada', async () => {
+  const { makeAcervo } = await import('../src/acervo.js');
+  const art = app.db.prepare(`SELECT id FROM acervo_artistas LIMIT 1`).get().id;
+  const ins = app.db.prepare(`INSERT INTO acervo_faixas (id, artista_id, titulo, genero, url, licenca, created_at, externo) VALUES (?,?,?,?,?,?,?,?)`);
+  ins.run('af_r1', art, 'Velha 1', 'Remix', '/media/x1', 'CC BY 3.0', Date.now(), 'ccmixter:901');
+  ins.run('af_r2', art, 'Velha 2', 'Sertanejo', '/media/x2', 'CC BY 3.0', Date.now(), 'ccmixter:902');
+  ins.run('af_r3', art, 'Sumiu lá', 'Remix', '/media/x3', 'CC BY 3.0', Date.now(), 'ccmixter:903');
+  const pedidos = [];
+  const buscar = async (url) => {
+    pedidos.push(url);
+    assert.ok(url.includes('ids=901,902,903'));
+    return [{ upload_id: 901, upload_tags: 'remix,trap' }, { upload_id: 902, upload_tags: 'country,guitar' }, { upload_id: 555, upload_tags: 'rock' }];
+  };
+  const ac = makeAcervo({ db: app.db, cfg: { dataDir: dir }, buscar, pausaMs: 0 });
+  const r = await ac.reclassificar();
+  assert.equal(r.mudaram, 2);
+  const g = (id) => app.db.prepare('SELECT genero, tags FROM acervo_faixas WHERE id = ?').get(id);
+  assert.equal(g('af_r1').genero, 'Trap');
+  assert.equal(g('af_r2').genero, 'Country');
+  assert.equal(g('af_r3').genero, 'Remix'); // não veio: fica como estava
+  assert.equal(g('af_r3').tags, '');
+  // Segunda rodada: não pede de novo ao ccMixter.
+  await ac.reclassificar();
+  assert.equal(pedidos.length, 1);
+  // Site fora do ar: nada muda.
+  ins.run('af_r4', art, 'Velha 4', 'Remix', '/media/x4', 'CC BY 3.0', Date.now(), 'ccmixter:904');
+  const ac2 = makeAcervo({ db: app.db, cfg: { dataDir: dir }, buscar: async () => { throw new Error('fora'); }, pausaMs: 0 });
+  const r2 = await ac2.reclassificar();
+  assert.equal(r2.faltando, 1);
+  assert.equal(g('af_r4').genero, 'Remix');
 });
