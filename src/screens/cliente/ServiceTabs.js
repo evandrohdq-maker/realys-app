@@ -158,7 +158,7 @@ export function OnlineTab({ focus }) {
                 <Text style={styles.meta}>{serviceType(a.p.service).label} · {a.when}</Text>
               </View>
               {a.status === 'aguardando' ? (
-                <Text numberOfLines={1} style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>⏳ Aguardando</Text>
+                <Text numberOfLines={1} style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 12 }}>⏳ Aguardando</Text>
               ) : (
               <TouchableOpacity
                 style={styles.joinBtn}
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
   introIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   introTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
   introText: { color: colors.muted, fontSize: 13, marginTop: 3, lineHeight: 18 },
-  introMore: { color: colors.primary, fontSize: 12, fontWeight: '700', marginRight: 3 },
+  introMore: { color: colors.primaryDark, fontSize: 12, fontWeight: '700', marginRight: 3 },
   stepNum: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginRight: 8, marginTop: 1 },
   stepNumText: { color: colors.onPrimary, fontSize: 11, fontWeight: '800' },
   stepText: { color: colors.text, fontSize: 13, flex: 1, lineHeight: 19 },

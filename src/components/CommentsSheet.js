@@ -4,6 +4,7 @@
 // Embaixo: a fileira de emojis rápidos e a caixa "O que você acha disso?" com a foto de quem está
 // comentando (eu ou a minha página: toque na foto para trocar, o "Publicar como").
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { EsqueletoLista } from './Esqueleto';
 import { View, StyleSheet, Modal, TouchableOpacity, FlatList, Alert, ActivityIndicator } from 'react-native';
 import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
@@ -185,7 +186,7 @@ export default function CommentsSheet({ visible, onClose, postId, onCount, openP
           <View style={st.handle} />
           <Text style={st.title}>Comentários</Text>
           {lista === null ? (
-            <ActivityIndicator color={colors.primary} style={{ marginTop: 30, flex: 1 }} />
+            <EsqueletoLista n={4} style={{ marginTop: 10, paddingHorizontal: 16, flex: 1 }} />
           ) : (
             <FlatList
               data={principais}
@@ -255,7 +256,7 @@ const st = StyleSheet.create({
   avSm: { width: 28, height: 28, borderRadius: 14 },
   head: { color: colors.text },
   name: { color: colors.text, fontWeight: '800', fontSize: 13.5 },
-  pgTag: { color: colors.primary, fontWeight: '700', fontSize: 11.5 },
+  pgTag: { color: colors.primaryDark, fontWeight: '700', fontSize: 11.5 },
   time: { color: colors.muted, fontSize: 12.5 },
   text: { color: colors.text, fontSize: 14.5, lineHeight: 20, marginTop: 2 },
   mention: { color: colors.accent, fontWeight: '600' },

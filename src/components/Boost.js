@@ -145,7 +145,7 @@ export function BoostButton({ target, label, hint, style }) {
             </View>
             <Text style={[styles.btnHint, { marginBottom: 6 }]}>{on ? 'Você está aparecendo primeiro. Escolha abaixo para estender.' : hint || 'Apareça primeiro e ganhe engajamento mais rápido'}</Text>
             <Text style={styles.balance}>
-              Você tem <Text style={{ color: colors.primary, fontWeight: '800' }}>{state.points} pontos</Text> e <Text style={{ color: colors.text, fontWeight: '800' }}>{brl(state.wallet)}</Text> de saldo
+              Você tem <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>{state.points} pontos</Text> e <Text style={{ color: colors.text, fontWeight: '800' }}>{brl(state.wallet)}</Text> de saldo
             </Text>
             <ScrollView style={{ maxHeight: 460 }}>
               <BoostOffers targets={[target, ...(target === 'produto' ? ['anuncio'] : [])]} />
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   ptsBtn: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, minWidth: 78, alignItems: 'center' },
   ptsText: { color: '#fff', fontWeight: '800', fontSize: 12 },
   moneyBtn: { borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, minWidth: 78, alignItems: 'center', marginTop: 5 },
-  moneyText: { color: colors.primary, fontWeight: '800', fontSize: 12 },
+  moneyText: { color: colors.primaryDark, fontWeight: '800', fontSize: 12 },
   mine: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 12, padding: 9, marginBottom: 6 },
   status: { color: colors.success, fontWeight: '800', fontSize: 12, marginLeft: 6 },
   btn: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.sponsored + '55', padding: 12, marginBottom: 12, ...soft },

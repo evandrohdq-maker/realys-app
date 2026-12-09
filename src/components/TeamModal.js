@@ -280,7 +280,7 @@ const st = StyleSheet.create({
   segOn: { borderBottomColor: colors.primary },
   row: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, padding: 12, marginBottom: 8, ...soft },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' },
-  warn: { color: colors.primary, fontWeight: '800', fontSize: 11 },
+  warn: { color: colors.primaryDark, fontWeight: '800', fontSize: 11 },
   note: { color: colors.muted, fontSize: 12.5, lineHeight: 18, marginBottom: 10, marginTop: 6 },
   hint: { color: colors.muted, fontSize: 12, marginTop: 2 },
   empty: { color: colors.muted, textAlign: 'center', paddingVertical: 20 },

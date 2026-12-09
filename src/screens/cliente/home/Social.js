@@ -165,7 +165,7 @@ export function ChatModal({ contact, messages, visible, onClose, onSend, onVideo
                 accessibilityLabel={friendSt ? 'Remover dos contatos' : 'Adicionar aos contatos'}
               >
                 <Ionicons name={friendSt ? 'checkmark' : 'person-add'} size={16} color={friendSt ? colors.primary : colors.onPrimary} />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.peekBtnText, friendSt && { color: colors.primary }]}>{friendSt ? 'Nos seus contatos' : 'Adicionar contato'}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.peekBtnText, friendSt && { color: colors.primaryDark }]}>{friendSt ? 'Nos seus contatos' : 'Adicionar contato'}</Text>
               </TouchableOpacity>
             </View>
           </TouchableOpacity>
@@ -181,7 +181,7 @@ export function ChatModal({ contact, messages, visible, onClose, onSend, onVideo
             <Ionicons name="lock-closed-outline" size={16} color={colors.muted} />
             <Text style={{ color: colors.muted, fontSize: 12, marginLeft: 8, flex: 1, lineHeight: 17 }}>{storeRule.why}</Text>
             <TouchableOpacity onPress={() => { onClose(); dispatch({ type: 'OPEN_COMPANY', id: store.id }); }} accessibilityLabel={`Abrir a página de ${store.name}`}>
-              <Text numberOfLines={1} style={{ color: colors.primary, fontWeight: '700', marginLeft: 8 }}>Ver loja</Text>
+              <Text numberOfLines={1} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 8 }}>Ver loja</Text>
             </TouchableOpacity>
           </View>
         ) : (

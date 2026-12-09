@@ -284,7 +284,7 @@ function NewPrescription({ draft, onDone }) {
         </View>
       ))}
       <TouchableOpacity onPress={() => setItems((l) => [...l, { med: '', dose: '' }])} style={{ marginBottom: 12 }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>+ Adicionar medicamento</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>+ Adicionar medicamento</Text>
       </TouchableOpacity>
       <Field label="Orientações (opcional)" value={notes} onChangeText={setNotes} multiline />
       <Text style={st.note}>Receitas de controle especial (ex.: Notificação de Receita A) seguem regras próprias da Anvisa e podem não valer em formato digital.</Text>
@@ -423,7 +423,7 @@ function DocView({ doc }) {
                     <SmallBtn label="Assinar pelo gov.br" busy={busy === 'gov' + i} onPress={() => govbr(i)} />
                   </Row2>
                   <TouchableOpacity onPress={() => attach(i)}>
-                    <Text style={[st.small, { color: colors.primary, marginTop: 6 }]}>Já assinei no gov.br: anexar PDF assinado</Text>
+                    <Text style={[st.small, { color: colors.primaryDark, marginTop: 6 }]}>Já assinei no gov.br: anexar PDF assinado</Text>
                   </TouchableOpacity>
                 </>
               )}
@@ -499,18 +499,18 @@ const st = StyleSheet.create({
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { color: colors.text, fontSize: 12.5, fontWeight: '600' },
   btn: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 10 },
-  btnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  btnText: { color: colors.onPrimary, fontWeight: '800', fontSize: 15 },
   bigBtn: { flex: 1, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 14 },
   bigBtnText: { color: colors.text, fontWeight: '800', marginTop: 6 },
   card: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 8 },
   cardTitle: { color: colors.text, fontWeight: '700', fontSize: 14 },
   warn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FDF0E9', borderRadius: 12, padding: 12, marginBottom: 12 },
   dictate: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.primary, borderRadius: 12, paddingVertical: 11, marginBottom: 6 },
-  dictateText: { color: colors.primary, fontWeight: '700', marginLeft: 8 },
+  dictateText: { color: colors.primaryDark, fontWeight: '700', marginLeft: 8 },
   item: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 10 },
   paper: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, padding: 14, marginBottom: 8 },
   party: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 8 },
   sBtn: { flexDirection: 'row', alignItems: 'center', borderRadius: 10, borderWidth: 1, borderColor: colors.primary, paddingHorizontal: 12, paddingVertical: 9, marginRight: 8, marginBottom: 8 },
   sBtnMain: { backgroundColor: colors.primary },
-  sBtnText: { color: colors.primary, fontWeight: '700', fontSize: 12.5 },
+  sBtnText: { color: colors.primaryDark, fontWeight: '700', fontSize: 12.5 },
 });

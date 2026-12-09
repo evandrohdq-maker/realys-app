@@ -21,5 +21,5 @@ export default function LotusFocus({ children, label = 'Encontrado pela Lotus', 
 const styles = StyleSheet.create({
   wrap: { borderWidth: 2, borderColor: colors.gold, borderRadius: 22, padding: 4, marginBottom: 14, backgroundColor: 'rgba(226,182,73,0.08)' },
   tag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.gold, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, margin: 6, marginBottom: 6 },
-  tagText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', marginLeft: 4 },
+  tagText: { color: colors.onPrimary, fontSize: 11, fontWeight: '800', marginLeft: 4 },
 });

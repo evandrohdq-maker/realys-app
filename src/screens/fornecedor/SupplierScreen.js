@@ -199,7 +199,7 @@ function SendOffer({ items, onSent }) {
           <TouchableOpacity
             onPress={() => setPicked(chosen.length === companies.length ? {} : Object.fromEntries(companies.map((c) => [c.id, true])))}
           >
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>{chosen.length === companies.length ? 'Limpar' : 'Selecionar todas'}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 13 }}>{chosen.length === companies.length ? 'Limpar' : 'Selecionar todas'}</Text>
           </TouchableOpacity>
         }
       >
@@ -470,7 +470,7 @@ function ItemForm({ initial, onClose }) {
         {photos.length < MAX_PRODUCT_PHOTOS ? (
           <TouchableOpacity style={[styles.ph, styles.phAdd]} onPress={addPhotos} accessibilityLabel="Adicionar fotos">
             <Ionicons name="images-outline" size={24} color={colors.primary} />
-            <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 11, marginTop: 4 }} numberOfLines={1}>Fotos</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 11, marginTop: 4 }} numberOfLines={1}>Fotos</Text>
           </TouchableOpacity>
         ) : null}
       </ScrollView>
@@ -632,7 +632,7 @@ const styles = StyleSheet.create({
   emojiOn: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
   star: { flexDirection: 'row', alignItems: 'center', minHeight: 32, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.primary, marginRight: 6 },
   starOn: { backgroundColor: colors.primary },
-  starText: { color: colors.primary, fontSize: 11, fontWeight: '700', marginLeft: 4 },
+  starText: { color: colors.primaryDark, fontSize: 11, fontWeight: '700', marginLeft: 4 },
   promoBtn: { borderColor: '#F2B8B5' },
   promoBtnOn: { backgroundColor: colors.danger, borderColor: colors.danger },
   chipMain: { minHeight: 42, paddingHorizontal: 16, borderRadius: 21, borderColor: colors.gold, borderWidth: 1.5 },
@@ -648,10 +648,10 @@ const styles = StyleSheet.create({
   ph: { width: 84, height: 84, borderRadius: 14 },
   phAdd: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: '#FFFBEF', alignItems: 'center', justifyContent: 'center' },
   phX: { position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(20,18,14,0.7)', alignItems: 'center', justifyContent: 'center' },
-  capa: { position: 'absolute', bottom: 4, left: 4, backgroundColor: colors.primary, color: '#fff', fontSize: 9, fontWeight: '800', paddingHorizontal: 5, borderRadius: 6, overflow: 'hidden' },
+  capa: { position: 'absolute', bottom: 4, left: 4, backgroundColor: colors.primary, color: colors.onPrimary, fontSize: 9, fontWeight: '800', paddingHorizontal: 5, borderRadius: 6, overflow: 'hidden' },
   videoRow: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, padding: 12, backgroundColor: '#FFFBEF', borderWidth: 1, borderColor: '#F0E2B6' },
   videoBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 44, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: '#FFFBEF' },
-  videoBtnText: { color: colors.primary, fontWeight: '700', marginLeft: 6 },
+  videoBtnText: { color: colors.primaryDark, fontWeight: '700', marginLeft: 6 },
   toggle: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg, marginBottom: 10 },
   smallPromo: { backgroundColor: colors.danger, borderColor: colors.danger },
   coverEdit: { width: '100%', height: 140, borderRadius: 14 },

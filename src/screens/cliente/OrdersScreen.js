@@ -145,7 +145,7 @@ function ServiceOrder({ r, onTrack }) {
         </View>
       </Row>
       <Row style={{ justifyContent: 'space-between', marginTop: 10 }}>
-        <Text style={{ fontWeight: '700', color: colors.primary }}>{r.price ? brl(r.price) : ''}</Text>
+        <Text style={{ fontWeight: '700', color: colors.primaryDark }}>{r.price ? brl(r.price) : ''}</Text>
         <Row>
           {!r.done && !r.when ? <Button small variant="light" title="📍 Acompanhar no mapa" onPress={onTrack} /> : null}
           {r.done && !r.rated ? <Button small title="Avaliar" onPress={() => dispatch({ type: 'OPEN_RATE', kind: 'servico', refId: r.id })} /> : null}
@@ -205,7 +205,7 @@ function CartTab({ onPaid }) {
                 <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>
                   {(storeOf(state, p.storeId) || {}).name} · <Text style={{ color: colors.gold, fontWeight: '700' }}>ver loja ›</Text>
                 </Text>
-                <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 2 }}>{brl(p.price * qty)}</Text>
+                <Text style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 2 }}>{brl(p.price * qty)}</Text>
               </View>
             </TouchableOpacity>
             <Row>
@@ -224,7 +224,7 @@ function CartTab({ onPaid }) {
         {/* Taxa de proteção Realyz: aparece desde o primeiro item, com a explicação ao tocar. */}
         <TouchableOpacity onPress={() => Alert.alert('Taxa de proteção Realyz', PROTECTION_TEXT)} accessibilityLabel="O que é a taxa de proteção Realyz">
           <Row style={styles.sumRow}>
-            <Text style={styles.sumLabel}>🛡️ Taxa de proteção Realyz <Text style={{ color: colors.primary, fontWeight: '700' }}>ⓘ</Text></Text>
+            <Text style={styles.sumLabel}>🛡️ Taxa de proteção Realyz <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>ⓘ</Text></Text>
             <Text style={styles.sumValue}>{protection ? brl(protection) : 'Grátis (Score Diamante)'}</Text>
           </Row>
         </TouchableOpacity>
@@ -253,7 +253,7 @@ function CartTab({ onPaid }) {
         </Row>
         <Row style={[styles.sumRow, { marginTop: 4 }]}>
           <Text style={[styles.sumLabel, { color: colors.text, fontWeight: '800' }]}>Total</Text>
-          <Text style={[styles.sumValue, { color: colors.primary, fontSize: 18 }]}>{brl(total)}</Text>
+          <Text style={[styles.sumValue, { color: colors.primaryDark, fontSize: 18 }]}>{brl(total)}</Text>
         </Row>
         <Button title="Pagar com saldo Realyz" onPress={pay} style={{ marginTop: 10 }} />
         <Text style={{ color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: 6 }}>Pagamento protegido · NF-e emitida automaticamente</Text>
@@ -278,7 +278,7 @@ function TicketOrder({ t }) {
       </Text>
       {t.code ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Código {t.code}</Text> : null}
       <Row style={{ justifyContent: 'space-between', marginTop: 10 }}>
-        <Text style={{ fontWeight: '700', color: colors.primary }}>{t.price ? brl(t.price) : 'Grátis'}</Text>
+        <Text style={{ fontWeight: '700', color: colors.primaryDark }}>{t.price ? brl(t.price) : 'Grátis'}</Text>
         <Button small variant="light" title={t.used ? 'Desfazer' : ev ? 'Já entrei no evento' : 'Já viajei'} onPress={() => dispatch({ type: 'TICKET_USED', id: t.id })} />
       </Row>
     </Card>
@@ -296,7 +296,7 @@ function VenueOrder({ o }) {
       {o.items.map((i) => (
         <Text key={i.name} style={{ color: colors.muted }}>{i.qty}× {i.name}</Text>
       ))}
-      <Text style={{ fontWeight: '700', color: colors.primary, marginTop: 8 }}>{brl(o.total)}</Text>
+      <Text style={{ fontWeight: '700', color: colors.primaryDark, marginTop: 8 }}>{brl(o.total)}</Text>
     </Card>
   );
 }
@@ -311,7 +311,7 @@ function Expenses({ rows }) {
     <View>
       <Card>
         <Text style={{ color: colors.muted, fontSize: 12 }}>Total gasto no Realyz</Text>
-        <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 24, marginBottom: 6 }}>{brl(total)}</Text>
+        <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 24, marginBottom: 6 }}>{brl(total)}</Text>
         {Object.keys(bySector).map((k) => (
           <Row key={k} style={styles.sumRow}>
             <Text style={styles.sumLabel}>{k}</Text>
@@ -476,7 +476,7 @@ export default function OrdersScreen({ navigate, explore }) {
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={{ color: colors.text, fontWeight: '800' }}>{w.title}</Text>
-                  <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12, marginTop: 2 }}>⏳ Aguardando retorno</Text>
+                  <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginTop: 2 }}>⏳ Aguardando retorno</Text>
                 </View>
               </Row>
               <Text style={{ color: colors.text, fontSize: 13, marginTop: 8 }}>{w.text}</Text>
@@ -577,7 +577,7 @@ export default function OrdersScreen({ navigate, explore }) {
             {o.courier ? <CourierCard order={o} /> : null}
             {o.promoOff ? <Text style={{ marginTop: 6, color: colors.success, fontSize: 12, fontWeight: '700' }}>🏷️ Crédito de parceiro usado: − {brl(o.promoOff)}</Text> : null}
             <Row style={{ justifyContent: 'space-between', marginTop: 10 }}>
-              <Text style={{ fontWeight: '700', color: colors.primary }}>{brl(o.total)}</Text>
+              <Text style={{ fontWeight: '700', color: colors.primaryDark }}>{brl(o.total)}</Text>
               {o.status === 'Entregue' ? (
                 o.rated ? (
                   <Badge label="Avaliado ⭐" color={colors.success} />
@@ -712,7 +712,7 @@ export default function OrdersScreen({ navigate, explore }) {
 }
 
 const styles = StyleSheet.create({
-  cartBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F5C331', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10, shadowColor: '#946C00', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
+  cartBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F5C331', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10, shadowColor: '#C28800', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
   cartBarOn: { borderWidth: 2, borderColor: '#0B1124' },
   cartBarIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
   cartBarBadge: { position: 'absolute', top: -3, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#0B1124', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
@@ -739,7 +739,7 @@ const styles = StyleSheet.create({
   recentSub: { color: colors.muted, fontSize: 12, marginBottom: 8 },
   recentBtn: { borderWidth: 1, borderColor: colors.primary, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, marginRight: 8 },
   recentBtnMain: { backgroundColor: colors.primary },
-  recentBtnText: { color: colors.primary, fontWeight: '700', fontSize: 12.5 },
+  recentBtnText: { color: colors.primaryDark, fontWeight: '700', fontSize: 12.5 },
   recentDoneTag: { color: colors.muted, fontSize: 12.5, fontWeight: '700', marginRight: 14, paddingVertical: 8 },
   h2: { fontSize: 16, fontWeight: '700', color: colors.text, marginTop: 4, marginBottom: 8 },
   courier: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardAlt, borderRadius: 14, padding: 10, marginTop: 10 },

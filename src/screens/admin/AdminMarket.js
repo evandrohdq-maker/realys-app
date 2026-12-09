@@ -101,7 +101,7 @@ export default function AdminMarket() {
       ))}
       {m.sectors.length > 8 ? (
         <TouchableOpacity onPress={() => setAllSectors(!allSectors)} style={styles.more}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>{allSectors ? 'Mostrar menos' : `Ver todos os ${m.sectors.length} setores`}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>{allSectors ? 'Mostrar menos' : `Ver todos os ${m.sectors.length} setores`}</Text>
         </TouchableOpacity>
       ) : null}
 
@@ -139,7 +139,7 @@ export default function AdminMarket() {
               <Text style={styles.name}>{o.name}</Text>
               <Text style={styles.sub}>{o.category} · {o.count} depoimentos</Text>
             </View>
-            <Text style={{ color: colors.primary, fontWeight: '800' }}>★ {String(o.rating).replace('.', ',')}</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>★ {String(o.rating).replace('.', ',')}</Text>
           </Row>
         </Card>
       ))}
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   sub: { color: colors.muted, fontSize: 12, marginTop: 2 },
   h2: { fontSize: 16, fontWeight: '700', color: colors.text, marginLeft: 8, flex: 1 },
   headIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  avg: { color: colors.primary, fontWeight: '800' },
+  avg: { color: colors.primaryDark, fontWeight: '800' },
   track: { height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: 8, overflow: 'hidden' },
   fill: { height: 4, backgroundColor: colors.gold },
   more: { alignItems: 'center', paddingVertical: 8 },

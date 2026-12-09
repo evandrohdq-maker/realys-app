@@ -287,7 +287,7 @@ export function TestimonialComposer({ visible, onClose, toId }) {
                   </View>
                   {toId ? null : (
                     <TouchableOpacity onPress={() => setTo(null)}>
-                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Trocar</Text>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>Trocar</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -862,7 +862,7 @@ function HighlightComposer({ visible, onClose }) {
           </TouchableOpacity>
           <Text style={styles.modalTitle}>Novo destaque</Text>
           <TouchableOpacity onPress={save} disabled={!title.trim() || !chosen.length}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '800', opacity: title.trim() && chosen.length ? 1 : 0.4 }}>Salvar</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '800', opacity: title.trim() && chosen.length ? 1 : 0.4 }}>Salvar</Text>
           </TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
@@ -968,7 +968,7 @@ function MediaGallery({ ownerId, kind }) {
       {mine ? (
         <TouchableOpacity style={[styles.lineBtn, { alignSelf: 'stretch', marginBottom: 10, flexDirection: 'row', justifyContent: 'center' }]} onPress={add}>
           <Ionicons name={kind === 'videos' ? 'videocam-outline' : 'images-outline'} size={18} color={colors.primary} />
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', marginLeft: 8 }}>{kind === 'videos' ? 'Adicionar vídeos do celular' : 'Adicionar fotos do celular'}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 8 }}>{kind === 'videos' ? 'Adicionar vídeos do celular' : 'Adicionar fotos do celular'}</Text>
         </TouchableOpacity>
       ) : null}
       {!items.length ? <Empty text={kind === 'videos' ? 'Nenhum vídeo na galeria ainda.' : 'Nenhuma foto na galeria ainda.'} /> : null}
@@ -1189,7 +1189,7 @@ const styles = StyleSheet.create({
   action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   actionTxt: { color: colors.muted, fontWeight: '700', fontSize: 13, marginLeft: 5 },
   comment: { backgroundColor: colors.cardAlt, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, marginTop: 6 },
-  more: { color: colors.primary, fontWeight: '700', fontSize: 12, marginTop: 6 },
+  more: { color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginTop: 6 },
   commentBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingLeft: 12, marginTop: 8, backgroundColor: colors.bg },
   commentInput: { flex: 1, color: colors.text, height: 40, fontSize: 14 },
 

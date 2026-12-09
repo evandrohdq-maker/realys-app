@@ -211,7 +211,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.bg, paddingTop: 44, paddingHorizontal: 18, paddingBottom: 18 },
   title: { fontSize: 20, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  etapa: { fontSize: 13, color: colors.primary, fontWeight: '700', textAlign: 'center', marginTop: 4 },
+  etapa: { fontSize: 13, color: colors.primaryDark, fontWeight: '700', textAlign: 'center', marginTop: 4 },
   passos: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: 10 },
   passo: { width: 28, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong },
   passoAtual: { backgroundColor: colors.gold },

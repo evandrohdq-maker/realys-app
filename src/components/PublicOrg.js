@@ -64,7 +64,7 @@ export function PublicOrgModal() {
         <View style={st.tabs}>
           {tabs.map(([key, label]) => (
             <TouchableOpacity key={key} onPress={() => setTab(key)} style={st.tab}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.tabText, tab === key && { color: colors.primary, fontWeight: '800' }]}>{label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.tabText, tab === key && { color: colors.primaryDark, fontWeight: '800' }]}>{label}</Text>
               {tab === key ? <View style={st.tabLine} /> : null}
             </TouchableOpacity>
           ))}
@@ -186,7 +186,7 @@ function Booking({ org }) {
             <Text style={st.postTitle}>{s.specialty}</Text>
             <Text style={st.small}>{whenText(s.at)} · {s.who}</Text>
           </View>
-          <Text style={{ color: colors.primary, fontWeight: '800' }}>Agendar</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>Agendar</Text>
         </TouchableOpacity>
       ))}
       <Text style={[st.small, { marginTop: 10 }]}>{org.sus ? 'Urgência não precisa agendar: procure a UPA ou ligue 192. Especialistas precisam de encaminhamento do posto de saúde.' : 'Chegue 10 minutos antes. Se não puder ir, cancele aqui para liberar o horário.'}</Text>
@@ -320,7 +320,7 @@ export function SusCard({ compact }) {
         </View>
         {!editing ? (
           <TouchableOpacity onPress={start}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '800' }}>{sus ? 'Editar' : 'Cadastrar'}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '800' }}>{sus ? 'Editar' : 'Cadastrar'}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -350,7 +350,7 @@ export function SusCard({ compact }) {
       ) : null}
       {!compact && sus ? (
         <TouchableOpacity onPress={() => dispatch({ type: 'OPEN_PUBLIC', id: 'pub-ubs', tab: 'agendar' })} style={{ marginTop: 8 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Agendar consulta no posto de saúde →</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 13 }}>Agendar consulta no posto de saúde →</Text>
         </TouchableOpacity>
       ) : null}
     </View>
@@ -380,7 +380,7 @@ const st = StyleSheet.create({
   stat: { flex: 1, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 10, marginRight: 6, alignItems: 'center' },
   statN: { fontSize: 20, fontWeight: '900', color: colors.text },
   post: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 10 },
-  postType: { color: colors.primary, fontWeight: '800', fontSize: 12, marginLeft: 6 },
+  postType: { color: colors.primaryDark, fontWeight: '800', fontSize: 12, marginLeft: 6 },
   postTitle: { color: colors.text, fontWeight: '800', fontSize: 14.5 },
   slot: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 8 },
   note: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F3F1EC', borderRadius: 12, padding: 10 },
@@ -388,7 +388,7 @@ const st = StyleSheet.create({
   label: { fontSize: 12, color: colors.text, fontWeight: '700', marginBottom: 4 },
   input: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 9, color: colors.text, fontSize: 14 },
   btn: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: 4 },
-  btnText: { color: '#fff', fontWeight: '800' },
+  btnText: { color: colors.onPrimary, fontWeight: '800' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 },
   chip: { borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 11, paddingVertical: 6, marginRight: 6, marginBottom: 6, backgroundColor: '#fff' },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },

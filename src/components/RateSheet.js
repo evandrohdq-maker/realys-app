@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   logo: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFDF8' },
   tType: { color: colors.muted, fontSize: 10, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
   name: { fontWeight: '700', color: colors.text },
-  starLabel: { color: colors.primary, fontWeight: '800' },
+  starLabel: { color: colors.primaryDark, fontWeight: '800' },
   stars: { flexDirection: 'row', justifyContent: 'center', marginVertical: 8 },
   ask: { color: colors.text, fontWeight: '700', marginBottom: 6 },
   tag: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(168,121,10,0.35)', marginRight: 6, marginBottom: 6 },

@@ -92,7 +92,7 @@ export default function HorarioTrabalho() {
       </View>
       <TouchableOpacity onPress={() => setAberto((x) => !x)} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
         <Text style={{ color: colors.text, fontSize: 12.5, flex: 1 }} numberOfLines={aberto ? undefined : 2}>{resumo || 'Nenhum dia marcado'}</Text>
-        <Text style={{ color: colors.primary, fontWeight: '800', marginLeft: 8 }}>{aberto ? 'Fechar' : 'Editar horário'}</Text>
+        <Text style={{ color: colors.primaryDark, fontWeight: '800', marginLeft: 8 }}>{aberto ? 'Fechar' : 'Editar horário'}</Text>
       </TouchableOpacity>
       {aberto
         ? horas.map((h, i) => (

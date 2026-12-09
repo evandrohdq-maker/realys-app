@@ -59,7 +59,7 @@ export default function EstudioPainel() {
         ) : (
           <TouchableOpacity style={[st.btn, st.btn2]} onPress={gerar} disabled={busy} accessibilityLabel="Gerar o código de ligação">
             <Ionicons name="key-outline" size={16} color={colors.primary} />
-            <Text style={[st.btnT, { color: colors.primary }]}>{busy ? 'Gerando…' : 'Gerar código de ligação'}</Text>
+            <Text style={[st.btnT, { color: colors.primaryDark }]}>{busy ? 'Gerando…' : 'Gerar código de ligação'}</Text>
           </TouchableOpacity>
         )}
       </View>

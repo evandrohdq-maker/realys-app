@@ -128,7 +128,7 @@ export default function CrmScreen({ board: firstBoard = 'empresa', boards }) {
             return (
               <TouchableOpacity key={s.key} onPress={() => setStage(s.key)} style={[st.stage, on && st.stageOn]} activeOpacity={0.85} accessibilityLabel={`${s.label}, ${list.length}`}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={[st.stageStep, on && { color: colors.primary }]}>{s.key === 'perdido' ? '×' : i + 1}</Text>
+                  <Text style={[st.stageStep, on && { color: colors.primaryDark }]}>{s.key === 'perdido' ? '×' : i + 1}</Text>
                   <Text style={[st.stageLabel, on && { color: colors.text }]} numberOfLines={1}>{s.short}</Text>
                 </View>
                 <Text style={[st.stageCount, on && { color: colors.text }]}>{list.length}</Text>
@@ -395,7 +395,7 @@ const st = StyleSheet.create({
   kpi: { flex: 1, backgroundColor: colors.card, borderRadius: 16, padding: 10, marginHorizontal: 4, alignItems: 'center', ...soft },
   kpiN: { color: colors.text, fontWeight: '800', fontSize: 20 },
   kpiL: { color: colors.muted, fontSize: 11, textAlign: 'center' },
-  kpiS: { color: colors.primary, fontWeight: '700', fontSize: 11.5, marginTop: 3, textAlign: 'center' },
+  kpiS: { color: colors.primaryDark, fontWeight: '700', fontSize: 11.5, marginTop: 3, textAlign: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, paddingLeft: 12, paddingRight: 6, minHeight: 44, borderWidth: 1, borderColor: colors.border },
   addBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardAlt, borderRadius: 10, paddingHorizontal: 10, minHeight: 32 },
   stage: { width: 112, backgroundColor: colors.card, borderRadius: 14, padding: 10, marginRight: 8, borderWidth: 1, borderColor: colors.border },

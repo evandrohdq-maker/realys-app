@@ -82,7 +82,7 @@ export function PlanosIA() {
       </Text>
       <Barrinha valor={d.uso.respostas} max={d.uso.limite} />
       {a.pedido ? (
-        <Text style={{ color: colors.primary, fontSize: 12.5, marginTop: 8 }}>
+        <Text style={{ color: colors.primaryDark, fontSize: 12.5, marginTop: 8 }}>
           Pedido do plano {NOME_PLANO[a.pedido.plano]} ({a.pedido.ciclo}) aguardando o pagamento abrir.
         </Text>
       ) : null}
@@ -100,7 +100,7 @@ export function PlanosIA() {
               <View key={p.id} style={{ borderWidth: 1, borderColor: p.id === 'pro' ? colors.accent : colors.border, borderRadius: 14, padding: 12, marginBottom: 8 }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Text style={{ fontWeight: '800', color: colors.text, fontSize: 15 }}>{p.nome}</Text>
-                  <Text style={{ fontWeight: '800', color: colors.primary }}>{preco}</Text>
+                  <Text style={{ fontWeight: '800', color: colors.primaryDark }}>{preco}</Text>
                 </Row>
                 {p.beneficios.map((b) => (
                   <Text key={b} style={{ color: colors.text, fontSize: 12.5, marginTop: 3 }}>✓ {b}</Text>

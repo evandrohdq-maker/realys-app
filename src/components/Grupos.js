@@ -120,7 +120,7 @@ function EscolherSeguidores({ paginaId, grupoId, marcados, setMarcados }) {
       {!livres.length ? <Text style={st.muted}>{lista.length ? 'Todos os seguidores já estão no grupo ou convidados.' : 'A página ainda não tem seguidores.'}</Text> : null}
       {vistos.length > 1 ? (
         <TouchableOpacity onPress={() => setMarcados(todos ? marcados.filter((id) => !vistos.some((u) => u.id === id)) : [...new Set([...marcados, ...vistos.map((u) => u.id)])])} style={{ paddingVertical: 8 }}>
-          <Text style={{ color: colors.primary, fontWeight: '800' }}>{todos ? 'Desmarcar todos' : `Marcar todos (${vistos.length})`}</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>{todos ? 'Desmarcar todos' : `Marcar todos (${vistos.length})`}</Text>
         </TouchableOpacity>
       ) : null}
       {vistos.slice(0, 300).map((u) => {
@@ -318,7 +318,7 @@ export function GrupoChat({ id, onClose }) {
                   <Avatar u={u} size={38} />
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>{u.id === me ? 'Você' : u.name}</Text>
-                    {u.dono && daPagina ? <Text style={[st.muted, { color: colors.primary }]}>Dono · {g.pagina.name}</Text> : u.admin ? <Text style={[st.muted, { color: colors.primary }]}>{daPagina ? 'Moderador' : 'Administrador'}</Text> : null}
+                    {u.dono && daPagina ? <Text style={[st.muted, { color: colors.primaryDark }]}>Dono · {g.pagina.name}</Text> : u.admin ? <Text style={[st.muted, { color: colors.primaryDark }]}>{daPagina ? 'Moderador' : 'Administrador'}</Text> : null}
                   </View>
                   {g.souAdmin && u.id !== me && !daPagina ? (
                     <TouchableOpacity onPress={() => tirar(u)} style={{ padding: 6 }} accessibilityLabel={`Tirar ${u.name}`}>
@@ -492,7 +492,7 @@ const st = StyleSheet.create({
   bubble: { maxWidth: '84%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, marginBottom: 8 },
   mine: { alignSelf: 'flex-end', backgroundColor: colors.text, borderBottomRightRadius: 6 },
   theirs: { alignSelf: 'flex-start', backgroundColor: '#F6EDD6', borderBottomLeftRadius: 6 },
-  quem: { color: colors.primary, fontWeight: '800', fontSize: 12, marginBottom: 2 },
+  quem: { color: colors.primaryDark, fontWeight: '800', fontSize: 12, marginBottom: 2 },
   text: { color: colors.text, fontSize: 15, lineHeight: 21 },
   hora: { color: colors.muted, fontSize: 10, alignSelf: 'flex-end', marginTop: 2 },
   bar: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg },

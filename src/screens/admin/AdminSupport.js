@@ -92,6 +92,6 @@ const st = StyleSheet.create({
   seg: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent', paddingHorizontal: 2 },
   segOn: { borderBottomColor: colors.primary },
   row: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, padding: 12, marginBottom: 8, ...soft },
-  urgent: { color: colors.primary, fontWeight: '800', fontSize: 11.5 },
+  urgent: { color: colors.primaryDark, fontWeight: '800', fontSize: 11.5 },
   empty: { color: colors.muted, textAlign: 'center', paddingVertical: 26 },
 });

@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   h2: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, minHeight: 34, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: '#FFFFFF', marginRight: 6, marginBottom: 6 },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { marginLeft: 5, fontWeight: '700', color: colors.primary, fontSize: 12 },
+  chipText: { marginLeft: 5, fontWeight: '700', color: colors.primaryDark, fontSize: 12 },
   hire: { width: 170, backgroundColor: '#FFFFFF', borderRadius: 16, marginRight: 10, overflow: 'hidden', ...soft },
   price: { color: colors.primaryDark, fontWeight: '800', fontSize: 12, marginTop: 3 },
   cta: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardAlt, borderRadius: 14, padding: 12, marginTop: 8 },

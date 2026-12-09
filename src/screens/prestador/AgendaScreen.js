@@ -915,7 +915,7 @@ const styles = StyleSheet.create({
   tlCard: { flex: 1, backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 10, marginLeft: 6 },
   tlBlock: { backgroundColor: colors.cardAlt, elevation: 0, shadowOpacity: 0 },
   tlTitle: { color: colors.text, fontWeight: '700', fontSize: 14, flex: 1, marginRight: 8 },
-  tlValue: { color: colors.primary, fontWeight: '700', fontSize: 13 },
+  tlValue: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
   tlService: { color: colors.text, fontSize: 13, marginTop: 2 },
   tlOrigin: { color: colors.muted, fontSize: 11, marginLeft: 4, flex: 1 },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
@@ -934,7 +934,7 @@ const styles = StyleSheet.create({
   calOn: { backgroundColor: colors.primary },
   calNum: { color: colors.text, fontSize: 14 },
   linkBtn: { flexDirection: 'row', alignItems: 'center' },
-  linkText: { color: colors.primary, fontWeight: '700', fontSize: 13, marginLeft: 2 },
+  linkText: { color: colors.primaryDark, fontWeight: '700', fontSize: 13, marginLeft: 2 },
 
   sumBox: { backgroundColor: colors.card, borderRadius: 20, padding: 16, marginBottom: 16 },
   sumValue: { fontSize: 18, fontWeight: '700' },

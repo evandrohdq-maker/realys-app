@@ -121,7 +121,7 @@ const st = StyleSheet.create({
   play: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', ...soft },
   name: { fontWeight: '700', color: colors.text },
   sub: { color: colors.muted, fontSize: 12 },
-  price: { color: colors.primary, fontWeight: '800', marginLeft: 8 },
+  price: { color: colors.primaryDark, fontWeight: '800', marginLeft: 8 },
   del: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.gold, borderRadius: 14, paddingVertical: 11, marginTop: 10 },
   btnText: { color: NIGHT, fontWeight: '800', marginLeft: 6, fontSize: 14.5 },

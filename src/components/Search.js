@@ -117,6 +117,6 @@ const styles = StyleSheet.create({
   section: { color: colors.accent, fontSize: 11, fontWeight: '700' },
   name: { color: colors.text, fontWeight: '700' },
   sub: { color: colors.muted, fontSize: 12 },
-  price: { color: colors.primary, fontWeight: '700', fontSize: 12, marginTop: 2 },
+  price: { color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginTop: 2 },
   empty: { color: colors.muted, marginVertical: 10 },
 });

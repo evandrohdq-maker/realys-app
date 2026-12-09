@@ -212,7 +212,7 @@ export function CompanyProfileModal() {
           <Row style={{ marginTop: 12 }}>
             <TouchableOpacity style={[styles.btn, following && styles.btnOff]} onPress={() => dispatch({ type: 'FOLLOW', id: p.id })}>
               <Ionicons name={following ? 'checkmark' : 'add'} size={16} color={following ? colors.primary : '#FFFFFF'} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.btnText, following && { color: colors.primary }]}>{following ? 'Seguindo' : 'Seguir'}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.btnText, following && { color: colors.primaryDark }]}>{following ? 'Seguindo' : 'Seguir'}</Text>
             </TouchableOpacity>
             {/* Cliente (usuário) não abre conversa direta com a loja: só compra pela vitrine e pelos produtos,
                 e curte, comenta e compartilha os posts. Pedir orçamento fica só entre empresas (fornecedor ↔ empresa).
@@ -220,7 +220,7 @@ export function CompanyProfileModal() {
 {state.activeRole === 'empresa' ? (
             <TouchableOpacity style={[styles.btn, styles.btnOff, { marginLeft: 8 }]} onPress={lead.ask} accessibilityLabel={`Pedir orçamento para ${p.name}`}>
               <Ionicons name="chatbubble-ellipses-outline" size={16} color={colors.primary} />
-              <Text numberOfLines={1} style={[styles.btnText, { color: colors.primary }]}>Pedir orçamento</Text>
+              <Text numberOfLines={1} style={[styles.btnText, { color: colors.primaryDark }]}>Pedir orçamento</Text>
             </TouchableOpacity>
 ) : null}
           </Row>
@@ -230,7 +230,7 @@ export function CompanyProfileModal() {
           <Row style={styles.tabs}>
             {tabs.map(([k, label]) => (
               <TouchableOpacity key={k} onPress={() => setTab(k)} style={[styles.tab, tab === k && styles.tabOn]}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tabText, tab === k && { color: colors.primary }]}>{label}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tabText, tab === k && { color: colors.primaryDark }]}>{label}</Text>
               </TouchableOpacity>
             ))}
           </Row>
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   bio: { color: colors.text, marginTop: 10, lineHeight: 20 },
   btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: colors.primary },
   btnOff: { backgroundColor: '#FFFFFF' },
-  btnText: { color: '#FFFFFF', fontWeight: '700', marginLeft: 6 },
+  btnText: { color: colors.onPrimary, fontWeight: '700', marginLeft: 6 },
   tabs: { marginTop: 16, marginBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: colors.primary },

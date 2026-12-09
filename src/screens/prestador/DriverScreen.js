@@ -392,7 +392,7 @@ function DriverMain({ goTo, navigate, onCadastro, secao = 'trabalhar' }) {
               </Text>
             ) : null}
             {priceRef(service, unit, { online: (serviceType(service) || {}).mode === 'online' }) ? (
-              <Text style={{ color: colors.primary, fontSize: 12, marginTop: -4, marginBottom: 8 }}>
+              <Text style={{ color: colors.primaryDark, fontSize: 12, marginTop: -4, marginBottom: 8 }}>
                 Faixa justa Realyz: {refText(priceRef(service, unit, { online: (serviceType(service) || {}).mode === 'online' }))}
               </Text>
             ) : null}
@@ -408,7 +408,7 @@ function DriverMain({ goTo, navigate, onCadastro, secao = 'trabalhar' }) {
                 <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 6 }}>Taxa de visita</Text>
                 <Input placeholder="Valor em R$ (ex.: 60)" keyboardType="decimal-pad" value={fee} onChangeText={setFee} />
                 {priceRef(service, 'visita') ? (
-                  <Text style={{ color: colors.primary, fontSize: 12, marginTop: -4, marginBottom: 6 }}>Faixa justa da visita: {refText(priceRef(service, 'visita'))}</Text>
+                  <Text style={{ color: colors.primaryDark, fontSize: 12, marginTop: -4, marginBottom: 6 }}>Faixa justa da visita: {refText(priceRef(service, 'visita'))}</Text>
                 ) : null}
                 <Text style={{ color: colors.muted, fontSize: 12, marginTop: -4, marginBottom: 10 }}>
                   O cliente paga pelo Realyz e o valor fica retido até ele confirmar a visita. Você recebe{' '}
@@ -431,7 +431,7 @@ function DriverMain({ goTo, navigate, onCadastro, secao = 'trabalhar' }) {
             <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>
               {serviceType(me.service).icon} {serviceType(me.service).label}
             </Text>
-            <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 4 }}>{priceText(me)}</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '700', marginTop: 4 }}>{priceText(me)}</Text>
             <Text style={{ color: colors.text, marginTop: 6 }}>{me.functions.join(' · ')}</Text>
             {me.vehicle ? (
               <Text style={{ color: colors.muted, marginTop: 6, fontSize: 13 }}>
@@ -494,7 +494,7 @@ function DriverMain({ goTo, navigate, onCadastro, secao = 'trabalhar' }) {
                 {r.to ? ` → ${r.to}` : ''}
               </Text>
               <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
-                <Text style={{ fontWeight: '700', color: colors.primary }}>
+                <Text style={{ fontWeight: '700', color: colors.primaryDark }}>
                   {brl(r.price)} · {r.distanceKm} km
                 </Text>
                 <Button small title="Aceitar" onPress={() => dispatch({ type: 'ACCEPT_RIDE_REQUEST', id: r.id })} />
@@ -527,7 +527,7 @@ function DriverMain({ goTo, navigate, onCadastro, secao = 'trabalhar' }) {
                 <Button small title="Passageiro embarcou" style={{ marginTop: 8 }} onPress={() => dispatch({ type: 'RIDE_BOARDED', id: r.id })} />
               </View>
             ) : null}
-            {r.noShow ? <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 8 }}>Passageiro não embarcou em {NO_SHOW_MIN} min: valor da corrida garantido para você.</Text> : null}
+            {r.noShow ? <Text style={{ color: colors.primaryDark, fontWeight: '700', marginTop: 8 }}>Passageiro não embarcou em {NO_SHOW_MIN} min: valor da corrida garantido para você.</Text> : null}
           </Card>
         ))}
         {!accepted.length ? <Empty text="Nenhum serviço em andamento." /> : null}
@@ -573,7 +573,7 @@ function RotaInteligente({ accepted, pedidos }) {
             Junto com {o.atual.client} · desvio de {String(o.desvioKm).replace('.', ',')} km · economiza ~{brl(o.combustivel)} de combustível
           </Text>
           <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
-            <Text style={{ fontWeight: '800', color: colors.primary }}>
+            <Text style={{ fontWeight: '800', color: colors.primaryDark }}>
               Você recebe {brl(o.motoboy)} <Text style={{ color: colors.muted, fontWeight: '600', fontSize: 12 }}>de {brl(o.preco)}</Text>
             </Text>
             <Button small title="Pegar junto" onPress={() => pegar(o)} />
@@ -707,7 +707,7 @@ function VisitPanel() {
         <Card style={st.sponsored ? { borderColor: colors.sponsored, borderWidth: 1.5 } : null}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15, flex: 1 }}>{HIGHLIGHT_PLAN.name}</Text>
-            <Text style={{ color: colors.primary, fontWeight: '700' }}>{brl(HIGHLIGHT_PLAN.price)}/mês</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>{brl(HIGHLIGHT_PLAN.price)}/mês</Text>
           </Row>
           <Text style={{ color: colors.muted, fontSize: 13, marginTop: 6, lineHeight: 18 }}>
             Apareça no topo das buscas da sua categoria, com selo e perfil completo. Você aparece como "Patrocinado", separado de quem está no topo
@@ -815,6 +815,6 @@ const dz = {
   prof: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: colors.primary, backgroundColor: '#FFFBEF' },
   outra: { marginTop: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', paddingVertical: 9 },
   profNome: { color: colors.text, fontWeight: '800', fontSize: 15 },
-  link: { color: colors.primary, fontWeight: '800' },
+  link: { color: colors.primaryDark, fontWeight: '800' },
   add: { flexDirection: 'row', alignItems: 'center', marginTop: 10, paddingVertical: 4, alignSelf: 'flex-start' },
 };

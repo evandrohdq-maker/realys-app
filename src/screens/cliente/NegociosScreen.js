@@ -233,7 +233,7 @@ const st = StyleSheet.create({
   pillOn: { backgroundColor: '#0B1124', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   pillText: { color: colors.muted, fontWeight: '700', fontSize: 13.5 },
   announce: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 46, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.primary, borderStyle: 'dashed', marginBottom: 14 },
-  announceText: { color: colors.primary, fontWeight: '700', marginLeft: 8 },
+  announceText: { color: colors.primaryDark, fontWeight: '700', marginLeft: 8 },
   ad: { backgroundColor: colors.card, borderRadius: 20, overflow: 'hidden', marginBottom: 16, ...soft },
   adPhoto: { width: '100%', height: 170 },
   adKind: { position: 'absolute', left: 10, top: 10, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },

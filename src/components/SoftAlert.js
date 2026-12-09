@@ -24,7 +24,7 @@ function toneOf(title, message) {
   const t = `${title || ''} ${message || ''}`;
   if (BAD_RE.test(title || '')) return { icon: 'alert-circle', color: '#C77D12', bg: '#FDF3E3' };
   if (OK_RE.test(t)) return { icon: 'checkmark-circle', color: '#1E9E63', bg: '#E7F6EE' };
-  return { icon: 'information-circle', color: colors.primary, bg: colors.primaryLight };
+  return { icon: 'information-circle', color: colors.primaryDark, bg: colors.primaryLight };
 }
 
 export function softAlert(title, message, buttons, options) {

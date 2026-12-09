@@ -153,7 +153,7 @@ export function ArtistShowcase({ artist, hideHead }) {
         })}
         <TouchableOpacity style={[st.day, { justifyContent: 'center' }]} onPress={() => setAllDays(true)} accessibilityLabel="Ver a agenda inteira">
           <Ionicons name="calendar-outline" size={18} color={colors.primary} />
-          <Text style={[st.dayM, { color: colors.primary }]}>Agenda</Text>
+          <Text style={[st.dayM, { color: colors.primaryDark }]}>Agenda</Text>
         </TouchableOpacity>
       </ScrollView>
 

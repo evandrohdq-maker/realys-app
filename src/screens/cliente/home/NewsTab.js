@@ -205,7 +205,7 @@ function BusPanel({ navigate }) {
         <Ionicons name="bus" size={18} color={colors.primary} />
         <Text style={[styles.h, { marginTop: 0, marginBottom: 0, marginLeft: 6, flex: 1 }]}>Ônibus</Text>
         <TouchableOpacity onPress={() => go(aba)} accessibilityLabel="Abrir o transporte completo">
-          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>Ver tudo</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 13 }}>Ver tudo</Text>
         </TouchableOpacity>
       </View>
       <View style={{ flexDirection: 'row', marginBottom: 8 }}>
@@ -315,7 +315,7 @@ export function TransportAlerts({ navigate, all, compact }) {
         <Text style={[styles.h, { marginBottom: 0, marginLeft: 6, flex: 1, fontSize: 14 }]}>Viagens e transporte</Text>
         {!compact ? (
           <TouchableOpacity onPress={() => navigate && navigate({ tab: 'transporte' })} accessibilityLabel="Abrir Transporte">
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>Abrir Transporte ›</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 12 }}>Abrir Transporte ›</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -378,7 +378,7 @@ function Reports({ onReport, mine }) {
         <Ionicons name="people" size={16} color={colors.accent} />
         <Text style={[styles.h, { marginBottom: 0, marginLeft: 6, flex: 1, fontSize: 14 }]}>Relatos de moradores</Text>
         <TouchableOpacity onPress={onReport} accessibilityLabel="Enviar relato">
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>+ Enviar relato</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 12 }}>+ Enviar relato</Text>
         </TouchableOpacity>
       </View>
       <Text style={[styles.meta, { marginBottom: 4 }]}>Pessoas verificadas, revisadas pela moderação. Não substituem o alerta oficial.</Text>
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
   busTabT: { color: colors.text, fontWeight: '700', fontSize: 12, marginLeft: 4 },
   busRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: colors.border },
   busBtn: { backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7, marginLeft: 8 },
-  busBtnT: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  busBtnT: { color: colors.onPrimary, fontWeight: '800', fontSize: 12 },
   quietAlerts: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, marginBottom: 14 },
   quietAlert: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9 },
   quietAlertLine: { borderTopWidth: 1, borderTopColor: colors.border },

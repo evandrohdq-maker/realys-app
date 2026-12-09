@@ -19,7 +19,7 @@ import { JOB_AREAS, salaryText, matchScore, APP_STEPS, AVAILABILITY, SKILL_SUGGE
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const km = (d) => (d >= 10 ? `${Math.round(d)} km` : `${d.toFixed(1).replace('.', ',')} km`);
-const matchColor = (m) => (m >= 85 ? '#1E9E63' : m >= 70 ? '#946C00' : '#5B564B');
+const matchColor = (m) => (m >= 85 ? '#1E9E63' : m >= 70 ? '#C28800' : '#5B564B');
 
 const QUICK = [
   { key: 'perto', label: 'Até 5 km', icon: 'location-outline' },
@@ -102,7 +102,7 @@ export default function JobsScreen({ explore }) {
         <Title sub="Vagas de empresas reais, com indicação automática">Empregos</Title>
         <EmpregosReal inicio={explore && explore.seg === 'minhas' ? 'minhas' : 'vagas'} />
         <TouchableOpacity onPress={() => setExemplos(true)} style={{ alignSelf: 'center', padding: 12 }}>
-          <Text style={{ color: colors.primary, fontWeight: '800' }}>Ver vagas e extras de exemplo</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>Ver vagas e extras de exemplo</Text>
         </TouchableOpacity>
       </Screen>
     );
@@ -118,7 +118,7 @@ export default function JobsScreen({ explore }) {
           {state.myProfile && state.myProfile.photo ? (
             <Photo uri={state.myProfile.photo} style={{ width: 52, height: 52, borderRadius: 26 }} />
           ) : (
-            <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 22 }}>{(state.user && state.user.name[0]) || 'R'}</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 22 }}>{(state.user && state.user.name[0]) || 'R'}</Text>
           )}
         </View>
         <View style={{ flex: 1, marginLeft: 12 }}>
@@ -306,7 +306,7 @@ export default function JobsScreen({ explore }) {
                 )}
                 <TouchableOpacity onPress={() => dispatch({ type: 'TOGGLE_SAVE_JOB', id: job.id })} style={{ marginTop: 14, alignSelf: 'center', flexDirection: 'row', alignItems: 'center' }}>
                   <Ionicons name={saved[job.id] ? 'bookmark' : 'bookmark-outline'} size={17} color={colors.primary} />
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', marginLeft: 5 }}>{saved[job.id] ? 'Salva' : 'Salvar vaga'}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 5 }}>{saved[job.id] ? 'Salva' : 'Salvar vaga'}</Text>
                 </TouchableOpacity>
               </ScrollView>
             ) : null}
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
   tabTextOn: { color: colors.primaryDark, fontWeight: '800' },
   chip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 34, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, marginRight: 6 },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { marginLeft: 5, fontWeight: '700', color: colors.primary, fontSize: 12 },
+  chipText: { marginLeft: 5, fontWeight: '700', color: colors.primaryDark, fontSize: 12 },
   areaChip: { paddingHorizontal: 12, height: 30, borderRadius: 15, justifyContent: 'center', marginRight: 4 },
   areaOn: { backgroundColor: colors.primaryLight },
   areaText: { color: colors.muted, fontWeight: '600', fontSize: 13 },
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
   logoBig: { width: 60, height: 60, borderRadius: 18, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' },
   title: { fontWeight: '800', color: colors.text, fontSize: 15 },
   meta: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  salarySmall: { color: colors.primary, fontWeight: '800', marginTop: 4, fontSize: 14 },
+  salarySmall: { color: colors.primaryDark, fontWeight: '800', marginTop: 4, fontSize: 14 },
   matchPill: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, minHeight: 24, borderRadius: 12, marginRight: 6, marginBottom: 4 },
   matchText: { fontWeight: '800', fontSize: 11, marginLeft: 3 },
   tag: { paddingHorizontal: 8, minHeight: 24, borderRadius: 12, backgroundColor: colors.cardAlt, justifyContent: 'center', marginRight: 6, marginBottom: 4 },
@@ -512,9 +512,9 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(31,42,68,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, maxHeight: '92%' },
   sheetTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
-  company: { color: colors.primary, fontWeight: '700', marginTop: 2 },
+  company: { color: colors.primaryDark, fontWeight: '700', marginTop: 2 },
   salaryBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 12, marginTop: 14, ...soft },
-  salary: { fontSize: 20, fontWeight: '800', color: colors.primary },
+  salary: { fontSize: 20, fontWeight: '800', color: colors.primaryDark },
   matchBig: { width: 70, height: 70, borderRadius: 35, borderWidth: 4, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
   matchBigN: { fontWeight: '800', fontSize: 17 },
   matchBigL: { color: colors.muted, fontSize: 10 },

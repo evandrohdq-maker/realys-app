@@ -250,7 +250,7 @@ function Emergencia({ onClose }) {
           <Text style={st.cardSub}>
             {amb.name} · {amb.distanceKm.toFixed(1).replace('.', ',')} km · chega em ~{amb.etaMin} min · {amb.price}
           </Text>
-          {!called ? <Text style={[st.cardSub, { color: colors.primary, fontWeight: '700', marginTop: 4 }]}>Toque para avisar (serviço pago)</Text> : null}
+          {!called ? <Text style={[st.cardSub, { color: colors.primaryDark, fontWeight: '700', marginTop: 4 }]}>Toque para avisar (serviço pago)</Text> : null}
         </TouchableOpacity>
       ) : null}
       <Text style={st.label}>Pronto-atendimento mais perto</Text>
@@ -284,7 +284,7 @@ const st = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 },
   chip: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7, marginRight: 8, marginBottom: 8 },
   chipOn: { backgroundColor: colors.primary },
-  chipText: { color: colors.primary, fontWeight: '700', fontSize: 13 },
+  chipText: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
   label: { color: colors.text, fontWeight: '800', marginTop: 12, marginBottom: 6 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, backgroundColor: '#fff' },
   mic: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginLeft: 8, backgroundColor: '#fff' },

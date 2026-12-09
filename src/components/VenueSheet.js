@@ -90,7 +90,7 @@ export default function VenueSheet() {
           <View style={styles.table}>
             <Ionicons name={v.table ? 'checkmark-circle' : 'help-circle-outline'} size={18} color={v.table ? colors.success : colors.primary} />
             {v.table ? (
-              <Text style={styles.tableText}>Você está na <Text style={{ color: colors.primary }}>mesa {v.table}</Text>. O pedido chega aqui.</Text>
+              <Text style={styles.tableText}>Você está na <Text style={{ color: colors.primaryDark }}>mesa {v.table}</Text>. O pedido chega aqui.</Text>
             ) : (
               <>
                 <Text style={[styles.tableText, { flex: 0 }]}>Mesa:</Text>
@@ -155,7 +155,7 @@ export default function VenueSheet() {
                         <View key={s} style={[styles.step, i <= FLOW.indexOf(o.status) && styles.stepOn]} />
                       ))}
                     </View>
-                    <Text style={[styles.sub, { marginTop: 4, color: colors.primary, fontWeight: '700' }]}>{o.status}</Text>
+                    <Text style={[styles.sub, { marginTop: 4, color: colors.primaryDark, fontWeight: '700' }]}>{o.status}</Text>
                   </View>
                 ))
               ) : (
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   cat: { color: colors.muted, fontSize: 11, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', marginTop: 10, marginBottom: 2 },
   item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   name: { fontWeight: '700', color: colors.text },
-  price: { color: colors.primary, fontWeight: '800', marginTop: 1 },
+  price: { color: colors.primaryDark, fontWeight: '800', marginTop: 1 },
   addBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   qty: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, backgroundColor: '#FFFFFF', ...soft },
   qBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },

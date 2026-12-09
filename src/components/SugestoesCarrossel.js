@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   x: { position: 'absolute', top: 6, right: 6, zIndex: 2 },
   foto: { width: 76, height: 76, borderRadius: 38 },
   inicial: { backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  inicialTxt: { color: colors.primary, fontWeight: '800', fontSize: 26 },
+  inicialTxt: { color: colors.primaryDark, fontWeight: '800', fontSize: 26 },
   nome: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 8, maxWidth: 130 },
   sub: { color: colors.muted, fontSize: 11, marginTop: 2, maxWidth: 130 },
   btn: { alignSelf: 'stretch', marginTop: 10, borderRadius: 9, paddingVertical: 7, backgroundColor: colors.primary, alignItems: 'center' },

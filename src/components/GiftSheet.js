@@ -123,7 +123,7 @@ export default function GiftSheet() {
                 </View>
                 {!open.to ? (
                   <TouchableOpacity onPress={() => setTo(null)}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Trocar</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>Trocar</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -182,7 +182,7 @@ export default function GiftSheet() {
               <View style={styles.sumLine} />
               <Row label="Quem recebe ganha" value={brl(net)} strong />
               {value > 0 ? (
-                <Text style={[styles.note, { color: colors.primary, fontWeight: '700' }]}>
+                <Text style={[styles.note, { color: colors.primaryDark, fontWeight: '700' }]}>
                   🏆 Você ganha +{giftPoints(value, state.gifts.filter((g) => g.dir === 'enviado').length).total} pontos Realyz (para boosts e anúncios)
                 </Text>
               ) : null}

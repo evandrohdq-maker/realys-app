@@ -68,7 +68,7 @@ function GiftCashout() {
     <View style={{ marginTop: 10, backgroundColor: 'rgba(168,121,10,0.08)', borderRadius: 12, padding: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>Saque de presentes recebidos</Text>
-        <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 13 }}>{pts(q.points)} / {pts(CASHOUT_MIN_POINTS)}</Text>
+        <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 13 }}>{pts(q.points)} / {pts(CASHOUT_MIN_POINTS)}</Text>
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.08)', marginTop: 8, overflow: 'hidden' }}>
         <View style={{ width: `${pct * 100}%`, height: 8, backgroundColor: colors.primary }} />
@@ -339,7 +339,7 @@ export default function WalletScreen({ visible, onClose }) {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ color: colors.text, fontWeight: '700', flex: 1 }}>Limite de gastos do mês</Text>
               <TouchableOpacity onPress={() => setAction('limite')}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Ajustar</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>Ajustar</Text>
               </TouchableOpacity>
             </View>
             <View style={styles.track}>

@@ -54,8 +54,25 @@ function fit(style, children) {
   return [style, out];
 }
 
+// Fontes do Realyz: Sora (geométrica) nos títulos e Manrope no texto corrido. Carregadas no App.js
+// (fontesProntas). Até carregar, e em quem já escolheu outra fonte, fica a fonte do sistema.
+let FONTES = false;
+export const fontesProntas = (ok) => (FONTES = !!ok);
+const PESO = (w) => (w === 'bold' ? 700 : Number(w) || 400);
+function familia(style) {
+  if (!FONTES) return null;
+  const flat = StyleSheet.flatten(style) || {};
+  if (flat.fontFamily) return null;
+  const w = PESO(flat.fontWeight);
+  const size = flat.fontSize || 14;
+  // Títulos (negrito forte ou letra grande): Sora. O resto: Manrope no peso mais perto.
+  const fontFamily = w >= 800 || (w >= 700 && size >= 17) ? 'Sora_700Bold' : w >= 700 ? 'Manrope_700Bold' : w >= 600 ? 'Manrope_600SemiBold' : w >= 500 ? 'Manrope_500Medium' : 'Manrope_400Regular';
+  // A família já tem o peso: no Android, repetir o fontWeight faz cair na fonte do sistema.
+  return { fontFamily, fontWeight: 'normal' };
+}
+
 export const Text = React.forwardRef(function Text({ style, ...rest }, ref) {
-  return <RNText maxFontSizeMultiplier={MAX_FONT_SCALE} {...rest} ref={ref} style={[SHRINK, fit(style, rest.children)]} />;
+  return <RNText maxFontSizeMultiplier={MAX_FONT_SCALE} {...rest} ref={ref} style={[SHRINK, fit(style, rest.children), familia(style)]} />;
 });
 
 // Campo de senha (secureTextEntry) ou marcado como sensitive: enquanto está em foco, a tela compartilhada
@@ -71,7 +88,7 @@ export const TextInput = React.forwardRef(function TextInput({ style, sensitive,
       onBlur={(e) => (setFocused(false), onBlur && onBlur(e))}
       ref={ref}
       // No site, sem a borda preta do navegador em volta da caixa ao digitar.
-      style={Platform.OS === 'web' ? [fit(style), NO_OUTLINE] : fit(style)}
+      style={Platform.OS === 'web' ? [fit(style), familia(style), NO_OUTLINE] : [fit(style), familia(style)]}
     />
   );
 });

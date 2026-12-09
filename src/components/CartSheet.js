@@ -114,7 +114,7 @@ export default function CartSheet({ onOrders }) {
                         <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
                         {options ? <Text style={{ color: '#7A7468', fontSize: 11.5 }} numberOfLines={1}>{optionsLabel(options)}</Text> : null}
                         <Text style={styles.sub} numberOfLines={1}>
-                          {(storeOf(state, p.storeId) || {}).name} · <Text style={{ color: colors.primary, fontWeight: '700' }}>ver loja ›</Text>
+                          {(storeOf(state, p.storeId) || {}).name} · <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>ver loja ›</Text>
                         </Text>
                         <Text style={styles.price}>{brl(p.price * qty)}</Text>
                       </View>
@@ -137,7 +137,7 @@ export default function CartSheet({ onOrders }) {
               <View style={styles.sum}>
                 {/* Taxa de proteção Realyz: aparece desde o primeiro item, com a explicação ao tocar. */}
                 <TouchableOpacity onPress={() => Alert.alert('Taxa de proteção Realyz', PROTECTION_TEXT)} style={styles.sumRow} accessibilityLabel="O que é a taxa de proteção Realyz">
-                  <Text style={styles.sumLabel}>🛡️ Taxa de proteção Realyz <Text style={{ color: colors.primary, fontWeight: '700' }}>ⓘ</Text></Text>
+                  <Text style={styles.sumLabel}>🛡️ Taxa de proteção Realyz <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>ⓘ</Text></Text>
                   <Text style={styles.sumValue}>{protection ? brl(protection) : 'Grátis (Score Diamante)'}</Text>
                 </TouchableOpacity>
                 {tele ? (
@@ -164,7 +164,7 @@ export default function CartSheet({ onOrders }) {
                 </View>
                 <View style={[styles.sumRow, { marginTop: 4 }]}>
                   <Text style={[styles.sumLabel, { color: colors.text, fontWeight: '800' }]}>Total</Text>
-                  <Text style={[styles.sumValue, { color: colors.primary, fontSize: 17 }]}>{brl(total)}</Text>
+                  <Text style={[styles.sumValue, { color: colors.primaryDark, fontSize: 17 }]}>{brl(total)}</Text>
                 </View>
               </View>
 
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   closeBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardAlt },
   line: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   name: { fontWeight: '700', color: colors.text },
-  price: { color: colors.primary, fontWeight: '800', marginTop: 1 },
+  price: { color: colors.primaryDark, fontWeight: '800', marginTop: 1 },
   qty: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, backgroundColor: '#FFFFFF', ...soft },
   qBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   qNum: { minWidth: 18, textAlign: 'center', fontWeight: '800', color: colors.text },

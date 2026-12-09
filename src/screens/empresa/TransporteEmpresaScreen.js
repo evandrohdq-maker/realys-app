@@ -202,7 +202,7 @@ const st = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   h: { flex: 1, color: colors.text, fontWeight: '800', fontSize: 16 },
   add: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  addT: { color: '#fff', fontWeight: '800', marginLeft: 4 },
+  addT: { color: colors.onPrimary, fontWeight: '800', marginLeft: 4 },
   form: { backgroundColor: colors.card, borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
   formT: { color: colors.text, fontWeight: '800', fontSize: 15, marginBottom: 8 },
   label: { color: colors.muted, fontSize: 12, fontWeight: '700', marginBottom: 4 },

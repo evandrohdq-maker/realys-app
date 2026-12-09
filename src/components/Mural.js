@@ -151,7 +151,7 @@ function MuralCard({ it, th, mine, onEdit }) {
   return (
     <TouchableOpacity activeOpacity={0.9} onLongPress={canEdit ? onEdit : undefined} delayLongPress={350} style={[st.card, { backgroundColor: bg, borderColor: th.line }, it.big && st.cardBig]}>
       <View style={st.cardHead}>
-        <Ionicons name={icon} size={13} color={note ? '#946C00' : th.accent} />
+        <Ionicons name={icon} size={13} color={note ? '#C28800' : th.accent} />
         <Text style={[st.cardKind, { color: sub }]} numberOfLines={1}>
           {head}
           {it.pinned ? ' · fixado' : ''} · {it.time}
@@ -291,7 +291,7 @@ function Picker({ kind, onClose, onPick, current }) {
               <Ionicons name="location-outline" size={17} color={colors.primary} />
               <TextInput value={place} onChangeText={setPlace} placeholder="Local (ex.: Passo Fundo - RS)" placeholderTextColor={colors.muted} maxLength={80} style={st.placeInput} />
               <TouchableOpacity onPress={locate} disabled={locating} hitSlop={8} accessibilityLabel="Usar onde estou">
-                <Text numberOfLines={1} style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>{locating ? 'Buscando…' : 'Onde estou'}</Text>
+                <Text numberOfLines={1} style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 12 }}>{locating ? 'Buscando…' : 'Onde estou'}</Text>
               </TouchableOpacity>
             </View>
             <View style={{ flexDirection: 'row' }}>

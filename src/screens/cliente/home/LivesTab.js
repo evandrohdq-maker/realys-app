@@ -123,7 +123,7 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
           const on = every.some((l) => streamerKey(l) === it.id);
           return (
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 24, fontWeight: '800', color: colors.primary }}>{String(it.host || '?').replace(/^(Profa?\.|Pra\.)\s*/, '').charAt(0)}</Text>
+              <Text style={{ fontSize: 24, fontWeight: '800', color: colors.primaryDark }}>{String(it.host || '?').replace(/^(Profa?\.|Pra\.)\s*/, '').charAt(0)}</Text>
               {on ? <Text style={{ fontSize: 8, fontWeight: '800', color: '#fff', backgroundColor: '#E5484D', borderRadius: 4, paddingHorizontal: 3, marginTop: 1 }}>AO VIVO</Text> : null}
             </View>
           );
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
   mission: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 16, borderWidth: 1, borderColor: colors.gold + '66', padding: 12, marginBottom: 14 },
   missionTitle: { color: colors.text, fontWeight: '800', fontSize: 13 },
   missionText: { color: colors.muted, fontSize: 12, marginTop: 1 },
-  missionPts: { color: colors.primary, fontWeight: '900', fontSize: 16, marginLeft: 8 },
+  missionPts: { color: colors.primaryDark, fontWeight: '900', fontSize: 16, marginLeft: 8 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 4 },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
   liveCard: { backgroundColor: colors.card, borderRadius: 20, overflow: 'hidden', marginBottom: 14, ...soft },

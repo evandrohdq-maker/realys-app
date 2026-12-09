@@ -182,7 +182,7 @@ export const st = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 16, padding: 14, marginBottom: 10, ...soft },
   title: { color: colors.text, fontWeight: '800', fontSize: 15 },
   muted: { color: colors.muted, fontSize: 12.5 },
-  pay: { color: colors.primary, fontWeight: '900', fontSize: 16 },
+  pay: { color: colors.primaryDark, fontWeight: '900', fontSize: 16 },
   when: { color: colors.text, fontWeight: '700', marginTop: 10 },
   reqTitle: { color: colors.text, fontWeight: '800', fontSize: 12.5, marginTop: 10, marginBottom: 2 },
   req: { color: colors.muted, fontSize: 12.5 },

@@ -183,7 +183,7 @@ Object.assign(st, StyleSheet.create({
   thumbText: { color: '#fff', fontSize: 11, fontWeight: '700', textAlign: 'center' },
   data: { position: 'absolute', top: 4, left: 4, color: '#fff', fontSize: 10, fontWeight: '800', backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 5, borderRadius: 6 },
   destBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4, paddingVertical: 3 },
-  destText: { color: colors.primary, fontWeight: '700', fontSize: 12, marginLeft: 3 },
+  destText: { color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginLeft: 3 },
 }));
 
 // Reels salvos (botão Salvar dos Reels e do Trends): só o dono vê. Toca e abre o Reel.

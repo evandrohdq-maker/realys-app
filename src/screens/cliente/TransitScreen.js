@@ -81,7 +81,7 @@ export default function TransitScreen({ explore, navigate }) {
           {state.tickets.slice(0, 3).map((t) => (
             <TouchableOpacity key={t.id} onPress={() => setTicket(t)} style={styles.tkRow}>
               <Text style={{ color: colors.text, flex: 1 }} numberOfLines={1}>{t.title}</Text>
-              <Text style={{ color: colors.primary, fontWeight: '700' }}>Abrir ›</Text>
+              <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Abrir ›</Text>
             </TouchableOpacity>
           ))}
         </Card>
@@ -103,7 +103,7 @@ export default function TransitScreen({ explore, navigate }) {
                     <Text style={{ color: colors.text, fontWeight: '700' }}>{l.name}</Text>
                     <Text style={styles.sub} numberOfLines={1}>Passa por: {l.stops.join(', ')}</Text>
                   </View>
-                  <Text style={{ color: colors.primary, fontWeight: '700' }}>GPS ›</Text>
+                  <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>GPS ›</Text>
                 </TouchableOpacity>
               ))}
               <View style={{ height: 12 }} />
@@ -191,7 +191,7 @@ export default function TransitScreen({ explore, navigate }) {
                 </Row>
                 <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>
                   <Text style={styles.sub}>{t.kind} · {t.seatsLeft} poltronas livres · GPS da frota</Text>
-                  <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 16 }}>{brl(t.price)}</Text>
+                  <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 16 }}>{brl(t.price)}</Text>
                 </Row>
                 <Row style={{ marginTop: 10 }}>
                   <Button
@@ -265,7 +265,7 @@ function TrackView({ tr, onBack }) {
                 <View style={[styles.railLine, i === 0 && { top: '50%' }, i === stops.length - 1 && { bottom: '50%' }, passed && { backgroundColor: colors.accent }]} />
                 <View style={[styles.dot, passed && { backgroundColor: colors.accent, borderColor: colors.accent }, i === myIdx && styles.dotMe]} />
               </View>
-              <Text style={[styles.stopName, i === myIdx && { color: colors.primary, fontWeight: '700' }]}>
+              <Text style={[styles.stopName, i === myIdx && { color: colors.primaryDark, fontWeight: '700' }]}>
                 {s}
                 {i === myIdx ? '  · você está aqui' : ''}
               </Text>
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   gpsText: { color: colors.accent, fontWeight: '600', fontSize: 12, marginLeft: 6, flex: 1 },
   scope: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: '#FFFFFF', marginHorizontal: 3, ...soft },
   scopeOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  scopeText: { fontSize: 12, fontWeight: '700', color: colors.primary, marginTop: 4 },
+  scopeText: { fontSize: 12, fontWeight: '700', color: colors.primaryDark, marginTop: 4 },
   h1: { fontSize: 20, fontWeight: '700', color: colors.text },
   h2: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 8, marginTop: 4 },
   name: { fontWeight: '700', color: colors.text },
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   time: { fontSize: 20, fontWeight: '800', color: colors.text },
   dash: { flex: 1, height: 2, backgroundColor: colors.border, marginHorizontal: 12 },
   tkRow: { flexDirection: 'row', paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border, marginTop: 6 },
-  back: { color: colors.primary, fontWeight: '700', marginBottom: 10 },
+  back: { color: colors.primaryDark, fontWeight: '700', marginBottom: 10 },
   stopRow: { flexDirection: 'row', alignItems: 'center', minHeight: 54 },
   rail: { width: 30, height: '100%', alignItems: 'center', justifyContent: 'center' },
   railLine: { position: 'absolute', top: 0, bottom: 0, width: 4, backgroundColor: colors.border, borderRadius: 2 },

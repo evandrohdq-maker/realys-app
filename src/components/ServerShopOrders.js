@@ -98,7 +98,7 @@ export default function ServerShopOrders() {
       <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>
         <Text style={{ fontWeight: '800', color: colors.text }}>🛍️ Pedidos do Realyz</Text>
         <TouchableOpacity onPress={load} accessibilityLabel="Atualizar pedidos">
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>Atualizar</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Atualizar</Text>
         </TouchableOpacity>
       </Row>
       <BonusIndicacao />

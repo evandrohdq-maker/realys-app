@@ -85,7 +85,7 @@ export default function TrendsTab({ navigate }) {
         {SEGS.map((s) => (
           <TouchableOpacity key={s.key} onPress={() => setSeg(s.key)} style={st.seg} accessibilityLabel={s.label}>
             <Ionicons name={s.icon} size={15} color={seg === s.key ? colors.primary : colors.muted} />
-            <Text style={[st.segText, seg === s.key && { color: colors.primary, fontWeight: '800' }]}>{s.label}</Text>
+            <Text style={[st.segText, seg === s.key && { color: colors.primaryDark, fontWeight: '800' }]}>{s.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -172,7 +172,7 @@ const st = StyleSheet.create({
   tileFoot: { position: 'absolute', bottom: 6, left: 6, flexDirection: 'row', alignItems: 'center' },
   tileText: { color: '#fff', fontWeight: '800', fontSize: 11, marginLeft: 3, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
   post: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, padding: 10, marginBottom: 8, ...soft },
-  postRank: { color: colors.primary, fontWeight: '900', fontSize: 16, width: 26 },
+  postRank: { color: colors.primaryDark, fontWeight: '900', fontSize: 16, width: 26 },
   autor: { color: colors.text, fontWeight: '800' },
   texto: { color: colors.text, fontSize: 13.5, marginTop: 2 },
   meta: { color: colors.muted, fontSize: 12, marginTop: 2 },

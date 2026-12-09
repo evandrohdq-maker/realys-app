@@ -123,7 +123,7 @@ export function EtiquetaChips({ kind, value, onChange }) {
         ))}
         <TouchableOpacity onPress={() => setNova(true)} style={[st.chip, st.chipNova]} accessibilityLabel="Criar uma etiqueta">
           <Ionicons name="add" size={14} color={colors.primary} />
-          <Text style={[st.chipT, { color: colors.primary }]}>{e.tags.length ? 'Nova' : `Criar etiqueta para organizar ${nomes(kind)[0]}`}</Text>
+          <Text style={[st.chipT, { color: colors.primaryDark }]}>{e.tags.length ? 'Nova' : `Criar etiqueta para organizar ${nomes(kind)[0]}`}</Text>
         </TouchableOpacity>
       </ScrollView>
       {e.tags.length ? <Text style={st.dica}>Toque na etiqueta 🏷 de {nomes(kind)[1]} (ou favorite ❤️) para organizar. Segure uma etiqueta para apagar.</Text> : null}

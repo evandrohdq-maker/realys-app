@@ -61,7 +61,7 @@ export default function ProviderProfile({ provider: p, visible, onClose, onHire,
             <View style={styles.badges}>
               <View style={[styles.pill, styles.pillOn]}>
                 <Ionicons name="shield-checkmark" size={13} color={colors.primary} />
-                <Text style={[styles.pillText, { color: colors.primary }]}>ID biométrico verificado</Text>
+                <Text style={[styles.pillText, { color: colors.primaryDark }]}>ID biométrico verificado</Text>
               </View>
               <View style={styles.pill}>
                 <View style={styles.dot} />
@@ -72,7 +72,7 @@ export default function ProviderProfile({ provider: p, visible, onClose, onHire,
               {team ? (
                 <TouchableOpacity style={[styles.pill, styles.pillOn]} onPress={() => setShowTeam(!showTeam)} accessibilityLabel={`Ver a equipe ${team.name}`}>
                   <Ionicons name="people" size={13} color={colors.primary} />
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.pillText, { color: colors.primary }]}>Equipe {team.name} · {team.members.length} MEIs</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.pillText, { color: colors.primaryDark }]}>Equipe {team.name} · {team.members.length} MEIs</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -198,7 +198,7 @@ export default function ProviderProfile({ provider: p, visible, onClose, onHire,
             <Ionicons name="gift-outline" size={20} color={colors.primary} />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.barBtn, styles.barGhost]} onPress={() => onQuote(p)}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Orçamento</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>Orçamento</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.barBtn, styles.barMain]} onPress={() => onHire(p)}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '700' }}>
@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   itemName: { color: colors.text, fontWeight: '600', fontSize: 14 },
-  price: { color: colors.primary, fontWeight: '700', fontSize: 13 },
+  price: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
   note: { color: colors.muted, fontSize: 11, marginTop: 4 },
   visitBox: { marginTop: 10, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(168,121,10,0.4)', backgroundColor: 'rgba(168,121,10,0.06)' },
   visitLine: { color: colors.muted, fontSize: 12, marginTop: 4, lineHeight: 17 },

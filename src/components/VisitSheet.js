@@ -173,7 +173,7 @@ export function VisitCard({ visit: v }) {
               {first} aceitou. Combinem tudo pelo chat do Realyz: é o que garante o seu dinheiro.
             </Text>
             <TouchableOpacity onPress={() => Alert.alert('Chat do Realyz', `Conversa com ${first} aberta.`)}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700' }}>Chat</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700' }}>Chat</Text>
             </TouchableOpacity>
           </View>
           <Text style={styles.hint}>Depois que {first} passar aí, confirme a visita. Só então o valor é liberado.</Text>
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   label: { color: colors.text, fontWeight: '700', marginBottom: 6 },
   feeBox: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 12, marginTop: 4, ...soft },
   feeLabel: { color: colors.text, fontWeight: '700', fontSize: 15 },
-  feeValue: { color: colors.primary, fontWeight: '800', fontSize: 18 },
+  feeValue: { color: colors.primaryDark, fontWeight: '800', fontSize: 18 },
   sendBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, marginTop: 14 },
   sendText: { color: colors.onPrimary, fontWeight: '800', marginLeft: 8, fontSize: 15 },
   saldo: { color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: 8, marginBottom: 4 },

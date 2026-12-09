@@ -157,5 +157,5 @@ const st = StyleSheet.create({
   fill: { height: 8, borderRadius: 4, backgroundColor: '#F5C331' },
   btn: { marginTop: 20, backgroundColor: '#F5C331', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 40 },
   btnText: { color: '#14120E', fontWeight: '900', fontSize: 15 },
-  link: { color: colors.primary, fontWeight: '700', textAlign: 'center' },
+  link: { color: colors.primaryDark, fontWeight: '700', textAlign: 'center' },
 });

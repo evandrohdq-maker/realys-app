@@ -135,7 +135,7 @@ export function ProfileQuiz({ value, onChange }) {
       ) : (
         <TouchableOpacity onPress={() => setInteresses(true)} style={styles.change} activeOpacity={0.8}>
           <Ionicons name="add-circle-outline" size={15} color={colors.primary} />
-          <Text style={[styles.changeText, { color: colors.primary }]}>Adicionar interesses</Text>
+          <Text style={[styles.changeText, { color: colors.primaryDark }]}>Adicionar interesses</Text>
         </TouchableOpacity>
       )}
 

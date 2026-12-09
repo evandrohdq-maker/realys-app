@@ -414,7 +414,7 @@ export function Subscriptions() {
                 </Row>
                 <Row style={{ marginTop: 6 }}>
                   <TouchableOpacity onPress={() => dispatch({ type: 'SUB_TOGGLE', id: x.id })}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '800', fontSize: 12, marginRight: 16 }}>{x.status === 'ativa' ? 'Pausar' : 'Retomar'}</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 12, marginRight: 16 }}>{x.status === 'ativa' ? 'Pausar' : 'Retomar'}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() =>
@@ -631,7 +631,7 @@ const styles = StyleSheet.create({
   installTitle: { color: colors.text, fontWeight: '700', fontSize: 13 },
   installSub: { color: colors.muted, fontSize: 11, marginTop: 1 },
   installBtn: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, marginLeft: 8 },
-  installBtnText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  installBtnText: { color: colors.onPrimary, fontWeight: '800', fontSize: 12 },
   origin: { backgroundColor: '#EEF7F1', borderRadius: 14, borderWidth: 1, borderColor: '#BFE3CC', padding: 10, marginVertical: 8 },
   originTitle: { color: colors.success, fontWeight: '800', fontSize: 12, marginLeft: 6 },
   originStep: { color: colors.text, fontSize: 12, fontWeight: '600' },
@@ -643,19 +643,19 @@ const styles = StyleSheet.create({
   scoreBenefit: { color: colors.text, fontWeight: '700', fontSize: 12, marginTop: 10 },
   pill: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, borderWidth: 1, borderColor: colors.primary, paddingHorizontal: 10, paddingVertical: 5, marginRight: 6 },
   pillOn: { backgroundColor: colors.primary },
-  pillText: { color: colors.primary, fontWeight: '700', fontSize: 12, marginLeft: 4 },
+  pillText: { color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginLeft: 4 },
   input: { backgroundColor: colors.bg, borderRadius: 12, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 9, color: colors.text, marginTop: 8, fontSize: 14 },
   mainBtn: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 11, alignItems: 'center', marginTop: 10 },
-  mainBtnText: { color: '#fff', fontWeight: '800' },
+  mainBtnText: { color: colors.onPrimary, fontWeight: '800' },
   req: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, marginTop: 10 },
   offer: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 9, marginTop: 6 },
   price: { color: colors.primaryDark, fontWeight: '900', fontSize: 15 },
   smallBtn: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7, marginTop: 4 },
-  smallBtnText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  smallBtnText: { color: colors.onPrimary, fontWeight: '800', fontSize: 12 },
   nudgeCard: { paddingVertical: 10, borderColor: colors.gold + '55' },
   nudgeLabel: { flex: 1, marginLeft: 6, color: colors.muted, fontSize: 12, fontWeight: '700' },
   nudgeAll: { color: colors.gold, fontWeight: '800', fontSize: 12 },
-  nudgeCta: { color: colors.primary, fontWeight: '800', fontSize: 12, marginLeft: 8, maxWidth: 120 },
+  nudgeCta: { color: colors.primaryDark, fontWeight: '800', fontSize: 12, marginLeft: 8, maxWidth: 120 },
   nudgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border, marginHorizontal: 2 },
   nudgeBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' },
   nudgeSheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16, maxHeight: '75%' },

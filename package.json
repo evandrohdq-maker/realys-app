@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "*",
+    "@expo-google-fonts/manrope": "*",
+    "@expo-google-fonts/sora": "*",
     "@expo/vector-icons": "*",
     "@react-native-async-storage/async-storage": "*",
     "@react-native-ml-kit/face-detection": "*",
@@ -22,6 +24,7 @@
     "expo-constants": "*",
     "expo-crypto": "*",
     "expo-document-picker": "*",
+    "expo-font": "*",
     "expo-file-system": "*",
     "expo-image-manipulator": "*",
     "expo-image-picker": "*",

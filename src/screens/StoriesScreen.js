@@ -195,7 +195,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
             <TouchableOpacity ref={plusRef} collapsable={false} onPress={abrirMais} style={[styles.mePlus, { width: 28, height: 28, borderRadius: 14, right: Math.max(4, (itemW - avMeu - 18) / 2 - 2), bottom: 22 }]} accessibilityLabel="Adicionar conteúdo">
               <Ionicons name="add" size={18} color="#fff" />
             </TouchableOpacity>
-            <Text numberOfLines={1} style={[styles.name, { color: colors.primary, fontWeight: '800', maxWidth: itemW - 8 }]}>Registros</Text>
+            <Text numberOfLines={1} style={[styles.name, { color: colors.primaryDark, fontWeight: '800', maxWidth: itemW - 8 }]}>Registros</Text>
           </View>
           )}
           {[...fresh, ...old].map((g) => {
@@ -509,7 +509,7 @@ function PostComposer({ visible, onClose, onPublish, modoLink }) {
           ) : null}
           <TouchableOpacity style={styles.photoBtn} onPress={pick}>
             <Ionicons name="image-outline" size={18} color={colors.primary} />
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primary, fontWeight: '700', marginLeft: 8 }}>{image ? 'Trocar foto' : 'Adicionar foto'}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 8 }}>{image ? 'Trocar foto' : 'Adicionar foto'}</Text>
           </TouchableOpacity>
           {/* Link de fora: vídeo de comédia, foto do Facebook, post de outra rede... Venda de produto de fora não pode. */}
           {comLink ? (
@@ -533,7 +533,7 @@ function PostComposer({ visible, onClose, onPublish, modoLink }) {
           ) : (
             <TouchableOpacity style={styles.photoBtn} onPress={() => setComLink(true)}>
               <Ionicons name="link-outline" size={18} color={colors.primary} />
-              <Text numberOfLines={1} style={{ color: colors.primary, fontWeight: '700', marginLeft: 8 }}>Adicionar link</Text>
+              <Text numberOfLines={1} style={{ color: colors.primaryDark, fontWeight: '700', marginLeft: 8 }}>Adicionar link</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity onPress={() => setMais(!mais)} style={styles.maisOpc} accessibilityLabel={mais ? 'Esconder mais opções' : 'Mais opções'}>

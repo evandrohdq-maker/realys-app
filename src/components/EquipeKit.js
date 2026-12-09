@@ -184,7 +184,7 @@ export function EquipeEmpresa() {
       ))}
       {lista && lista.length ? (
         <TouchableOpacity onPress={() => (reg ? setReg(null) : registroEquipe().then(setReg).catch(() => setReg([])))} style={{ marginTop: 6 }}>
-          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>{reg ? 'Esconder o registro' : 'Ver o que cada um fez'}</Text>
+          <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 13 }}>{reg ? 'Esconder o registro' : 'Ver o que cada um fez'}</Text>
         </TouchableOpacity>
       ) : null}
       {(reg || []).slice(0, 50).map((l, i) => (
@@ -201,10 +201,10 @@ const st = StyleSheet.create({
   texto: { color: colors.muted, fontSize: 13, marginTop: 6, lineHeight: 18 },
   item: { color: colors.text, fontSize: 13, marginTop: 6, lineHeight: 18 },
   btn: { alignSelf: 'stretch', backgroundColor: colors.primary, borderRadius: 999, paddingVertical: 12, alignItems: 'center', marginTop: 14 },
-  btnT: { color: '#fff', fontWeight: '800' },
+  btnT: { color: colors.onPrimary, fontWeight: '800' },
   bloco: { backgroundColor: colors.card, borderRadius: 16, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: colors.border },
   add: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  addT: { color: '#fff', fontWeight: '800', marginLeft: 4 },
+  addT: { color: colors.onPrimary, fontWeight: '800', marginLeft: 4 },
   form: { marginTop: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 },
   campo: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, color: colors.text, marginBottom: 8 },
   linha: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5 },

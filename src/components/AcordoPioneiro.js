@@ -379,7 +379,7 @@ const st = StyleSheet.create({
   btnT: { color: colors.onPrimary, fontWeight: '800', fontSize: 15, marginLeft: 8 },
   btn2: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 24, paddingVertical: 12, marginTop: 10, borderWidth: 1.5, borderColor: colors.primary, alignSelf: 'stretch' },
   btn2T: { color: colors.primaryDark, fontWeight: '800', fontSize: 14.5, marginLeft: 7 },
-  link: { color: colors.primary, fontWeight: '800' },
+  link: { color: colors.primaryDark, fontWeight: '800' },
   input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 14, paddingHorizontal: 14, height: 46, marginTop: 12, color: colors.text, fontSize: 15, backgroundColor: '#fff' },
   aguardando: { flexDirection: 'row', alignItems: 'center', marginTop: 16, backgroundColor: colors.cardAlt, borderRadius: 14, padding: 12 },
   fatura: { position: 'absolute', left: 12, right: 12, zIndex: 50, elevation: 50, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, padding: 12, borderWidth: 1.5, borderColor: colors.gold },

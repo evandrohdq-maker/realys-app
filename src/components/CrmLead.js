@@ -332,7 +332,7 @@ export default function CrmLead({ lead, onClose }) {
                 <Text style={st.closeLine}>{lead.closing.pct ? `Taxa do Realyz (${lead.closing.pct}%): ${brl(lead.closing.fee)}` : 'Sem taxa no fechamento (pago por plano ou por conversa)'}</Text>
                 <Text style={st.closeLine}>Você recebe: {brl(lead.closing.net)}</Text>
                 {lead.closing.paid ? (
-                  <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 6 }}>Pago pelo cliente ✅</Text>
+                  <Text style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 6 }}>Pago pelo cliente ✅</Text>
                 ) : (
                   <TouchableOpacity style={[st.advance, { marginRight: 0, marginTop: 8, flex: 0 }]} onPress={() => crmPaid(lead.id)} accessibilityLabel="Marcar que o cliente pagou">
                     <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Cliente pagou pelo Realyz</Text>
@@ -348,7 +348,7 @@ export default function CrmLead({ lead, onClose }) {
                 <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>{owner ? owner.name : 'Sem responsável'}</Text>
                 {owner && roleOf(owner.roleId) ? <Text style={{ color: colors.muted, fontSize: 12 }}>{roleOf(owner.roleId).name}</Text> : null}
               </View>
-              <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12.5 }}>Trocar</Text>
+              <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 12.5 }}>Trocar</Text>
             </TouchableOpacity>
 
             <Text style={st.label}>Valor do negócio (R$)</Text>
@@ -369,7 +369,7 @@ export default function CrmLead({ lead, onClose }) {
                 </TouchableOpacity>
               ) : null}
             </View>
-            {lead.followUp ? <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13, marginTop: 4 }}>⏰ Retornar em {new Date(lead.followUp).toLocaleDateString('pt-BR')}</Text> : null}
+            {lead.followUp ? <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 13, marginTop: 4 }}>⏰ Retornar em {new Date(lead.followUp).toLocaleDateString('pt-BR')}</Text> : null}
 
             <Text style={st.label}>Origem do contato</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>

@@ -324,7 +324,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
             <ProductThumb product={p} size={42} />
             <View style={{ flex: 1, marginLeft: 10 }}>
               <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700' }}>{p.name}</Text>
-              <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 2 }}>{brl(p.price)}</Text>
+              <Text style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 2 }}>{brl(p.price)}</Text>
             </View>
             <TouchableOpacity style={styles.buy} onPress={add} accessibilityLabel={`${food ? 'Pedir' : 'Comprar'} ${p.name}`}>
               <Ionicons name={food ? 'restaurant' : 'cart'} size={15} color="#fff" />
@@ -336,7 +336,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
           <View style={styles.prodBox}>
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700' }}>{cta.nome || (cta.tipo === 'pagina' ? 'Página' : 'Loja')}</Text>
-              {(cta.tipo === 'comprar' || cta.tipo === 'musica') && cta.preco != null ? <Text style={{ color: colors.primary, fontWeight: '800', marginTop: 2 }}>{brl(cta.preco)}</Text> : null}
+              {(cta.tipo === 'comprar' || cta.tipo === 'musica') && cta.preco != null ? <Text style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 2 }}>{brl(cta.preco)}</Text> : null}
               {cta.tipo === 'musica' ? (
                 <Text onPress={() => (onClose && onClose(), require('../music').openArtist(cta.artista || reel.user, cta.artistaId))} style={{ color: colors.primaryDark || colors.text, fontWeight: '700', fontSize: 12, marginTop: 2 }}>Ver o artista ›</Text>
               ) : null}
@@ -352,7 +352,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
           <View style={[styles.prodBox, styles.prodBoxCol]}>
             <View>
               <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700' }}>{prov ? (prov.functions || [])[0] || 'Prestador de serviço' : ad.title}</Text>
-              <Text numberOfLines={1} style={{ color: colors.primary, fontWeight: '800', marginTop: 2 }}>{prov ? priceText(prov) : ad.price}</Text>
+              <Text numberOfLines={1} style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 2 }}>{prov ? priceText(prov) : ad.price}</Text>
             </View>
             <TouchableOpacity style={[styles.buy, styles.buyFull]} onPress={callOwner} accessibilityLabel={prov ? `Chamar ${prov.name} pelo Realyz` : `Tenho interesse no anúncio de ${ad.who}`}>
               <Ionicons name={prov ? 'call' : 'pricetag'} size={15} color="#fff" />
