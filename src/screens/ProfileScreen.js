@@ -39,7 +39,8 @@ import { ProfileEditor, PrivacyPanel, StudioPanel, FutureIcon, audienceLabel, co
 import { ShowsPanel } from '../components/ArtistShowEditor';
 import { isArtistClass } from '../artistShows';
 import { GamerPanel } from '../components/GamerProfile';
-import { StoriesSalvos, ReelsSalvos } from '../components/Destacar';
+import { StoriesSalvos } from '../components/Destacar';
+import { SalvosComColecoes } from '../components/Colecoes';
 import { segOfService } from '../providerSegments';
 
 // Perfil responsivo pela função: cada classe vê só as ferramentas dela.
@@ -477,8 +478,8 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
           </Item>
         ) : null}
         {state.activeRole !== 'empresa' ? (
-          <Item open={open} onToggle={toggle} k="reelsSalvos" icon="bookmark-outline" title="Salvos" sub={`${Object.keys(state.savedReels || {}).length} Reels salvos · só você vê`}>
-            <ReelsSalvos />
+          <Item open={open} onToggle={toggle} k="reelsSalvos" icon="bookmark-outline" title="Salvos" sub={`${Object.keys(state.savedReels || {}).length + Object.keys(state.savedPosts || {}).length} salvos · ${(state.colecoes || []).length} ${(state.colecoes || []).length === 1 ? 'coleção' : 'coleções'} · só você vê`}>
+            <SalvosComColecoes />
           </Item>
         ) : null}
         {/* Perfil gamer: jogos, nick, rank, plataformas, procurando time e contratação (só classe Gamer). */}

@@ -21,6 +21,7 @@ import { CLIP_POINTS, shortNum } from '../adsData';
 import { useOpenPerson } from '../openPerson';
 import { memberById, memberByName } from '../people';
 import EnviarSheet from './EnviarSheet';
+import { SalvarEmColecao } from './Colecoes';
 import TurbinarSheet from './Turbinar';
 import { isServerUserId } from '../openPerson';
 import { api } from '../api';
@@ -204,7 +205,10 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
   // Salvar, repostar e seguir (como no Instagram, com as cores do Realyz).
   const salvo = !!(state.savedReels || {})[reel.id];
   const repostado = !!(state.repostedReels || {})[reel.id];
-  const salvar = () => dispatch({ type: 'SAVE_REEL', reel: { id: reel.id, title: reel.title, user: owner, poster: typeof reel.poster === 'string' ? reel.poster : null, video: typeof reel.video === 'string' ? reel.video : null } });
+  const dadosSalvo = { id: reel.id, title: reel.title, user: owner, poster: typeof reel.poster === 'string' ? reel.poster : null, video: typeof reel.video === 'string' ? reel.video : null };
+  const salvar = () => dispatch({ type: 'SAVE_REEL', reel: dadosSalvo });
+  // Segurar o marcador: escolher a coleção (como no Instagram).
+  const [colecao, setColecao] = useState(false);
   const repostar = () => {
     if (repostado) return Alert.alert('Repost', 'Você já repostou este Reel no seu perfil.');
     dispatch({ type: 'REPOST_REEL', reel, author: (state.user && state.user.name) || 'Você' });
@@ -282,7 +286,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
           <Ionicons name="paper-plane-outline" size={27} color="#fff" />
           <Text numberOfLines={1} style={styles.sideText}>{shortNum(reel.shares || 0)}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.sideBtn} onPress={salvar} accessibilityLabel={salvo ? 'Tirar dos salvos' : 'Salvar'}>
+        <TouchableOpacity style={styles.sideBtn} onPress={salvar} onLongPress={() => (setPaused(true), setColecao(true))} delayLongPress={350} accessibilityLabel={salvo ? 'Tirar dos salvos. Segure para escolher a coleção' : 'Salvar. Segure para escolher a coleção'}>
           <Ionicons name={salvo ? 'bookmark' : 'bookmark-outline'} size={27} color={salvo ? '#F5C331' : '#fff'} />
           <Text numberOfLines={1} style={styles.sideText}>{n(reel.saves, salvo)}</Text>
         </TouchableOpacity>
@@ -368,6 +372,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
       </View>
 
       <TurbinarSheet visible={turbinando} onClose={() => (setTurbinando(false), setPaused(false))} alvo={reel.id} alvoTipo="reel" titulo={reel.title} temProduto={!!reel.productId} />
+      {colecao ? <SalvarEmColecao alvo={{ kind: 'reel', id: reel.id, data: dadosSalvo }} onClose={() => (setColecao(false), setPaused(false))} /> : null}
       <EnviarSheet visible={enviar} onClose={() => (setEnviar(false), setPaused(false))} titulo={reel.title} texto={`🎬 Reel de ${owner}: ${reel.title}`} />
 
       <Modal visible={!!comments} transparent animationType="slide" onRequestClose={() => setComments(null)}>

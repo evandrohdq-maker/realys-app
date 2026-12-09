@@ -65,6 +65,7 @@ import { demoVisivel } from '../../../vitrineDemo';
 import { LIVES_EM_BREVE, avisarEmBreve } from '../../../livesEmBreve';
 import CompartilharSheet from '../../../components/CompartilharSheet';
 import { linkPost } from '../../../compartilhar';
+import { SalvarEmColecao, postParaSalvar } from '../../../components/Colecoes';
 
 // Aba Shop (barra de baixo): só a loja. Eventos, Promoções, Anúncios e Lives
 // agora ficam na barra do topo da página Community (ver CommunityExtras abaixo).
@@ -826,6 +827,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
   // Post real: comentários sobem numa folha por baixo (modelo dos posts do Instagram).
   const [folhaCmts, setFolhaCmts] = useState(null);
   const [curtirComo, setCurtirComo] = useState(null); // segurou o coração: escolher quem curte
+  const [salvarPost, setSalvarPost] = useState(null); // segurou o marcador: salvar em coleção (só você vê)
   const [somPost, setSomPost] = useState(null); // post com a música tocando
   usePublicarComo(conectado(state)); // carrega minhas páginas para o "Publicar como"
   const curtidoAgora = (p) => (comoPaginaId() ? (p.likedPaginas || []).includes(comoPaginaId()) : p.liked);
@@ -1086,9 +1088,15 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                       dispatch({ type: 'MURAL_ADD', item: { id: 'm' + Date.now(), at: Date.now(), time: 'agora', type: 'post', postId: it.p.id, author: it.p.author, text: it.p.text, image: it.p.image } });
                       if (Platform.OS === 'android') ToastAndroid.show('Fixado no seu mural', ToastAndroid.SHORT);
                     }}
-                    accessibilityLabel="Fixar no meu mural"
+                    // Segurar: salvar só para você, numa coleção (Perfil › Salvos).
+                    onLongPress={() => {
+                      const d = postParaSalvar(it.p);
+                      setSalvarPost({ kind: 'post', id: d.id, data: d });
+                    }}
+                    delayLongPress={350}
+                    accessibilityLabel="Fixar no meu mural. Segure para salvar numa coleção"
                   >
-                    <Ionicons name={(state.mural && state.mural.items.some((x) => x.postId === it.p.id)) ? 'bookmark' : 'bookmark-outline'} size={20} color={colors.text} />
+                    <Ionicons name={(state.mural && state.mural.items.some((x) => x.postId === it.p.id)) || (state.savedPosts || {})[it.p.serverId || it.p.id] ? 'bookmark' : 'bookmark-outline'} size={20} color={colors.text} />
                   </TouchableOpacity>
                 </View>
                 {(it.p.server ? it.p.likes : it.p.likes + (liked[it.p.id] ? 1 : 0)) > 0 ? (
@@ -1154,6 +1162,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
             texto={compartilhando ? `${compartilhando.author} no Realyz:\n\n${compartilhando.text || ''}`.trim() : ''}
             onCompartilhou={() => compartilhando && setShared((x) => ({ ...x, [compartilhando.id]: (x[compartilhando.id] || 0) + 1 }))}
           />
+          <SalvarEmColecao alvo={salvarPost} onClose={() => setSalvarPost(null)} />
           <ComoSheet visible={!!curtirComo} titulo="Curtir como" onClose={() => setCurtirComo(null)} onPick={(id) => curtirComo && curtir(curtirComo.serverId, id || null).catch((e) => Alert.alert('Curtir', e.message))} />
         </View>
       ) : null}
