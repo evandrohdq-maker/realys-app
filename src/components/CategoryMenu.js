@@ -330,6 +330,10 @@ const OURO = colors.primary;
 const TINT = { socorro: colors.danger, empresa: colors.navy };
 ['servicos', 'restaurantes', 'lojas', 'transporte', 'tecnologia', 'agro', 'empregos', 'eventos', 'social', 'artistas', 'aulas', 'imoveis', 'locacao', 'arena', 'radios', 'desapego', 'ongs'].forEach((k) => (TINT[k] = OURO));
 const tintOf = (key) => TINT[key] || OURO;
+// Menu calmo: ícones em preto num fundo creme bem clarinho (nada de várias cores). Só o SOS e a Saúde
+// ficam com o ícone vermelho, porque é urgência.
+const NEUTRO = '#F4F0E6';
+const corIcone = (tint) => (tint === colors.danger ? colors.danger : colors.text);
 
 // Classes maiores do menu: cada classe do app fica em UMA delas. O que não estiver aqui cai em "Mais".
 // Tocar numa classe maior mostra as classes dela; se ela tiver uma só, já abre direto.
@@ -451,8 +455,8 @@ export default function CategoryMenu({ visible, onClose, onPick, roles = [], act
                       const tint = tintOf(s.catKey);
                       return (
                         <TouchableOpacity key={s.catKey + s.label} style={styles.result} onPress={() => onPick(s.go)} activeOpacity={0.8}>
-                          <View style={[styles.resIcon, { backgroundColor: tint + '1A' }]}>
-                            <Ionicons name={s.icon} size={19} color={tint} />
+                          <View style={[styles.resIcon, { backgroundColor: NEUTRO }]}>
+                            <Ionicons name={s.icon} size={16} color={corIcone(tint)} />
                           </View>
                           <View style={{ flex: 1 }}>
                             <Text style={styles.resTitle}>{s.label}</Text>
@@ -488,8 +492,8 @@ export default function CategoryMenu({ visible, onClose, onPick, roles = [], act
                     {!mega ? <View style={styles.shortcuts}>
                       {SHORTCUTS.map((s) => (
                         <TouchableOpacity key={s.label} style={styles.shortcut} onPress={() => onPick(s.go)} accessibilityLabel={`Abrir ${s.label}`}>
-                          <View style={[styles.shortIcon, { backgroundColor: s.tint + '1A' }]}>
-                            <Ionicons name={s.icon} size={20} color={s.tint} />
+                          <View style={[styles.shortIcon, { backgroundColor: NEUTRO }]}>
+                            <Ionicons name={s.icon} size={17} color={corIcone(s.tint)} />
                           </View>
                           <Text style={styles.shortLabel} numberOfLines={1}>
                             {s.label}
@@ -500,12 +504,12 @@ export default function CategoryMenu({ visible, onClose, onPick, roles = [], act
 
                     {mega ? (
                       <>
-                        <View style={[styles.megaHead, { backgroundColor: mega.tint + '14', borderColor: mega.tint + '40' }]}>
+                        <View style={[styles.megaHead, { backgroundColor: '#FFFFFF', borderColor: colors.border }]}>
                           <TouchableOpacity onPress={() => setMega(null)} style={styles.iconBtnLight} accessibilityLabel="Voltar">
                             <Ionicons name="arrow-back" size={18} color={colors.text} />
                           </TouchableOpacity>
-                          <View style={[styles.catHeadIcon, { backgroundColor: mega.tint }]}>
-                            <Ionicons name={mega.icon} size={22} color="#FFFFFF" />
+                          <View style={[styles.catHeadIcon, { backgroundColor: NEUTRO }]}>
+                            <Ionicons name={mega.icon} size={18} color={corIcone(mega.tint)} />
                           </View>
                           <View style={{ flex: 1, marginLeft: 10 }}>
                             <Text style={styles.subTitle}>{mega.title}</Text>
@@ -520,8 +524,8 @@ export default function CategoryMenu({ visible, onClose, onPick, roles = [], act
                               const tint = tintOf(c.key);
                               return (
                                 <TouchableOpacity key={c.key} style={styles.catTile} onPress={() => setCat(c)} activeOpacity={0.8} accessibilityLabel={c.title}>
-                                  <View style={[styles.catIcon, { backgroundColor: tint + '1A' }]}>
-                                    <Ionicons name={c.icon} size={22} color={tint} />
+                                  <View style={[styles.catIcon, { backgroundColor: NEUTRO }]}>
+                                    <Ionicons name={c.icon} size={18} color={corIcone(tint)} />
                                   </View>
                                   <Text style={styles.catTitle} numberOfLines={2}>{c.title}</Text>
                                   <Text style={styles.catCount}>{c.subs.length} opções</Text>
@@ -537,14 +541,14 @@ export default function CategoryMenu({ visible, onClose, onPick, roles = [], act
                           const n = m.keys.map((k) => byKey[k]).filter(Boolean);
                           return (
                             <TouchableOpacity key={m.key} style={styles.mega} onPress={() => openMega(m)} activeOpacity={0.85} accessibilityLabel={m.title}>
-                              <View style={[styles.megaIcon, { backgroundColor: m.tint }]}>
-                                <Ionicons name={m.icon} size={24} color="#FFFFFF" />
+                              <View style={[styles.megaIcon, { backgroundColor: NEUTRO }]}>
+                                <Ionicons name={m.icon} size={19} color={corIcone(m.tint)} />
                               </View>
                               <View style={{ flex: 1, marginLeft: 12 }}>
                                 <Text style={styles.megaTitle}>{m.title}</Text>
                                 <Text style={styles.megaHint} numberOfLines={1}>{m.hint}</Text>
                               </View>
-                              <Text style={[styles.megaCount, { color: m.tint }]}>{n.length > 1 ? n.length : ''}</Text>
+                              <Text style={[styles.megaCount, { color: colors.muted }]}>{n.length > 1 ? n.length : ''}</Text>
                               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
                             </TouchableOpacity>
                           );
@@ -557,12 +561,12 @@ export default function CategoryMenu({ visible, onClose, onPick, roles = [], act
             </>
           ) : (
             <>
-              <View style={[styles.catHead, { backgroundColor: tintOf(cat.key) + '14', borderColor: tintOf(cat.key) + '40' }]}>
+              <View style={[styles.catHead, { backgroundColor: '#FFFFFF', borderColor: colors.border }]}>
                 <TouchableOpacity onPress={back} style={styles.iconBtnLight} accessibilityLabel="Voltar">
                   <Ionicons name="arrow-back" size={18} color={colors.text} />
                 </TouchableOpacity>
-                <View style={[styles.catHeadIcon, { backgroundColor: tintOf(cat.key) }]}>
-                  <Ionicons name={cat.icon} size={22} color="#FFFFFF" />
+                <View style={[styles.catHeadIcon, { backgroundColor: NEUTRO }]}>
+                  <Ionicons name={cat.icon} size={18} color={corIcone(tintOf(cat.key))} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.subTitle}>{cat.title}</Text>
@@ -579,8 +583,8 @@ export default function CategoryMenu({ visible, onClose, onPick, roles = [], act
                   const tint = tintOf(cat.key);
                   return (
                     <TouchableOpacity key={s.label} style={styles.tile} onPress={() => onPick(s.go)} activeOpacity={0.8}>
-                      <View style={[styles.tileIcon, { backgroundColor: tint + '1A' }]}>
-                        <Ionicons name={s.icon} size={19} color={tint} />
+                      <View style={[styles.tileIcon, { backgroundColor: NEUTRO }]}>
+                        <Ionicons name={s.icon} size={16} color={corIcone(tint)} />
                       </View>
                       <Text style={styles.tileTitle} numberOfLines={2}>
                         {s.label}
@@ -653,7 +657,7 @@ const styles = StyleSheet.create({
   roleTxt: { color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginLeft: 5 },
   shortcuts: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18 },
   shortcut: { alignItems: 'center', width: '16%' },
-  shortIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  shortIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   shortLabel: { color: colors.text, fontSize: 11, fontWeight: '700', marginTop: 5 },
   grid3: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, marginBottom: 8 },
   catTile: {
@@ -666,21 +670,21 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     ...soft,
   },
-  catIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  catIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   catTitle: { color: colors.text, fontWeight: '700', fontSize: 12.5, marginTop: 8, lineHeight: 16 },
   catCount: { color: colors.muted, fontSize: 10.5, marginTop: 2 },
   result: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 16, backgroundColor: '#FFFFFF', marginBottom: 8, ...soft },
-  resIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  resIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   resTitle: { color: colors.text, fontWeight: '700', fontSize: 14 },
   resHint: { color: colors.muted, fontSize: 12, marginTop: 2 },
   mega: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 18, backgroundColor: '#FFFFFF', marginBottom: 10, ...soft },
-  megaIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  megaIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   megaTitle: { color: colors.text, fontWeight: '800', fontSize: 16 },
   megaHint: { color: colors.muted, fontSize: 12, marginTop: 2 },
   megaCount: { fontWeight: '800', fontSize: 13, marginRight: 6 },
   megaHead: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 20, borderWidth: 1, marginBottom: 12 },
   catHead: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 20, borderWidth: 1, marginBottom: 12 },
-  catHeadIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  catHeadIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   subTitle: { color: colors.text, fontWeight: '800', fontSize: 17 },
   grid2: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 12 },
   tile: {
@@ -692,7 +696,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     ...soft,
   },
-  tileIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tileIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   tileTitle: { color: colors.text, fontWeight: '700', fontSize: 13.5, marginTop: 8 },
   tileHint: { color: colors.muted, fontSize: 11, marginTop: 2, lineHeight: 15 },
 });
