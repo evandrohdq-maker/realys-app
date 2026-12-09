@@ -53,6 +53,8 @@ export function loadConfig(overrides = {}) {
     // até o limite de faixas do acervo (para não lotar o disco).
     acervoImportar: bool(env.ACERVO_IMPORTAR, production),
     acervoMaxFaixas: num(env.ACERVO_MAX_FAIXAS, 400),
+    // Clipes do YouTube na busca de músicas de fora (YouTube Data API v3). Sem a chave, só o Apple Music.
+    youtubeApiKey: env.YOUTUBE_API_KEY || '',
     // Conta sem biometria aprovada é só perfil social: não compra, não contrata e não usa a carteira.
     // Em produção já vem ligado; nos testes locais fica desligado para não travar a demonstração.
     exigirBiometria: bool(env.EXIGIR_BIOMETRIA, production),

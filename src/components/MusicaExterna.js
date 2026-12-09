@@ -1,0 +1,223 @@
+// Músicas de fora do Realyz, nas Músicas › Galeria:
+//   - "Sugestões para você": poucas músicas dos estilos que a pessoa mais ouve (carrega ao abrir a Galeria);
+//   - "Fora do Realyz": o resultado da busca, só depois que a pessoa aperta "buscar".
+// Não são nossas: nada de preço, comprar, baixar, playlist, offline ou curtir. Apple Music: prévia de
+// 30 s com o botão "Ouvir no Apple Music" do lado (regra da Apple). YouTube: o clipe no player oficial
+// do YouTube (sem anúncio nosso por cima). A prévia toca num player só dela: não entra na fila das
+// músicas do Realyz e, quando acaba, para.
+import React, { useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Modal, Linking, Platform, ActivityIndicator } from 'react-native';
+import { Text } from '../responsive';
+import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../theme';
+import { Photo } from './ui';
+import ConsolePlayer from './ConsolePlayer';
+import { radioNow, onRadioNow } from '../radio';
+import { pauseRadio } from './RadioKit';
+import { sugestoesExternas, buscarExterna } from '../music';
+
+let EA = null;
+if (Platform.OS !== 'web') {
+  try {
+    EA = require('expo-audio');
+  } catch (e) {}
+}
+
+// ---------- Player da prévia (uma por vez) ----------
+let previa = null; // { id, player }
+const ouvintes = new Set();
+const avisa = () => ouvintes.forEach((fn) => fn(previa ? previa.id : null));
+export function pararPrevia() {
+  if (!previa) return;
+  try {
+    if (previa.web) (previa.player.pause(), (previa.player.src = ''));
+    else (previa.player.pause(), previa.player.remove());
+  } catch (e) {}
+  previa = null;
+  avisa();
+}
+function tocarPrevia(t) {
+  const mesma = previa && previa.id === t.id;
+  pararPrevia();
+  if (mesma) return; // tocar de novo na mesma: para
+  // A rádio/música do Realyz pausa enquanto a prévia toca.
+  const n = radioNow();
+  if (n.radio && n.status !== 'parado' && n.status !== 'pausado') pauseRadio();
+  try {
+    if (Platform.OS === 'web') {
+      const a = new window.Audio(t.preview);
+      a.onended = () => previa && previa.id === t.id && pararPrevia();
+      a.play().catch(() => pararPrevia());
+      previa = { id: t.id, player: a, web: true };
+    } else if (EA && EA.createAudioPlayer) {
+      const p = EA.createAudioPlayer({ uri: t.preview });
+      const sub = p.addListener && p.addListener('playbackStatusUpdate', (s) => s && s.didJustFinish && previa && previa.id === t.id && pararPrevia());
+      p.play();
+      previa = { id: t.id, player: p, sub };
+    }
+  } catch (e) {
+    previa = null;
+  }
+  avisa();
+}
+// A pessoa deu play numa música ou rádio do Realyz: a prévia para.
+onRadioNow((n) => {
+  if (previa && n && n.status === 'carregando') pararPrevia();
+});
+function usePreviaAtual() {
+  const [id, setId] = useState(previa ? previa.id : null);
+  useEffect(() => {
+    ouvintes.add(setId);
+    return () => ouvintes.delete(setId);
+  }, []);
+  return id;
+}
+const abrir = (url) => url && Linking.openURL(url).catch(() => {});
+
+// ---------- Peças ----------
+// Música da Apple: capa (toca a prévia), nome, artista e o botão da loja logo embaixo.
+function CartaoApple({ t, tocando }) {
+  return (
+    <View style={st.card}>
+      <TouchableOpacity onPress={() => tocarPrevia(t)} style={st.capa} accessibilityLabel={tocando ? `Parar a prévia de ${t.title}` : `Ouvir a prévia de 30 segundos de ${t.title}`}>
+        {t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} /> : <Ionicons name="musical-notes" size={30} color={colors.primary} />}
+        <View style={st.playBolinha}>
+          <Ionicons name={tocando ? 'pause' : 'play'} size={16} color="#fff" />
+        </View>
+      </TouchableOpacity>
+      <Text style={st.nome} numberOfLines={1}>{t.title}</Text>
+      <Text style={st.artista} numberOfLines={1}>{t.artist}</Text>
+      <TouchableOpacity style={st.selo} onPress={() => abrir(t.link)} accessibilityLabel={`Ouvir ${t.title} completa no Apple Music`}>
+        <Ionicons name="logo-apple" size={13} color="#fff" />
+        <Text style={st.seloT} numberOfLines={1}>Ouvir no Apple Music</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+function CartaoYoutube({ t, onAbrir }) {
+  return (
+    <TouchableOpacity style={st.cardYt} onPress={() => onAbrir(t)} accessibilityLabel={`Ver o clipe de ${t.title} no YouTube`}>
+      <View style={st.capaYt}>
+        {t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} /> : null}
+        <View style={st.ytPlay}>
+          <Ionicons name="logo-youtube" size={30} color="#FF0000" />
+        </View>
+      </View>
+      <Text style={st.nome} numberOfLines={2}>{t.title}</Text>
+      <Text style={st.artista} numberOfLines={1}>{t.artist}</Text>
+    </TouchableOpacity>
+  );
+}
+// Clipe no player oficial do YouTube (tela própria, sem nada do Realyz por cima do vídeo).
+function ClipeYoutube({ clipe, onFechar }) {
+  useEffect(() => {
+    if (!clipe) return;
+    pararPrevia();
+    const n = radioNow();
+    if (n.radio && n.status !== 'parado' && n.status !== 'pausado') pauseRadio();
+  }, [clipe && clipe.id]);
+  return (
+    <Modal visible={!!clipe} animationType="slide" onRequestClose={onFechar}>
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <View style={st.clipeTopo}>
+          <TouchableOpacity onPress={onFechar} style={{ padding: 6 }} accessibilityLabel="Fechar o clipe">
+            <Ionicons name="close" size={26} color="#fff" />
+          </TouchableOpacity>
+          <Text style={{ color: '#fff', fontWeight: '800', flex: 1, marginLeft: 6 }} numberOfLines={1}>{clipe ? clipe.title : ''}</Text>
+          <TouchableOpacity onPress={() => clipe && abrir(clipe.link)} style={{ padding: 6 }} accessibilityLabel="Abrir no YouTube">
+            <Ionicons name="open-outline" size={22} color="#fff" />
+          </TouchableOpacity>
+        </View>
+        <View style={{ width: '100%', aspectRatio: 16 / 9, marginTop: 'auto', marginBottom: 'auto' }}>
+          {clipe ? <ConsolePlayer embed={{ tipo: 'youtube', id: clipe.videoId }} /> : null}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+function Faixas({ titulo, sub, apple = [], youtube = [] }) {
+  const tocandoId = usePreviaAtual();
+  const [clipe, setClipe] = useState(null);
+  if (!apple.length && !youtube.length) return null;
+  return (
+    <View style={{ marginTop: 6, marginBottom: 4 }}>
+      <Text style={st.h}>{titulo}</Text>
+      {sub ? <Text style={st.sub}>{sub}</Text> : null}
+      {apple.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
+          {apple.map((t) => (
+            <CartaoApple key={t.id} t={t} tocando={tocandoId === t.id} />
+          ))}
+        </ScrollView>
+      ) : null}
+      {apple.length ? <Text style={st.credito}>Prévias de 30 s cedidas pelo Apple Music.</Text> : null}
+      {youtube.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
+          {youtube.map((t) => (
+            <CartaoYoutube key={t.id} t={t} onAbrir={setClipe} />
+          ))}
+        </ScrollView>
+      ) : null}
+      <ClipeYoutube clipe={clipe} onFechar={() => setClipe(null)} />
+    </View>
+  );
+}
+
+// Sugestões pelo gosto da pessoa (estilos mais ouvidos no Realyz). Poucas, e só com a Galeria aberta.
+export function SugestoesExternas() {
+  const [r, setR] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    sugestoesExternas().then((x) => vivo && setR(x)).catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  useEffect(() => () => pararPrevia(), []);
+  if (!r) return null;
+  return <Faixas titulo="Sugestões para você" sub={`Fora do Realyz · ${r.estilos.join(', ')}. Ouça a prévia ou o clipe; a música completa fica na loja.`} apple={r.apple} youtube={r.youtube} />;
+}
+
+// Resultado da busca fora do Realyz. Só busca quando "termo" muda (a pessoa apertou buscar).
+export function BuscaExterna({ termo }) {
+  const [r, setR] = useState(null);
+  const [carregando, setCarregando] = useState(false);
+  const ultimo = useRef('');
+  useEffect(() => {
+    const q = String(termo || '').trim();
+    if (q.length < 2) return setR(null);
+    if (q === ultimo.current) return;
+    ultimo.current = q;
+    let vivo = true;
+    setCarregando(true);
+    buscarExterna(q)
+      .then((x) => vivo && setR(x))
+      .catch(() => vivo && setR(null))
+      .finally(() => vivo && setCarregando(false));
+    return () => {
+      vivo = false;
+    };
+  }, [termo]);
+  useEffect(() => () => pararPrevia(), []);
+  if (carregando) return <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} />;
+  if (!r) return null;
+  if (!r.apple.length && !r.youtube.length) return <Text style={st.sub}>Nada encontrado fora do Realyz.</Text>;
+  return <Faixas titulo="Fora do Realyz" sub="Músicas de outros artistas: prévia ou clipe aqui, a completa na loja. Não são vendidas no Realyz." apple={r.apple} youtube={r.youtube} />;
+}
+
+const st = StyleSheet.create({
+  h: { color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 8 },
+  sub: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  credito: { color: colors.muted, fontSize: 11, marginBottom: 4 },
+  card: { width: 132, marginRight: 10 },
+  capa: { width: 132, height: 132, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  playBolinha: { position: 'absolute', right: 8, bottom: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  nome: { color: colors.text, fontWeight: '800', fontSize: 13, marginTop: 6 },
+  artista: { color: colors.muted, fontSize: 12 },
+  selo: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: '#000', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, marginTop: 6 },
+  seloT: { color: '#fff', fontSize: 11, fontWeight: '700', marginLeft: 4 },
+  cardYt: { width: 200, marginRight: 10 },
+  capaYt: { width: 200, height: 112, borderRadius: 12, overflow: 'hidden', backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' },
+  ytPlay: { width: 52, height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
+  clipeTopo: { flexDirection: 'row', alignItems: 'center', paddingTop: 36, paddingHorizontal: 10, paddingBottom: 8 },
+});

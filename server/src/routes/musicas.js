@@ -9,7 +9,7 @@ import { moderateText } from '../moderacaoTexto.js';
 import { makeArtistaPacote, PACOTES_ARTISTA, ANUNCIO_MAX_SEG } from '../artistaPacote.js';
 
 // Estilos das músicas dos artistas (iguais a MUSIC_GENRES em src/music.js).
-const ESTILOS_MUSICA = ['Sertanejo', 'Funk', 'Pagode', 'Rap', 'Eletrônica', 'Remix', 'Pop', 'Rock', 'Gospel', 'MPB', 'Forró', 'Instrumental'];
+const ESTILOS_MUSICA = ['Sertanejo', 'Funk', 'Pagode', 'Rap', 'Trap', 'Eletrônica', 'Remix', 'Pop', 'Rock', 'Gospel', 'MPB', 'Forró', 'Instrumental'];
 
 export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
   const pacote = makeArtistaPacote(db, wallet);
