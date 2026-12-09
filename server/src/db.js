@@ -2015,6 +2015,11 @@ const MIGRATIONS = [
   ALTER TABLE orders ADD COLUMN rastreio_status TEXT;
   ALTER TABLE orders ADD COLUMN rastreio_em INTEGER;
   `,
+  // Agências de postagem que a loja escolheu (LATAM, Azul, Buslog...) e a agência usada no pedido.
+  `
+  ALTER TABLE companies ADD COLUMN agencias TEXT;
+  ALTER TABLE orders ADD COLUMN frete_agencia TEXT;
+  `,
 ];
 
 export function openDb(file) {

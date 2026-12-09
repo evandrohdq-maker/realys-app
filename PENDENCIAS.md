@@ -550,5 +550,5 @@ Shopee), taxa da Uber e da 99, GetNinjas, Sympla e TikTok Live.
 - [x] **Etiqueta**: a loja toca em "Gerar etiqueta" no pedido → carrinho → compra → geração → PDF; rastreio
       conferido a cada hora (postado → "A caminho"); cancelar pedido cancela a etiqueta.
 - [ ] **Saldo na conta do Melhor Envio** (Pix) para pagar as etiquetas.
-- [ ] LATAM Cargo, Azul Cargo e Buslog ficaram de fora (pedem escolher a agência na compra).
+- [x] LATAM Cargo, Azul Cargo e Buslog: a loja escolhe a agência no painel; sem agência, não aparecem.
 
