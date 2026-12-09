@@ -410,7 +410,7 @@ export default function ServicesScreen({ explore, navigate }) {
       <SearchBar
         value={q}
         onChangeText={setQ}
-        placeholder="Eletricista, vazamento, diarista, Pedro…"
+        placeholder="Eletricista, diarista, Pedro…"
         voicePrompt="Que serviço você procura?"
         onSubmit={(text) => {
           setSearched(text);
@@ -423,7 +423,7 @@ export default function ServicesScreen({ explore, navigate }) {
         }}
       />
       {/* Reels dos profissionais (o toque leva ao perfil de trabalho; a chamada continua pela busca ou pela Lotus). */}
-      {!searched ? <ClipStrip title="🎬 Reels dos profissionais" clips={SERVICE_CLIPS} /> : null}
+      {!searched ? <ClipStrip title="🎬 Reels" clips={SERVICE_CLIPS} /> : null}
       {searched ? (
         <>
           {found ? (
@@ -485,11 +485,6 @@ export default function ServicesScreen({ explore, navigate }) {
         types={serviceTypes.filter(inTab)}
         counts={counts}
         onPick={setSelected}
-        extra={
-          tab === 'servicos'
-            ? [{ label: 'Hotelaria', ion: 'bed-outline', sub: 'hotéis e pousadas', onPress: () => navigate && navigate({ tab: 'hospedagem' }) }]
-            : null
-        }
       />
 
       {/* Transporte: pedir para outra pessoa (esposa, filhos…) e o que o veículo precisa ter */}

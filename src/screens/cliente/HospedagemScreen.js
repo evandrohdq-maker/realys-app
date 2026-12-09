@@ -1,4 +1,5 @@
-// Hospedagem para o cliente: hotéis, pousadas, hostels, casas por temporada e quartos mensais.
+// Viagens para o cliente: hotéis, pousadas, hostels, casas por temporada, quartos mensais e passeios
+// (guias, trilhas, barco e transfer, que saíram da gaveta de Serviços).
 // Só anúncios de verdade (servidor). Enquanto a cidade não tem nenhum, aparece o cartão
 // "Sua hospedagem aqui" no lugar de exemplos fictícios.
 // Reserva: o titular é a própria conta verificada por rosto. Em hotel e pousada, a lei pede a ficha
@@ -13,6 +14,10 @@ import { Screen, Title } from '../../components/ui';
 import { askPix } from '../../components/PixPay';
 import { useStore } from '../../store';
 import { mediaUrl } from '../../api';
+import { serviceTypes } from '../../data';
+import { passeiosTypes } from '../../professionsData';
+
+const PASSEIOS = passeiosTypes(serviceTypes);
 import {
   hospedagemOn, buscarHospedagem, verHospedagem, opcoesHospedagem, reservarHospedagem, minhasReservas, cancelarReserva,
   buscarCep, hojeISO, somarDias, diasEntre, dataCurta, lerData, STATUS_RESERVA,
@@ -102,7 +107,7 @@ export default function HospedagemScreen({ navigate, explore }) {
   const ativas = reservas.filter((r) => ['confirmada', 'hospedado'].includes(r.status));
   return (
     <Screen>
-      <Title sub="Hotéis, pousadas e temporada. Todo hóspede é verificado por rosto">Hospedagem</Title>
+      <Title sub="Hotéis, pousadas, temporada e passeios. Todo hóspede é verificado por rosto">Viagens</Title>
 
       {ativas.length ? (
         <View style={{ marginBottom: 14 }}>
@@ -113,6 +118,22 @@ export default function HospedagemScreen({ navigate, explore }) {
         </View>
       ) : null}
 
+      {/* Passeios: guias e passeios são contratados como serviço (visita, GPS e avaliação). */}
+      {PASSEIOS.length ? (
+        <View style={{ marginBottom: 14 }}>
+          <Text style={st.h}>Passeios</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {PASSEIOS.map((t) => (
+              <TouchableOpacity key={t.key} onPress={() => navigate && navigate({ tab: 'servicos', service: t.key })} style={[st.passeio, soft]} accessibilityLabel={t.label}>
+                <Ionicons name={t.ion || 'map-outline'} size={20} color={colors.primary} />
+                <Text style={st.passeioT} numberOfLines={2}>{t.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      <Text style={st.h}>Onde ficar</Text>
       <View style={[st.busca, soft]}>
         <View style={st.linha}>
           <Ionicons name="location-outline" size={16} color={colors.primary} />
@@ -487,6 +508,8 @@ const st = StyleSheet.create({
   foto: { width: '100%', height: 150 },
   semFoto: { backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   fotoGrande: { width: 320, height: 200, borderRadius: 14, marginRight: 8 },
+  passeio: { width: 112, backgroundColor: colors.card, borderRadius: 16, padding: 12, marginRight: 10, alignItems: 'center' },
+  passeioT: { color: colors.text, fontSize: 12, fontWeight: '700', textAlign: 'center', marginTop: 6 },
   tipo: { color: colors.primaryDark, fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4 },
   nome: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 2 },
   titulo: { color: colors.text, fontWeight: '800', fontSize: 19, marginTop: 2 },

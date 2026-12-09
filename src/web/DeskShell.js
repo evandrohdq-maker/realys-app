@@ -108,6 +108,7 @@ function Side({ tabs, currentKey, onTab, onLotus, onMenu, onProfile, profileOn, 
 const SHORTCUTS = [
   { top: 'noticias', label: 'Notícias', icon: 'newspaper-outline' },
   { top: 'eventos', label: 'Eventos', icon: 'sparkles-outline' },
+  { go: { tab: 'hospedagem' }, label: 'Viagens', icon: 'airplane-outline' },
   { top: 'stream', label: 'Play', icon: 'play-circle-outline' },
   { top: 'trends', label: 'Trends', icon: 'flame-outline' },
   { top: 'lives', label: 'Ao vivo', icon: 'radio-outline', red: true },
@@ -122,10 +123,10 @@ function Rail({ onOrders, onLotus, onGo, commTop, currentKey }) {
     <ScrollView style={st.rail} contentContainerStyle={{ padding: 20, paddingTop: 24 }}>
       <View style={st.box}>
         {SHORTCUTS.map((t) => {
-          const on = currentKey === 'stories' && commTop === t.top;
+          const on = t.go ? currentKey === t.go.tab : currentKey === 'stories' && commTop === t.top;
           const red = t.red ? '#E5484D' : null;
           return (
-            <TouchableOpacity key={t.top} onPress={() => onGo && onGo({ tab: 'stories', top: t.top })} style={[st.short, on && st.itemOn]} accessibilityLabel={t.label} accessibilityState={{ selected: on }}>
+            <TouchableOpacity key={t.top || t.label} onPress={() => onGo && onGo(t.go || { tab: 'stories', top: t.top })} style={[st.short, on && st.itemOn]} accessibilityLabel={t.label} accessibilityState={{ selected: on }}>
               <Ionicons name={on ? t.icon.replace('-outline', '') : t.icon} size={20} color={red || (on ? colors.primary : colors.text)} />
               <Text numberOfLines={1} style={[st.shortText, red && { color: red }, on && { fontWeight: '800', color: red || colors.primary }]}>{t.label}</Text>
             </TouchableOpacity>

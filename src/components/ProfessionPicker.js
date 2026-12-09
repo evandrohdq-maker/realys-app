@@ -6,21 +6,23 @@ import { View, StyleSheet, TouchableOpacity, Modal, ScrollView } from 'react-nat
 import { Text, TextInput } from '../responsive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { PROF_CLASSES } from '../professionsData';
+import { PROF_CLASSES, ehServico } from '../professionsData';
 import { serviceTypes } from '../data';
 import { colors, soft } from '../theme';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 // types: as profissões que cabem na aba atual; counts: { chave: prestadores perto }
-export default function ProfessionPicker({ selected, types, counts = {}, onPick, extra }) {
+export default function ProfessionPicker({ selected, types: todos, counts = {}, onPick, extra }) {
+  // Só serviço de verdade: Gamers (Arena Gamer) e Turismo (Viagens) ficam de fora da gaveta.
+  const types = todos.filter(ehServico);
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [cls, setCls] = useState(null);
   const [q, setQ] = useState('');
   const allowed = new Set(types.map((t) => t.key));
   const sel = serviceTypes.find((t) => t.key === selected);
-  const classes = PROF_CLASSES.map((c) => ({ ...c, types: types.filter((t) => t.group === c.label) })).filter((c) => c.types.length);
+  const classes = PROF_CLASSES.filter((c) => !c.fora).map((c) => ({ ...c, types: types.filter((t) => t.group === c.label) })).filter((c) => c.types.length);
   const near = (list) => list.reduce((n, t) => n + (counts[t.key] || 0), 0);
   const close = () => {
     setOpen(false);
@@ -123,7 +125,7 @@ export default function ProfessionPicker({ selected, types, counts = {}, onPick,
                           <Ionicons name={c.ion} size={22} color={colors.primary} />
                         </View>
                         <Text style={styles.itemLabel} numberOfLines={2}>{c.label}</Text>
-                        {n ? <Text style={styles.itemSub}>{n} perto</Text> : null}
+                        <Text style={styles.itemSub}>{n ? `${n} perto` : 'em breve'}</Text>
                       </TouchableOpacity>
                     );
                   })}

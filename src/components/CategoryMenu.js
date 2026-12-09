@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, ROLE_LABELS, soft } from '../theme';
 import { serviceTypes } from '../data';
 import { SHOP_SECTORS, SHOP_SECTOR_KEYS } from '../shopSectorsData';
+import { ehServico, passeiosTypes } from '../professionsData';
 
 // Ícones dos subgrupos de Eletrônicos, Vestuário e Utensílios domésticos no menu ⋮.
 const GROUP_ION = {
@@ -63,14 +64,10 @@ export const CATEGORIES = [
   {
     key: 'servicos',
     title: 'Prestação de serviços',
-    hint: 'Profissionais perto de você e hotelaria',
+    hint: 'Profissionais perto de você',
     icon: 'construct-outline',
-    subs: [
-      ...serviceTypes.map((s) => ({ label: s.label, hint: s.group, icon: s.ion, go: { tab: 'servicos', service: s.key } })),
-      // Hotelaria agora faz parte da prestação de serviços.
-      { label: 'Hotéis', hint: 'Hotelaria · reserve a diária', icon: 'bed-outline', go: { tab: 'home', top: 'anuncios', kind: 'hotel' } },
-      { label: 'Pousadas', hint: 'Hotelaria · praia, serra e campo', icon: 'leaf-outline', go: { tab: 'home', top: 'anuncios', kind: 'hotel' } },
-    ],
+    // Só serviço: hotelaria e passeios ficam em Viagens; gamers e streamers, na Arena Gamer.
+    subs: serviceTypes.filter(ehServico).map((s) => ({ label: s.label, hint: s.group, icon: s.ion, go: { tab: 'servicos', service: s.key } })),
   },
   {
     key: 'tecnologia',
@@ -122,13 +119,14 @@ export const CATEGORIES = [
   },
   {
     key: 'hospedagem',
-    title: 'Hospedagem',
-    hint: 'Hotéis, pousadas e temporada com hóspede verificado',
+    title: 'Viagens',
+    hint: 'Hotéis, pousadas, temporada e passeios',
     icon: 'bed-outline',
     subs: [
       { label: 'Hotéis e pousadas', hint: 'Diárias com a ficha do hóspede pronta', icon: 'bed-outline', go: { tab: 'hospedagem', tipo: 'hotel' } },
       { label: 'Casa por temporada', hint: 'Casas e apartamentos', icon: 'home-outline', go: { tab: 'hospedagem', tipo: 'temporada' } },
       { label: 'Quarto mensal', hint: 'Para estudantes e quem vem trabalhar', icon: 'school-outline', go: { tab: 'hospedagem', tipo: 'quarto' } },
+      ...passeiosTypes(serviceTypes).map((s) => ({ label: s.label, hint: 'Passeios', icon: s.ion, go: { tab: 'servicos', service: s.key } })),
     ],
   },
   {
