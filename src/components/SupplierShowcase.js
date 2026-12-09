@@ -18,7 +18,7 @@ try {
   EV = require('expo-video');
 } catch (e) {}
 
-const C = { text: '#14120E', muted: '#5B564B', gold: '#C28800', bright: '#F5C331', line: '#F0E9DA', soft: '#FBF8F1', red: '#D9363E', green: '#1E9E63', white: '#FFFFFF' };
+const C = { text: '#14120E', muted: '#5B564B', gold: '#A8843A', bright: '#F5C331', line: '#F0E9DA', soft: '#FBF8F1', red: '#D9363E', green: '#1E9E63', white: '#FFFFFF' };
 
 function LoopVideo({ uri }) {
   const player = EV.useVideoPlayer({ uri }, (pl) => {
@@ -341,13 +341,13 @@ const st = StyleSheet.create({
   coverWrap: { height: 190 },
   cover: { width: '100%', height: 190 },
   coverShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,14,0.18)' },
-  logo: { position: 'absolute', left: 16, bottom: -36, width: 76, height: 76, borderRadius: 38, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: C.bright, elevation: 4, shadowColor: '#C28800', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  logo: { position: 'absolute', left: 16, bottom: -36, width: 76, height: 76, borderRadius: 38, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: C.bright, elevation: 4, shadowColor: '#A8843A', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   editPage: { position: 'absolute', right: 12, top: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 10, height: 30, borderRadius: 15 },
   editPageText: { color: C.text, fontWeight: '700', fontSize: 12, marginLeft: 4 },
   name: { color: C.text, fontSize: 21, fontWeight: '800', flexShrink: 1 },
   city: { color: C.muted, fontSize: 13, marginTop: 2 },
   tagline: { color: C.text, fontSize: 14, marginTop: 8, lineHeight: 20 },
-  stats: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 16, paddingVertical: 12, marginTop: 14, elevation: 2, shadowColor: '#C28800', shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  stats: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 16, paddingVertical: 12, marginTop: 14, elevation: 2, shadowColor: '#A8843A', shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   stat: { flex: 1, alignItems: 'center' },
   statV: { color: C.text, fontWeight: '800', fontSize: 15 },
   statL: { color: C.muted, fontSize: 11, marginTop: 1 },
@@ -359,8 +359,8 @@ const st = StyleSheet.create({
   promoCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF5F3', borderRadius: 18, padding: 10, marginRight: 10, borderWidth: 1, borderColor: '#F7D4CF' },
   promoPill: { alignSelf: 'flex-start', backgroundColor: C.red, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, marginBottom: 6 },
   promoPillText: { color: '#fff', fontWeight: '800', fontSize: 11 },
-  featCard: { backgroundColor: '#fff', borderRadius: 20, overflow: 'hidden', marginRight: 12, borderWidth: 1.5, borderColor: 'rgba(245,195,49,0.7)', elevation: 3, shadowColor: '#C28800', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  gridCard: { backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden', marginBottom: 10, elevation: 2, shadowColor: '#C28800', shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  featCard: { backgroundColor: '#fff', borderRadius: 20, overflow: 'hidden', marginRight: 12, borderWidth: 1.5, borderColor: 'rgba(245,195,49,0.7)', elevation: 3, shadowColor: '#A8843A', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  gridCard: { backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden', marginBottom: 10, elevation: 2, shadowColor: '#A8843A', shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   itemName: { color: C.text, fontWeight: '700', fontSize: 15, marginBottom: 2 },
   gridName: { color: C.text, fontWeight: '700', fontSize: 13, minHeight: 34 },
   price: { color: C.gold, fontWeight: '800' },

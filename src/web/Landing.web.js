@@ -62,7 +62,7 @@ const AREAS = [
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;700&display=swap');
-.rz{position:relative;--ouro:#E0A81A;--ouro-claro:#F2C14E;--marfim:#FBF8F1;--tinta:#14120E;--cinza:#5B564B;
+.rz{position:relative;--ouro:#C9A75A;--ouro-claro:#E9D49A;--ouro-3d:linear-gradient(180deg,#F4E6B8 0%,#DDC27C 45%,#C3A158 100%);--marfim:#FBF8F1;--tinta:#14120E;--cinza:#5B564B;
   font-family:Manrope,system-ui,sans-serif;color:var(--tinta);background:var(--marfim);height:100%;overflow-y:auto;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 .rz *{box-sizing:border-box}
 .rz a{color:inherit}
@@ -73,18 +73,18 @@ const CSS = `
 .rz-top nav{display:flex;gap:10px}
 .rz-btn{font:700 16px/1 Manrope,sans-serif;border-radius:999px;padding:16px 26px;cursor:pointer;border:2px solid transparent;transition:background .15s,color .15s,border-color .15s;text-decoration:none;display:inline-block}
 .rz-btn:focus-visible{outline:3px solid var(--ouro-claro);outline-offset:3px}
-.rz-btn.ouro{background:var(--ouro);color:#000}
-.rz-btn.ouro:hover{background:var(--ouro-claro)}
+.rz-btn.ouro{background:var(--ouro-3d);color:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 8px rgba(150,110,40,.18)}
+.rz-btn.ouro:hover{background:linear-gradient(180deg,#F8EDC8 0%,#E3CA88 45%,#C9A862 100%)}
 .rz-btn.linha{border-color:rgba(20,18,14,.25);color:var(--tinta);background:rgba(255,255,255,.6)}
 .rz-btn.linha:hover{border-color:var(--ouro)}
 .rz-btn.pequeno{padding:11px 18px;font-size:14px}
 .rz-hero{background:radial-gradient(ellipse at 72% 40%,#FFFFFF 0%,#FFF8E4 32%,#F8EBC8 62%,var(--marfim) 100%);color:var(--tinta);position:relative;overflow:hidden;min-height:100vh;display:flex;align-items:center;padding:120px 0 80px}
 .rz-hero .rz-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;width:100%}
 .rz-hero h1{font:800 clamp(44px,6.4vw,92px)/.98 Unbounded,sans-serif;letter-spacing:-.02em;margin:0 0 26px}
-.rz-hero h1 span{display:block;color:#F5B800}
+.rz-hero h1 span{display:block;color:#A8843A;background:linear-gradient(180deg,#D7B96E 0%,#B8954B 60%,#9C7A36 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .rz-hero p{font-size:20px;line-height:1.55;color:var(--cinza);max-width:31em;margin:0 0 34px}
 .rz-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.rz-apk{margin-left:8px;font-weight:700;color:#8A6208!important;text-underline-offset:4px}
+.rz-apk{margin-left:8px;font-weight:700;color:#8E6E2E!important;text-underline-offset:4px}
 .rz-lotus{position:relative;aspect-ratio:1;width:100%;max-width:520px;justify-self:center}
 .rz-lotus img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .rz-rays{opacity:.8;filter:sepia(.6) saturate(2.2) hue-rotate(-8deg);animation:rz-gira 60s linear infinite}
@@ -110,8 +110,8 @@ const CSS = `
 .rz-fala{padding:14px 18px;border-radius:20px;font-size:17px;line-height:1.5;max-width:85%}
 .rz-fala.eu{align-self:flex-end;background:var(--ouro-claro);color:var(--tinta);border-bottom-right-radius:6px}
 .rz-fala.lotus{align-self:flex-start;background:#F6EDD6;border-bottom-left-radius:6px}
-.rz-fala b{display:block;font-size:13px;margin-bottom:4px;color:#8A6208}
-.rz-final{background:linear-gradient(120deg,#F2C14E 0%,#F8DB8A 50%,#F2C14E 100%);padding:90px 0}
+.rz-fala b{display:block;font-size:13px;margin-bottom:4px;color:#8E6E2E}
+.rz-final{background:linear-gradient(120deg,#E3CB8B 0%,#F3E6BE 50%,#E3CB8B 100%);padding:90px 0}
 .rz-final .rz-wrap{display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap}
 .rz-final h2{font:800 clamp(30px,3.6vw,48px)/1.08 Unbounded,sans-serif;margin:0;max-width:15em;color:#000}
 .rz-final .rz-btn{background:#fff;color:var(--tinta);box-shadow:0 10px 30px -12px rgba(138,98,8,.5)}
@@ -221,9 +221,9 @@ export default function Landing({ onEnter }) {
           <button className="rz-btn" onClick={() => onEnter('cadastro')}>Criar minha conta</button>
           {/* Piloto: as vagas de pioneiro para empresas, motoboys e motoristas. */}
           <p style={{ marginTop: 18 }}>
-            <a href="/pioneiro.html" style={{ color: '#C28800', fontWeight: 700 }}>Tenho uma empresa: quero ser Pioneiro</a>
+            <a href="/pioneiro.html" style={{ color: '#A8843A', fontWeight: 700 }}>Tenho uma empresa: quero ser Pioneiro</a>
             {'  ·  '}
-            <a href="/entregador.html" style={{ color: '#C28800', fontWeight: 700 }}>Sou motoboy ou motorista</a>
+            <a href="/entregador.html" style={{ color: '#A8843A', fontWeight: 700 }}>Sou motoboy ou motorista</a>
           </p>
         </div>
       </section>

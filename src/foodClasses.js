@@ -52,7 +52,7 @@ export const FOOD_CLASSES = [
     S('cafes', 'Cafés', ['cafe', 'cafes', 'cappuccino', 'capuccino', 'expresso', 'espresso', 'latte', 'mocha', 'macchiato', 'americano', 'chocolate quente'], { exceto: ['em po', 'moido', 'graos', 'torrado'] }),
     S('sobremesas', 'Doces e sobremesas', ['doce', 'doces', 'sobremesa', 'pudim', 'mousse', 'churros', 'brigadeiro', 'beijinho', 'petit gateau', 'quindim', 'cocada']),
   ]),
-  C('bar', 'Bar e happy hour', 'beer-outline', '#C28800', [
+  C('bar', 'Bar e happy hour', 'beer-outline', '#A8843A', [
     S('chope', 'Chope e cerveja', ['chope', 'chopp', 'cerveja', 'cervejas', 'long neck', 'litrao', 'ipa', 'pilsen', 'lager'], { maioridade: true }),
     S('drinks', 'Drinks e destilados', ['drink', 'drinks', 'caipirinha', 'caipirosca', 'gin', 'vodka', 'whisky', 'whiskey', 'uisque', 'rum', 'tequila', 'negroni', 'mojito', 'coquetel', 'licor', 'cachaca'], { maioridade: true }),
     S('vinhos', 'Vinhos e espumantes', ['vinho', 'vinhos', 'espumante', 'champagne', 'prosecco'], { maioridade: true }),
@@ -159,7 +159,7 @@ export const rotuloClasse = (classe, subclasse) => {
 // (Pizzaria, Lanches, Bar…) viraram subclasses dentro delas.
 export const FOOD_MODES = [
   { key: 'delivery', label: 'Delivery', icon: 'bicycle-outline', hint: 'Chega na sua casa', color: '#E8590C' },
-  { key: 'reservas', label: 'Reservas', icon: 'calendar-outline', hint: 'Garanta a sua mesa', color: '#C28800' },
+  { key: 'reservas', label: 'Reservas', icon: 'calendar-outline', hint: 'Garanta a sua mesa', color: '#A8843A' },
 ];
 export const FOOD_TIPOS = [
   // Atalhos do Food. cls: as classes de comida que entram (a loja aparece se tiver produto delas).

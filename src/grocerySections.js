@@ -28,7 +28,7 @@ export const GROCERY_SECTIONS = [
     words: ['congelad', 'sorvete', 'lasanha', 'nugget', 'polpa', 'acai'] },
   { key: 'limpeza', group: 'demais', label: 'Limpeza e higiene', short: 'Limpeza', icon: 'sparkles-outline', color: '#6B5CE7',
     words: ['detergente', 'sabao', 'amaciante', 'desinfetante', 'agua sanitaria', 'papel higienico', 'shampoo', 'sabonete', 'pasta de dente', 'desodorante', 'esponja', 'limpeza'] },
-  { key: 'bebidas', group: 'demais', label: 'Bebidas', short: 'Bebidas', icon: 'wine-outline', color: '#C28800',
+  { key: 'bebidas', group: 'demais', label: 'Bebidas', short: 'Bebidas', icon: 'wine-outline', color: '#A8843A',
     words: ['refrigerante', 'suco', 'agua', 'cerveja', 'vinho', 'cha', 'energetico', 'isotonico'] },
   { key: 'outros', group: 'demais', label: 'Outros', short: 'Outros', icon: 'apps-outline', color: '#64748B', words: [] },
 ];

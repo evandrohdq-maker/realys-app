@@ -28,7 +28,7 @@ import { conectado } from '../../serverShop';
 import { mudo as vozMudo } from '../../vozGrupo';
 import { SalaConfig, SalaPainel, ModeracaoSheet, EntrarComId, SenhaSheet, tentaEntrar } from '../../components/SalaKit';
 
-const C = { bg: '#FFFFFF', soft: '#FAF7EF', line: '#EFE8D6', text: '#1B1B1F', muted: '#7A7468', gold: '#C28800', green: '#2FB463', red: '#E5484D', amber: '#E0A92B' };
+const C = { bg: '#FFFFFF', soft: '#FAF7EF', line: '#EFE8D6', text: '#1B1B1F', muted: '#7A7468', gold: '#A8843A', green: '#2FB463', red: '#E5484D', amber: '#E0A92B' };
 const brl = (v) => `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const ago = (t) => {
   const min = Math.max(0, Math.round((Date.now() - t) / 60000));
