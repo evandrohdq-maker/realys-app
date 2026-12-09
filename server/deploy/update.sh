@@ -13,6 +13,8 @@ git -C /opt/realys pull --ff-only
 command -v ffmpeg >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg fonts-dejavu-core || true
 # WAV até 150 MB: a porta de entrada (Caddy) aceita até 200 MB.
 if [ -f /etc/caddy/Caddyfile ] && grep -q 'max_size 64MB' /etc/caddy/Caddyfile; then sed -i 's/max_size 64MB/max_size 200MB/' /etc/caddy/Caddyfile && systemctl reload caddy; fi
+# Links de compartilhar (realyz.com.br/p/ e /u/) passam pelo servidor (só na primeira vez).
+bash /opt/realys/server/deploy/ligar-compartilhar.sh || true
 echo "3/4 Reiniciando o servidor..."
 chown -R realys:realys /opt/realys/server
 systemctl restart realys

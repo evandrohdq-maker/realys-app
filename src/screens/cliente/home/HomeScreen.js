@@ -17,7 +17,7 @@ import { CampanhaCard, OngPage } from '../OngsScreen';
 import { campanhaDoFeed, pedeDoacao } from '../../../ongs';
 import { useServerFriends, addFriend, removeFriend } from '../../../serverFriends';
 import { conectado } from '../../../serverShop';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Share, Platform, ToastAndroid, Dimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Platform, ToastAndroid, Dimensions } from 'react-native';
 import { Text, TextInput } from '../../../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore, storeOf, Guardada } from '../../../store';
@@ -63,6 +63,8 @@ import { SHOP_SPOTLIGHT, SHOP_CLIPS, SHOP_SPONSORED_PRODUCTS, SHOP_FLASH, SHOP_C
 import { AvisoIlustrativas } from '../../../components/Ilustrativa';
 import { demoVisivel } from '../../../vitrineDemo';
 import { LIVES_EM_BREVE, avisarEmBreve } from '../../../livesEmBreve';
+import CompartilharSheet from '../../../components/CompartilharSheet';
+import { linkPost } from '../../../compartilhar';
 
 // Aba Shop (barra de baixo): só a loja. Eventos, Promoções, Anúncios e Lives
 // agora ficam na barra do topo da página Community (ver CommunityExtras abaixo).
@@ -839,12 +841,10 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
   const srvDeps = useServerTestimonials(conectado(state));
   const testimonials = conectado(state) ? srvDeps.feed : state.testimonials.filter((t) => t.status === 'aprovado');
   const pendingMine = state.testimonials.filter((t) => t.to === 'me' && t.status === 'pendente').length;
-  const sharePost = async (p) => {
-    try {
-      const r = await Share.share({ message: `${p.author} no Realyz:\n\n${p.text}\n\nRealyz · Pessoas reais. Negócios reais.` });
-      if (!r || r.action !== Share.dismissedAction) setShared((x) => ({ ...x, [p.id]: (x[p.id] || 0) + 1 }));
-    } catch (e) {}
-  };
+  // Compartilhar fora do Realyz: QR Code, Copiar link e Enviar para apps (components/CompartilharSheet.js).
+  // Post do servidor ganha link próprio (abre com prévia, mesmo para quem não tem o Realyz).
+  const [compartilhando, setCompartilhando] = useState(null);
+  const sharePost = (p) => setCompartilhando(p);
   const sendCmt = (id) => {
     const v = cmtText.trim();
     if (!v) return;
@@ -1069,8 +1069,8 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                     <Ionicons name="chatbubble-outline" size={20} color={colors.text} />
                     <Text numberOfLines={1} style={styles.postActText}>{it.p.server ? it.p.comments : it.p.comments + (cmts[it.p.id] || []).length}</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.postAct} onPress={() => sharePost(it.p)} hitSlop={6} accessibilityLabel="Compartilhar">
-                    <Ionicons name="paper-plane-outline" size={20} color={colors.text} />
+                  <TouchableOpacity style={styles.postAct} onPress={() => sharePost(it.p)} hitSlop={6} accessibilityLabel="Compartilhar fora do Realyz">
+                    <Ionicons name="share-outline" size={21} color={colors.text} />
                     {shared[it.p.id] ? <Text numberOfLines={1} style={styles.postActText}>{shared[it.p.id]}</Text> : null}
                   </TouchableOpacity>
                   <View style={{ flex: 1 }} />
@@ -1145,6 +1145,14 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
             onClose={() => setFolhaCmts(null)}
             onCount={(d) => folhaCmts && contarComentario(folhaCmts.serverId, d)}
             openPerson={(id) => openServerProfile(id)}
+          />
+          <CompartilharSheet
+            visible={!!compartilhando}
+            onClose={() => setCompartilhando(null)}
+            link={compartilhando && compartilhando.server ? linkPost(compartilhando.serverId) : null}
+            titulo={compartilhando ? `o post de ${compartilhando.author}` : ''}
+            texto={compartilhando ? `${compartilhando.author} no Realyz:\n\n${compartilhando.text || ''}`.trim() : ''}
+            onCompartilhou={() => compartilhando && setShared((x) => ({ ...x, [compartilhando.id]: (x[compartilhando.id] || 0) + 1 }))}
           />
           <ComoSheet visible={!!curtirComo} titulo="Curtir como" onClose={() => setCurtirComo(null)} onPick={(id) => curtirComo && curtir(curtirComo.serverId, id || null).catch((e) => Alert.alert('Curtir', e.message))} />
         </View>
