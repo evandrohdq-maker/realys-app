@@ -16,6 +16,7 @@ import { allLives } from '../../../components/LiveBits';
 import { confirmCall } from '../../../phone';
 import { useLiveNews } from '../../../liveNews';
 import ClimaCard from '../../../components/ClimaCard';
+import CotacoesCard from '../../../components/CotacoesCard';
 import { SearchBar, GlobalResults } from '../../../components/Search';
 import { bate } from '../../../textMatch';
 import { useTransit } from '../../../serverTransit';
@@ -101,6 +102,10 @@ export default function NewsTab({ onWatch, navigate, explore }) {
       {/* Clima de verdade no seu local: uma linha nos Destaques; completo na aba Clima. */}
       {cat === 'todas' ? <ClimaCard compact onOpen={() => setCat('clima')} /> : null}
       {cat === 'clima' ? <ClimaCard /> : null}
+      {/* Cotações: dólar, euro e petróleo nos Destaques; completas em Economia; bolsas agrícolas e insumos no Agro. */}
+      {cat === 'todas' ? <CotacoesCard compact onOpen={() => setCat('economia')} /> : null}
+      {cat === 'economia' ? <CotacoesCard /> : null}
+      {cat === 'agro' ? <CotacoesCard tipo="agro" /> : null}
 
       {cat === 'todas' && ALERTS.length ? (
         <View style={styles.quietAlerts}>

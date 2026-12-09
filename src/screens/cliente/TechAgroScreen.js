@@ -10,6 +10,8 @@ import { useBack } from '../../back';
 import LotusFocus from '../../components/LotusFocus';
 import { askPix } from '../../components/PixPay';
 import { TECH_SEGMENTS, AGRO_SEGMENTS, AGRO_CHAINS, sectorItems, agroQuotes, agroWeather, leafDiagnoses } from '../../techAgroData';
+import { useCotacoes } from '../../cotacoes';
+import CotacoesCard from '../../components/CotacoesCard';
 
 const GREEN = '#2E8B57';
 
@@ -185,7 +187,14 @@ export function AgroScreen({ explore, navigate }) {
     setSeg('todos');
     setChain('todas');
   });
-  const quotes = chain === 'todas' ? agroQuotes.filter((c) => c.main) : agroQuotes.filter((c) => c.chain === chain);
+  // Cotações de verdade (bolsa, convertida em R$) quando o servidor tem; o resto continua de exemplo.
+  const vivas = useCotacoes();
+  const aoVivo = (q) => {
+    const x = vivas && (vivas.agro || []).find((a) => a.key === q.key);
+    return x && x.valor ? { ...q, value: x.valor, change: x.variacao || 0, live: true } : q;
+  };
+  const quotes = (chain === 'todas' ? agroQuotes.filter((c) => c.main) : agroQuotes.filter((c) => c.chain === chain)).map(aoVivo);
+  const temVivo = quotes.some((q) => q.live);
   const chainLabel = (AGRO_CHAINS.find((c) => c.key === chain) || {}).label;
   const leaf = !['pecuaria', 'leite'].includes(chain);
 
@@ -214,10 +223,10 @@ export function AgroScreen({ explore, navigate }) {
           <Text style={[styles.boxSmall, { color: GREEN, marginTop: 4 }]}>{agroWeather.tip}</Text>
         </View>
         <View style={[styles.box, { flex: 1.1 }]}>
-          <Text style={styles.boxKicker}>{chain === 'todas' ? 'COTAÇÕES (EXEMPLO)' : `${chainLabel.toUpperCase()} (EXEMPLO)`}</Text>
+          <Text style={styles.boxKicker}>{chain === 'todas' ? 'COTAÇÕES' : chainLabel.toUpperCase()}{temVivo ? ' · BOLSA EM R$' : ' (EXEMPLO)'}</Text>
           {quotes.map((c) => (
             <Row key={c.key} style={{ justifyContent: 'space-between', marginTop: 3 }}>
-              <Text style={styles.quoteName} numberOfLines={1}>{c.label}{chain !== 'todas' ? <Text style={styles.boxSmall}> · {c.unit}</Text> : null}</Text>
+              <Text style={styles.quoteName} numberOfLines={1}>{c.label}{chain !== 'todas' ? <Text style={styles.boxSmall}> · {c.unit}</Text> : null}{temVivo && !c.live ? <Text style={styles.boxSmall}> (ex.)</Text> : null}</Text>
               <Text style={styles.quoteVal}>
                 {brl(c.value)} <Text style={{ color: c.change >= 0 ? colors.success : colors.danger }}>{c.change >= 0 ? '▲' : '▼'}{Math.abs(c.change).toFixed(1).replace('.', ',')}%</Text>
               </Text>
@@ -226,6 +235,8 @@ export function AgroScreen({ explore, navigate }) {
         </View>
       </Row>
 
+      {/* Insumos (adubo, diesel...) e bolsas agrícolas com fonte e data, quando o servidor tem. */}
+      <CotacoesCard tipo="agro" />
       {leaf ? <LeafDoctor key={chain} navigate={navigate} chain={chain} /> : null}
 
       <Segments list={AGRO_SEGMENTS} value={seg} onChange={(v) => { setSeg(v); setFocusId(null); }} tint={GREEN} />

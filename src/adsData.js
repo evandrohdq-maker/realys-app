@@ -112,7 +112,7 @@ export function comboOff(combo, prices) {
 // ---------- MERCADO (aba do Food) ----------
 // Mercado é comida: fica no Food, nunca no Shop.
 export const MERCADO_SPOTLIGHT = [
-  { id: 'ad-m1', storeId: 'e1', productId: 'p16', title: 'Café Especial do Sul de Minas', sub: 'Lote limitado no Mercadinho Bom Preço', cta: 'Comprar agora', tint: '#C28800', photo: photo('realys-ad-cafe') },
+  { id: 'ad-m1', storeId: 'e1', productId: 'p16', title: 'Café Especial do Sul de Minas', sub: 'Lote limitado no Mercadinho Bom Preço', cta: 'Comprar agora', tint: '#A8843A', photo: photo('realys-ad-cafe') },
   { id: 'ad-m2', storeId: 'e1', productId: 'p1', title: 'Compra do mês sem sair de casa', sub: 'Arroz, feijão, leite e mais · entrega no mesmo dia', cta: 'Montar carrinho', tint: '#2E8B57', photo: photo('realys-ad-mercado') },
 ];
 export const MERCADO_CLIPS = [

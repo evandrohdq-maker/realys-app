@@ -386,7 +386,7 @@ const st = StyleSheet.create({
   stat: { marginRight: 22 },
   statN: { color: colors.text, fontWeight: '800', fontSize: 16 },
   statL: { color: colors.muted, fontSize: 12 },
-  teste: { alignSelf: 'flex-start', marginTop: 4, color: '#C28800', backgroundColor: '#FFF4D6', fontSize: 11, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
+  teste: { alignSelf: 'flex-start', marginTop: 4, color: '#A8843A', backgroundColor: '#FFF4D6', fontSize: 11, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
   locked: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardAlt, borderRadius: 12, padding: 12, marginTop: 8 },
   h: { color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 18, marginBottom: 8 },
   post: { backgroundColor: '#fff', borderRadius: 14, padding: 12, marginBottom: 10, ...soft },

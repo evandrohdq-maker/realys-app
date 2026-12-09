@@ -1,15 +1,15 @@
 // Tema claro do Realyz: fundo marfim luminoso, dourado brilhante combinando com preto.
 // Os fundos continuam claros; o preto fica nas letras e nos ícones, e o dourado nos destaques.
 export const colors = {
-  primary: '#F5B800', // dourado brilhante (botões, ícones e destaques). Letra em cima dele: preta (onPrimary).
-  primaryDark: '#C28800', // âmbar vivo: letras douradas sobre fundo claro (lê melhor que o ouro puro)
-  primaryLight: '#FFF3CC',
+  primary: '#D9BC72', // ouro champanhe (botões, ícones e destaques): metálico e suave. Letra em cima dele: preta.
+  primaryDark: '#A8843A', // ouro champanhe mais fundo: letras douradas sobre fundo claro
+  primaryLight: '#F7EEDA',
   onPrimary: '#14120E', // preto sobre o dourado brilhante (contraste alto, visual premium)
   accent: '#1B2D52', // azul-escuro (antes azul-céu): menos cores misturadas
   dark: '#14120E', // preto
   navy: '#0F1E3D', // azul-escuro dos painéis de trabalho (empresa, prestador)
   navySoft: '#1B2D52',
-  onNavy: '#FFC72C', // dourado brilhante sobre o azul-escuro
+  onNavy: '#E3C77E', // ouro champanhe sobre o azul-escuro
   onNavyMuted: '#AEB8CC',
   text: '#14120E', // letras em preto
   muted: '#5B564B', // letras secundárias (mais visíveis que o cinza-azulado de antes)
@@ -23,13 +23,13 @@ export const colors = {
   success: '#1E9E63',
   sponsored: '#6B655A', // selo Patrocinado discreto (antes roxo)
   violet: '#7B6CF6',
-  gold: '#FFC72C', // dourado brilhante (item selecionado dos menus, anéis dos stories, destaques)
+  gold: '#E3C26F', // dourado brilhante (item selecionado dos menus, anéis dos stories, destaques)
 };
 
 // Sombra leve e quente no lugar de bordas: deixa os cartões "flutuando" no fundo marfim.
 export const soft = {
   elevation: 2,
-  shadowColor: '#C28800',
+  shadowColor: '#A8843A',
   shadowOpacity: 0.07,
   shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 },

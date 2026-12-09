@@ -22,7 +22,7 @@ export const ORIGIN = {
 
 // Situação de cada compromisso (cor e texto).
 export const STATUS = {
-  agendado: { label: 'Agendado', color: '#C28800' },
+  agendado: { label: 'Agendado', color: '#A8843A' },
   confirmado: { label: 'Confirmado', color: '#2F74D0' },
   andamento: { label: 'Em andamento', color: '#6C5CE7' },
   feito: { label: 'Concluído', color: '#1E9E63' },

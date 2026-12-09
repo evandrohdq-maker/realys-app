@@ -63,9 +63,11 @@ export default function DashboardScreen({ goTo, navigate }) {
       <AtendenteIA />
       <PainelInteligencia />
 
-      {/* Atalhos pequenos (visual clean): Hub de Negócios, anúncios, reel de anúncio e presentear clientes. */}
+      {/* Atalhos pequenos (visual clean): Minha página (montar e ver como o cliente vê), Hub de Negócios, anúncios, reel de anúncio e presentear clientes. */}
       <View style={dash.atalhos}>
         {[
+          { icon: 'albums-outline', label: 'Minha página', go: () => (navigate ? navigate({ tab: 'pagina' }) : goTo && goTo('pagina')) },
+          { icon: 'eye-outline', label: 'Ver página', go: () => dispatch({ type: 'OPEN_COMPANY', id: MY_COMPANY_ID }) },
           { icon: 'headset-outline', label: 'Hub', go: () => (navigate ? navigate({ tab: 'salas' }) : goTo && goTo('salas')) },
           { icon: 'megaphone-outline', label: 'Anúncios', go: () => (navigate ? navigate({ tab: 'anuncie' }) : goTo && goTo('anuncie')) },
           { icon: 'film-outline', label: 'Reel', go: () => setReeling(true) },

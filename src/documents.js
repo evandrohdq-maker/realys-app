@@ -155,7 +155,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': 
 const when = (ts) => new Date(ts).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const STYLE = `<style>
   body{font-family:Helvetica,Arial,sans-serif;color:#1F2A44;margin:36px;font-size:12.5px;line-height:1.55}
-  h1{font-size:18px;margin:0 0 4px;color:#C28800} .sub{color:#6E7891;font-size:11px;margin-bottom:18px}
+  h1{font-size:18px;margin:0 0 4px;color:#A8843A} .sub{color:#6E7891;font-size:11px;margin-bottom:18px}
   .box{border:1px solid #E6DAC0;border-radius:8px;padding:10px 14px;margin:10px 0}
   ol{padding-left:18px} li{margin:6px 0} .sig{border-top:1px solid #1F2A44;margin-top:28px;padding-top:6px;width:46%;display:inline-block;vertical-align:top;margin-right:6%}
   .ok{color:#1E7D4F;font-weight:bold} .wait{color:#B4532A} .code{font-family:monospace;font-size:11px;word-break:break-all}

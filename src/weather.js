@@ -107,6 +107,16 @@ async function fetchForecast() {
   if (!pos) pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
   if (!pos) return null;
   const { latitude, longitude } = pos.coords;
+  let cidade = '';
+  try {
+    const g = await Location.reverseGeocodeAsync({ latitude, longitude });
+    if (g && g[0]) cidade = [g[0].city || g[0].subregion, g[0].region].filter(Boolean).join(' - ');
+  } catch (e) {}
+  return previsaoEm(latitude, longitude, cidade);
+}
+
+// Previsão num ponto (latitude e longitude), com o nome da cidade já pronto.
+async function previsaoEm(latitude, longitude, cidade) {
   const url =
     'https://api.open-meteo.com/v1/forecast?latitude=' + latitude.toFixed(3) + '&longitude=' + longitude.toFixed(3) +
     '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day' +
@@ -117,11 +127,6 @@ async function fetchForecast() {
   if (!res.ok) return null;
   const j = await res.json();
   if (!j || !j.current || !j.daily) return null;
-  let cidade = '';
-  try {
-    const g = await Location.reverseGeocodeAsync({ latitude, longitude });
-    if (g && g[0]) cidade = [g[0].city || g[0].subregion, g[0].region].filter(Boolean).join(' - ');
-  } catch (e) {}
   const c = j.current;
   return {
     at: Date.now(),
@@ -133,6 +138,54 @@ async function fetchForecast() {
       code: j.daily.weather_code[i], desc: DESC(j.daily.weather_code[i]), uv: j.daily.uv_index_max[i], nascer: (j.daily.sunrise[i] || '').slice(11, 16), por: (j.daily.sunset[i] || '').slice(11, 16),
     })),
   };
+}
+
+// ---------- Clima de outra cidade (aba Clima das Notícias) ----------
+// Busca o nome no Open-Meteo (gratuito, sem chave): "Passo Fundo", "Porto Alegre"...
+const UF = { Acre: 'AC', Alagoas: 'AL', Amapá: 'AP', Amazonas: 'AM', Bahia: 'BA', Ceará: 'CE', 'Distrito Federal': 'DF', 'Espírito Santo': 'ES', Goiás: 'GO', Maranhão: 'MA', 'Mato Grosso': 'MT', 'Mato Grosso do Sul': 'MS', 'Minas Gerais': 'MG', Pará: 'PA', Paraíba: 'PB', Paraná: 'PR', Pernambuco: 'PE', Piauí: 'PI', 'Rio de Janeiro': 'RJ', 'Rio Grande do Norte': 'RN', 'Rio Grande do Sul': 'RS', Rondônia: 'RO', Roraima: 'RR', 'Santa Catarina': 'SC', 'São Paulo': 'SP', Sergipe: 'SE', Tocantins: 'TO' };
+export async function buscarCidades(nome) {
+  const q = String(nome || '').trim();
+  if (q.length < 2) return [];
+  const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=pt&format=json&name=' + encodeURIComponent(q));
+  if (!res.ok) return [];
+  const j = await res.json();
+  const l = (j && j.results) || [];
+  // Cidades do Brasil primeiro.
+  return l
+    .map((r) => {
+      const br = r.country_code === 'BR';
+      const estado = br ? UF[r.admin1] || r.admin1 : [r.admin1, r.country].filter(Boolean).join(', ');
+      return { id: String(r.id), nome: r.name, onde: estado || '', lat: r.latitude, lon: r.longitude, br };
+    })
+    .sort((a, b) => (b.br ? 1 : 0) - (a.br ? 1 : 0));
+}
+const CKEY = 'realys.clima.cidades';
+const cmem = {};
+export async function getForecastCidade(c, { force = false } = {}) {
+  const k = c.id || `${c.lat},${c.lon}`;
+  if (!force && cmem[k] && Date.now() - cmem[k].at < FFRESH) return cmem[k];
+  const f = await previsaoEm(c.lat, c.lon, [c.nome, c.onde].filter(Boolean).join(' - '));
+  if (f) cmem[k] = f;
+  return f || cmem[k] || null;
+}
+// Cidades que a pessoa já consultou (até 5), para tocar de novo sem digitar.
+export async function cidadesRecentes() {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(CKEY)) || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+export async function guardarCidade(c) {
+  const l = (await cidadesRecentes()).filter((x) => x.id !== c.id);
+  const out = [{ id: c.id, nome: c.nome, onde: c.onde, lat: c.lat, lon: c.lon }, ...l].slice(0, 5);
+  await AsyncStorage.setItem(CKEY, JSON.stringify(out)).catch(() => {});
+  return out;
+}
+export async function tirarCidade(id) {
+  const out = (await cidadesRecentes()).filter((x) => x.id !== id);
+  await AsyncStorage.setItem(CKEY, JSON.stringify(out)).catch(() => {});
+  return out;
 }
 
 // Última previsão já guardada (sem esperar a internet), para a Lotus responder na hora.
