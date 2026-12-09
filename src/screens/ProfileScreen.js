@@ -32,6 +32,7 @@ import WalletScreen from './WalletScreen';
 import BiometriaScreen from './BiometriaScreen';
 import ConfirmarEmail from '../components/ConfirmarEmail';
 import DuasEtapas from '../components/DuasEtapas';
+import ExcluirConta from '../components/ExcluirConta';
 import PerfilTrabalho from '../components/PerfilTrabalho';
 import DemoScreen from './DemoScreen';
 import { ProfileEditor, PrivacyPanel, StudioPanel, FutureIcon, audienceLabel, coverTone } from '../components/ProfileStudio';
@@ -276,6 +277,7 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
       { text: 'Manter e sair', onPress: () => dispatch({ type: 'LOGOUT' }) },
     ]);
   };
+  const [excluirOpen, setExcluirOpen] = useState(false);
   // Itens de "Mais opções": um aberto por vez (o resto do perfil fica limpo).
   const [open, setOpen] = useState(null);
   const toggle = (k) => setOpen((o) => (o === k ? null : k));
@@ -623,6 +625,17 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
         <Item open={open} onToggle={toggle} icon="cloud-download-outline" title="Verificar atualizações" sub={VERSION_LABEL} onPress={() => (setMenuOpen(false), setChecking(true))} />
         <Item open={open} onToggle={toggle} icon="people-outline" title="Trocar usuário" sub="Celular compartilhado (ex.: da empresa)" onPress={switchUser} />
         <Item open={open} onToggle={toggle} icon="log-out-outline" title="Sair" onPress={logout} danger />
+        {u.serverId ? <Item open={open} onToggle={toggle} icon="trash-outline" title="Excluir minha conta" sub="Privacidade e dados (LGPD)" onPress={() => (setMenuOpen(false), setExcluirOpen(true))} danger /> : null}
+        <ExcluirConta
+          visible={excluirOpen}
+          onClose={() => setExcluirOpen(false)}
+          onExcluida={async () => {
+            const saved = await getSavedUsers().catch(() => []);
+            const mine = (saved || []).find((x) => u.id && x.user.id === u.id);
+            if (mine) await forgetUser(mine.key).catch(() => {});
+            dispatch({ type: 'LOGOUT' });
+          }}
+        />
       </View>
       </ScrollView>
           )}

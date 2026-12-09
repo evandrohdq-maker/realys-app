@@ -9,7 +9,7 @@ import { mediaIdOf } from './media.js';
 
 const pair = (a, b) => (a < b ? [a, b] : [b, a]);
 
-export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, atendente, protecao, crm, push }) {
+export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, atendente, protecao, crm, push, privacidade }) {
   const PG = makePaginas(db);
   const friendship = (a, b) => {
     const [x, y] = pair(a, b);
@@ -601,6 +601,12 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     // Com limite: nem quem manda nem quem recebe recebem o endereço do arquivo.
     if (vistasMax) Object.assign(msg, comLimite(msg, vistasMax, 0));
     hub.send(to.id, 'message', { ...msg, fromName: user.name });
+    // Foto ou vídeo: confere o espaço da conversa (limite com aviso e 7 dias para salvar).
+    if (media && privacidade) {
+      try {
+        privacidade.conferirEspaco(user.id, to.id);
+      } catch (e) {}
+    }
     // CRM: conversa de cliente com empresa/prestador abre (ou atualiza) o atendimento sozinha.
     if (crm && msg.text) {
       try {

@@ -17,6 +17,7 @@ import { Photo } from './ui';
 import { openMedia } from './MediaViewer';
 import EnviarSheet from './EnviarSheet';
 import MenuAcoes from './MenuAcoes';
+import { salvarConversa } from '../salvarConversa';
 import { useGravador, podeGravarAudio } from '../audioRec';
 import { usePrivateScreen } from '../privacyGuard';
 import * as DocumentPicker from 'expo-document-picker';
@@ -101,6 +102,13 @@ export default function ChatServidor() {
   }, [open && open.userId]);
 
   const load = () => open && api('GET', `/messages/${open.userId}`).then(setMsgs).catch(() => {});
+  // Espaço da conversa (fotos e vídeos): passou do limite, aparece o aviso com a data da limpeza.
+  const [espaco, setEspaco] = useState(null);
+  const verEspaco = () => open && api('GET', `/conversations/${open.userId}/espaco`).then(setEspaco).catch(() => {});
+  useEffect(() => {
+    setEspaco(null);
+    verEspaco();
+  }, [open && open.userId]);
   useEffect(() => {
     if (!open) return setMsgs([]);
     load();
@@ -209,6 +217,26 @@ export default function ChatServidor() {
       ],
     });
   };
+  // ⋮ da conversa: Salvar conversa (arquivo para o celular ou e-mail) e Limpar conversa (só para mim).
+  const opcoesConversa = () => {
+    const primeiro = String(open.name || '').split(' ')[0] || 'A outra pessoa';
+    setMenuMsg({
+      titulo: open.name,
+      itens: [
+        { label: 'Salvar conversa', icon: 'download-outline', onPress: () => salvarConversa(open.userId, open.name) },
+        {
+          label: 'Limpar conversa',
+          icon: 'trash-outline',
+          perigo: true,
+          onPress: () =>
+            Alert.alert('Limpar conversa?', `As mensagens somem só para você. ${primeiro} continua vendo. Quando os dois limpam, a conversa sai do servidor de vez.`, [
+              { text: 'Cancelar', style: 'cancel' },
+              { text: 'Limpar', style: 'destructive', onPress: () => api('POST', `/conversations/${open.userId}/limpar`).then(() => (load(), verEspaco())).catch((e) => Alert.alert('Não deu para limpar', e.message || 'Tente de novo.')) },
+            ]),
+        },
+      ],
+    });
+  };
   // Segurar a mensagem: o mesmo menu, para texto, áudio e arquivo também.
   const opcoesMsg = (m) => {
     if (m.pendente || m.apagada) return m.apagada ? apagar(m) : null;
@@ -228,6 +256,7 @@ export default function ChatServidor() {
       const url = await uploadMedia(uri, mime, 'privado');
       await api('POST', '/messages', { toId: open.userId, media: url.replace(/^https?:\/\/[^/]+/, ''), mediaType: tipo, text: '', visualizacao: modo, fileName });
       await load();
+      verEspaco();
     } catch (e) {
       Alert.alert('Não foi enviado', e.message || 'Tente de novo.');
     } finally {
@@ -377,7 +406,18 @@ export default function ChatServidor() {
               </TouchableOpacity>
             </>
           ) : null}
+          <TouchableOpacity onPress={opcoesConversa} style={st.headBtn} accessibilityLabel="Opções da conversa">
+            <Ionicons name="ellipsis-vertical" size={19} color={colors.primary} />
+          </TouchableOpacity>
         </View>
+        {espaco && espaco.passou ? (
+          <TouchableOpacity style={st.avisoEspaco} onPress={() => salvarConversa(open.userId, open.name)} accessibilityLabel="Salvar conversa">
+            <Ionicons name="cloud-download-outline" size={18} color={colors.primaryDark} />
+            <Text style={st.avisoEspacoT}>
+              Esta conversa passou de {espaco.limiteMb} MB de fotos e vídeos.{espaco.limparEm ? ` Em ${new Date(espaco.limparEm).toLocaleDateString('pt-BR')} saem os mais antigos (o texto fica).` : ''} Toque para salvar.
+            </Text>
+          </TouchableOpacity>
+        ) : null}
         <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: 14 }}>
           {/* Topo da conversa: foto grande, nome, *usuário e Ver perfil. */}
           {negocio !== null ? (
@@ -718,6 +758,8 @@ function AudioNativo({ url, mine }) {
 }
 
 const st = StyleSheet.create({
+  avisoEspaco: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FBF1D6', paddingHorizontal: 14, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#F0E4C4' },
+  avisoEspacoT: { flex: 1, marginLeft: 8, color: colors.text, fontSize: 12.5, lineHeight: 17 },
   destaque: { borderWidth: 2, borderColor: '#F5C331' },
   ampliar: { position: 'absolute', top: 6, right: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
   headFoto: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F6EDD6', alignItems: 'center', justifyContent: 'center', marginLeft: 2 },

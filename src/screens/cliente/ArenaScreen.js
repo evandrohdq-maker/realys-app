@@ -15,6 +15,7 @@ import { useStore } from '../../store';
 import { colors } from '../../theme';
 import { moderateText } from '../../moderation';
 import { useBack } from '../../back';
+import AvisoLimpezaCanal from '../../components/AvisoLimpezaCanal';
 import { useArena, arenaPref, joinArenaVoice, leaveArenaVoice, usarServidorArena, arenaReal, carregarServidor, carregarMsgs, arenaEntrar, arenaEnviar, arenaReagir, arenaCriar, arenaNovoCanal, arenaSalvarCfg, arenaPorCodigo } from '../../arena';
 import { conectado } from '../../serverShop';
 import { mudo as vozMudo, surdo as vozSurdo } from '../../vozGrupo';
@@ -283,6 +284,7 @@ export default function ArenaScreen({ explore }) {
           </TouchableOpacity>
         </View>
         <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: 12 }} onContentSizeChange={() => scroll.current && scroll.current.scrollToEnd({ animated: false })}>
+          {arenaReal() ? <AvisoLimpezaCanal canalId={cid} escuro /> : null}
           <View style={st.chanIntro}>
             <View style={st.chanIntroIcon}><Text style={{ fontSize: 26, color: D.gold, fontWeight: '800' }}>#</Text></View>
             <Text style={st.chanIntroTitle}>Bem-vindo a #{ch.name}!</Text>

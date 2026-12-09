@@ -59,7 +59,7 @@ const ENTRIES = () => [
   { id: 'conectado', topic: 'conta', q: 'Preciso digitar a senha toda vez?', ex: ['ficar logado', 'continuar conectado', 'salvar meu usuário', 'trocar de usuário', 'celular da empresa com vários funcionários'],
     a: 'Não. Depois do primeiro acesso o app te mantém conectado. Na entrada tem "Salvar usuário" para não digitar sempre e "Trocar usuário" para celular compartilhado, como o de uma empresa.' },
   { id: 'apagar-conta', topic: 'conta', q: 'Como apago a minha conta?', ex: ['excluir minha conta', 'deletar meus dados', 'sair do realys', 'lgpd', 'quero cancelar minha conta'],
-    a: 'Abra um chamado de "Conta e acesso" pedindo a exclusão. A equipe confirma que é você e apaga a conta e a biometria, guardando só o que a lei obriga (como os registros de acesso por 6 meses).' },
+    a: 'No Perfil, toque em "Excluir minha conta" e confirme com a sua senha. Você tem 30 dias para desistir (é só entrar de novo). Depois, a conta, as fotos, os posts e a biometria são apagados, guardando só o que a lei obriga (registros de acesso por 6 meses e, se houve compra, venda ou carteira, os dados fiscais por 5 anos).' },
   { id: 'atualizacao', topic: 'app', q: 'Como o app se atualiza?', ex: ['atualizar o aplicativo', 'versão nova', 'como baixo a atualização', 'barra de porcentagem ao abrir', 'o app atualizou sozinho'],
     a: 'Sozinho. Ao abrir com internet, o Realyz confere se tem versão nova, baixa e instala por cima da atual, só com uma barrinha de avanço. Sua conta e seus dados continuam iguais.' },
   { id: 'erro', topic: 'app', q: 'O app está travando ou com erro', ex: ['travou', 'deu erro', 'está lento', 'fecha sozinho', 'não abre', 'bug'],

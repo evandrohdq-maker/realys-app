@@ -28,7 +28,7 @@ const normCodigo = (t) => {
   return v ? 'RZ-' + v : '';
 };
 
-export default function espacosRoutes(r, { db, cfg, hub, wallet, userById }) {
+export default function espacosRoutes(r, { db, cfg, hub, wallet, userById, privacidade }) {
   const E = (id) => db.prepare('SELECT * FROM espacos WHERE id = ? AND removed = 0').get(String(id || ''));
   const cargoDe = (eid, uid) => (db.prepare('SELECT cargo FROM espaco_membros WHERE espaco_id = ? AND user_id = ?').get(eid, uid) || {}).cargo || null;
   const membro = (eid, uid) => db.prepare('SELECT * FROM espaco_membros WHERE espaco_id = ? AND user_id = ?').get(eid, uid);
@@ -347,6 +347,12 @@ export default function espacosRoutes(r, { db, cfg, hub, wallet, userById }) {
     avisar(e);
     return detalhe(E(e.id), user.id);
   }, { status: 201 });
+  // Salvar canal (antes da limpeza do dia 1º): todas as mensagens que ainda estão nele.
+  r.get('/canais/:id/exportar', ({ params, user }) => {
+    const { k, e } = canal(params.id, user.id);
+    const mensagens = db.prepare('SELECT m.text, m.created_at, u.name FROM canal_msgs m JOIN users u ON u.id = m.user_id WHERE m.canal_id = ? ORDER BY m.created_at ASC').all(k.id).map((m) => ({ who: m.name, text: m.text, at: m.created_at }));
+    return { canal: k.name, espaco: e.name, mensagens, limpeza: privacidade ? privacidade.regraCanais() : null };
+  });
   r.get('/canais/:id/msgs', ({ params, user }) => {
     const { k } = canal(params.id, user.id);
     return db.prepare('SELECT m.*, u.name FROM canal_msgs m JOIN users u ON u.id = m.user_id WHERE m.canal_id = ? ORDER BY m.created_at DESC LIMIT 200').all(k.id).reverse()
@@ -361,6 +367,7 @@ export default function espacosRoutes(r, { db, cfg, hub, wallet, userById }) {
     if (!m.ok) fail(422, m.why, m.kind);
     const id = newId('cm');
     db.prepare('INSERT INTO canal_msgs (id, canal_id, user_id, text, created_at) VALUES (?,?,?,?,?)').run(id, k.id, user.id, text, now());
+    if (privacidade) privacidade.cortarCanal(k.id); // no máximo 2.000 mensagens por canal
     const msg = { id, userId: user.id, who: user.name, text, at: now(), reactions: null };
     for (const mb of db.prepare('SELECT user_id FROM espaco_membros WHERE espaco_id = ?').all(e.id)) {
       if (k.so_equipe && !EQUIPE.includes(cargoDe(e.id, mb.user_id))) continue;
@@ -559,10 +566,9 @@ export default function espacosRoutes(r, { db, cfg, hub, wallet, userById }) {
   });
 
   // ---------- Limpeza ----------
-  // Mensagens dos canais com mais de 30 dias saem (regra dos grupos da Arena e do Hub);
-  // convites vencidos; voz de quem sumiu há mais de 6 h.
+  // Mensagens dos canais: limpeza todo dia 1º e no máximo 2.000 por canal (src/privacidade.js);
+  // aqui: convites vencidos e voz de quem sumiu há mais de 6 h.
   const limpar = () => {
-    db.prepare('DELETE FROM canal_msgs WHERE created_at < ?').run(now() - 30 * DIA);
     db.prepare('DELETE FROM sala_convites WHERE expires_at < ?').run(now());
     for (const [chave, m] of voz) {
       for (const [uid, v] of m) if (now() - v.at > 6 * 3600 * 1000 && !hub.online(uid)) m.delete(uid);

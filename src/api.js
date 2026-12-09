@@ -10,7 +10,7 @@
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { estaOnline, marcarOnline, marcarOffline, testarAgora, definirTeste, onConexao } from './conexao';
 
@@ -498,6 +498,8 @@ export async function login(loginText, password, device = 'Android', aparelhoTok
   const key = await deviceKey();
   const d = await raw('POST', '/auth/login', { login: loginText, password, device, deviceKey: key, aparelhoToken, codigo2fa: codigo2fa || undefined });
   setServerAccount(d.user && d.user.id);
+  // A conta tinha pedido de exclusão: entrar de novo dentro do prazo cancela (server/src/privacidade.js).
+  if (d.exclusaoCancelada) setTimeout(() => Alert.alert('Exclusão cancelada', 'Você entrou de novo, então a sua conta não será mais excluída. Que bom ter você de volta!'), 600);
   guardarAcesso(d.accessToken, d.expiresIn);
   await saveSession(d.sessionToken);
   return d.user;

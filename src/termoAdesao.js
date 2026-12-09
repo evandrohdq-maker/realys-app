@@ -1,9 +1,9 @@
 // Termo de adesão do Realyz (texto igual ao do servidor: server/src/termos.js). Gerado a partir dele.
-export const TERMO_ADESAO_VERSAO = "2026-11-adesao-v22";
+export const TERMO_ADESAO_VERSAO = "2026-12-adesao-v23";
 export const TERMO_ADESAO = {
-  "versao": "2026-11-adesao-v22",
+  "versao": "2026-12-adesao-v23",
   "titulo": "Termo de Adesão ao aplicativo Realyz",
-  "atualizado": "28 de novembro de 2026",
+  "atualizado": "8 de dezembro de 2026",
   "itens": [
     {
       "titulo": "1. Objeto",
@@ -39,7 +39,7 @@ export const TERMO_ADESAO = {
     },
     {
       "titulo": "9. Seus direitos",
-      "texto": "Nos termos da LGPD, você pode solicitar a confirmação do tratamento, o acesso, a correção, a portabilidade e a eliminação dos seus dados, além de informações sobre o compartilhamento. As solicitações são feitas pelo aplicativo ou pelo canal de suporte do Realyz. Os seus dados não são vendidos."
+      "texto": "Nos termos da LGPD, você pode solicitar a confirmação do tratamento, o acesso, a correção, a portabilidade e a eliminação dos seus dados, além de informações sobre o compartilhamento. As solicitações são feitas pelo aplicativo ou pelo canal de suporte do Realyz. Você pode excluir a sua conta a qualquer momento pelo Perfil, em Privacidade e dados (item 12). Os seus dados não são vendidos."
     },
     {
       "titulo": "10. Uso adequado",
@@ -55,7 +55,7 @@ export const TERMO_ADESAO = {
     },
     {
       "titulo": "12. Prazos de guarda e suporte",
-      "texto": "As fotos usadas na verificação são apagadas logo após a análise. Revisões que ficam paradas por mais de 30 dias são recusadas e as fotos apagadas. Os registros de auditoria, que não contêm imagens, são mantidos por até 5 anos, pelo prazo de segurança e das obrigações legais. Os registros de acesso ao aplicativo são mantidos por 6 meses, como exige o Marco Civil da Internet (Lei 12.965/2014). Para exercer seus direitos ou tirar dúvidas, use o canal de suporte do aplicativo. Respondemos no prazo previsto na LGPD."
+      "texto": "As fotos usadas na verificação são apagadas logo após a análise. Revisões que ficam paradas por mais de 30 dias são recusadas e as fotos apagadas. Os registros de auditoria, que não contêm imagens, são mantidos por até 5 anos, pelo prazo de segurança e das obrigações legais. Os registros de acesso ao aplicativo (data, hora e endereço IP) são mantidos por 6 meses, sob sigilo, como exige o Marco Civil da Internet (Lei 12.965/2014), e só são entregues a terceiros por ordem judicial. Exclusão da conta: você pede pelo Perfil, com a sua senha, e tem 30 dias para desistir (basta entrar de novo). Antes de excluir, é preciso sacar o saldo da carteira e concluir os pedidos em andamento; créditos de presente e pontos não sacáveis são perdidos. Passados os 30 dias, a conta é apagada: fotos, posts, Registros, biometria, amizades e dados pessoais. As mensagens que você enviou continuam na conversa de quem as recebeu, com o nome \"Conta excluída\" e sem fotos e vídeos. Ficam guardados apenas os dados que a lei obriga: os registros de acesso, pelo prazo acima, e, se houve compra, venda ou movimentação na carteira, o nome, o CPF ou CNPJ e o e-mail, separados e só para fins fiscais, por 5 anos. Ordem judicial, pedido de autoridade competente ou denúncia em apuração podem suspender a exclusão e a limpeza de dados pelo prazo necessário. Para exercer seus direitos ou tirar dúvidas, use o canal de suporte do aplicativo. Respondemos no prazo previsto na LGPD."
     },
     {
       "titulo": "13. Disputas, reembolso e avaliações",
@@ -131,7 +131,7 @@ export const TERMO_ADESAO = {
     },
     {
       "titulo": "29. Conversas e chamadas privadas",
-      "texto": "As conversas e chamadas privadas pertencem às pessoas que participam delas. O Realyz não usa o conteúdo das suas conversas para anúncios, não o mostra a outras pessoas e não o usa para treinar a Lotus. As chamadas de vídeo vão direto de um celular ao outro sempre que possível. Enquanto um chat ou uma chamada privada estiver aberto, o aplicativo bloqueia print e gravação de tela no Android. Entre adultos que concordam, a conversa pode ter conteúdo íntimo, inclusive mostrar o próprio corpo numa chamada ou enviar uma foto de si mesmo a quem quer recebê-la. Essa é uma escolha das duas pessoas: o Realyz não oferece esse tipo de conteúdo como serviço e não o promove. É proibido: (a) enviar conteúdo íntimo a quem não pediu ou não quer; (b) gravar, fotografar, guardar ou repassar a imagem íntima de outra pessoa sem a autorização dela, o que é crime (artigo 218-C do Código Penal); (c) usar conteúdo íntimo para chantagear ou ameaçar; e (d) qualquer conteúdo sexual com menores de 18 anos, ou cobrar por conteúdo sexual. Mesmo em conversas privadas, mensagens com racismo, ódio ou conteúdo sexual envolvendo menores são bloqueadas antes do envio. A equipe do Realyz só tem acesso a uma conversa quando um dos participantes a denuncia (apenas ao trecho denunciado) ou por ordem judicial."
+      "texto": "As conversas e chamadas privadas pertencem às pessoas que participam delas. O Realyz não usa o conteúdo das suas conversas para anúncios, não o mostra a outras pessoas e não o usa para treinar a Lotus. As chamadas de vídeo vão direto de um celular ao outro sempre que possível. Enquanto um chat ou uma chamada privada estiver aberto, o aplicativo bloqueia print e gravação de tela no Android. Entre adultos que concordam, a conversa pode ter conteúdo íntimo, inclusive mostrar o próprio corpo numa chamada ou enviar uma foto de si mesmo a quem quer recebê-la. Essa é uma escolha das duas pessoas: o Realyz não oferece esse tipo de conteúdo como serviço e não o promove. É proibido: (a) enviar conteúdo íntimo a quem não pediu ou não quer; (b) gravar, fotografar, guardar ou repassar a imagem íntima de outra pessoa sem a autorização dela, o que é crime (artigo 218-C do Código Penal); (c) usar conteúdo íntimo para chantagear ou ameaçar; e (d) qualquer conteúdo sexual com menores de 18 anos, ou cobrar por conteúdo sexual. Mesmo em conversas privadas, mensagens com racismo, ódio ou conteúdo sexual envolvendo menores são bloqueadas antes do envio. A equipe do Realyz só tem acesso a uma conversa quando um dos participantes a denuncia (apenas ao trecho denunciado) ou por ordem judicial. Guarda das conversas: as conversas particulares ficam guardadas enquanto as contas existirem, com limite de 500 MB de fotos e vídeos por conversa. Passado o limite, as duas pessoas são avisadas e têm 7 dias para salvar o que quiserem; depois, saem as fotos e vídeos mais antigos até a conversa voltar a 80% do limite, e o texto continua. Você pode salvar a conversa (no celular ou para enviar por e-mail) e limpar a conversa a qualquer momento: ela some só para você e, quando as duas pessoas limpam, sai do servidor. Os canais da Arena Gamer e do Hub de Negócios guardam até 2.000 mensagens cada e, todo dia 1º (horário de Brasília), apagam as mensagens dos meses anteriores; o aviso aparece a partir do dia 24, com a opção de salvar o canal."
     },
     {
       "titulo": "30. Denúncias e medidas",
@@ -143,7 +143,6 @@ export const TERMO_ADESAO = {
     }
   ]
 };
-
 export const TERMO_EMPRESA_VERSAO = "2026-11-empresa-v6";
 export const TERMO_EMPRESA = {
   "versao": "2026-11-empresa-v6",
