@@ -154,6 +154,7 @@ import { SHOP_SECTORS } from './src/shopSectorsData';
 import SwipePages from './src/components/SwipePages';
 import { KeyboardLift } from './src/keyboard';
 import { TelaAtivaProvider } from './src/ritmo';
+import { useRolando } from './src/rolagem';
 
 // Cada perfil enxerga abas diferentes dentro do MESMO app.
 // Uma aba: na frente, desenha normalmente; guardada atrás, fica parada (não redesenha com as mudanças
@@ -332,6 +333,12 @@ function Shell({ inviteTick }) {
   const live = useRef({});
   const [voice, setVoice] = useState(false);
   const videoFull = useVideoFullState(); // vídeo (TV, clipe ou live) em tela cheia: a flor da Lotus sai da frente
+  // Rolando a tela: a flor desliza para fora pela direita (não tapa os botões da lista) e volta quando para.
+  const rolando = useRolando();
+  const saidaLotus = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(saidaLotus, { toValue: rolando ? 1 : 0, duration: rolando ? 160 : 220, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [rolando]);
   // "abrir Lotus" ouvido: a caixa já abriu e o mesmo microfone segue ouvindo o resto do pedido.
   const [wakeCapture, setWakeCapture] = useState(false);
   const [wakeLive, setWakeLive] = useState('');
@@ -897,17 +904,21 @@ function Shell({ inviteTick }) {
       <LiveFloat bottom={150 + insets.bottom} />
       {/* Sua câmera na sala (Arena/Hub): janelinha pequena por cima de qualquer tela, até minimizada. */}
       <CamBubble bottom={160 + insets.bottom} />
-      <TouchableOpacity
-        style={[styles.fab, { bottom: 84 + insets.bottom }, (videoFull || desk) && { display: 'none' }]}
-        onPress={() => setVoice(true)}
-        activeOpacity={0.85}
-        accessibilityLabel="Falar com a Lotus"
+      <Animated.View
+        pointerEvents={rolando ? 'none' : 'box-none'}
+        style={[
+          styles.fab,
+          { bottom: 84 + insets.bottom, opacity: saidaLotus.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateX: saidaLotus.interpolate({ inputRange: [0, 1], outputRange: [0, 70] }) }] },
+          (videoFull || desk) && { display: 'none' },
+        ]}
       >
+      <TouchableOpacity style={styles.fabToque} onPress={() => setVoice(true)} activeOpacity={0.85} accessibilityLabel="Falar com a Lotus">
         {/* A Lotus é o microfone: só a flor dourada, sem fundo. */}
         <LotusMic hearing={state.handsFree && hearing} open={voice} size={46} />
         {/* Mãos livres: só um pontinho discreto na flor (dourado = ouvindo "abrir Lotus"; cinza = música tocando, toque na flor). */}
         {state.handsFree ? <View style={[styles.earDot, { backgroundColor: hearing ? colors.primary : colors.muted, opacity: hearing ? 1 : 0.6 }]} /> : null}
       </TouchableOpacity>
+      </Animated.View>
 
       {isAdmin ? (
         <View style={[styles.adminTools, { bottom: 90 + insets.bottom }]}>
@@ -1316,4 +1327,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  fabToque: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });
