@@ -1,8 +1,8 @@
 name: Publicar o site do Re@lys
 
 # O mesmo app do APK, no navegador. Roda a cada envio para a main (mudanças do app) ou pela aba "Actions".
-# Publica no GitHub Pages, no domínio próprio https://realyz.com.br
-# (Settings › Pages › Custom domain = realyz.com.br; DNS no Registro.br apontando para o GitHub Pages).
+# O servidor do Realyz (Hetzner) baixa o pacote da release "site" e serve https://realyz.com.br.
+# Repositório privado: sem GitHub Pages (o site mora só no servidor).
 on:
   push:
     branches: [main]
@@ -14,8 +14,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: site
@@ -95,18 +93,3 @@ jobs:
           files: realyz-site.tar.gz
           make_latest: false
           prerelease: true
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  # Publicar: precisa do GitHub Pages ligado uma vez (Settings › Pages › Source: GitHub Actions).
-  publicar:
-    needs: site
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v4
