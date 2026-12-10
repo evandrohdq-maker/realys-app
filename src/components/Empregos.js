@@ -458,7 +458,7 @@ function MinhasVagas({ recarregar }) {
               'Toque em Anunciar vaga e cole o texto que você manda no grupo. O Realyz preenche sozinho.',
               'Confira função, salário, horário, escala e benefícios, e publique.',
               'Precisa de gente hoje? Ligue Extra para hoje: quem está perto recebe o aviso na hora.',
-              'Toque em Mandar no WhatsApp e poste no grupo, como sempre, agora com o link da vaga.',
+              'Toque em Mandar no WhatsApp e poste no grupo, como sempre, agora com o link da vaga. Ou abra o Cartão de convite e poste a imagem no grupo ou no Status.',
               'Os candidatos chegam aqui com currículo e compatibilidade. Mude o andamento: entrevista, contratar.',
             ].map((t, i) => (
               <View key={i} style={{ flexDirection: 'row', marginTop: 6 }}>
@@ -492,10 +492,17 @@ function MinhasVagas({ recarregar }) {
           <Text style={st.muted}>{funcaoEmprego(v.funcao)} · {(TIPOS.find((t) => t.key === v.tipo) || {}).label}{v.salario ? ` · ${brl(v.salario)} ${UNID[v.salarioUnidade] || ''}` : ''}</Text>
           <Especificacoes v={v} />
           {v.link ? (
-            <TouchableOpacity onPress={() => mandarNoWhatsApp(v)} style={[st.btn, { marginTop: 10, alignSelf: 'flex-start', backgroundColor: '#1FAF54' }]} accessibilityLabel="Mandar a vaga no WhatsApp">
-              <Ionicons name="logo-whatsapp" size={16} color="#fff" />
-              <Text style={[st.btnTxt, { color: '#fff' }]}>Mandar no WhatsApp</Text>
-            </TouchableOpacity>
+            <View style={[st.wrap, { marginTop: 10 }]}>
+              <TouchableOpacity onPress={() => mandarNoWhatsApp(v)} style={[st.btn, { backgroundColor: '#1FAF54', marginRight: 8, marginBottom: 6 }]} accessibilityLabel="Mandar a vaga no WhatsApp">
+                <Ionicons name="logo-whatsapp" size={16} color="#fff" />
+                <Text style={[st.btnTxt, { color: '#fff' }]}>Mandar no WhatsApp</Text>
+              </TouchableOpacity>
+              {/* Cartão de convite: a imagem da vaga para postar no grupo ou no Status. */}
+              <TouchableOpacity onPress={() => Linking.openURL(`${v.link}/cartao.png`).catch(() => {})} style={[st.btn, st.btnLight, { marginBottom: 6 }]} accessibilityLabel="Abrir o cartão de convite da vaga">
+                <Ionicons name="image-outline" size={16} color={colors.primary} />
+                <Text style={[st.btnTxt, { color: colors.primary }]}>Cartão de convite</Text>
+              </TouchableOpacity>
+            </View>
           ) : null}
           <Text style={st.sec}>Candidatos ({v.candidatos.length})</Text>
           {v.candidatos.map((k) => (

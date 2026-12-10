@@ -138,6 +138,12 @@ test('vaga colada do WhatsApp, Extra para hoje (primeiro que aceita fica) e pág
   assert.ok(html.includes('MEI'));
   assert.ok(html.includes(`?vaga=${v.id}`));
   assert.ok(html.includes('Vaga encerrada'), 'preenchida aparece como encerrada');
+  assert.ok(html.includes(`/vaga/${v.id}/cartao.png`), 'a prévia do link é o cartão de convite');
+  const png = await fetch(`${base}/vaga/${v.id}/cartao.png`);
+  assert.equal(png.status, 200);
+  assert.equal(png.headers.get('content-type'), 'image/png');
+  const bytes = Buffer.from(await png.arrayBuffer());
+  assert.equal(bytes.slice(1, 4).toString(), 'PNG');
   const emps = await (await fetch(`${base}/empresas`)).text();
   assert.ok(emps.includes('cole o texto') && emps.includes('?empresa=vagas'));
 });

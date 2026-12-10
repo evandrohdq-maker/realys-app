@@ -79,7 +79,11 @@ ${botoes || `<a class="b b1" href="${esc(apiBase)}/baixar/realyz.apk">Baixar o R
 </html>`;
 }
 
-export default function compartilharRoutes(r, { db, cfg }) {
+import { makeCartaoVaga } from '../cartaoVaga.js';
+import { readFileSync } from 'node:fs';
+
+export default function compartilharRoutes(r, { db, cfg, ff }) {
+  const cartaoVaga = ff ? makeCartaoVaga({ ff, cfg }) : null;
   // Endereço público do servidor (para as fotos e o download do APK). PUBLIC_URL no .env; sem ele,
   // o endereço por onde a pessoa chegou.
   const baseDe = (req) => cfg.publicUrl || `https://${String(req.headers['x-forwarded-host'] || req.headers.host || 'api.realyz.com.br').split(',')[0].trim()}`;
@@ -210,13 +214,15 @@ export default function compartilharRoutes(r, { db, cfg }) {
       const linha = (rot, val) => (val ? `<div class="lin"><b>${esc(rot)}</b>${esc(val)}</div>` : '');
       const foto = abs(base, v.foto);
       const quero = `${SITE}/?vaga=${encodeURIComponent(v.id)}`;
+      // Prévia no WhatsApp: o cartão de convite da vaga (imagem com título, valor e horário).
+      const cartaoUrl = cartaoVaga ? aqui(req, `/vaga/${encodeURIComponent(v.id)}/cartao.png`) : null;
       responder(
         res,
         200,
         pagina({
           titulo: `${d.urgente ? '⚡ ' : ''}${d.titulo || 'Vaga'} · ${v.empresa}`,
           descricao: corta([valor, quando, d.cidade].filter(Boolean).join(' · ') || 'Vaga de emprego no Realyz. Candidate-se grátis.', 180),
-          imagem: foto,
+          imagem: cartaoUrl || foto,
           url,
           apiBase: base,
           corpo: `<section class="card vaga">${quemHtml(v.empresa, 'Empresa verificada no Realyz', foto)}<div class="txt" style="padding-top:0">
@@ -230,6 +236,30 @@ ${d.descricao ? `<div class="lin"><b>Sobre a vaga</b>${esc(corta(d.descricao, 15
 <a class="b b2" href="${esc(base)}/baixar/realyz.apk">Baixar o app do Realyz</a>`,
         })
       );
+    },
+    { auth: false }
+  );
+
+  // Cartão de convite da vaga (PNG 1080 x 1080): prévia do link e imagem para o grupo ou o Status.
+  r.get(
+    '/vaga/:id/cartao.png',
+    async ({ params, res }) => {
+      const v = db.prepare('SELECT v.*, u.name AS empresa, u.status AS u_status FROM vagas v JOIN users u ON u.id = v.empresa_id WHERE v.id = ?').get(String(params.id || '').slice(0, 60));
+      if (!v || v.u_status !== 'ativo' || !cartaoVaga) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Cartão não encontrado.');
+      }
+      let d = {};
+      try {
+        d = JSON.parse(v.dados);
+      } catch (e) {}
+      const arq = await cartaoVaga(v.id, d, v.empresa, `${SITE}/vaga/${v.id}`);
+      if (!arq) {
+        res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Cartão indisponível agora.');
+      }
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300', 'Content-Disposition': `inline; filename="vaga-${v.id}.png"` });
+      res.end(readFileSync(arq));
     },
     { auth: false }
   );
@@ -254,7 +284,7 @@ Publicar vaga e receber candidatos é <b>sempre grátis</b>. Você continua mand
 <li><b>Cadastre a empresa</b> com o CNPJ (MEI vale). Leva 3 minutos.</li>
 <li>Em <b>Empregos › Minhas vagas</b>, toque em <b>Anunciar vaga</b> e <b>cole o texto</b> que você manda no grupo. O Realyz preenche a vaga sozinho: função, salário, horário, escala e benefícios.</li>
 <li>Confira e publique. Precisa de gente hoje? Marque <b>Extra para hoje</b>: quem faz a função e está perto recebe o aviso na hora, e o primeiro que aceitar fica com a vaga.</li>
-<li>Toque em <b>Mandar no WhatsApp</b> e poste o link no grupo, como sempre.</li>
+<li>Toque em <b>Mandar no WhatsApp</b> e poste o link no grupo, como sempre. O link já aparece com o <b>cartão de convite</b> da vaga, que também pode ir como imagem no grupo ou no Status.</li>
 <li>Os candidatos aparecem em <b>Minhas vagas</b>, com currículo e compatibilidade. O Realyz também mostra os <b>indicados</b> que combinam, para você convidar.</li>
 </ol></div></section>
 <div class="aviso"><b>Tudo num lugar só:</b> RH com candidatos e andamento (vista, entrevista, contratado), equipe, vendas e clientes. Empresas e pessoas verificadas, sem perfil falso.</div>`,
