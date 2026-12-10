@@ -788,6 +788,10 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
   // publicações novas (ainda não vistas) primeiro.
   const feedRef = useRef(null);
   const [, setFresh] = useState(0);
+  // Trocou de parte (feed, notificações, mensagens, contatos): começa do alto.
+  useEffect(() => {
+    if (feedRef.current && feedRef.current.scrollTo) feedRef.current.scrollTo({ y: 0, animated: false });
+  }, [seg]);
   useEffect(() => {
     if (!homeTick) return;
     setFresh((n) => n + 1);
@@ -926,7 +930,9 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
 
   return (
     <Screen scrollRef={feedRef} onScroll={seg === 'posts' ? onFeedScroll : undefined} onScrollEnd={seg === 'posts' ? onFeedEnd : undefined}>
-      {top}
+      {/* Notificações e Mensagens abrem no alto da tela, sem os Registros e o "Bem-vindo" por cima
+          (antes elas ficavam lá embaixo, fora da tela, e parecia que o botão só voltava ao início). */}
+      {seg === 'posts' ? top : null}
       {/* Sino e balão de mensagens ficam no cabeçalho do app (App.js). Aqui, fora do feed, só a setinha de voltar
           com o nome da parte; Contatos virou uma aba dentro de Mensagens (Conversas · Contatos). */}
       {seg !== 'posts' ? (
@@ -1184,7 +1190,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
 
       {seg === 'msgs' ? (
         <>
-          <ServerInbox />
+          <ServerInbox vazia={conectado(state) && !(convs || []).length} onContatos={() => setSeg('contatos')} />
           {/* Conversas guardadas só neste aparelho (exemplos e respostas antigas): conta real sem nenhuma não vê a seção. */}
           {conectado(state) && !(convs || []).length ? null : (
             <>
