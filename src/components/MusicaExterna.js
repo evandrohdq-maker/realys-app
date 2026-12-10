@@ -240,29 +240,47 @@ function useSugestoes() {
   return r;
 }
 
+// Clipe indicado: uma linha pequena (fotinho + nome), não o quadro grande. Roda: cada vez que a
+// página abre vem outro clipe na frente (não fica sempre o mesmo), e a fila segue a partir dele.
+let ultimoIndicado = -1;
 export function ClipeSugerido() {
   const r = useSugestoes();
   const yt = (r && r.youtube) || [];
+  // Escolhe quando a lista chega e de novo a cada vez que a página volta para a frente ou que a
+  // pessoa abre o indicado (e não a cada desenho), sem repetir o da última vez.
+  const ativa = require('../ritmo').useTelaAtiva() !== false;
+  const [rodada, setRodada] = useState(0);
+  const antes = useRef(ativa);
+  useEffect(() => {
+    if (ativa && !antes.current) setRodada((n) => n + 1);
+    antes.current = ativa;
+  }, [ativa]);
+  const escolha = useRef({ chave: null, k: 0 });
+  const chave = yt.length ? `${yt.length}:${yt[0].id || yt[0].title}:${rodada}` : null;
+  if (chave && escolha.current.chave !== chave) {
+    let k = Math.floor(Math.random() * yt.length);
+    if (yt.length > 1 && k === ultimoIndicado) k = (k + 1) % yt.length;
+    ultimoIndicado = k;
+    escolha.current = { chave, k };
+  }
   if (!yt.length) return null;
-  const c = yt[0];
+  const k = escolha.current.k % yt.length;
+  const fila = [...yt.slice(k), ...yt.slice(0, k)];
+  const c = fila[0];
   return (
-    <TouchableOpacity onPress={() => abrirClipes(yt, 0)} activeOpacity={0.88} style={st.sug} accessibilityLabel={`Assistir o clipe indicado: ${c.title}`}>
-      <View style={st.sugCapa}>
+    <TouchableOpacity onPress={() => (abrirClipes(fila, 0), setRodada((n) => n + 1))} activeOpacity={0.85} style={st.sugLinha} accessibilityLabel={`Assistir o clipe indicado: ${c.title}`}>
+      <View style={st.sugFoto}>
         {c.cover ? <Photo uri={c.cover} style={StyleSheet.absoluteFill} /> : null}
-        <View style={st.sugPlay}>
-          <Ionicons name="play" size={22} color="#0B0D1A" style={{ marginLeft: 3 }} />
-        </View>
-        <View style={st.sugSelo}>
-          <Text style={st.sugSeloT}>REALYZ INDICA</Text>
+        <View style={st.sugPlayP}>
+          <Ionicons name="play" size={12} color="#0B0D1A" style={{ marginLeft: 1 }} />
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={st.sugT} numberOfLines={1}>{c.title}</Text>
-          <Text style={st.sugS} numberOfLines={1}>{c.artist}{yt.length > 1 ? ` · e mais ${yt.length - 1} clipes em seguida` : ''}</Text>
-        </View>
-        <Ionicons name="logo-youtube" size={20} color="#FF0000" />
+      <View style={{ flex: 1, minWidth: 0, marginLeft: 10 }}>
+        <Text style={st.sugSeloL}>REALYZ INDICA</Text>
+        <Text style={st.sugTL} numberOfLines={1}>{c.title}</Text>
+        <Text style={st.sugSL} numberOfLines={1}>{c.artist}{fila.length > 1 ? ` · e mais ${fila.length - 1} em seguida` : ''}</Text>
       </View>
+      <Ionicons name="logo-youtube" size={18} color="#FF0000" />
     </TouchableOpacity>
   );
 }
@@ -392,6 +410,12 @@ const st = StyleSheet.create({
   selo: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: '#000', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, marginTop: 6 },
   seloT: { color: '#fff', fontSize: 11, fontWeight: '700', marginLeft: 4 },
   cardYt: { width: 200, marginRight: 10 },
+  sugLinha: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, padding: 8, marginBottom: 10, borderWidth: 1, borderColor: '#EAD7A4' },
+  sugFoto: { width: 84, height: 48, borderRadius: 8, overflow: 'hidden', backgroundColor: '#14120E', alignItems: 'center', justifyContent: 'center' },
+  sugPlayP: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center' },
+  sugSeloL: { color: '#A8843A', fontWeight: '900', fontSize: 9.5, letterSpacing: 1 },
+  sugTL: { color: colors.text, fontWeight: '800', fontSize: 13.5 },
+  sugSL: { color: colors.muted, fontSize: 11.5 },
   sug: { marginBottom: 12, borderRadius: 16, borderWidth: 2, borderColor: '#F5C542', backgroundColor: '#0B0D1A', overflow: 'hidden', elevation: 4, shadowColor: '#A8843A', shadowOpacity: 0.3, shadowRadius: 8 },
   sugCapa: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#14120E', alignItems: 'center', justifyContent: 'center' },
   sugPlay: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center' },

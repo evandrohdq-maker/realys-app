@@ -262,10 +262,18 @@ export default function MusicTab() {
 
   return (
     <View>
-      {/* Topo: um clipe que o Realyz indica. A música tocando fica na barrinha de baixo (todas as telas). */}
-      <ClipeSugerido />
-      {/* As coleções de clipes da pessoa logo abaixo: tocar numa toca todos em sequência (dá para passar na TV). */}
-      <MinhasColecoesClipes />
+      {/* Pesquisa no topo da página: pelo nome da música, do artista ou pelo estilo (abre a Galeria). */}
+      <View style={st.search}>
+        <Ionicons name="search-outline" size={17} color={colors.muted} />
+        <TextInput value={q} onChangeText={(v) => (setQ(v), seg !== 'galeria' && v ? (setSeg('galeria'), setOpenPl(null)) : null)} onSubmitEditing={() => q.trim().length >= 2 && setBuscado({ termo: q.trim(), youtube: true })} placeholder="Pesquisar música pelo nome, artista ou estilo" placeholderTextColor={colors.muted} style={st.searchInput} returnKeyType="search" />
+        {q ? (
+          <TouchableOpacity onPress={() => setQ('')} accessibilityLabel="Limpar a pesquisa">
+            <Ionicons name="close-circle" size={18} color={colors.muted} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+      {/* Um clipe que o Realyz indica: só uma linha com a fotinho (muda a cada vez). */}
+      {!q.trim() ? <ClipeSugerido /> : null}
       {/* Plano: ouvir é grátis com propaganda; o Premium tira a propaganda (3 meses grátis). */}
       <View style={st.plan}>
         <Ionicons name={plan.on ? 'sparkles' : 'megaphone-outline'} size={18} color={colors.text} />
@@ -302,20 +310,12 @@ export default function MusicTab() {
 
       {seg === 'galeria' ? (
         <>
-          {/* Pesquisa logo no topo: pelo nome da música, do artista ou pelo estilo. */}
-          <View style={st.search}>
-            <Ionicons name="search-outline" size={17} color={colors.muted} />
-            <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => q.trim().length >= 2 && setBuscado({ termo: q.trim(), youtube: true })} placeholder="Pesquisar música pelo nome, artista ou estilo" placeholderTextColor={colors.muted} style={st.searchInput} returnKeyType="search" />
-            {q ? (
-              <TouchableOpacity onPress={() => setQ('')} accessibilityLabel="Limpar a pesquisa">
-                <Ionicons name="close-circle" size={18} color={colors.muted} />
-              </TouchableOpacity>
-            ) : null}
-          </View>
           {/* Enquanto digita: as músicas de fora (Apple) aparecem logo aqui embaixo, e as do Realyz depois. */}
           {buscado.termo && q.trim() ? <BuscaExterna termo={buscado.termo} youtube={buscado.youtube} /> : null}
           {/* Reels dos artistas: vídeos curtos com a música deles (quem tem pacote aparece mais). */}
           {!q.trim() ? <ReelsStrip title="Reels dos artistas" reels={reelsArtistas} /> : null}
+          {/* As coleções de clipes da pessoa (tocar numa toca todos em sequência). */}
+          {!q.trim() ? <MinhasColecoesClipes /> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 8 }}>
             {[null, ...MUSIC_GENRES].map((g) => (
               <TouchableOpacity key={g || 'todos'} style={[st.chip, (genre || estiloBuscado) === g && st.chipOn]} onPress={() => (!g && estiloBuscado ? setQ('') : setGenre(g))}>
