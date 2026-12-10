@@ -320,12 +320,13 @@ export function ClipesFloat({ bottom = 150 }) {
   const FP = require('./FloatPlayers');
   const musicaNaBolinha = FP.useMusicBolinha();
   const desk = Platform.OS === 'web' && win.width >= 900;
-  // Tela cheia do Realyz: o nosso botão (não o do YouTube, que fica desligado: no Android ele travava
-  // o app ao voltar para a janela). No celular gira SÓ o player: o app fica em pé e a página atrás
-  // não se mexe (girar o app inteiro com o clipe tocando fechava o Realyz). No site, a tela cheia do navegador.
+  // Tela cheia do Realyz: deitar o celular ou o nosso botão (o do YouTube fica desligado: no Android
+  // ele travava o app ao voltar para a janela). No app gira SÓ o player: a página fica em pé atrás.
+  // No site pelo celular, deitar também abre a tela cheia (a página fica escondida atrás); levantou,
+  // volta à janelinha. No computador, só pelo botão (tela cheia do navegador).
   const PIP = require('../pip');
   const clipeNaJanela = ab.indice != null && !!fila[ab.indice] && !mini && !grande;
-  const rotSite = PIP.useVideoRotate(Platform.OS === 'web' && clipeNaJanela);
+  const rotSite = PIP.useVideoRotate(Platform.OS === 'web' && clipeNaJanela, { celularNoSite: true });
   const rotCel = PIP.useGiroSoDoClipe(Platform.OS !== 'web' && clipeNaJanela);
   const rot = Platform.OS === 'web' ? rotSite : rotCel;
   useEffect(() => {
