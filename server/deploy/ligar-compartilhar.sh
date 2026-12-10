@@ -6,7 +6,28 @@
 set -euo pipefail
 CF=/etc/caddy/Caddyfile
 [ -f "$CF" ] || { echo "Sem Caddyfile: nada a fazer."; exit 0; }
-grep -q "# realyz-compartilhar" "$CF" && { echo "✅ Links de compartilhar já ligados."; exit 0; }
+if grep -q "# realyz-compartilhar" "$CF"; then
+  # Já ligados: só falta a vaga (/vaga/) e a página das empresas (/empresas)?
+  grep -q "handle /vaga/\*" "$CF" && { echo "✅ Links de compartilhar já ligados."; exit 0; }
+  cp "$CF" "$CF.antes-vagas"
+  python3 - "$CF" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+bloco = "\thandle /u/* {\n\t\treverse_proxy 127.0.0.1:8080\n\t}\n"
+novo = bloco + "\thandle /vaga/* {\n\t\treverse_proxy 127.0.0.1:8080\n\t}\n\thandle /empresas {\n\t\treverse_proxy 127.0.0.1:8080\n\t}\n"
+if bloco in s:
+    s = s.replace(bloco, novo, 1)
+    open(p, 'w').write(s)
+PY
+  if caddy validate --config "$CF" >/dev/null 2>&1; then
+    systemctl reload caddy && echo "✅ Links de vagas (/vaga/) e /empresas ligados em realyz.com.br"
+  else
+    cp "$CF.antes-vagas" "$CF"
+    echo "⚠️ O Caddy não aceitou a mudança: voltei o Caddyfile como estava."
+  fi
+  exit 0
+fi
 grep -q "^realyz.com.br, www.realyz.com.br {" "$CF" || { echo "Site realyz.com.br ainda não está neste servidor (rode ligar-site.sh). Os links usam api.realyz.com.br por enquanto."; exit 0; }
 cp "$CF" "$CF.antes-compartilhar"
 python3 - "$CF" <<'PY'
@@ -22,6 +43,12 @@ novo = '''realyz.com.br, www.realyz.com.br {
 		reverse_proxy 127.0.0.1:8080
 	}
 	handle /u/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /vaga/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /empresas {
 		reverse_proxy 127.0.0.1:8080
 	}
 	handle {

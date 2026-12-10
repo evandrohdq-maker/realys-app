@@ -100,7 +100,7 @@ export default function JobsScreen({ explore }) {
     return (
       <Screen>
         <Title sub="Vagas de empresas reais, com indicação automática">Empregos</Title>
-        <EmpregosReal inicio={explore && explore.seg === 'minhas' ? 'minhas' : 'vagas'} />
+        <EmpregosReal inicio={explore && ['minhas', 'empresa'].includes(explore.seg) ? explore.seg : 'vagas'} vagaId={explore && explore.vaga} pedido={explore && explore.at} />
         <TouchableOpacity onPress={() => setExemplos(true)} style={{ alignSelf: 'center', padding: 12 }}>
           <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>Ver vagas e extras de exemplo</Text>
         </TouchableOpacity>

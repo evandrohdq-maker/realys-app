@@ -19,6 +19,12 @@ realyz.com.br, www.realyz.com.br {
 	handle /u/* {
 		reverse_proxy 127.0.0.1:8080
 	}
+	handle /vaga/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /empresas {
+		reverse_proxy 127.0.0.1:8080
+	}
 	handle {
 		root * /opt/realys/www/site
 		try_files {path} /index.html

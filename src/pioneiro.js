@@ -21,8 +21,15 @@ export function parametrosDoSite() {
     const titular = q.get('titular');
     if (area) lidos.pioneiro = { area: area.slice(0, 30), vendedor: (q.get('v') || '').slice(0, 60), titularWhatsapp: (q.get('tw') || '').replace(/\D/g, '').slice(0, 13) };
     if (titular) lidos.titular = titular.slice(0, 120);
-    if (area || titular) {
-      ['pioneiro', 'v', 'tw', 'titular'].forEach((k) => q.delete(k));
+    // Link da vaga (grupo do WhatsApp): ?vaga=<id> → cadastro e, depois dele, a vaga aberta.
+    // Link das empresas: ?empresa=vagas → cadastro de empresa e, depois dele, Minhas vagas.
+    const vaga = (q.get('vaga') || '').replace(/[^\w-]/g, '').slice(0, 60);
+    const empresa = q.get('empresa');
+    if (vaga) lidos.vaga = vaga;
+    if (empresa) lidos.empresa = true;
+    if (vaga || empresa) guardarIntencaoVaga({ vaga: vaga || null, empresa: !!empresa });
+    if (area || titular || vaga || empresa) {
+      ['pioneiro', 'v', 'tw', 'titular', 'vaga', 'empresa'].forEach((k) => q.delete(k));
       const resto = q.toString();
       window.history.replaceState(null, '', window.location.pathname + (resto ? '?' + resto : '') + window.location.hash);
     }
@@ -30,6 +37,18 @@ export function parametrosDoSite() {
   } catch (e) {}
   return lidos;
 }
+
+// Link de vaga ou de empresa: guarda até a pessoa entrar (pode levar o cadastro inteiro).
+const KEY_VAGA = 'realyz.vaga.intencao';
+export const guardarIntencaoVaga = (x) => AsyncStorage.setItem(KEY_VAGA, JSON.stringify({ ...x, em: Date.now() })).catch(() => {});
+export async function lerIntencaoVaga() {
+  try {
+    const x = JSON.parse((await AsyncStorage.getItem(KEY_VAGA)) || 'null');
+    if (x && Date.now() - (x.em || 0) < 3 * 86400000) return x;
+  } catch (e) {}
+  return null;
+}
+export const limparIntencaoVaga = () => AsyncStorage.removeItem(KEY_VAGA).catch(() => {});
 
 // A vaga escolhida no link do vendedor espera o cadastro terminar.
 export const guardarIntencao = (x) => AsyncStorage.setItem(KEY, JSON.stringify({ ...x, em: Date.now() })).catch(() => {});

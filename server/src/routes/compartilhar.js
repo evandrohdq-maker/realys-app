@@ -1,6 +1,8 @@
 // Compartilhar fora do Realyz: a página que abre quando alguém toca no link ou lê o QR Code.
 //   GET /p/:id        → post (só post público de perfil aberto, ou de página)
 //   GET /u/:username  → perfil (só perfil aberto, empresa ou prestador)
+//   GET /vaga/:id     → vaga de emprego (para o grupo do WhatsApp; leva ao cadastro e à vaga)
+//   GET /empresas     → para empresas: como divulgar vagas grátis (leva ao cadastro de empresa)
 // É uma página leve (HTML), com as etiquetas og: para o WhatsApp e as outras redes mostrarem
 // a prévia com foto. Quem não tem o Realyz vê o conteúdo e o botão "Baixar o Realyz".
 // Conteúdo de amigos, perfil fechado, story, removido ou marcado como falso: nunca aparece aqui.
@@ -19,7 +21,7 @@ const corta = (s, n) => {
 };
 const ESTRELA = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L14.2 9.8 L23 12 L14.2 14.2 L12 23 L9.8 14.2 L1 12 L9.8 9.8 Z" fill="#D9BC72"/></svg>';
 
-function pagina({ titulo, descricao, imagem, url, apiBase, corpo }) {
+function pagina({ titulo, descricao, imagem, url, apiBase, corpo, botoes }) {
   const og = [
     ['og:site_name', 'Realyz'],
     ['og:type', 'website'],
@@ -55,6 +57,12 @@ header{display:flex;align-items:center;gap:10px;margin-bottom:18px}header b{lett
 .b{display:block;text-align:center;text-decoration:none;font-weight:700;border-radius:999px;padding:14px}
 .b1{background:#D9BC72;color:#14120E}.b2{border:1.5px solid #E6DAC0;color:#7A5806;background:#fff}
 .lema{text-align:center;color:#5B564B;font-size:13px;margin-top:18px}
+.vaga h1{font-size:21px;margin:0 0 4px}.vaga .emp{color:#5B564B;font-size:14px}.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{background:#F5EFE2;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;color:#3F3A2E}.tag.ouro{background:#D9BC72;color:#14120E}.tag.raio{background:#14120E;color:#F5C331}
+.lin{margin-top:10px;font-size:14px}.lin b{display:block;font-size:12px;color:#7A5806;letter-spacing:1px;text-transform:uppercase;margin-bottom:2px}
+.aviso{background:#14120E;color:#fff;border-radius:18px;padding:16px;margin-top:16px;font-size:14px}.aviso b{color:#F5C331}.aviso ul{margin:8px 0 0;padding-left:18px}
+.passos{counter-reset:p;list-style:none;padding:0;margin:0}.passos li{counter-increment:p;position:relative;padding:10px 0 10px 44px;border-bottom:1px solid #F0E9DA}
+.passos li:before{content:counter(p);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:#14120E;color:#F5C331;font-weight:800;display:flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -62,8 +70,8 @@ header{display:flex;align-items:center;gap:10px;margin-bottom:18px}header b{lett
 <header>${ESTRELA}<b>REALYZ</b></header>
 ${corpo}
 <div class="btns">
-<a class="b b1" href="${esc(apiBase)}/baixar/realyz.apk">Baixar o Realyz</a>
-<a class="b b2" href="${SITE}">Abrir no site</a>
+${botoes || `<a class="b b1" href="${esc(apiBase)}/baixar/realyz.apk">Baixar o Realyz</a>
+<a class="b b2" href="${SITE}">Abrir no site</a>`}
 </div>
 <p class="lema">Pessoas reais. Negócios reais.</p>
 </main>
@@ -71,7 +79,11 @@ ${corpo}
 </html>`;
 }
 
-export default function compartilharRoutes(r, { db, cfg }) {
+import { makeCartaoVaga } from '../cartaoVaga.js';
+import { readFileSync } from 'node:fs';
+
+export default function compartilharRoutes(r, { db, cfg, ff }) {
+  const cartaoVaga = ff ? makeCartaoVaga({ ff, cfg }) : null;
   // Endereço público do servidor (para as fotos e o download do APK). PUBLIC_URL no .env; sem ele,
   // o endereço por onde a pessoa chegou.
   const baseDe = (req) => cfg.publicUrl || `https://${String(req.headers['x-forwarded-host'] || req.headers.host || 'api.realyz.com.br').split(',')[0].trim()}`;
@@ -165,4 +177,123 @@ export default function compartilharRoutes(r, { db, cfg }) {
     },
     { auth: false }
   );
+  // ---------- Vaga (link para o grupo do WhatsApp) ----------
+  // Qualquer pessoa vê a vaga; "Quero esta vaga" leva ao cadastro do Realyz e, depois dele, direto
+  // para a vaga. O aviso explica que a mesma conta serve para todas as vagas e para o resto do app.
+  const UNID = { mes: 'por mês', dia: 'por dia', hora: 'por hora', turno: 'por turno' };
+  const TIPO = { clt: 'CLT', temporario: 'Temporário', extra: 'Extra', freela: 'Freela', estagio: 'Estágio' };
+  const brl = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const dataBR = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
+  const AVISO_CONTA = `<div class="aviso"><b>Cadastro grátis, uma conta para tudo.</b> Com o mesmo cadastro você se candidata a <b>todas as vagas</b> do Realyz e recebe aviso quando abrir uma que combina com você.
+<ul><li>O Realyz é também <b>rede social</b>, <b>compras</b> e <b>serviços</b>, com pessoas e empresas verificadas.</li>
+<li>Quer trabalhar por conta? A gente te ajuda a <b>abrir o seu MEI</b> e prestar serviço pela plataforma.</li>
+<li>Se candidatar e divulgar vagas é <b>sempre grátis</b>.</li></ul></div>`;
+  r.get(
+    '/vaga/:id',
+    ({ params, req, res }) => {
+      const base = baseDe(req);
+      const id = String(params.id || '').slice(0, 60);
+      const url = aqui(req, `/vaga/${encodeURIComponent(id)}`);
+      const v = db.prepare('SELECT v.*, u.name AS empresa, u.photo AS foto, u.status AS u_status FROM vagas v JOIN users u ON u.id = v.empresa_id WHERE v.id = ?').get(id);
+      if (!v || v.u_status !== 'ativo') return indisponivel(req, res, url, 'Esta vaga não está mais disponível.');
+      let d = {};
+      try {
+        d = JSON.parse(v.dados);
+      } catch (e) {}
+      const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+      const fechada = v.status !== 'aberta' || (d.urgente && d.data && d.data < hoje);
+      const valor = d.salario ? `${brl(d.salario)} ${UNID[d.salarioUnidade] || ''}` : '';
+      const quando = d.urgente ? `${d.data === hoje ? 'Hoje' : dataBR(d.data)}${d.horaInicio ? `, das ${d.horaInicio}${d.horaFim ? ` às ${d.horaFim}` : ''}` : ''}` : d.horaInicio ? `Das ${d.horaInicio}${d.horaFim ? ` às ${d.horaFim}` : ''}` : '';
+      const tags = [
+        d.urgente ? '<span class="tag raio">⚡ Extra para hoje</span>' : '',
+        TIPO[d.tipo] ? `<span class="tag ouro">${esc(TIPO[d.tipo])}</span>` : '',
+        d.escala ? `<span class="tag">${esc(d.escala)}</span>` : '',
+        valor ? `<span class="tag">${esc(valor)}</span>` : '',
+        d.urgente && d.qtd > 1 ? `<span class="tag">${d.qtd} vagas</span>` : '',
+      ].join('');
+      const linha = (rot, val) => (val ? `<div class="lin"><b>${esc(rot)}</b>${esc(val)}</div>` : '');
+      const foto = abs(base, v.foto);
+      const quero = `${SITE}/?vaga=${encodeURIComponent(v.id)}`;
+      // Prévia no WhatsApp: o cartão de convite da vaga (imagem com título, valor e horário).
+      const cartaoUrl = cartaoVaga ? aqui(req, `/vaga/${encodeURIComponent(v.id)}/cartao.png`) : null;
+      responder(
+        res,
+        200,
+        pagina({
+          titulo: `${d.urgente ? '⚡ ' : ''}${d.titulo || 'Vaga'} · ${v.empresa}`,
+          descricao: corta([valor, quando, d.cidade].filter(Boolean).join(' · ') || 'Vaga de emprego no Realyz. Candidate-se grátis.', 180),
+          imagem: cartaoUrl || foto,
+          url,
+          apiBase: base,
+          corpo: `<section class="card vaga">${quemHtml(v.empresa, 'Empresa verificada no Realyz', foto)}<div class="txt" style="padding-top:0">
+<h1>${esc(d.titulo || 'Vaga')}</h1>${fechada ? '<div class="lin"><b>Vaga encerrada</b>Veja outras vagas abertas no Realyz.</div>' : ''}
+<div class="tags">${tags}</div>
+${linha('Quando', quando)}${linha('Dias', (d.dias || []).join(', '))}${linha('Turnos', (d.turnos || []).join(', '))}
+${linha('Benefícios', (d.beneficios || []).join(' · '))}${linha('Como chegar', (d.transporte || []).join(' · '))}
+${linha('Local', [d.endereco, d.cidade].filter(Boolean).join(' · '))}${linha('Precisa ter', (d.itens || []).join(' · '))}
+${d.descricao ? `<div class="lin"><b>Sobre a vaga</b>${esc(corta(d.descricao, 1500))}</div>` : ''}</div></section>${AVISO_CONTA}`,
+          botoes: `<a class="b b1" href="${esc(quero)}">${fechada ? 'Ver outras vagas' : d.urgente ? 'Quero este extra' : 'Quero esta vaga'}</a>
+<a class="b b2" href="${esc(base)}/baixar/realyz.apk">Baixar o app do Realyz</a>`,
+        })
+      );
+    },
+    { auth: false }
+  );
+
+  // Cartão de convite da vaga (PNG 1080 x 1080): prévia do link e imagem para o grupo ou o Status.
+  r.get(
+    '/vaga/:id/cartao.png',
+    async ({ params, res }) => {
+      const v = db.prepare('SELECT v.*, u.name AS empresa, u.status AS u_status FROM vagas v JOIN users u ON u.id = v.empresa_id WHERE v.id = ?').get(String(params.id || '').slice(0, 60));
+      if (!v || v.u_status !== 'ativo' || !cartaoVaga) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Cartão não encontrado.');
+      }
+      let d = {};
+      try {
+        d = JSON.parse(v.dados);
+      } catch (e) {}
+      const arq = await cartaoVaga(v.id, d, v.empresa, `${SITE}/vaga/${v.id}`);
+      if (!arq) {
+        res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Cartão indisponível agora.');
+      }
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300', 'Content-Disposition': `inline; filename="vaga-${v.id}.png"` });
+      res.end(readFileSync(arq));
+    },
+    { auth: false }
+  );
+
+  // ---------- Para empresas (link para mandar às empresas que divulgam vagas nos grupos) ----------
+  r.get(
+    '/empresas',
+    ({ req, res }) => {
+      const base = baseDe(req);
+      responder(
+        res,
+        200,
+        pagina({
+          titulo: 'Divulgue suas vagas no Realyz (grátis)',
+          descricao: 'Cole o texto da vaga, publique em segundos e mande o link no grupo. Candidatos verificados, indicados e organizados.',
+          url: aqui(req, '/empresas'),
+          apiBase: base,
+          corpo: `<section class="card"><div class="txt"><h1 style="font-size:21px;margin:0 0 6px">Sua empresa contratando? Divulgue grátis no Realyz.</h1>
+Publicar vaga e receber candidatos é <b>sempre grátis</b>. Você continua mandando no grupo do WhatsApp, só que agora com o link da vaga: os candidatos chegam organizados, com currículo, e não pelo seu privado.</div></section>
+<section class="card" style="margin-top:14px"><div class="txt"><b style="color:#7A5806;letter-spacing:1px;font-size:12px">COMO DIVULGAR SUA VAGA</b>
+<ol class="passos">
+<li><b>Cadastre a empresa</b> com o CNPJ (MEI vale). Leva 3 minutos.</li>
+<li>Em <b>Empregos › Minhas vagas</b>, toque em <b>Anunciar vaga</b> e <b>cole o texto</b> que você manda no grupo. O Realyz preenche a vaga sozinho: função, salário, horário, escala e benefícios.</li>
+<li>Confira e publique. Precisa de gente hoje? Marque <b>Extra para hoje</b>: quem faz a função e está perto recebe o aviso na hora, e o primeiro que aceitar fica com a vaga.</li>
+<li>Toque em <b>Mandar no WhatsApp</b> e poste o link no grupo, como sempre. O link já aparece com o <b>cartão de convite</b> da vaga, que também pode ir como imagem no grupo ou no Status.</li>
+<li>Os candidatos aparecem em <b>Minhas vagas</b>, com currículo e compatibilidade. O Realyz também mostra os <b>indicados</b> que combinam, para você convidar.</li>
+</ol></div></section>
+<div class="aviso"><b>Tudo num lugar só:</b> RH com candidatos e andamento (vista, entrevista, contratado), equipe, vendas e clientes. Empresas e pessoas verificadas, sem perfil falso.</div>`,
+          botoes: `<a class="b b1" href="${SITE}/?empresa=vagas">Cadastrar minha empresa grátis</a>
+<a class="b b2" href="${esc(base)}/baixar/realyz.apk">Baixar o app do Realyz</a>`,
+        })
+      );
+    },
+    { auth: false }
+  );
+
 }
