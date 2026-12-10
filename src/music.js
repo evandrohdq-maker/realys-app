@@ -85,12 +85,22 @@ export const creditoLivre = () => [...new Set((data.acervoArtistas || []).map((a
 // ---------- Músicas de verdade (servidor do Realyz) ----------
 // Faixas publicadas pelos artistas no servidor: entram na Galeria para todo mundo (id "srv_").
 const full = (u) => (u && u.startsWith('/') ? API_URL + u : u);
+// A mesma música (mesmo nome e mesmo artista) aparece uma vez só na lista.
+const semRepetir = (lista) => {
+  const visto = new Set();
+  return lista.filter((t) => {
+    const k = `${String(t.title || '').trim().toLowerCase()}|${String(t.artist || '').trim().toLowerCase()}`;
+    if (visto.has(k)) return false;
+    visto.add(k);
+    return true;
+  });
+};
 export async function loadAcervo() {
   if (!serverOn()) return;
   const r = await api('GET', '/acervo');
   data = {
     ...data,
-    acervo: porEstilo((r.faixas || []).map((f) => ({ id: f.id, acervoId: f.id, title: f.title, artist: f.artist, artistId: f.artistId, genre: f.genre, emoji: '🎵', cover: full(f.cover), price: 0, free: true, license: f.license, source: f.source || null, plays: f.plays, url: full(f.url), album: f.album, albumYear: f.albumYear, acervo: true }))),
+    acervo: porEstilo(semRepetir((r.faixas || []).map((f) => ({ id: f.id, acervoId: f.id, title: f.title, artist: f.artist, artistId: f.artistId, genre: f.genre, emoji: '🎵', cover: full(f.cover), price: 0, free: true, license: f.license, source: f.source || null, plays: f.plays, url: full(f.url), album: f.album, albumYear: f.albumYear, acervo: true })))),
     acervoArtistas: (r.artistas || []).map((a) => ({ ...a, foto: full(a.foto), capa: full(a.capa) })),
   };
   save();
