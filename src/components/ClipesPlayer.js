@@ -31,6 +31,9 @@ function VideoYoutube({ videoId, onFim }) {
   const fim = useRef(onFim);
   fim.current = onFim;
   const [inicio] = useState(() => Math.max(0, Math.floor(parouEm.get(videoId) || 0)));
+  // Clipe tocando: o "abrir Lotus" (microfone sempre ouvindo) desliga. Sem isso ele ouvia o próprio
+  // clipe, achava que chamaram a Lotus (abria a caixa com o teclado) e o microfone pausava o vídeo.
+  require('../somAberto').useSomAberto(true);
   const frame = useRef(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;

@@ -335,6 +335,8 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
   const esc = useBarraEscondida();
   const ultima = useRef(null);
   const ins = useSafeAreaInsets();
+  // Música ou rádio do Realyz tocando: o "abrir Lotus" também desliga (o microfone pausaria o som).
+  require('../somAberto').useSomAberto(ativa && (n.status === 'tocando' || n.status === 'carregando'));
   if (!ativa || oculto || desk) return null; // no computador o player fica no menu da esquerda
   const { trackById, nextTrack, openArtist } = require('../music');
   const { pauseRadio, resumeRadio, StationLogo } = require('./RadioKit');
