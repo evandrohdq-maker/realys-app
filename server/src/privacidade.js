@@ -255,6 +255,7 @@ export function makePrivacidade({ db, cfg, biometria, hub, push }) {
       tentar('DELETE FROM testimonials WHERE from_id = ? OR to_id = ?', userId, userId);
       tentar('DELETE FROM grupo_membros WHERE user_id = ?', userId);
       tentar('DELETE FROM espaco_membros WHERE user_id = ?', userId);
+      tentar('UPDATE avaliacoes_extra SET texto = NULL WHERE de_id = ?', userId); // a nota fica (sem nome), o comentário sai
       // A conta fica só como "Conta excluída" (as compras, vendas e mensagens antigas apontam para ela).
       db.prepare(
         `UPDATE users SET name = 'Conta excluída', username = ?, doc = NULL, email = NULL, phone = NULL, pass_hash = NULL, photo = NULL, about = '', privacy = 'ninguem', status = 'bloqueado', bloqueio_motivo = 'Conta excluída a pedido do titular', exclusao_em = NULL, excluida_em = ? WHERE id = ?`

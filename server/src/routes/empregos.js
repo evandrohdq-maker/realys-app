@@ -139,13 +139,21 @@ export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }
       lng: Number.isFinite(Number(b.lng)) && b.lng !== null && b.lng !== '' ? Number(b.lng) : null,
     };
   };
+  // Nota dos extras (média de 1 a 5 e quantas avaliações): de quem trabalhou e de cada empresa.
+  const notaDe = (id) => {
+    const r = db.prepare('SELECT AVG(nota) m, COUNT(*) n FROM avaliacoes_extra WHERE para_id = ?').get(id);
+    return r && r.n ? { media: Math.round(r.m * 10) / 10, n: r.n } : null;
+  };
+  // Já dá para avaliar: o dia do extra chegou (no próprio dia, depois do horário de saída, ou depois).
+  const podeAvaliarData = (d) => !!(d.urgente && d.data && d.data <= hojeBR());
+  const jaAvaliou = (vagaId, de, para) => !!db.prepare('SELECT 1 FROM avaliacoes_extra WHERE vaga_id = ? AND de_id = ? AND para_id = ?').get(vagaId, de, para);
   const vagaView = (v, extra = {}) => {
     const d = ler(v.dados);
     const e = userById(v.empresa_id);
     const confirmados = d.urgente ? db.prepare(`SELECT COUNT(*) n FROM candidaturas WHERE vaga_id = ? AND status = 'confirmado'`).get(v.id).n : 0;
     return {
       id: v.id, ...d, funcaoLabel: FUNCAO_LABEL[d.funcao] || d.funcao, empresa: e ? e.name : '', empresaId: v.empresa_id, status: v.status, createdAt: v.created_at,
-      ...(d.urgente ? { confirmados, restam: Math.max(0, (d.qtd || 1) - confirmados) } : {}),
+      ...(d.urgente ? { confirmados, restam: Math.max(0, (d.qtd || 1) - confirmados), notaEmpresa: notaDe(v.empresa_id) } : {}),
       // Link para mandar no grupo do WhatsApp: abre a vaga mesmo sem conta e leva ao cadastro.
       link: `${SITE}/vaga/${v.id}`,
       ...extra,
@@ -311,7 +319,10 @@ export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }
     const cv = c ? ler(c.dados) : {};
     const m = compatibilidade(cv, d, c && c.lat != null ? { lat: c.lat, lng: c.lng } : null);
     const visivel = !['convidado', 'recusou'].includes(k.status);
+    const extraFeito = k.status === 'confirmado' && podeAvaliarData(d);
     return {
+      nota: visivel ? notaDe(k.user_id) : null,
+      ...(extraFeito ? { podeAvaliar: !jaAvaliou(k.vaga_id, d._empresaId, k.user_id) } : {}),
       id: k.id,
       status: k.status,
       origem: k.origem,
@@ -324,7 +335,7 @@ export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }
   };
   r.get('/vagas/minhas', ({ user }) =>
     db.prepare('SELECT * FROM vagas WHERE empresa_id = ? ORDER BY created_at DESC').all(user.id).map((v) => {
-      const d = ler(v.dados);
+      const d = { ...ler(v.dados), _empresaId: v.empresa_id };
       const ks = db.prepare('SELECT * FROM candidaturas WHERE vaga_id = ? ORDER BY updated_at DESC').all(v.id);
       const ja = new Set(ks.map((k) => k.user_id));
       return vagaView(v, {
@@ -362,9 +373,14 @@ export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }
 
   // Candidato: convites e candidaturas.
   r.get('/candidaturas', ({ user }) =>
-    db.prepare('SELECT k.*, v.dados, v.empresa_id, v.status AS vaga_status, v.created_at AS vaga_at FROM candidaturas k JOIN vagas v ON v.id = k.vaga_id WHERE k.user_id = ? ORDER BY k.updated_at DESC').all(user.id).map((k) =>
-      vagaView({ id: k.vaga_id, dados: k.dados, empresa_id: k.empresa_id, status: k.vaga_status, created_at: k.vaga_at }, { candidatura: { id: k.id, status: k.status, origem: k.origem } })
-    )
+    db.prepare('SELECT k.*, v.dados, v.empresa_id, v.status AS vaga_status, v.created_at AS vaga_at FROM candidaturas k JOIN vagas v ON v.id = k.vaga_id WHERE k.user_id = ? ORDER BY k.updated_at DESC').all(user.id).map((k) => {
+      const d = ler(k.dados);
+      const feito = k.status === 'confirmado' && podeAvaliarData(d);
+      return vagaView({ id: k.vaga_id, dados: k.dados, empresa_id: k.empresa_id, status: k.vaga_status, created_at: k.vaga_at }, {
+        candidatura: { id: k.id, status: k.status, origem: k.origem },
+        ...(feito ? { podeAvaliar: !jaAvaliou(k.vaga_id, user.id, k.empresa_id) } : {}),
+      });
+    })
   );
   r.post('/candidaturas/:id/responder', ({ params, body, user }) => {
     const k = db.prepare(`SELECT * FROM candidaturas WHERE id = ? AND user_id = ? AND status = 'convidado'`).get(params.id, user.id);
@@ -393,6 +409,27 @@ export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }
     db.prepare(`UPDATE vagas SET status = 'fechada' WHERE id = ?`).run(v.id);
     return { ok: true };
   });
+
+  // Avaliar depois do extra: a empresa avalia quem trabalhou (para = id da pessoa); a pessoa avalia a
+  // empresa (sem "para"). Só quem estava confirmado, a partir do dia do extra, uma vez por vaga.
+  r.post('/vagas/:id/avaliar', ({ params, body, user }) => {
+    const v = db.prepare('SELECT * FROM vagas WHERE id = ?').get(String(params.id));
+    if (!v) fail(404, 'Vaga não encontrada.');
+    const d = ler(v.dados);
+    if (!d.urgente) fail(400, 'A avaliação é para os extras.');
+    if (!podeAvaliarData(d)) fail(400, 'Dá para avaliar a partir do dia do extra.');
+    const nota = Math.round(Number(body && body.nota));
+    if (!(nota >= 1 && nota <= 5)) fail(400, 'Dê uma nota de 1 a 5 estrelas.');
+    const comentario = texto(body && body.texto, 300) || null;
+    const ehEmpresa = v.empresa_id === user.id;
+    const para = ehEmpresa ? String((body && body.para) || '') : v.empresa_id;
+    const trabalhador = ehEmpresa ? para : user.id;
+    if (!db.prepare(`SELECT 1 FROM candidaturas WHERE vaga_id = ? AND user_id = ? AND status = 'confirmado'`).get(v.id, trabalhador)) fail(403, ehEmpresa ? 'Essa pessoa não estava confirmada neste extra.' : 'Você não estava confirmado neste extra.');
+    if (jaAvaliou(v.id, user.id, para)) fail(409, 'Você já avaliou.');
+    db.prepare('INSERT INTO avaliacoes_extra (id, vaga_id, de_id, para_id, nota, texto, created_at) VALUES (?,?,?,?,?,?,?)').run(newId('ax'), v.id, user.id, para, nota, comentario, now());
+    hub.send(para, 'extra_avaliado', { vagaId: v.id, titulo: d.titulo, nota });
+    return { ok: true, nota: notaDe(para) };
+  }, { status: 201 });
 
   // (Depois das outras rotas /vagas/...: "minhas" não pode cair aqui como se fosse o id.)
   // Uma vaga (link do WhatsApp aberto no app): com a compatibilidade e a minha candidatura.
