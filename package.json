@@ -29,6 +29,7 @@
     "expo-image-manipulator": "*",
     "expo-image-picker": "*",
     "expo-intent-launcher": "*",
+    "expo-keep-awake": "*",
     "expo-local-authentication": "*",
     "expo-location": "*",
     "expo-notifications": "*",

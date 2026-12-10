@@ -347,6 +347,23 @@ export function ClipesFloat({ bottom = 150 }) {
     } else setComercial(false);
   }, [i]);
   useEffect(() => setParado(false), [i]);
+  // Clipe do YouTube tocando: a tela não apaga sozinha (com a tela apagada o Android pausa o clipe,
+  // como no app do YouTube). Pausou, minimizou, fechou ou saiu do app: a tela volta a apagar normal.
+  // Música, rádio e TV do Realyz não precisam: tocam com a tela apagada.
+  const telaAcesa = i != null && !!fila[i] && !mini && !parado;
+  useEffect(() => {
+    if (!telaAcesa) return undefined;
+    let KA = null;
+    try {
+      KA = require('expo-keep-awake');
+      KA.activateKeepAwakeAsync('realyz-clipe').catch(() => {});
+    } catch (e) {}
+    return () => {
+      try {
+        KA && KA.deactivateKeepAwake('realyz-clipe');
+      } catch (e) {}
+    };
+  }, [telaAcesa]);
   const c = i != null ? fila[i] : null;
   if (!c) return null;
   const temAnterior = i > 0;
