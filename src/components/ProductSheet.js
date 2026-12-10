@@ -14,6 +14,7 @@ import { stockOf } from '../productOptions';
 import { isFoodStore } from '../data';
 import { isServerId, cotarFreteProduto, ultimoCep, guardarCep, preferirFrete } from '../serverShop';
 import { EscolherEndereco, principal } from './Enderecos';
+import { SeloIlustrativa } from './Ilustrativa';
 
 let EV = null;
 try {
@@ -155,6 +156,7 @@ function Sheet({ p }) {
           </View>
 
           <View style={{ padding: 16 }}>
+            {p.ilustrativa ? <SeloIlustrativa style={{ marginBottom: 6 }} /> : null}
             {p.launch || p.isNew ? <Text style={st.newTag}>LANÇAMENTO</Text> : null}
             <Text style={st.name}>{p.name}</Text>
             <TouchableOpacity onPress={() => (closeProduct(), dispatch({ type: 'OPEN_COMPANY', id: p.storeId }))}>

@@ -49,7 +49,11 @@ export function aplicarVitrine(state) {
   ];
   // Produto de exemplo só fica se a loja de exemplo dele ficou (produtos da própria empresa ficam sempre).
   const products = [
-    ...D.products.filter((p) => ficam.has(p.storeId)).map((p) => marca(atual(state.products, p.id) || p)),
+    // Nome, preço, fotos e ficha vêm sempre do arquivo (o aparelho pode ter guardado uma versão antiga).
+    ...D.products.filter((p) => ficam.has(p.storeId)).map((p) => {
+      const a = atual(state.products, p.id);
+      return marca(a ? { ...a, name: p.name, price: p.price, photos: p.photos, description: p.description, specs: p.specs } : p);
+    }),
     ...state.products.filter((p) => !DEMO_PRODUCTS.has(p.id)),
   ];
   const nProv = sobra(vit, 'servicos', D.providers.length);
