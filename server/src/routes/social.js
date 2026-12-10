@@ -241,14 +241,28 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     const kind = body.kind === 'story' ? 'story' : 'post';
     const text = str(body.text, 'o texto', { optional: true, max: 2200 });
     const media = str(body.media, 'a mídia', { optional: true, max: 300 }) || null;
-    // Link de fora (vídeo, post de outra rede, loja, propaganda): só no post do feed.
+    // Link de fora (vídeo, post de outra rede, loja, propaganda): no post do feed. No registro (story),
+    // só o cartão de um clipe do YouTube (abre no player do Realyz; o som não sai do clipe).
     let link = null;
-    if (body.link && kind === 'post') {
+    const ehClipe = typeof body.link === 'string' && /^https:\/\/(www\.|m\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{6,}/i.test(body.link);
+    if (body.link && (kind === 'post' || ehClipe)) {
       if (!limparUrl(body.link)) fail(400, 'Link inválido. Use um endereço que comece com https://');
-      link = await previaDoLink(body.link);
+      link = await previaDoLink(body.link).catch(() => null);
+      // Clipe do YouTube: se a prévia do site não vier, o cartão é montado com a capa do próprio YouTube.
+      if (!link && ehClipe) {
+        const v = /(?:v=|youtu\.be\/)([\w-]{6,})/.exec(body.link)[1];
+        link = { url: `https://www.youtube.com/watch?v=${v}`, site: 'youtube.com', title: 'Clipe', desc: '', image: `https://i.ytimg.com/vi/${v}/hqdefault.jpg` };
+      }
       if (!link) fail(400, 'Esse link não pode ser usado.');
       if (link.venda) fail(422, VENDA_FORA, 'venda_fora');
       delete link.venda;
+      // Clipe: o nome do artista vai junto (o cartão mostra "Ouvir no Realyz" se ele tem músicas aqui).
+      if (ehClipe) {
+        link.clipe = true;
+        const art = str(body.linkArtista, 'o artista', { optional: true, max: 120 });
+        if (art) link.artist = art;
+        if (typeof body.linkTitulo === 'string' && body.linkTitulo.trim()) link.title = body.linkTitulo.trim().slice(0, 200);
+      }
     }
     if (!text && !media && !link) fail(400, 'Escreva algo, escolha uma foto ou cole um link.');
     const m = moderateText(text, 'publico');

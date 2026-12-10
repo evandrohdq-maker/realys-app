@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ClipeCard, videoDoLink } from '../../../components/LinkCard';
 import { KeyboardLift } from '../../../keyboard';
 import { PHOTO_RULE } from '../../../moderation';
 import { View, StyleSheet, Modal, TouchableOpacity, ScrollView, Pressable, Platform, Image, Alert } from 'react-native';
@@ -244,6 +245,9 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
             />
             <StoryEffectOverlay effect={item.effect} />
           </View>
+        ) : item.link && videoDoLink(item.link.url) ? (
+          // Registro com clipe do YouTube: fundo escuro; o cartão fica por cima das áreas de toque (lá embaixo).
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0D1A' }]} />
         ) : item.showCard ? (
           <View style={[StyleSheet.absoluteFill, { justifyContent: 'center' }]}>
             <ShowStoryCard card={item.showCard} style={{ borderRadius: 0, width: '100%' }} />
@@ -267,6 +271,12 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
           <Pressable style={{ flex: 3 }} onPress={prev} onLongPress={() => setPaused(true)} onPressOut={() => setPaused(false)} delayLongPress={180} />
           <Pressable style={{ flex: 7 }} onPress={next} onLongPress={() => setPaused(true)} onPressOut={() => setPaused(false)} delayLongPress={180} />
         </View>
+        {item.link && videoDoLink(item.link.url) && !item.video && !item.image ? (
+          <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', paddingHorizontal: 18 }]} pointerEvents="box-none">
+            {/* Tocar no cartão: o registro fecha e o clipe abre no player do Realyz. */}
+            <ClipeCard link={item.link} escuro antes={onClose} />
+          </View>
+        ) : null}
 
         <View style={[styles.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
           <View style={styles.bars}>

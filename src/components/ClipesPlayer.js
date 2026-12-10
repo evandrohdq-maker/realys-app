@@ -251,7 +251,7 @@ export function ClipesFloat({ bottom = 150 }) {
   const [comercial, setComercial] = useState(false);
   const [, mexeu] = useState(0);
   const [porNaColecao, setPorNaColecao] = useState(null);
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const fila = ab.fila;
   useEffect(() => {
     setI(ab.indice);
@@ -289,7 +289,19 @@ export function ClipesFloat({ bottom = 150 }) {
   const temProximo = i < fila.length - 1;
   const proximo = () => (temProximo ? setI(i + 1) : null);
   const curtido = curtidos.has(c.id);
-  const compartilhar = () => Share.share({ message: `${c.title} · ${c.artist}\n${c.link}` }).catch(() => {});
+  const compartilharFora = () => Share.share({ message: `${c.title} · ${c.artist}\n${c.link}` }).catch(() => {});
+  // Compartilhar: o cartão do clipe nos Registros ou no feed (abre no player do Realyz; o som não sai
+  // do clipe). Artista com músicas no Realyz ganha o botão "Ouvir no Realyz" no cartão.
+  const compartilhar = () => {
+    const link = { url: c.link, title: c.title, artist: c.artist, image: c.cover || null, site: 'youtube.com', clipe: true };
+    const nome = state.user ? state.user.name : 'Você';
+    Alert.alert('Compartilhar o clipe', 'Vai como um cartão: quem tocar assiste no Realyz.', [
+      { text: 'Nos meus Registros', onPress: () => (dispatch({ type: 'PUBLISH_STORY', item: { id: 'clp' + Date.now(), text: '', link, time: 'agora', views: 0, at: Date.now() } }), Alert.alert('Publicado nos Registros ✅', 'O clipe fica nos seus Registros por 24 horas.')) },
+      { text: 'No Início (feed)', onPress: () => (dispatch({ type: 'POST_PUBLISH', post: { id: 'clp' + Date.now(), text: '', image: null, link, likes: 0, comments: 0, time: 'agora', author: nome } }), Alert.alert('Publicado no Início ✅')) },
+      { text: 'Outros apps', onPress: compartilharFora },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  };
   const naColecao = (state.clipesColecoes || []).some((k) => k.itens.some((x) => x.id === c.id));
   const video = comercial ? <ComercialRealyz key={`c${i}-${ab.n}`} grande={grande} onFim={() => setComercial(false)} /> : <VideoYoutube videoId={c.videoId} onFim={proximo} />;
 
@@ -346,6 +358,9 @@ export function ClipesFloat({ bottom = 150 }) {
           </TouchableOpacity>
           <TouchableOpacity onPress={() => setPorNaColecao(c)} style={st.janBtn} accessibilityLabel="Pôr numa coleção de clipes">
             <Ionicons name={naColecao ? 'albums' : 'albums-outline'} size={16} color={OURO} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={compartilhar} style={st.janBtn} accessibilityLabel="Compartilhar o clipe nos Registros ou no Início">
+            <Ionicons name="paper-plane-outline" size={16} color={OURO} />
           </TouchableOpacity>
           {fila.length > 1 ? <Text style={st.janQt}>{i + 1}/{fila.length}</Text> : null}
         </View>
