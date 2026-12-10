@@ -44,7 +44,7 @@ import CategoryMenu from './src/components/CategoryMenu';
 import UpdateGate from './src/components/UpdateGate';
 import AvisoConexao from './src/components/AvisoConexao';
 import AcordoPioneiro from './src/components/AcordoPioneiro';
-import { parametrosDoSite } from './src/pioneiro';
+import { parametrosDoSite, lerIntencaoVaga, limparIntencaoVaga } from './src/pioneiro';
 import { loginTitular } from './src/api';
 import { userFromServer, usarConta } from './src/serverAuth';
 import { AdminSystem, NoteModal, SYSTEM_MAP } from './src/screens/admin/AdminSystem';
@@ -1158,8 +1158,20 @@ function Root() {
           dispatch({ type: 'LOGIN', user });
         })
         .catch((e) => Alert.alert('Link do titular', (e && e.message) || 'Este link não vale mais. Peça um novo para quem fez o cadastro.'));
-    } else if (p.pioneiro && !state.user) setEntrada('cadastro');
+    } else if ((p.pioneiro || p.vaga || p.empresa) && !state.user) setEntrada('cadastro');
   }, [state.ready]);
+  // Veio pelo link de uma vaga (ou pelo link das empresas): depois de entrar, abre a vaga (ou Minhas vagas).
+  const contaId = state.user && (state.user.serverId || state.user.name);
+  useEffect(() => {
+    if (!contaId) return undefined;
+    let t = null;
+    lerIntencaoVaga().then((x) => {
+      if (!x) return;
+      limparIntencaoVaga();
+      t = setTimeout(() => dispatch({ type: 'NAV_REQUEST', go: x.vaga ? { tab: 'vagas', vaga: x.vaga } : { tab: 'vagas', seg: 'empresa' } }), 900);
+    });
+    return () => clearTimeout(t);
+  }, [contaId]);
   return (
     <>
       <StatusBar style="dark" />

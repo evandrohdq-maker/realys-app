@@ -5,7 +5,7 @@
 // - Vagas para você com a % de compatibilidade e o porquê; convites e candidaturas com o andamento.
 // - Empresa: anunciar vaga, ver os indicados (sem nome) e convidar; candidatos com nome e currículo.
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Switch, Alert, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Switch, Alert, ActivityIndicator, Share, Linking, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
@@ -24,6 +24,62 @@ import { NIVEIS, DIAS, TURNOS, ITENS } from '../extras';
 const full = (u) => (u && u.startsWith('/') ? API_URL + u : u);
 const brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const UNID = { mes: 'por mês', dia: 'por dia', hora: 'por hora', turno: 'por turno' };
+// Especificações da vaga (as mesmas do servidor).
+const BENEFICIOS = ['Vale-transporte', 'Vale-refeição', 'Vale-alimentação', 'Refeição no local', 'Plano de saúde', 'Plano odontológico', 'Cesta básica', 'Gorjeta', 'Comissão', 'Uniforme', 'Bônus por meta', 'Seguro de vida'];
+const TRANSPORTE = ['Ônibus perto', 'Transporte da empresa', 'Estacionamento', 'Precisa de moto ou carro', 'Ajuda de combustível'];
+const ESCALAS = [['5x2', '5x2 · 2 folgas'], ['6x1', '6x1 · 1 folga'], ['12x36', '12x36'], ['Fins de semana', 'Fins de semana'], ['Folguista', 'Folguista'], ['Horário flexível', 'Flexível']];
+const hojeISO = (mais = 0) => {
+  const d = new Date(Date.now() + mais * 86400000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const dataBR = (iso) => (iso === hojeISO() ? 'hoje' : iso === hojeISO(1) ? 'amanhã' : iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
+const horaOk = (h) => /^([01]\d|2[0-3]):[0-5]\d$/.test(h || '');
+const mascaraHora = (v) => {
+  const d = String(v || '').replace(/\D/g, '').slice(0, 4);
+  return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
+};
+// Texto pronto para o grupo do WhatsApp, com o link da vaga.
+export function textoDaVaga(v) {
+  const valor = v.salario ? `${brl(v.salario)} ${UNID[v.salarioUnidade] || ''}` : '';
+  const quando = v.urgente ? `${dataBR(v.data)}${v.horaInicio ? `, das ${v.horaInicio}${v.horaFim ? ` às ${v.horaFim}` : ''}` : ''}` : v.horaInicio ? `das ${v.horaInicio}${v.horaFim ? ` às ${v.horaFim}` : ''}` : '';
+  return [
+    `${v.urgente ? '⚡ EXTRA ' : '💼 VAGA '}· ${v.titulo}`,
+    v.empresa ? `🏢 ${v.empresa}` : '',
+    valor ? `💰 ${valor}` : '',
+    quando ? `🕐 ${quando}` : '',
+    v.escala ? `📅 Escala ${v.escala}` : '',
+    (v.beneficios || []).length ? `✅ ${v.beneficios.join(', ')}` : '',
+    '',
+    `Candidate-se grátis pelo Realyz: ${v.link}`,
+  ].filter((x, i) => x || i === 6).join('\n');
+}
+export function mandarNoWhatsApp(v) {
+  const t = textoDaVaga(v);
+  const url = `https://wa.me/?text=${encodeURIComponent(t)}`;
+  if (Platform.OS === 'web') return Linking.openURL(url).catch(() => {});
+  return Linking.openURL(`whatsapp://send?text=${encodeURIComponent(t)}`).catch(() => Share.share({ message: t }).catch(() => {}));
+}
+// Detalhes da vaga em linhas curtas (benefícios, como chegar, horário, escala).
+function Especificacoes({ v }) {
+  const linhas = [
+    v.horaInicio ? ['time-outline', `Das ${v.horaInicio}${v.horaFim ? ` às ${v.horaFim}` : ''}`] : null,
+    v.escala ? ['calendar-outline', `Escala ${v.escala}`] : null,
+    (v.beneficios || []).length ? ['gift-outline', v.beneficios.join(' · ')] : null,
+    (v.transporte || []).length ? ['bus-outline', v.transporte.join(' · ')] : null,
+    v.endereco || v.cidade ? ['location-outline', [v.endereco, v.cidade].filter(Boolean).join(' · ')] : null,
+  ].filter(Boolean);
+  if (!linhas.length) return null;
+  return (
+    <View style={{ marginTop: 6 }}>
+      {linhas.map(([ic, t]) => (
+        <View key={ic} style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 3 }}>
+          <Ionicons name={ic} size={14} color={colors.primaryDark} style={{ marginTop: 2, marginRight: 6 }} />
+          <Text style={[st.muted, { flex: 1, color: colors.text }]}>{t}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 const Chip = ({ on, label, onPress, icon }) => (
   <TouchableOpacity onPress={onPress} style={[st.chip, on && st.chipOn]} accessibilityState={{ selected: !!on }}>
@@ -251,17 +307,45 @@ export function CurriculoEditor({ onClose, onSalvo }) {
 // ---------- Vaga (empresa) ----------
 function VagaForm({ onClose, onCriada }) {
   const insets = useSafeAreaInsets();
-  const [f, setF] = useState({ titulo: '', funcao: 'garcom', nivel: 'ja-fiz', tipo: 'clt', salario: '', salarioUnidade: 'mes', dias: [], turnos: [], itens: [], descricao: '' });
+  const [f, setF] = useState({ titulo: '', funcao: 'garcom', nivel: 'ja-fiz', tipo: 'clt', salario: '', salarioUnidade: 'mes', dias: [], turnos: [], itens: [], descricao: '', beneficios: [], transporte: [], escala: '', horaInicio: '', horaFim: '', endereco: '', urgente: false, data: hojeISO(), qtd: 1 });
   const [busy, setBusy] = useState(false);
+  const [colado, setColado] = useState('');
+  const [lendo, setLendo] = useState(false);
+  // Colar o texto do WhatsApp: o Realyz preenche a vaga e a empresa só confere.
+  const preencher = async () => {
+    if (colado.trim().length < 8) return Alert.alert('Colar a vaga', 'Cole aqui o mesmo texto que você manda no grupo do WhatsApp.');
+    setLendo(true);
+    try {
+      const x = await api('POST', '/vagas/ler-texto', { texto: colado });
+      setF((a) => ({
+        ...a,
+        ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length))),
+        salario: x.salario ? String(x.salario).replace('.', ',') : a.salario,
+        qtd: x.qtd || a.qtd,
+        data: x.data || a.data,
+      }));
+      Alert.alert('Vaga preenchida', x.funcao ? 'Confira os campos abaixo e publique.' : 'Preenchi o que deu. Escolha a função abaixo e confira o resto.');
+    } catch (e) {
+      Alert.alert('Colar a vaga', e.message);
+    } finally {
+      setLendo(false);
+    }
+  };
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const tog = (k, v) => setF((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
   const publicar = async () => {
     if (f.titulo.trim().length < 3) return Alert.alert('Título', 'Ex.: Garçom para o rodízio de sexta e sábado.');
+    if ((f.horaInicio && !horaOk(f.horaInicio)) || (f.horaFim && !horaOk(f.horaFim))) return Alert.alert('Horário', 'Use o formato 18:00.');
+    if (f.urgente && !f.horaInicio) return Alert.alert('Extra para hoje', 'Diga a hora de chegar.');
     setBusy(true);
     try {
       const pt = await getDevicePoint().catch(() => null);
-      const v = await api('POST', '/vagas', { ...f, salario: f.salario ? Number(String(f.salario).replace(',', '.')) : null, ...(pt ? { lat: pt.lat, lng: pt.lon } : {}) });
-      Alert.alert('Vaga publicada', v.indicados ? `O Realyz já achou ${v.indicados} pessoa(s) que combinam. Veja em Indicados e convide.` : 'Quando aparecer alguém que combina, você vê em Indicados.');
+      const v = await api('POST', '/vagas', { ...f, tipo: f.urgente ? 'extra' : f.tipo, salario: f.salario ? Number(String(f.salario).replace(/\./g, '').replace(',', '.')) : null, ...(pt ? { lat: pt.lat, lng: pt.lon } : {}) });
+      Alert.alert(
+        f.urgente ? 'Extra publicado ⚡' : 'Vaga publicada',
+        `${f.urgente ? 'Quem faz a função e está perto já recebeu o aviso. O primeiro que aceitar fica com a vaga.' : v.indicados ? `O Realyz já achou ${v.indicados} pessoa(s) que combinam. Veja em Indicados e convide.` : 'Quando aparecer alguém que combina, você vê em Indicados.'}\n\nMande o link no grupo do WhatsApp: quem tocar já cai na vaga.`,
+        [{ text: 'Depois' }, { text: 'Mandar no WhatsApp', onPress: () => mandarNoWhatsApp(v) }]
+      );
       onCriada && onCriada();
       onClose();
     } catch (e) {
@@ -275,6 +359,35 @@ function VagaForm({ onClose, onCriada }) {
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
         <Head title="Anunciar vaga" onClose={onClose} action="Publicar" onAction={publicar} busy={busy} />
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
+          {/* Atalho: colar o mesmo texto do grupo do WhatsApp. */}
+          <View style={st.colar}>
+            <Text style={[st.title, { color: '#F5C331' }]}>Colar a vaga do WhatsApp</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12.5, marginTop: 2 }}>Cole o texto que você manda no grupo. O Realyz preenche função, salário, horário, escala e benefícios.</Text>
+            <TextInput value={colado} onChangeText={setColado} placeholder="Ex.: Preciso de garçom extra hoje das 18h às 00h, diária R$ 120 + gorjeta" placeholderTextColor="rgba(255,255,255,0.45)" multiline style={[st.input, { minHeight: 70, textAlignVertical: 'top', backgroundColor: 'rgba(255,255,255,0.08)', color: '#fff', borderColor: 'rgba(245,195,49,0.4)' }]} />
+            <TouchableOpacity onPress={lendo ? undefined : preencher} style={[st.btn, { marginTop: 8, alignSelf: 'flex-start', backgroundColor: '#F5C331' }]} accessibilityLabel="Preencher a vaga com o texto colado">
+              {lendo ? <ActivityIndicator color="#0B1124" /> : <Ionicons name="sparkles" size={16} color="#0B1124" />}
+              <Text style={[st.btnTxt, { color: '#0B1124' }]}>Preencher a vaga</Text>
+            </TouchableOpacity>
+          </View>
+          {/* Extra para hoje: avisa na hora quem está perto; o primeiro que aceitar fica com a vaga. */}
+          <View style={[st.card, { flexDirection: 'row', alignItems: 'center', marginTop: 12, borderWidth: 1.5, borderColor: f.urgente ? '#F5C331' : 'transparent' }]}>
+            <Ionicons name="flash" size={22} color={f.urgente ? '#C9A227' : colors.muted} />
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={st.title}>Extra para hoje</Text>
+              <Text style={st.muted}>Precisa de gente para um dia só? Quem faz a função e está perto recebe o aviso na hora.</Text>
+            </View>
+            <Switch value={f.urgente} onValueChange={(on) => setF((x) => ({ ...x, urgente: on, tipo: on ? 'extra' : x.tipo === 'extra' ? 'clt' : x.tipo, salarioUnidade: on && x.salarioUnidade === 'mes' ? 'dia' : x.salarioUnidade }))} />
+          </View>
+          {f.urgente ? (
+            <>
+              <Text style={st.sec}>Dia</Text>
+              <View style={st.wrap}>
+                {[0, 1, 2].map((n) => <Chip key={n} on={f.data === hojeISO(n)} label={n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : dataBR(hojeISO(2))} onPress={() => set('data', hojeISO(n))} />)}
+              </View>
+              <Text style={st.sec}>Quantas pessoas</Text>
+              <View style={st.wrap}>{[1, 2, 3, 4, 5, 8, 10].map((n) => <Chip key={n} on={f.qtd === n} label={String(n)} onPress={() => set('qtd', n)} />)}</View>
+            </>
+          ) : null}
           <Text style={st.sec}>Título</Text>
           <TextInput value={f.titulo} onChangeText={(v) => set('titulo', v)} placeholder="Ex.: Garçom para o rodízio" placeholderTextColor={colors.muted} style={st.input} />
           <Text style={st.sec}>Função</Text>
@@ -288,8 +401,25 @@ function VagaForm({ onClose, onCriada }) {
             <TextInput value={f.salario} onChangeText={(v) => set('salario', v)} placeholder="2200" placeholderTextColor={colors.muted} keyboardType="decimal-pad" style={[st.input, { flex: 1, marginRight: 8 }]} />
             {Object.entries(UNID).map(([k, l]) => <Chip key={k} on={f.salarioUnidade === k} label={l.replace('por ', '/')} onPress={() => set('salarioUnidade', k)} />)}
           </View>
+          <Text style={st.sec}>Horário</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TextInput value={f.horaInicio} onChangeText={(v) => set('horaInicio', mascaraHora(v))} placeholder="Entrada 18:00" placeholderTextColor={colors.muted} keyboardType="number-pad" style={[st.input, { flex: 1, marginRight: 8 }]} />
+            <TextInput value={f.horaFim} onChangeText={(v) => set('horaFim', mascaraHora(v))} placeholder="Saída 00:00" placeholderTextColor={colors.muted} keyboardType="number-pad" style={[st.input, { flex: 1 }]} />
+          </View>
+          {!f.urgente ? (
+            <>
+              <Text style={st.sec}>Escala</Text>
+              <View style={st.wrap}>{ESCALAS.map(([k, l]) => <Chip key={k} on={f.escala === k} label={l} onPress={() => set('escala', f.escala === k ? '' : k)} />)}</View>
+            </>
+          ) : null}
           <Text style={st.sec}>Turnos</Text>
           <View style={st.wrap}>{TURNOS.map((t) => <Chip key={t.key} on={f.turnos.includes(t.key)} label={t.label} onPress={() => tog('turnos', t.key)} />)}</View>
+          <Text style={st.sec}>Benefícios</Text>
+          <View style={st.wrap}>{BENEFICIOS.map((b) => <Chip key={b} on={f.beneficios.includes(b)} label={b} onPress={() => tog('beneficios', b)} />)}</View>
+          <Text style={st.sec}>Como chegar</Text>
+          <View style={st.wrap}>{TRANSPORTE.map((b) => <Chip key={b} on={f.transporte.includes(b)} label={b} onPress={() => tog('transporte', b)} />)}</View>
+          <Text style={st.sec}>Endereço ou bairro</Text>
+          <TextInput value={f.endereco} onChangeText={(v) => set('endereco', v)} placeholder="Ex.: Centro, perto da praça" placeholderTextColor={colors.muted} style={st.input} />
           <Text style={st.sec}>Dias</Text>
           <View style={st.wrap}>{DIAS.map((d) => <Chip key={d.key} on={f.dias.includes(d.key)} label={d.label} onPress={() => tog('dias', d.key)} />)}</View>
           <Text style={st.sec}>Precisa ter</Text>
@@ -311,8 +441,42 @@ function MinhasVagas({ recarregar }) {
   }, [load, recarregar]);
   const convidar = (v, i) => api('POST', `/vagas/${v.id}/convidar`, { ref: i.ref }).then(() => (Alert.alert('Convite enviado', 'Quando a pessoa aceitar, você vê o nome e o currículo dela.'), load())).catch((e) => Alert.alert('Convite', e.message));
   const andamento = (k, status) => api('POST', `/candidaturas/${k.id}/status`, { status }).then(load).catch((e) => Alert.alert('Candidato', e.message));
+  const { dispatch } = useStore();
+  const [comoAberto, setComoAberto] = useState(false);
   return (
     <View>
+      {/* Como divulgar: os passos (sempre à mão) e o atalho para o RH. */}
+      <TouchableOpacity style={st.colar} onPress={() => setComoAberto((x) => !x)} activeOpacity={0.9} accessibilityLabel="Como divulgar sua vaga">
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Ionicons name="megaphone" size={18} color="#F5C331" />
+          <Text style={[st.title, { color: '#F5C331', flex: 1, marginLeft: 8 }]}>Como divulgar sua vaga (grátis)</Text>
+          <Ionicons name={comoAberto ? 'chevron-up' : 'chevron-down'} size={18} color="#F5C331" />
+        </View>
+        {comoAberto ? (
+          <View style={{ marginTop: 8 }}>
+            {[
+              'Toque em Anunciar vaga e cole o texto que você manda no grupo. O Realyz preenche sozinho.',
+              'Confira função, salário, horário, escala e benefícios, e publique.',
+              'Precisa de gente hoje? Ligue Extra para hoje: quem está perto recebe o aviso na hora.',
+              'Toque em Mandar no WhatsApp e poste no grupo, como sempre, agora com o link da vaga.',
+              'Os candidatos chegam aqui com currículo e compatibilidade. Mude o andamento: entrevista, contratar.',
+            ].map((t, i) => (
+              <View key={i} style={{ flexDirection: 'row', marginTop: 6 }}>
+                <Text style={{ color: '#F5C331', fontWeight: '900', width: 20 }}>{i + 1}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.88)', flex: 1, fontSize: 13 }}>{t}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </TouchableOpacity>
+      <TouchableOpacity style={[st.card, { flexDirection: 'row', alignItems: 'center', marginTop: 10 }]} onPress={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'rh' } })} accessibilityLabel="Abrir o RH da empresa">
+        <Ionicons name="people-circle-outline" size={22} color={colors.primary} />
+        <View style={{ flex: 1, marginLeft: 10 }}>
+          <Text style={st.title}>RH da empresa</Text>
+          <Text style={st.muted}>Equipe, funcionários, convites de trabalho e setores.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      </TouchableOpacity>
       <TouchableOpacity style={[st.card, { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: colors.primary }]} onPress={() => setNova(true)}>
         <Ionicons name="add-circle" size={22} color={colors.primary} />
         <View style={{ flex: 1, marginLeft: 10 }}>
@@ -323,8 +487,16 @@ function MinhasVagas({ recarregar }) {
       {vagas == null ? <ActivityIndicator color={colors.primary} /> : null}
       {(vagas || []).map((v) => (
         <View key={v.id} style={st.card}>
-          <Text style={st.title}>{v.titulo}{v.status === 'fechada' ? ' · fechada' : ''}</Text>
+          {v.urgente ? <Text style={st.raio}>⚡ EXTRA · {dataBR(v.data)}{v.horaInicio ? ` às ${v.horaInicio}` : ''} · {v.confirmados || 0} de {v.qtd || 1} confirmado(s)</Text> : null}
+          <Text style={st.title}>{v.titulo}{v.status === 'fechada' ? (v.urgente ? ' · preenchida' : ' · fechada') : ''}</Text>
           <Text style={st.muted}>{funcaoEmprego(v.funcao)} · {(TIPOS.find((t) => t.key === v.tipo) || {}).label}{v.salario ? ` · ${brl(v.salario)} ${UNID[v.salarioUnidade] || ''}` : ''}</Text>
+          <Especificacoes v={v} />
+          {v.link ? (
+            <TouchableOpacity onPress={() => mandarNoWhatsApp(v)} style={[st.btn, { marginTop: 10, alignSelf: 'flex-start', backgroundColor: '#1FAF54' }]} accessibilityLabel="Mandar a vaga no WhatsApp">
+              <Ionicons name="logo-whatsapp" size={16} color="#fff" />
+              <Text style={[st.btnTxt, { color: '#fff' }]}>Mandar no WhatsApp</Text>
+            </TouchableOpacity>
+          ) : null}
           <Text style={st.sec}>Candidatos ({v.candidatos.length})</Text>
           {v.candidatos.map((k) => (
             <View key={k.id} style={{ marginTop: 6 }}>
@@ -365,9 +537,65 @@ function MinhasVagas({ recarregar }) {
   );
 }
 
-export default function EmpregosReal({ inicio = 'vagas' }) {
+// Cartão de uma vaga (lista e vaga aberta pelo link): extra com "Aceitar", as especificações e o
+// compartilhar (qualquer pessoa pode mandar a vaga para um amigo ou para o grupo).
+function VagaCard({ v, onCandidatar, onAceitar, onDesistir, destaque }) {
+  const confirmado = v.minha && v.minha.status === 'confirmado';
+  return (
+    <View style={[st.card, (destaque || v.urgente) && st.destaque]}>
+      {v.urgente ? <Text style={st.raio}>⚡ EXTRA · {dataBR(v.data)}{v.horaInicio ? ` às ${v.horaInicio}` : ''}{v.restam != null ? ` · ${v.restam > 0 ? `${v.restam} vaga(s)` : 'preenchida'}` : ''}</Text> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Text style={st.title}>{v.titulo}</Text>
+          <Text style={st.muted}>{v.empresa} · {(TIPOS.find((t) => t.key === v.tipo) || {}).label}{v.salario ? ` · ${brl(v.salario)} ${UNID[v.salarioUnidade] || ''}` : ''}</Text>
+        </View>
+        {v.pct != null ? <View style={[st.pct, { backgroundColor: v.pct >= 75 ? colors.success : v.pct >= 50 ? colors.primary : '#9A9384' }]}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{v.pct}%</Text></View> : null}
+      </View>
+      {v.porques && v.porques.length ? <Text style={[st.muted, { marginTop: 4 }]}>Combina: {v.porques.join(' · ')}</Text> : null}
+      <Especificacoes v={v} />
+      {v.descricao ? <Text style={{ color: colors.text, marginTop: 6 }} numberOfLines={destaque ? 12 : 3}>{v.descricao}</Text> : null}
+      <View style={[st.wrap, { marginTop: 8, alignItems: 'center' }]}>
+        {v.minhaVaga ? (
+          <Text style={[st.muted, { fontWeight: '700', marginRight: 10 }]}>Esta vaga é sua.</Text>
+        ) : v.vencida || (v.status && v.status !== 'aberta' && !confirmado) ? (
+          <Text style={[st.muted, { fontWeight: '700', marginRight: 10 }]}>{v.urgente ? 'Extra preenchido ou encerrado' : 'Vaga encerrada'}</Text>
+        ) : confirmado ? (
+          <>
+            <Text style={[st.muted, { fontWeight: '800', color: colors.success, marginRight: 10 }]}>Você está confirmado ✅</Text>
+            <Chip label="Não vou poder ir" onPress={() => onDesistir(v)} />
+          </>
+        ) : v.minha ? (
+          <Text style={[st.muted, { fontWeight: '700', marginRight: 10 }]}>{STATUS_CAND[v.minha.status] || v.minha.status}</Text>
+        ) : (
+          <TouchableOpacity style={[st.btn, { marginRight: 8 }, v.urgente && { backgroundColor: '#C9A227' }]} onPress={() => (v.urgente ? onAceitar(v) : onCandidatar(v))} accessibilityLabel={v.urgente ? 'Aceitar o extra' : 'Candidatar-me'}>
+            {v.urgente ? <Ionicons name="flash" size={15} color="#fff" /> : null}
+            <Text style={st.btnTxt}>{v.urgente ? 'Aceitar o extra' : 'Candidatar-me'}</Text>
+          </TouchableOpacity>
+        )}
+        {v.link ? (
+          <TouchableOpacity onPress={() => mandarNoWhatsApp(v)} style={{ padding: 6 }} accessibilityLabel="Mandar esta vaga no WhatsApp">
+            <Ionicons name="logo-whatsapp" size={22} color="#1FAF54" />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+export default function EmpregosReal({ inicio = 'vagas', vagaId = null, pedido = 0 }) {
   const { state } = useStore();
   const [aba, setAba] = useState(inicio);
+  useEffect(() => setAba(inicio), [inicio, pedido]);
+  // Veio pelo link da vaga (grupo do WhatsApp) ou pelo aviso do extra: a vaga aparece no topo.
+  const [aberta, setAberta] = useState(null);
+  const [aplicarDepois, setAplicarDepois] = useState(null); // sem currículo: depois de salvar, candidata sozinho
+  const carregarAberta = useCallback(() => {
+    if (!vagaId) return setAberta(null);
+    api('GET', `/vagas/${vagaId}`).then(setAberta).catch(() => setAberta({ erro: true }));
+  }, [vagaId]);
+  useEffect(() => {
+    if (conectado(state)) carregarAberta();
+  }, [carregarAberta, pedido]);
   const [vagas, setVagas] = useState(null);
   const [minhas, setMinhas] = useState(null);
   const [temCv, setTemCv] = useState(null);
@@ -383,10 +611,20 @@ export default function EmpregosReal({ inicio = 'vagas' }) {
     if (conectado(state)) load();
   }, [load]);
   if (!conectado(state)) return null;
+  const recarregar = () => (load(), carregarAberta());
   const candidatar = (v) =>
     api('POST', `/vagas/${v.id}/candidatar`)
-      .then(() => (Alert.alert('Candidatura enviada', `${v.empresa} recebe seu currículo e as fotos que você escolheu.`), load()))
-      .catch((e) => (e.code === 'sem_curriculo' ? setEditando(true) : Alert.alert('Candidatura', e.message)));
+      .then(() => (Alert.alert('Candidatura enviada', `${v.empresa} recebe seu currículo e as fotos que você escolheu. Com o mesmo currículo você se candidata a qualquer outra vaga do Realyz.`), recarregar()))
+      .catch((e) => (e.code === 'sem_curriculo' ? (setAplicarDepois({ v, extra: false }), setEditando(true)) : Alert.alert('Candidatura', e.message)));
+  const aceitar = (v) =>
+    api('POST', `/vagas/${v.id}/aceitar-extra`)
+      .then(() => (Alert.alert('Extra confirmado ✅', `${v.empresa} já sabe que você vai. ${v.horaInicio ? `Chegue às ${v.horaInicio}` : 'Combine o horário'}${v.endereco ? ` em ${v.endereco}` : ''}. Se não puder ir, avise pelo botão "Não vou poder ir" para a vaga voltar para outra pessoa.`), recarregar()))
+      .catch((e) => (e.code === 'sem_curriculo' ? (setAplicarDepois({ v, extra: true }), setEditando(true)) : (Alert.alert('Extra', e.message), recarregar())));
+  const desistir = (v) =>
+    Alert.alert('Não vai poder ir?', 'A vaga volta a ficar aberta para outra pessoa, e a empresa é avisada.', [
+      { text: 'Voltar' },
+      { text: 'Não vou poder ir', style: 'destructive', onPress: () => api('POST', `/vagas/${v.id}/desistir-extra`).then(recarregar).catch((e) => Alert.alert('Extra', e.message)) },
+    ]);
   const responder = (k, aceitar) => api('POST', `/candidaturas/${k.candidatura.id}/responder`, { aceitar }).then(load).catch((e) => Alert.alert('Convite', e.message));
   const convites = (minhas || []).filter((k) => k.candidatura.status === 'convidado');
   const abas = [
@@ -396,6 +634,21 @@ export default function EmpregosReal({ inicio = 'vagas' }) {
   ];
   return (
     <View>
+      {/* Vaga aberta pelo link do WhatsApp ou pelo aviso: no topo, com o aviso do que o cadastro dá. */}
+      {vagaId && aberta && !aberta.erro ? (
+        <>
+          <VagaCard v={aberta} destaque onCandidatar={candidatar} onAceitar={aceitar} onDesistir={desistir} />
+          {!aberta.minha && !aberta.minhaVaga ? (
+            <View style={[st.colar, { marginBottom: 10 }]}>
+              <Text style={[st.title, { color: '#F5C331' }]}>Uma conta para todas as vagas</Text>
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 4, lineHeight: 18 }}>
+                Seu currículo no Realyz vale para esta e para todas as outras vagas, e o Realyz te avisa quando abrir uma que combina com você. Aqui também tem rede social, compras e serviços. Quer trabalhar por conta? A gente te ajuda a abrir o seu MEI e prestar serviço pela plataforma.
+              </Text>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+      {vagaId && aberta && aberta.erro ? <Text style={[st.muted, { marginBottom: 10 }]}>Essa vaga não está mais disponível. Veja as outras abaixo.</Text> : null}
       {/* Quem ainda não tem currículo: um convite de verdade para se cadastrar. */}
       {temCv === false ? (
         <View style={st.hero}>
@@ -473,23 +726,8 @@ export default function EmpregosReal({ inicio = 'vagas' }) {
         <>
           {vagas == null ? <ActivityIndicator color={colors.primary} /> : null}
           {vagas && !vagas.length ? <Text style={st.muted}>Ainda não tem vaga aberta de empresas da sua região. Ative o currículo: quando abrir uma vaga que combina com você, o Realyz te avisa.</Text> : null}
-          {(vagas || []).map((v) => (
-            <View key={v.id} style={st.card}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={st.title}>{v.titulo}</Text>
-                  <Text style={st.muted}>{v.empresa} · {(TIPOS.find((t) => t.key === v.tipo) || {}).label}{v.salario ? ` · ${brl(v.salario)} ${UNID[v.salarioUnidade] || ''}` : ''}</Text>
-                </View>
-                {v.pct != null ? <View style={[st.pct, { backgroundColor: v.pct >= 75 ? colors.success : v.pct >= 50 ? colors.primary : '#9A9384' }]}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{v.pct}%</Text></View> : null}
-              </View>
-              {v.porques && v.porques.length ? <Text style={[st.muted, { marginTop: 4 }]}>Combina: {v.porques.join(' · ')}</Text> : null}
-              {v.descricao ? <Text style={{ color: colors.text, marginTop: 4 }} numberOfLines={3}>{v.descricao}</Text> : null}
-              {v.minha ? (
-                <Text style={[st.muted, { marginTop: 8, fontWeight: '700' }]}>{STATUS_CAND[v.minha.status] || v.minha.status}</Text>
-              ) : (
-                <TouchableOpacity style={[st.btn, { marginTop: 8, alignSelf: 'flex-start' }]} onPress={() => candidatar(v)}><Text style={st.btnTxt}>Candidatar-me</Text></TouchableOpacity>
-              )}
-            </View>
+          {(vagas || []).filter((v) => !aberta || v.id !== aberta.id).map((v) => (
+            <VagaCard key={v.id} v={v} onCandidatar={candidatar} onAceitar={aceitar} onDesistir={desistir} />
           ))}
         </>
       ) : null}
@@ -513,7 +751,18 @@ export default function EmpregosReal({ inicio = 'vagas' }) {
       ) : null}
 
       {aba === 'empresa' ? <MinhasVagas /> : null}
-      {editando ? <CurriculoEditor onClose={() => setEditando(false)} onSalvo={load} /> : null}
+      {editando ? (
+        <CurriculoEditor
+          onClose={() => (setEditando(false), setAplicarDepois(null))}
+          onSalvo={() => {
+            load();
+            // Veio de "Candidatar-me" / "Aceitar o extra" sem currículo: termina o que a pessoa queria.
+            const p = aplicarDepois;
+            setAplicarDepois(null);
+            if (p) setTimeout(() => (p.extra ? aceitar(p.v) : candidatar(p.v)), 400);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -556,4 +805,7 @@ const st = StyleSheet.create({
   check: { position: 'absolute', top: 8, right: 8, backgroundColor: colors.primary, borderRadius: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   addFoto: { width: 70, height: 70, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   pct: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4 },
+  colar: { backgroundColor: '#0B1124', borderRadius: 16, padding: 14 },
+  raio: { color: '#9A7A12', fontWeight: '900', fontSize: 11.5, letterSpacing: 0.5, marginBottom: 2 },
+  destaque: { borderWidth: 2, borderColor: '#F5C331' },
 });

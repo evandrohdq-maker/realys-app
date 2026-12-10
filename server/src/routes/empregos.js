@@ -6,9 +6,14 @@ import { join } from 'node:path';
 import { createHmac } from 'node:crypto';
 import { fail, newId, now, str, money, oneOf } from '../http.js';
 import { TIPOS_CURRICULO, extrairTexto, sugerirDoTexto, FUNCOES } from '../lerCurriculo.js';
-import { compatibilidade, perfilCombina, TIPOS_VAGA, FUNCAO_LABEL, NIVEL_N } from '../empregos.js';
+import { tx as txDb } from '../db.js';
+import { compatibilidade, perfilCombina, TIPOS_VAGA, FUNCAO_LABEL, NIVEL_N, lerVagaDoTexto, BENEFICIOS, TRANSPORTE, ESCALAS, distKm } from '../empregos.js';
 
+const SITE = 'https://realyz.com.br';
 const DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'];
+// Extra de um dia que já passou não aparece mais (o dia em Brasília).
+const hojeBR = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+const vencida = (d) => !!(d.urgente && d.data && d.data < hojeBR());
 const TURNOS = ['manha', 'tarde', 'noite', 'madrugada'];
 const MAX_ARQUIVO = 8 * 1024 * 1024;
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -16,6 +21,7 @@ const lista = (v, ok, max = 20) => (Array.isArray(v) ? [...new Set(v.map(String)
 const texto = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 
 export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }) {
+  const tx = (fn) => txDb(db, fn);
   const dir = join(cfg.dataDir, 'curriculos');
   mkdirSync(dir, { recursive: true });
   const ref = (vagaId, userId) => createHmac('sha256', String(cfg.jwtSecret)).update(`${vagaId}:${userId}`).digest('base64url').slice(0, 16);
@@ -118,6 +124,17 @@ export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }
       itens: lista(b.itens, null, 10).map((c) => c.slice(0, 60)),
       descricao: texto(b.descricao, 1500),
       cidade: texto(b.cidade, 80),
+      // Especificações: benefícios, como chegar, escala e horário de entrada e saída.
+      beneficios: lista(b.beneficios, BENEFICIOS, 12),
+      transporte: lista(b.transporte, TRANSPORTE, 5),
+      escala: ESCALAS.includes(b.escala) ? b.escala : '',
+      horaInicio: /^([01]\d|2[0-3]):[0-5]\d$/.test(b.horaInicio || '') ? b.horaInicio : '',
+      horaFim: /^([01]\d|2[0-3]):[0-5]\d$/.test(b.horaFim || '') ? b.horaFim : '',
+      endereco: texto(b.endereco, 120),
+      // Extra para hoje: dia marcado, quantas pessoas; quem aceitar primeiro fica com a vaga.
+      urgente: !!b.urgente,
+      data: b.urgente ? (/^\d{4}-\d{2}-\d{2}$/.test(b.data || '') ? b.data : fail(400, 'Escolha o dia do extra.')) : /^\d{4}-\d{2}-\d{2}$/.test(b.data || '') ? b.data : '',
+      qtd: Math.max(1, Math.min(20, Math.round(Number(b.qtd) || 1))),
       lat: Number.isFinite(Number(b.lat)) && b.lat !== null && b.lat !== '' ? Number(b.lat) : null,
       lng: Number.isFinite(Number(b.lng)) && b.lng !== null && b.lng !== '' ? Number(b.lng) : null,
     };
@@ -125,7 +142,14 @@ export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }
   const vagaView = (v, extra = {}) => {
     const d = ler(v.dados);
     const e = userById(v.empresa_id);
-    return { id: v.id, ...d, funcaoLabel: FUNCAO_LABEL[d.funcao] || d.funcao, empresa: e ? e.name : '', empresaId: v.empresa_id, status: v.status, createdAt: v.created_at, ...extra };
+    const confirmados = d.urgente ? db.prepare(`SELECT COUNT(*) n FROM candidaturas WHERE vaga_id = ? AND status = 'confirmado'`).get(v.id).n : 0;
+    return {
+      id: v.id, ...d, funcaoLabel: FUNCAO_LABEL[d.funcao] || d.funcao, empresa: e ? e.name : '', empresaId: v.empresa_id, status: v.status, createdAt: v.created_at,
+      ...(d.urgente ? { confirmados, restam: Math.max(0, (d.qtd || 1) - confirmados) } : {}),
+      // Link para mandar no grupo do WhatsApp: abre a vaga mesmo sem conta e leva ao cadastro.
+      link: `${SITE}/vaga/${v.id}`,
+      ...extra,
+    };
   };
 
   // Indicados de uma vaga: currículos abertos que fazem a função, do mais compatível para o menos.
@@ -165,13 +189,49 @@ export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }
       });
   };
 
+  // Extra para hoje: avisa na hora quem faz a função, aceita extra e está perto (no máximo 1 aviso de
+  // extra a cada 2 h por pessoa, para não virar spam). Fica na memória: reiniciar o servidor zera.
+  const ultimoExtra = new Map();
+  const avisarExtra = (v) => {
+    const d = ler(v.dados);
+    const ponto = d.lat != null ? { lat: d.lat, lng: d.lng } : null;
+    const empresa = (userById(v.empresa_id) || {}).name;
+    db.prepare('SELECT * FROM curriculos WHERE aberto = 1 AND user_id != ?')
+      .all(v.empresa_id)
+      .map((c) => ({ c, cv: ler(c.dados) }))
+      .filter((x) => (x.cv.funcoes || []).some((f) => f.funcao === d.funcao))
+      .filter((x) => !(x.cv.tipos || []).length || x.cv.tipos.includes('extra') || x.cv.tipos.includes('freela'))
+      .map((x) => ({ ...x, km: distKm(ponto, x.c.lat != null ? { lat: x.c.lat, lng: x.c.lng } : null) }))
+      .filter((x) => x.km == null || x.km <= (Number(x.cv.distanciaMax) || 15))
+      .sort((a, b) => (a.km ?? 99) - (b.km ?? 99))
+      .slice(0, 60)
+      .forEach((x) => {
+        const u = ultimoExtra.get(x.c.user_id) || 0;
+        if (now() - u < 2 * 3600000) return;
+        ultimoExtra.set(x.c.user_id, now());
+        hub.send(x.c.user_id, 'vaga_extra', { vagaId: v.id, titulo: d.titulo, funcao: FUNCAO_LABEL[d.funcao] || d.funcao, empresa, data: d.data, hora: d.horaInicio, valor: d.salario, km: x.km == null ? null : Math.round(x.km) });
+      });
+  };
+
+  // Colar a vaga do WhatsApp: devolve a vaga preenchida para a empresa conferir (não publica).
+  r.post('/vagas/ler-texto', ({ body }) => {
+    const t = texto(body && body.texto, 3000);
+    if (t.length < 8) fail(400, 'Cole o texto da vaga.');
+    return lerVagaDoTexto(t, new Date(Date.now() - 3 * 3600000));
+  });
+
   r.post('/vagas', ({ body, user }) => {
     if (!podeAnunciar(user)) fail(403, 'Anunciar vaga é só pelo perfil empresarial. Troque para o perfil da sua empresa para publicar.', 'so_empresa');
     const dados = vagaLimpa(body || {});
+    if (dados.urgente) {
+      dados.tipo = 'extra';
+      if (dados.data < hojeBR()) fail(400, 'O dia do extra já passou.');
+    }
     const id = newId('vg');
     db.prepare('INSERT INTO vagas (id, empresa_id, dados, status, created_at) VALUES (?,?,?,?,?)').run(id, user.id, JSON.stringify(dados), 'aberta', now());
     const v = db.prepare('SELECT * FROM vagas WHERE id = ?').get(id);
-    avisar(v);
+    if (dados.urgente) avisarExtra(v);
+    else avisar(v);
     return vagaView(v, { indicados: indicados(v).length });
   }, { status: 201 });
 
@@ -182,13 +242,52 @@ export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }
     const minhas = new Map(db.prepare('SELECT vaga_id, status, origem FROM candidaturas WHERE user_id = ?').all(user.id).map((k) => [k.vaga_id, k]));
     let rows = db.prepare(`SELECT * FROM vagas WHERE status = 'aberta' AND empresa_id != ? ORDER BY created_at DESC LIMIT 200`).all(user.id);
     if (query && query.funcao) rows = rows.filter((v) => ler(v.dados).funcao === query.funcao);
+    rows = rows.filter((v) => !vencida(ler(v.dados)));
     return rows
       .map((v) => {
         const m = cv ? compatibilidade(cv, ler(v.dados), ponto) : null;
         const k = minhas.get(v.id);
         return vagaView(v, { pct: m ? m.pct : null, porques: m ? m.porques : [], minha: k ? { status: k.status, origem: k.origem } : null });
       })
-      .sort((a, b) => (b.pct || 0) - (a.pct || 0));
+      // Extra para hoje primeiro (é agora), depois pela compatibilidade.
+      .sort((a, b) => (b.urgente ? 1 : 0) - (a.urgente ? 1 : 0) || (b.pct || 0) - (a.pct || 0));
+  });
+
+  // Extra para hoje: aceitar. Os primeiros que aceitam (até a quantidade pedida) ficam confirmados.
+  r.post('/vagas/:id/aceitar-extra', ({ params, user }) => {
+    const v = db.prepare(`SELECT * FROM vagas WHERE id = ?`).get(String(params.id));
+    if (!v) fail(404, 'Vaga não encontrada.');
+    const d = ler(v.dados);
+    if (!d.urgente) fail(400, 'Esta vaga não é de extra. Use Candidatar-me.');
+    if (v.empresa_id === user.id) fail(400, 'A vaga é sua.');
+    if (vencida(d)) fail(410, 'Esse extra já passou.');
+    if (v.status !== 'aberta') fail(409, 'Esse extra já foi preenchido. Fique de olho: o próximo chega por aviso.', 'preenchida');
+    const cv = meuCv(user.id);
+    if (!cv || !(cv.funcoes || []).length) fail(400, 'Complete o seu currículo antes de aceitar.', 'sem_curriculo');
+    const k = db.prepare('SELECT * FROM candidaturas WHERE vaga_id = ? AND user_id = ?').get(v.id, user.id);
+    if (k && k.status === 'confirmado') return { ok: true, status: 'confirmado' };
+    const resultado = tx(() => {
+      const n = db.prepare(`SELECT COUNT(*) n FROM candidaturas WHERE vaga_id = ? AND status = 'confirmado'`).get(v.id).n;
+      if (n >= (d.qtd || 1)) return 'cheio';
+      if (k) db.prepare(`UPDATE candidaturas SET status = 'confirmado', updated_at = ? WHERE id = ?`).run(now(), k.id);
+      else db.prepare('INSERT INTO candidaturas (id, vaga_id, user_id, origem, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(newId('ck'), v.id, user.id, 'candidatou', 'confirmado', now(), now());
+      if (n + 1 >= (d.qtd || 1)) db.prepare(`UPDATE vagas SET status = 'fechada' WHERE id = ?`).run(v.id);
+      return 'ok';
+    });
+    if (resultado === 'cheio') fail(409, 'Esse extra já foi preenchido. Fique de olho: o próximo chega por aviso.', 'preenchida');
+    hub.send(v.empresa_id, 'extra_confirmado', { vagaId: v.id, titulo: d.titulo, nome: user.name });
+    return { ok: true, status: 'confirmado' };
+  });
+  // Não vai mais poder: a vaga volta a ficar aberta para o próximo.
+  r.post('/vagas/:id/desistir-extra', ({ params, user }) => {
+    const v = db.prepare('SELECT * FROM vagas WHERE id = ?').get(String(params.id));
+    const k = v && db.prepare(`SELECT * FROM candidaturas WHERE vaga_id = ? AND user_id = ? AND status = 'confirmado'`).get(v.id, user.id);
+    if (!k) fail(404, 'Você não está confirmado neste extra.');
+    db.prepare(`UPDATE candidaturas SET status = 'desistiu', updated_at = ? WHERE id = ?`).run(now(), k.id);
+    const d = ler(v.dados);
+    if (!vencida(d)) db.prepare(`UPDATE vagas SET status = 'aberta' WHERE id = ?`).run(v.id);
+    hub.send(v.empresa_id, 'extra_desistiu', { vagaId: v.id, titulo: d.titulo, nome: user.name });
+    return { ok: true };
   });
 
   r.post('/vagas/:id/candidatar', ({ params, user }) => {
@@ -293,6 +392,17 @@ export default function empregosRoutes(r, { db, cfg, hub, userById, publicUser }
     if (!v) fail(404, 'Vaga não encontrada.');
     db.prepare(`UPDATE vagas SET status = 'fechada' WHERE id = ?`).run(v.id);
     return { ok: true };
+  });
+
+  // (Depois das outras rotas /vagas/...: "minhas" não pode cair aqui como se fosse o id.)
+  // Uma vaga (link do WhatsApp aberto no app): com a compatibilidade e a minha candidatura.
+  r.get('/vagas/:id', ({ params, user }) => {
+    const v = db.prepare('SELECT * FROM vagas WHERE id = ?').get(String(params.id));
+    if (!v) fail(404, 'Vaga não encontrada.');
+    const cv = meuCv(user.id);
+    const m = cv ? compatibilidade(cv, ler(v.dados), cv.lat != null ? { lat: cv.lat, lng: cv.lng } : null) : null;
+    const k = db.prepare('SELECT status, origem FROM candidaturas WHERE vaga_id = ? AND user_id = ?').get(v.id, user.id);
+    return vagaView(v, { pct: m ? m.pct : null, porques: m ? m.porques : [], minha: k || null, vencida: vencida(ler(v.dados)), minhaVaga: v.empresa_id === user.id });
   });
 
   void publicUser;

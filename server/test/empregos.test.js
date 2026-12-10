@@ -96,3 +96,48 @@ test('empregos: currículo lido do PDF, indicação sem nome, convite e candidat
   // Bia se candidata sem currículo: pede para completar.
   await assert.rejects(call('POST', `/vagas/${vaga.id}/candidatar`, bia.accessToken), /400/);
 });
+
+test('vaga colada do WhatsApp, Extra para hoje (primeiro que aceita fica) e página pública da vaga', async () => {
+  const emp = await call('POST', '/auth/signup', null, { kind: 'empresa', titularNome: 'Titular Bar', titularCpf: '15350946056', name: 'Bar do Centro', doc: '45.723.174/0001-10', username: 'bardocentro', email: 'rh@bar.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: TERMO_ADESAO_VERSAO, segment: 'Restaurante' });
+  const ana = await pessoa('Ana Prado', '71428793860', 'anaprado');
+  const leo = await pessoa('Leo Matos', '87748248800', 'leomatos');
+  // Colar o texto: a vaga vem preenchida (função, extra, valor por dia, horário, benefícios).
+  const lida = await call('POST', '/vagas/ler-texto', emp.accessToken, { texto: '🔥 PRECISO DE 1 GARÇOM EXTRA HOJE das 18h às 00h. Diária R$ 120 + gorjeta e janta no local. Escala 6/1' });
+  assert.equal(lida.funcao, 'garcom');
+  assert.equal(lida.tipo, 'extra');
+  assert.equal(lida.salario, 120);
+  assert.equal(lida.salarioUnidade, 'dia');
+  assert.equal(lida.horaInicio, '18:00');
+  assert.ok(lida.urgente);
+  assert.ok(lida.beneficios.includes('Gorjeta'));
+  assert.equal(lida.escala, '6x1');
+  // Os dois fazem garçom e aceitam extra.
+  for (const p of [ana, leo]) await call('PUT', '/curriculo', p.accessToken, { funcoes: [{ funcao: 'garcom', nivel: 'ja-fiz' }], tipos: ['extra'], lat: -28.26, lng: -52.41 });
+  avisos.length = 0;
+  const v = await call('POST', '/vagas', emp.accessToken, { ...lida, titulo: 'Garçom extra hoje', lat: -28.262, lng: -52.407 });
+  assert.ok(v.link.endsWith(`/vaga/${v.id}`));
+  assert.equal(v.restam, 1);
+  const extras = avisos.filter((a) => a.type === 'vaga_extra').map((a) => a.u);
+  assert.ok(extras.includes(ana.user.id) && extras.includes(leo.user.id), 'os dois recebem o aviso na hora');
+  // Ana aceita primeiro e fica; Leo chega tarde.
+  assert.equal((await call('POST', `/vagas/${v.id}/aceitar-extra`, ana.accessToken)).status, 'confirmado');
+  await assert.rejects(call('POST', `/vagas/${v.id}/aceitar-extra`, leo.accessToken), /409/);
+  assert.ok(avisos.some((a) => a.type === 'extra_confirmado' && a.data.nome === 'Ana Prado'));
+  // Ana desiste: a vaga abre de novo e Leo pega.
+  await call('POST', `/vagas/${v.id}/desistir-extra`, ana.accessToken);
+  assert.equal((await call('POST', `/vagas/${v.id}/aceitar-extra`, leo.accessToken)).status, 'confirmado');
+  const una = await call('GET', `/vagas/${v.id}`, ana.accessToken);
+  assert.equal(una.restam, 0);
+  // Extra de ontem não publica.
+  await assert.rejects(call('POST', '/vagas', emp.accessToken, { ...lida, data: '2020-01-01' }), /400/);
+  // Página pública da vaga (sem login): título, valor, aviso da conta única e o botão para o cadastro.
+  const html = await (await fetch(`${base}/vaga/${v.id}`)).text();
+  assert.ok(html.includes('Garçom extra hoje'));
+  assert.ok(html.includes('R$ 120,00 por dia'));
+  assert.ok(html.includes('todas as vagas'));
+  assert.ok(html.includes('MEI'));
+  assert.ok(html.includes(`?vaga=${v.id}`));
+  assert.ok(html.includes('Vaga encerrada'), 'preenchida aparece como encerrada');
+  const emps = await (await fetch(`${base}/empresas`)).text();
+  assert.ok(emps.includes('cole o texto') && emps.includes('?empresa=vagas'));
+});

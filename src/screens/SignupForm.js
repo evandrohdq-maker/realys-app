@@ -28,7 +28,15 @@ import { classifyProfile } from '../socialClasses';
 // Cadastro de clientes (CPF) e empresas (CNPJ). A biometria confirma que é uma pessoa real
 // antes de criar a conta.
 export default function SignupForm({ onDone, onGoLogin }) {
-  const [kind, setKind] = useState('pessoa'); // pessoa | empresa
+  // Link das empresas (?empresa=vagas): o cadastro já abre como empresa.
+  const veio = (() => {
+    try {
+      return require('../pioneiro').parametrosDoSite();
+    } catch (e) {
+      return {};
+    }
+  })();
+  const [kind, setKind] = useState(veio.empresa ? 'empresa' : 'pessoa'); // pessoa | empresa
   const [name, setName] = useState('');
   const [doc, setDoc] = useState('');
   // Empresa: quem abriu o CNPJ. É ele quem faz a biometria, com o documento dele.
@@ -125,6 +133,17 @@ export default function SignupForm({ onDone, onGoLogin }) {
 
   return (
     <View style={authStyles.panel}>
+      {/* Veio pelo link de uma vaga ou pelo link das empresas: o que esse cadastro dá. */}
+      {veio.vaga || veio.empresa ? (
+        <View style={styles.vagaAviso}>
+          <Text style={styles.vagaAvisoT}>{veio.empresa ? 'Cadastre a empresa e divulgue vagas grátis' : 'Falta pouco para se candidatar à vaga'}</Text>
+          <Text style={styles.vagaAvisoS}>
+            {veio.empresa
+              ? 'Depois do cadastro você cai direto em Minhas vagas: cole o texto da vaga, publique e mande o link no grupo. Os candidatos chegam organizados, com currículo.'
+              : 'Com este cadastro grátis você se candidata a esta e a todas as outras vagas do Realyz, e recebe aviso quando abrir uma que combina com você. O Realyz também é rede social, compras e serviços. Quer trabalhar por conta? A gente te ajuda a abrir o seu MEI e prestar serviço pela plataforma.'}
+          </Text>
+        </View>
+      ) : null}
       <Text style={authStyles.label}>Tipo de conta</Text>
       <View style={styles.kinds}>
         {[
@@ -384,6 +403,9 @@ export default function SignupForm({ onDone, onGoLogin }) {
 }
 
 const styles = StyleSheet.create({
+  vagaAviso: { backgroundColor: '#14120E', borderRadius: 16, padding: 14, marginBottom: 14 },
+  vagaAvisoT: { color: '#F5C331', fontWeight: '900', fontSize: 15 },
+  vagaAvisoS: { color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 4, lineHeight: 18 },
   kinds: { flexDirection: 'row', marginHorizontal: -4 },
   kind: {
     flex: 1,

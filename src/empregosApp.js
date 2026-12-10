@@ -30,6 +30,8 @@ export const TIPOS = [
 export const ESCOLARIDADES = ['Ensino fundamental', 'Ensino médio incompleto', 'Ensino médio completo', 'Técnico', 'Superior incompleto', 'Superior completo'];
 export const DISTANCIAS = [3, 5, 10, 20, 50];
 export const STATUS_CAND = {
+  confirmado: 'Extra confirmado ✅',
+  desistiu: 'Desistiu',
   convidado: 'Convite recebido',
   enviada: 'Enviada',
   vista: 'Vista pela empresa',
