@@ -10,6 +10,7 @@ import { useStore, cartTotal, storeOf } from '../../store';
 import { finalizarCompra, aPagar, cancelarPedido, atualizarRastreio } from '../../serverShop';
 import MusicCart from '../../components/MusicCart';
 import FreteNacional from '../../components/FreteNacional';
+import { MeusEnderecos, principal, resumo } from '../../components/Enderecos';
 import { SegTabs } from '../../components/AdKit';
 import { ProductThumb } from '../../components/ui';
 import { promoDiscount } from '../../rewards';
@@ -170,6 +171,8 @@ function CartTab({ onPaid }) {
   const { state, dispatch } = useStore();
   // Frete para todo o Brasil escolhido no carrinho: { cep, frete: { loja: serviço }, total }.
   const [freteSel, setFreteSel] = useState({ cep: '', frete: {}, total: 0 });
+  const [addEndereco, setAddEndereco] = useState(false);
+  const semEndereco = !(state.enderecos || []).length;
   const lines = state.cart.map((c) => ({ ...c, p: state.products.find((x) => x.id === c.productId) })).filter((l) => l.p);
   const songs = (state.musicCart || []).length;
   if (!lines.length && !songs) return <Empty text="Seu carrinho está vazio. Adicione produtos na Loja, na Comida ou pela Lotus." />;
@@ -184,6 +187,12 @@ function CartTab({ onPaid }) {
   const fromGift = Math.min(state.giftCredits || 0, total);
   const hasFood = foodStores.length > 0;
   const pay = () => {
+    // Primeira compra: precisa de pelo menos um endereço de entrega salvo.
+    if (semEndereco)
+      return Alert.alert('Endereço de entrega', 'Antes da primeira compra, cadastre pelo menos um endereço de entrega. Fica salvo para as próximas.', [
+        { text: 'Agora não', style: 'cancel' },
+        { text: 'Adicionar endereço', onPress: () => setAddEndereco(true) },
+      ]);
     if (freteSel.total > 0 && !freteSel.enderecoOk) return Alert.alert('Falta o endereço', 'Preencha rua, número, bairro, cidade, UF e o celular com DDD para a transportadora entregar.');
     const avail = state.wallet + (state.giftCredits || 0);
     const due = aPagar(state, total, freteSel.total);
@@ -225,6 +234,34 @@ function CartTab({ onPaid }) {
           </Row>
         </Card>
       ))}
+      {/* Sem endereço salvo: pede antes de pagar (a primeira compra exige um). */}
+      {semEndereco ? (
+        <TouchableOpacity onPress={() => setAddEndereco(true)} activeOpacity={0.85} accessibilityLabel="Adicionar endereço de entrega">
+          <Card style={{ borderWidth: 1.5, borderColor: colors.primary }}>
+            <Row>
+              <Ionicons name="location-outline" size={22} color={colors.primaryDark} />
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={{ color: colors.text, fontWeight: '800' }}>Adicione seu endereço de entrega</Text>
+                <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Obrigatório na primeira compra. Fica salvo para as próximas.</Text>
+              </View>
+              <Ionicons name="add-circle" size={24} color={colors.primary} />
+            </Row>
+          </Card>
+        </TouchableOpacity>
+      ) : (
+        <Card>
+          <Row>
+            <Ionicons name="location" size={18} color={colors.primaryDark} />
+            <Text style={{ flex: 1, marginLeft: 8, color: colors.text, fontSize: 13 }} numberOfLines={2}>
+              <Text style={{ fontWeight: '800' }}>{principal(state).apelido}: </Text>{resumo(principal(state))}
+            </Text>
+            <TouchableOpacity onPress={() => setAddEndereco(true)} accessibilityLabel="Trocar endereço">
+              <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 12 }}>Trocar</Text>
+            </TouchableOpacity>
+          </Row>
+        </Card>
+      )}
+      <MeusEnderecos visible={addEndereco} novoDireto onClose={() => setAddEndereco(false)} />
       <FreteNacional state={state} onChange={setFreteSel} />
       <Card>
         {/* Taxa de proteção Realyz: aparece desde o primeiro item, com a explicação ao tocar. */}
