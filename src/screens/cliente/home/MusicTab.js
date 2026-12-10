@@ -16,6 +16,7 @@ import { useTelaAtiva } from '../../../ritmo';
 import { moderateText } from '../../../moderation';
 import { isVerified } from '../../../components/BioGate';
 import { Photo } from '../../../components/ui';
+import EstiloIcone from '../../../components/EstiloIcone';
 import { FavHeart } from '../../../components/FavKit';
 import { EtiquetaChips, EtiquetaBtn, temEtiqueta } from '../../../components/Etiquetas';
 import * as ImagePicker from 'expo-image-picker';
@@ -201,7 +202,7 @@ export default function MusicTab() {
               <Ionicons name="pause" size={20} color="#fff" />
             </View>
           ) : t.cover ? null : (
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 22 }}>{t.emoji}</Text>
+            <EstiloIcone genero={t.genre} />
           )}
         </TouchableOpacity>
         <TouchableOpacity style={{ flex: 1, marginLeft: 10 }} onPress={() => play(t, list)} activeOpacity={0.8}>
@@ -966,7 +967,7 @@ function ArtistArea() {
       {m.mine.length ? <Text style={st.h}>Minhas músicas</Text> : null}
       {m.mine.map((t) => (
         <View key={t.id} style={st.row}>
-          <View style={st.cover}><Text style={{ fontSize: 22 }}>{t.emoji}</Text></View>
+          {t.cover ? <Photo uri={t.cover} style={st.cover} fallback={t.emoji} /> : <EstiloIcone genero={t.genre} />}
           <View style={{ flex: 1, marginLeft: 10 }}>
             <Text style={{ color: colors.text, fontWeight: '800' }} numberOfLines={1}>{t.title}</Text>
             <Text style={{ color: colors.muted, fontSize: 12.5 }} numberOfLines={1}>{t.genre} · {brl(t.price)}</Text>

@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
 import { colors, brl } from '../theme';
+import EstiloIcone from './EstiloIcone';
 import { Photo } from './ui';
 import { useMusic, useArtistOpen, closeArtist, artistTracks, playTrack, paginaDoArtista, irParaMusicas } from '../music';
 import { serverOn } from '../api';
@@ -132,7 +133,7 @@ function ArtistSheet({ name, id }) {
         {i != null ? <Text style={[st.num, on && { color: GOLD }]}>{on ? '♪' : i + 1}</Text> : null}
         {sub !== false ? (
           <View style={st.mini}>
-            {t.cover || t.albumCover ? <Photo uri={t.albumCover || t.cover} style={StyleSheet.absoluteFill} fallback={t.emoji} /> : <Text style={{ fontSize: 18 }}>{t.emoji || '🎵'}</Text>}
+            {t.cover || t.albumCover ? <Photo uri={t.albumCover || t.cover} style={StyleSheet.absoluteFill} fallback={t.emoji} /> : <EstiloIcone genero={t.genre} style={StyleSheet.absoluteFill} />}
           </View>
         ) : null}
         <View style={{ flex: 1, marginLeft: 10 }}>

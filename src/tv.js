@@ -87,6 +87,14 @@ export function onTvNow(fn) {
 }
 const pemit = () => psubs.forEach((fn) => fn(now));
 export function playTv(channel) {
+  // Um player só no app: a TV entra no lugar da música/rádio e do clipe do YouTube.
+  try {
+    const r = require('./radio');
+    if (r.radioNow().status !== 'parado') r.stopRadio();
+  } catch (e) {}
+  try {
+    require('./components/ClipesPlayer').fecharClipes();
+  } catch (e) {}
   now = { channel, req: Date.now() };
   pemit();
 }

@@ -282,7 +282,7 @@ let adHook = null; // a tela de Músicas mostra a propaganda (quando está abert
 export const setAdHook = (fn) => (adHook = fn);
 // A capa do CD/da música vai junto: aparece no mini player, na janelinha e na barra de notificações.
 // url: a cópia já baixada no aparelho (pré-carregamento), se tiver; se não, o endereço do servidor.
-const toRadio = (t) => ({ id: t.id, name: t.title, url: jaBaixada(t) || t.url, emoji: t.emoji, logo: t.cover || null, track: true, artist: t.artist });
+const toRadio = (t) => ({ id: t.id, name: t.title, url: jaBaixada(t) || t.url, emoji: t.emoji, logo: t.cover || null, track: true, artist: t.artist, genre: t.genre });
 
 // ---------- Perfil do artista ----------
 // Tocar no nome do artista (mini player, lista de músicas) abre a página dele com as músicas.

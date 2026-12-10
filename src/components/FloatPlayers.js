@@ -13,7 +13,7 @@ import Floating from './Floating';
 import { Photo } from './ui';
 import { useStore } from '../store';
 import { tvNow, onTvNow, stopTv, playTv, allTvs, tvDocked, onTvDock, onTvFullAsk } from '../tv';
-import { onRadioNow } from '../radio';
+import { onRadioNow, radioNow, stopRadio } from '../radio';
 import { usePipState, minimizeApp, useVideoRotate } from '../pip';
 import { useBack } from '../back';
 import { LiveStage } from './LiveVideo';
@@ -219,6 +219,24 @@ export function LiveFloat({ bottom = 150 }) {
   const l = state.liveMini;
   const open = state.liveOpen;
   const inPip = usePipState();
+  // Um player só no app: abrir ou minimizar uma live para a música/rádio, a TV e o clipe...
+  const comLive = !!(l || open);
+  useEffect(() => {
+    if (!comLive) return;
+    if (radioNow().status !== 'parado') stopRadio();
+    stopTv();
+    require('./ClipesPlayer').fecharClipes();
+  }, [comLive]);
+  // ...e tocar outra coisa (música, rádio, TV ou clipe) fecha a live minimizada.
+  const miniRef = useRef(l);
+  miniRef.current = l;
+  useEffect(() => {
+    const fechar = () => miniRef.current && dispatch({ type: 'LIVE_MINI_CLOSE' });
+    const offR = onRadioNow((n) => n.status === 'carregando' && fechar());
+    const offT = onTvNow((n) => n.channel && fechar());
+    const offC = require('./ClipesPlayer').onClipesAbertos((c) => c.indice != null && fechar());
+    return () => (offR(), offT(), offC());
+  }, []);
   return (
     <>
       {l ? (
