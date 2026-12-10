@@ -11,7 +11,7 @@ import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { Photo } from './ui';
-import ConsolePlayer from './ConsolePlayer';
+import ClipesPlayer from './ClipesPlayer';
 import { radioNow, onRadioNow } from '../radio';
 import { pauseRadio } from './RadioKit';
 import { sugestoesExternas, buscarExterna } from '../music';
@@ -175,36 +175,9 @@ function CartaoYoutube({ t, onAbrir }) {
     </TouchableOpacity>
   );
 }
-// Clipe no player oficial do YouTube (tela própria, sem nada do Realyz por cima do vídeo).
-function ClipeYoutube({ clipe, onFechar }) {
-  useEffect(() => {
-    if (!clipe) return;
-    pararPrevia();
-    const n = radioNow();
-    if (n.radio && n.status !== 'parado' && n.status !== 'pausado') pauseRadio();
-  }, [clipe && clipe.id]);
-  return (
-    <Modal visible={!!clipe} animationType="slide" onRequestClose={onFechar}>
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
-        <View style={st.clipeTopo}>
-          <TouchableOpacity onPress={onFechar} style={{ padding: 6 }} accessibilityLabel="Fechar o clipe">
-            <Ionicons name="close" size={26} color="#fff" />
-          </TouchableOpacity>
-          <Text style={{ color: '#fff', fontWeight: '800', flex: 1, marginLeft: 6 }} numberOfLines={1}>{clipe ? clipe.title : ''}</Text>
-          <TouchableOpacity onPress={() => clipe && abrir(clipe.link)} style={{ padding: 6 }} accessibilityLabel="Abrir no YouTube">
-            <Ionicons name="open-outline" size={22} color="#fff" />
-          </TouchableOpacity>
-        </View>
-        <View style={{ width: '100%', aspectRatio: 16 / 9, marginTop: 'auto', marginBottom: 'auto' }}>
-          {clipe ? <ConsolePlayer embed={{ tipo: 'youtube', id: clipe.videoId }} /> : null}
-        </View>
-      </View>
-    </Modal>
-  );
-}
 function Faixas({ titulo, sub, apple = [], youtube = [] }) {
   const tocandoId = usePreviaAtual();
-  const [clipe, setClipe] = useState(null);
+  const [clipe, setClipe] = useState(null); // índice do clipe aberto (a fila é a lista toda)
   if (!apple.length && !youtube.length) return null;
   return (
     <View style={{ marginTop: 6, marginBottom: 4 }}>
@@ -222,11 +195,12 @@ function Faixas({ titulo, sub, apple = [], youtube = [] }) {
       {youtube.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
           {youtube.map((t) => (
-            <CartaoYoutube key={t.id} t={t} onAbrir={setClipe} />
+            <CartaoYoutube key={t.id} t={t} onAbrir={() => setClipe(youtube.indexOf(t))} />
           ))}
         </ScrollView>
       ) : null}
-      <ClipeYoutube clipe={clipe} onFechar={() => setClipe(null)} />
+      {/* Player de clipes do Realyz: um atrás do outro, coleções, Bluetooth e Passar na TV. */}
+      <ClipesPlayer fila={youtube} indice={clipe} onFechar={() => setClipe(null)} />
     </View>
   );
 }

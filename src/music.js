@@ -8,7 +8,8 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TAXAS } from './taxas';
-import { playRadio, stopRadio, setOnEnded, radioNow } from './radio';
+import { playRadio, stopRadio, setOnEnded, radioNow, onRadioNow } from './radio';
+import { Platform } from 'react-native';
 import { api, serverOn, API_URL } from './api';
 
 export const MUSIC_FEE = TAXAS.musicaVenda.valor; // R$ 0,99 do Realyz por download, somado ao valor do artista
@@ -252,7 +253,8 @@ let queue = []; // as músicas da lista (objetos, não só os ids: não se perde
 let adHook = null; // a tela de Músicas mostra a propaganda (quando está aberta)
 export const setAdHook = (fn) => (adHook = fn);
 // A capa do CD/da música vai junto: aparece no mini player, na janelinha e na barra de notificações.
-const toRadio = (t) => ({ id: t.id, name: t.title, url: t.url, emoji: t.emoji, logo: t.cover || null, track: true, artist: t.artist });
+// url: a cópia já baixada no aparelho (pré-carregamento), se tiver; se não, o endereço do servidor.
+const toRadio = (t) => ({ id: t.id, name: t.title, url: jaBaixada(t) || t.url, emoji: t.emoji, logo: t.cover || null, track: true, artist: t.artist });
 
 // ---------- Perfil do artista ----------
 // Tocar no nome do artista (mini player, lista de músicas) abre a página dele com as músicas.
@@ -402,6 +404,107 @@ export function nextTrack(current) {
   if (queue.length > 1) return playTrack(queue[0]);
   startTrack(cur); // só existe esta música: toca de novo
 }
+// ---------- Pré-carregamento: a próxima já está no aparelho quando a atual acaba ----------
+// Quando a música que está tocando terminou de carregar (status "tocando"), o app já baixa as
+// próximas da fila, uma de cada vez, para a troca ser na hora, sem ficar carregando: cerca de MEIA
+// HORA de música à frente (Wi-Fi ou dados móveis: música gasta pouco, uns 3 a 5 MB cada).
+// As cópias ficam no cache do app (não na galeria nem nos downloads), servem só para tocar e são
+// apagadas quando saem da fila. Nada disso vale para as músicas de fora (Apple/YouTube): essas nunca
+// são baixadas.
+const baixadas = new Map(); // id → endereço local (arquivo no cache ou blob no site)
+const baixando = new Set();
+function jaBaixada(t) {
+  return (t && baixadas.get(t.id)) || null;
+}
+// As próximas n da fila, sem tocar nada (a mesma ordem do nextTrack).
+function proximasDa(current, n) {
+  const out = [];
+  let cur = current && (trackById(current.id) || queue.find((x) => x.id === current.id));
+  let fila = queue;
+  for (let k = 0; cur && k < n; k++) {
+    if (!fila.some((x) => x.id === cur.id)) fila = pastaDo(cur.artist);
+    const i = fila.findIndex((x) => x.id === cur.id);
+    let prox = null;
+    if (i >= 0 && i < fila.length - 1) prox = fila[i + 1];
+    else {
+      const outro = proximoArtista(cur);
+      if (outro) (fila = outro), (prox = outro[0]);
+      else if (fila.length > 1) prox = fila[0];
+    }
+    if (!prox || prox.id === current.id || out.some((x) => x.id === prox.id)) break;
+    out.push(prox);
+    cur = prox;
+  }
+  return out;
+}
+const MEIA_HORA = 30 * 60; // segundos de música baixados à frente
+const DURACAO_MEDIA = 210; // música sem duração informada: conta 3,5 min
+const MAX_FAIXAS = 12; // e nunca mais que isso de uma vez
+// As próximas até somar meia hora.
+function meiaHoraDepois(atual) {
+  const out = [];
+  let soma = 0;
+  for (const t of proximasDa(atual, MAX_FAIXAS)) {
+    if (soma >= MEIA_HORA) break;
+    out.push(t);
+    soma += Number(t.duration || t.duracao) > 0 ? Number(t.duration || t.duracao) : DURACAO_MEDIA;
+  }
+  return out;
+}
+const nomeArquivo = (id) => 'proxima-' + String(id).replace(/[^\w-]/g, '_') + '.audio';
+async function baixar(t) {
+  if (!t || !t.url || !/^https?:/.test(t.url) || baixadas.has(t.id) || baixando.has(t.id)) return;
+  baixando.add(t.id);
+  try {
+    if (Platform.OS === 'web') {
+      const r = await fetch(t.url);
+      if (!r.ok) throw new Error('falhou');
+      baixadas.set(t.id, URL.createObjectURL(await r.blob()));
+    } else {
+      const FS = require('expo-file-system/legacy');
+      const destino = (FS.cacheDirectory || '') + nomeArquivo(t.id);
+      const r = await FS.downloadAsync(t.url, destino);
+      if (r && r.status >= 200 && r.status < 300) baixadas.set(t.id, r.uri);
+      else FS.deleteAsync(destino, { idempotent: true }).catch(() => {});
+    }
+  } catch (e) {
+    // Não baixou: na hora toca direto do servidor, como antes.
+  } finally {
+    baixando.delete(t.id);
+  }
+}
+// Tira do aparelho o que não está mais na frente da fila (nem tocando agora).
+function limparBaixadas(manter) {
+  for (const [id, uri] of baixadas) {
+    if (manter.has(id)) continue;
+    baixadas.delete(id);
+    try {
+      if (Platform.OS === 'web') URL.revokeObjectURL(uri);
+      else require('expo-file-system/legacy').deleteAsync(uri, { idempotent: true }).catch(() => {});
+    } catch (e) {}
+  }
+}
+let preId = null;
+async function preCarregar(atual) {
+  if (!atual || preId === atual.id) return;
+  preId = atual.id;
+  const prox = meiaHoraDepois(atual); // faixas do Realyz e do acervo (as de fora nunca entram na fila)
+  limparBaixadas(new Set([atual.id, ...prox.map((t) => t.id)]));
+  for (const t of prox) {
+    if (preId !== atual.id) return; // trocou de música no meio: recomeça pela nova
+    await baixar(t);
+  }
+}
+// A música atual terminou de carregar e começou a tocar: hora de buscar as próximas.
+onRadioNow((s) => {
+  if (!s || !s.radio || !s.radio.track) return;
+  if (s.status === 'tocando') {
+    const t = trackById(s.radio.id) || queue.find((x) => x.id === s.radio.id);
+    if (t) setTimeout(() => preCarregar(t), 1500);
+  }
+  if (s.status === 'parado') preId = null;
+});
+
 // Anterior: a de antes na lista; na primeira, recomeça a mesma.
 export function prevTrack(current) {
   if (!current) return;

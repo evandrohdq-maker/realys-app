@@ -25,6 +25,7 @@ import ReelsStrip from '../../../components/ReelsStrip';
 import { useServerReels, publicarReel } from '../../../serverReels';
 import { useFavs, favList } from '../../../favorites';
 import { SugestoesExternas, BuscaExterna } from '../../../components/MusicaExterna';
+import { MinhasColecoesClipes } from '../../../components/ClipesPlayer';
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
   subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
@@ -315,6 +316,7 @@ export default function MusicTab() {
                 ))}
               </ScrollView>
               {/* Poucas músicas de fora, pelos estilos que a pessoa mais ouve (o resto, só pela busca). */}
+              <MinhasColecoesClipes />
               <SugestoesExternas />
               <Text style={st.h}>Músicas</Text>
             </>
