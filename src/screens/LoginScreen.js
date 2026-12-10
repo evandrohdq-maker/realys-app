@@ -263,8 +263,8 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
           </TouchableOpacity>
         ) : null}
         <View style={styles.brandBlock}>
-          {/* Marca Realyz: o A unido à estrela dourada no fundo. */}
-          <Image source={require('../../assets/wordmark-escuro.png')} style={styles.wordmark} resizeMode="contain" accessibilityLabel="Realyz" />
+          {/* Marca Realyz: o Leão de Judá coroado com o R. */}
+          <Image source={require('../../assets/logo-leao.png')} style={styles.wordmark} resizeMode="contain" accessibilityLabel="Realyz" />
           <Text style={styles.headline}>Você no comando.</Text>
           <Text style={styles.tagline}>Pessoas reais. Negócios reais.</Text>
         </View>
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     elevation: 8,
   },
-  wordmark: { width: 230, height: 71, marginBottom: 6 },
+  wordmark: { width: 160, height: 160, marginBottom: 6 }, // logo do Leão de Judá
   logo: { fontSize: 36, fontWeight: '700', color: colors.text, letterSpacing: 8 },
   headline: { fontSize: 30, color: colors.text, fontWeight: '800', marginTop: 18, letterSpacing: -0.5, textAlign: 'center' },
   tagline: { fontSize: 17, color: colors.accent, fontWeight: '700', marginTop: 6 },

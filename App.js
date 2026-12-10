@@ -1160,7 +1160,7 @@ function Root() {
       <UpdateGate>
       {!state.ready ? (
         <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
-          <Image source={require('./assets/wordmark-escuro.png')} style={{ width: 200, height: 62, marginBottom: 16 }} resizeMode="contain" accessibilityLabel="Realyz" />
+          <Image source={require('./assets/logo-leao.png')} style={{ width: 170, height: 170, marginBottom: 16 }} resizeMode="contain" accessibilityLabel="Realyz" />
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : state.user ? (
@@ -1251,7 +1251,7 @@ const styles = StyleSheet.create({
   },
   brand: { color: colors.text, fontSize: 16, fontWeight: '700', letterSpacing: 3 },
   // Logo um pouco maior e um pouquinho para a direita; a margem negativa mantém a altura do cabeçalho.
-  logoImg: { width: 46, height: 46, marginVertical: -3, marginLeft: 6 },
+  logoImg: { width: 54, height: 54, marginVertical: -6, marginLeft: 4 }, // logo do Leão de Judá
   // Ícones do topo soltos, sem caixinha (visual clean).
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginLeft: 2 },
   iconBtnOn: { backgroundColor: colors.primaryLight },

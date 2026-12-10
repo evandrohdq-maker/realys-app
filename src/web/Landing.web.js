@@ -17,7 +17,7 @@ const IDLE = [
 ].map(uri);
 const HALO = uri(require('../../assets/lotus/light_halo.webp'));
 const RAYS = uri(require('../../assets/lotus/light_rays.webp'));
-const MARCA_ESCURA = uri(require('../../assets/wordmark-escuro.png'));
+const MARCA_ESCURA = uri(require('../../assets/logo-leao.png')); // logo do Leão de Judá
 // APK servido pelo próprio servidor do Realyz (funciona com o repositório privado).
 const APK = 'https://api.realyz.com.br/baixar/realyz.apk';
 
@@ -69,7 +69,7 @@ const CSS = `
 .rz-wrap{max-width:1180px;margin:0 auto;padding:0 28px}
 .rz-top{position:absolute;left:0;right:0;top:0;z-index:2}
 .rz-top .rz-wrap{display:flex;align-items:center;justify-content:space-between;height:84px}
-.rz-top img{height:34px}
+.rz-top img{height:72px}
 .rz-top nav{display:flex;gap:10px}
 .rz-btn{font:700 16px/1 Manrope,sans-serif;border-radius:999px;padding:16px 26px;cursor:pointer;border:2px solid transparent;transition:background .15s,color .15s,border-color .15s;text-decoration:none;display:inline-block}
 .rz-btn:focus-visible{outline:3px solid var(--ouro-claro);outline-offset:3px}
@@ -118,7 +118,7 @@ const CSS = `
 .rz-final .rz-btn:hover{background:var(--marfim)}
 .rz-rodape{background:var(--marfim);border-top:1px solid #EADFC6;color:var(--cinza);padding:48px 0;font-size:15px}
 .rz-rodape .rz-wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
-.rz-rodape img{height:28px}
+.rz-rodape img{height:56px}
 .rz-rodape button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:4px;padding:0;margin-left:20px}
 @media (max-width:860px){
   .rz-hero{padding-top:100px;min-height:auto}

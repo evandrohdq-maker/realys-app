@@ -1,6 +1,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:#FBF8F1;color:#14120E;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
 .topo{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;max-width:760px;margin:0 auto}
+.marca img{display:block;height:56px;width:auto}
 .marca{font-weight:900;letter-spacing:3px;color:#14120E;text-decoration:none;font-size:18px;-webkit-text-stroke:.4px #B8860B}
 .lnk{color:#7A5806;font-size:14px;font-weight:600;text-decoration:none}
 main{max-width:760px;margin:0 auto;padding:0 16px 30px}
