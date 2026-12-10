@@ -75,7 +75,10 @@ const PARADA_URLS = [
 // Indicações do Realyz: músicas escolhidas a dedo que aparecem primeiro para todo mundo (a música e o
 // clipe), seja qual for o gosto da pessoa. Para trocar, é só mexer nesta lista.
 // clipe: o que buscar no YouTube (ex.: a versão ao vivo); sem ele, busca artista + música.
-export const INDICACOES = [{ artist: 'Monolink', title: 'Father Ocean', estilo: 'Eletrônica', clipe: 'Monolink Father Ocean Live Video', clipeTitulo: /live video/i }];
+export const INDICACOES = [
+  { artist: 'Monolink', title: 'Father Ocean', estilo: 'Eletrônica', clipe: 'Monolink Father Ocean Live Video', clipeTitulo: /live video/i },
+  { artist: 'Ben Böhmer', title: 'Beyond Beliefs', estilo: 'Eletrônica', clipe: 'Ben Böhmer Beyond Beliefs Live from König Galerie Berlin', clipeTitulo: /k[oö]nig galerie|berlin/i },
+];
 export const RODIZIO = 2 * 3600000; // troca o destaque e o termo de busca do estilo a cada 2 h
 // Nome sem acento, "&" vira "e" (a loja escreve "Henrique & Juliano").
 const normaliza = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' e ').replace(/[^a-z0-9]+/g, ' ').trim();
