@@ -18,13 +18,13 @@ export const CLIP_MS = 7000;
 
 // ---------- SHOP ----------
 export const SHOP_SPOTLIGHT = [
-  { id: 'ad-s1', storeId: 'e4', productId: 'p13', title: 'Smartwatch Fit 2', sub: 'Pré-venda com frete grátis só no Realyz', cta: 'Garantir o meu', tint: '#2F74D0', photo: photo('realys-ad-watch') },
-  { id: 'ad-s2', storeId: 'e3', productId: 'p14', title: 'Coleção Verão Moda Brasil', sub: 'Jaquetas e camisetas a partir de R$ 69,90', cta: 'Ver coleção', tint: '#C2255C', photo: photo('realys-ad-moda') },
+  { id: 'ad-s1', storeId: 'e4', productId: 'p13', title: 'Smartwatch com GPS', sub: 'Pré-venda com frete grátis só no Realyz', cta: 'Garantir o meu', tint: '#2F74D0', photo: photo('realys-ad-watch') },
+  { id: 'ad-s2', storeId: 'e3', productId: 'p14', title: 'Coleção Verão Moda Brasil', sub: 'Jaquetas e camisetas da nova coleção', cta: 'Ver coleção', tint: '#C2255C', photo: photo('realys-ad-moda') },
   { id: 'ad-s3', storeId: 'e4', productId: 'p11', title: 'Carregador Turbo 30W', sub: 'Do zero a 50% em 20 minutos · Tech Center', cta: 'Comprar agora', tint: '#14120E', photo: photo('realys-ad-carregador') },
 ];
 
 export const SHOP_CLIPS = [
-  { id: 'clip-s1', storeId: 'e4', productId: 'p10', title: 'Fone Pro: 30 h de bateria', views: 12400, likes: 1830, photo: photo('realys-clip-fone', 400, 640), video: require('../assets/reels/clip-s1.mp4'), poster: require('../assets/reels/clip-s1.jpg') },
+  { id: 'clip-s1', storeId: 'e4', productId: 'p10', title: 'Fone Bluetooth: 30 h de bateria', views: 12400, likes: 1830, photo: photo('realys-clip-fone', 400, 640), video: require('../assets/reels/clip-s1.mp4'), poster: require('../assets/reels/clip-s1.jpg') },
   { id: 'clip-s2', storeId: 'e3', productId: 'p9', title: 'Tênis casual: conforto o dia todo', views: 8700, likes: 960, photo: photo('realys-clip-tenis', 400, 640), video: require('../assets/reels/clip-s2.mp4'), poster: require('../assets/reels/clip-s2.jpg') },
   { id: 'clip-s3', storeId: 'e3', productId: 'p14', title: 'Jaqueta jeans: 3 jeitos de usar', views: 5300, likes: 712, photo: photo('realys-clip-jaqueta', 400, 640), video: require('../assets/reels/clip-s3.mp4'), poster: require('../assets/reels/clip-s3.jpg') },
   { id: 'clip-s4', storeId: 'e4', productId: 'p11', title: 'Carrega 50% em 20 min', views: 4100, likes: 388, photo: photo('realys-clip-carregador', 400, 640), video: require('../assets/reels/clip-s4.mp4'), poster: require('../assets/reels/clip-s4.jpg') },
