@@ -35,6 +35,23 @@ function VideoYoutube({ videoId, onFim }) {
   // clipe, achava que chamaram a Lotus (abria a caixa com o teclado) e o microfone pausava o vídeo.
   require('../somAberto').useSomAberto(true);
   const frame = useRef(null);
+  const web = useRef(null);
+  // Pausa que não foi a pessoa: o Android tira o som do vídeo por um instante (notificação, outro app
+  // tocando um som) e o player do YouTube pausa e não volta. Se ninguém tocou no vídeo pouco antes,
+  // o Realyz dá play de novo (no máximo 4 vezes por minuto, para não brigar com ninguém).
+  const ultimoToque = useRef(0);
+  const voltas = useRef([]);
+  const devoVoltar = () => {
+    const agora = Date.now();
+    if (agora - ultimoToque.current < 2500) return false; // foi a pessoa que pausou
+    try {
+      if (require('react-native').AppState.currentState !== 'active') return false;
+    } catch (e) {}
+    voltas.current = voltas.current.filter((t) => agora - t < 60000);
+    if (voltas.current.length >= 4) return false;
+    voltas.current.push(agora);
+    return true;
+  };
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     // No site: o iframe do YouTube manda o estado do player por mensagem (0 = acabou).
@@ -45,10 +62,22 @@ function VideoYoutube({ videoId, onFim }) {
         const estado = d && (d.event === 'onStateChange' ? d.info : d.info && d.info.playerState);
         if (d && d.info && typeof d.info.currentTime === 'number') parouEm.set(videoId, d.info.currentTime);
         if (estado === 0) (parouEm.delete(videoId), fim.current && fim.current());
+        if (estado === 2 && devoVoltar())
+          setTimeout(() => {
+            try {
+              frame.current.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+            } catch (e) {}
+          }, 700);
       } catch (e) {}
     };
+    // Clique dentro do iframe não chega na página; o foco indo para o iframe avisa que a pessoa mexeu.
+    const foco = () =>
+      setTimeout(() => {
+        if (frame.current && document.activeElement === frame.current) ultimoToque.current = Date.now();
+      }, 0);
     window.addEventListener('message', ouvir);
-    return () => window.removeEventListener('message', ouvir);
+    window.addEventListener('blur', foco);
+    return () => (window.removeEventListener('message', ouvir), window.removeEventListener('blur', foco));
   }, [videoId]);
   if (Platform.OS === 'web') {
     const origem = typeof window !== 'undefined' ? window.location.origin : `https://${SITE}`;
@@ -72,12 +101,14 @@ function VideoYoutube({ videoId, onFim }) {
   const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}#p{width:100%;height:100%}</style></head><body><div id="p"></div>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
-function onYouTubeIframeAPIReady(){new YT.Player('p',{videoId:${JSON.stringify(videoId)},width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1,start:${inicio}},
+function onYouTubeIframeAPIReady(){window.__p=new YT.Player('p',{videoId:${JSON.stringify(videoId)},width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1,start:${inicio}},
 events:{onReady:function(e){setInterval(function(){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('t:'+e.target.getCurrentTime());}catch(x){}},2000);},
-onStateChange:function(e){if(e.data===0&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage('fim');}}});}
+onStateChange:function(e){if(!window.ReactNativeWebView)return;if(e.data===0)window.ReactNativeWebView.postMessage('fim');if(e.data===2)window.ReactNativeWebView.postMessage('pausa');}}});}
 </script></body></html>`;
   return (
+    <View style={{ flex: 1 }} onTouchStart={() => (ultimoToque.current = Date.now())}>
     <WebView
+      ref={web}
       key={videoId}
       source={{ html, baseUrl: `https://${SITE}` }}
       style={{ flex: 1, backgroundColor: '#000' }}
@@ -89,8 +120,15 @@ onStateChange:function(e){if(e.data===0&&window.ReactNativeWebView)window.ReactN
         const m = String(e.nativeEvent.data || '');
         if (m.startsWith('t:')) return void parouEm.set(videoId, parseFloat(m.slice(2)) || 0);
         if (m === 'fim') (parouEm.delete(videoId), fim.current && fim.current());
+        if (m === 'pausa' && devoVoltar())
+          setTimeout(() => {
+            try {
+              web.current && web.current.injectJavaScript('try{window.__p&&window.__p.playVideo()}catch(e){};true;');
+            } catch (e) {}
+          }, 700);
       }}
     />
+    </View>
   );
 }
 
