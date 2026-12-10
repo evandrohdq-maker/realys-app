@@ -143,6 +143,15 @@ function PlayerPrevia() {
 
 // ---------- Peças ----------
 // Música da Apple: capa (toca a prévia), nome, artista e o botão da loja logo embaixo.
+// Selo no canto da capa: artista em destaque (revezam a cada 2 h) ou lançamento recente.
+function SeloTopo({ t }) {
+  if (!t.destaque && !t.novo) return null;
+  return (
+    <View style={[st.seloTopo, t.novo && !t.destaque && { backgroundColor: '#1E9E5A' }]}>
+      <Text style={st.seloTopoT}>{t.destaque ? 'DESTAQUE' : 'NOVIDADE'}</Text>
+    </View>
+  );
+}
 function CartaoApple({ t, tocando }) {
   return (
     <View style={st.card}>
@@ -151,6 +160,7 @@ function CartaoApple({ t, tocando }) {
         <View style={st.playBolinha}>
           <Ionicons name={tocando ? 'pause' : 'play'} size={16} color="#fff" />
         </View>
+        <SeloTopo t={t} />
       </TouchableOpacity>
       <Text style={st.nome} numberOfLines={1}>{t.title}</Text>
       <Text style={st.artista} numberOfLines={1}>{t.artist}</Text>
@@ -169,6 +179,7 @@ function CartaoYoutube({ t, onAbrir }) {
         <View style={st.ytPlay}>
           <Ionicons name="logo-youtube" size={30} color="#FF0000" />
         </View>
+        <SeloTopo t={t} />
       </View>
       <Text style={st.nome} numberOfLines={2}>{t.title}</Text>
       <Text style={st.artista} numberOfLines={1}>{t.artist}</Text>
@@ -356,6 +367,8 @@ export function BuscaExterna({ termo, youtube = false }) {
 }
 
 const st = StyleSheet.create({
+  seloTopo: { position: 'absolute', left: 6, top: 6, backgroundColor: '#F5C542', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  seloTopoT: { color: '#0B0D1A', fontWeight: '900', fontSize: 9, letterSpacing: 0.6 },
   h: { color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 8 },
   procurando: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   sub: { color: colors.muted, fontSize: 12, marginTop: 2 },

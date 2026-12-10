@@ -33,11 +33,26 @@ export const BUSCA_POR_ESTILO = {
   'Black music': ['black music'],
 };
 export const ESTILOS_EXTERNOS = Object.keys(BUSCA_POR_ESTILO);
-// Artistas de fora escolhidos a dedo: entram primeiro nas sugestões do estilo deles
-// (algumas músicas e um clipe), misturados com o resto. Continuam nunca à venda.
+// Artistas de fora em destaque: entram primeiro nas sugestões do estilo deles (algumas músicas e um
+// clipe). Vão revezando: a cada 2 horas o destaque de cada estilo é outro da lista. Nunca à venda.
 export const ARTISTAS_DESTAQUE = {
-  Eletrônica: ['Jan Blomqvist'],
+  Eletrônica: ['Jan Blomqvist', 'Alok', 'Vintage Culture', 'Anyma', 'Meduza', 'Fred again..'],
+  Funk: ['MC Ryan SP', 'Kevin o Chris', 'MC IG', 'Pedro Sampaio'],
+  Sertanejo: ['Henrique e Juliano', 'Ana Castela', 'Jorge e Mateus', 'Luan Pereira'],
+  Pop: ['Anitta', 'Luísa Sonza', 'Dua Lipa', 'Sabrina Carpenter'],
+  Trap: ['Matuê', 'Teto', 'Veigh', 'Travis Scott'],
+  Rap: ["Racionais MC's", 'Djonga', 'Filipe Ret', 'BK'],
+  Pagode: ['Menos é Mais', 'Thiaguinho', 'Péricles', 'Ferrugem'],
+  Gospel: ['Gabriela Rocha', 'Isadora Pompeo', 'Fernandinho', 'Aline Barros'],
+  Rock: ['Foo Fighters', 'Linkin Park', 'Legião Urbana', 'Capital Inicial'],
+  MPB: ['Marisa Monte', 'Djavan', 'Caetano Veloso', 'Gilberto Gil'],
+  Forró: ['Xand Avião', 'Wesley Safadão', 'Mari Fernandez', 'Nattan'],
+  Country: ['Morgan Wallen', 'Luke Combs', 'Zach Bryan'],
+  'Black music': ['Bruno Mars', 'SZA', 'Beyoncé'],
 };
+export const RODIZIO = 2 * 3600000; // troca o destaque e o termo de busca do estilo a cada 2 h
+// Nome sem acento, "&" vira "e" (a loja escreve "Henrique & Juliano").
+const normaliza = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' e ').replace(/[^a-z0-9]+/g, ' ').trim();
 
 const limpa = (s, n = 120) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 const html = (s) => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
@@ -57,6 +72,7 @@ export function daApple(x) {
     preview: x.previewUrl,
     link: x.trackViewUrl,
     explicit: x.trackExplicitness === 'explicit',
+    lancado: typeof x.releaseDate === 'string' ? x.releaseDate.slice(0, 10) : null,
   };
 }
 // Vídeo do YouTube no formato do Realyz (só o id: o app mostra no player oficial).
@@ -148,20 +164,31 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     const usar = lista.length ? lista : ['Funk', 'Sertanejo', 'Pop'];
     const porEstilo = await Promise.all(
       usar.map(async (e) => {
+        // Rodízio: a cada 2 h, outro artista em destaque e outro termo de busca do estilo.
+        const vez = Math.floor(agora() / RODIZIO);
         const termos = BUSCA_POR_ESTILO[e];
-        const destaques = ARTISTAS_DESTAQUE[e] || [];
+        const termo = termos[vez % termos.length];
+        const lista = ARTISTAS_DESTAQUE[e] || [];
+        const destaques = lista.length ? [lista[vez % lista.length]] : [];
         const [a, y, ...d] = await Promise.all([
-          seguro(apple(termos[0], 25), 'apple'),
-          seguro(youtube(termos[0], 5), 'youtube'),
+          seguro(apple(termo, 25), 'apple'),
+          seguro(youtube(termo, 5), 'youtube'),
           ...destaques.map(async (nome) => {
             const [da, dy] = await Promise.all([seguro(apple(nome, 10), 'apple'), seguro(youtube(nome, 2), 'youtube')]);
             // Só as músicas do próprio artista (a busca da loja às vezes traz outros).
-            const dele = (t) => String(t.artist || '').toLowerCase().includes(nome.toLowerCase());
-            return { apple: da.filter(dele).slice(0, 3), youtube: dy.slice(0, 1) };
+            const dele = (t) => normaliza(t.artist).includes(normaliza(nome));
+            return { apple: da.filter(dele).slice(0, 3).map((t) => ({ ...t, destaque: true })), youtube: dy.slice(0, 1).map((t) => ({ ...t, destaque: true })) };
           }),
         ]);
         const comEstilo = (t) => ({ ...t, estilo: e });
-        const apples = [...d.flatMap((x) => x.apple), ...a].slice(0, 8).map(comEstilo);
+        // Novidades: as lançadas mais recentemente (últimos 6 meses) entre as do estilo, logo depois do destaque.
+        const seisMeses = new Date(agora() - 183 * 86400000).toISOString().slice(0, 10);
+        const novas = a.filter((t) => t.lancado && t.lancado >= seisMeses).sort((p, q) => (q.lancado > p.lancado ? 1 : -1)).slice(0, 2).map((t) => ({ ...t, novo: true }));
+        const idsNovas = new Set(novas.map((t) => t.id));
+        // O resto do estilo começa num ponto diferente a cada rodízio (a lista não fica sempre igual).
+        const resto = a.filter((t) => !idsNovas.has(t.id));
+        const giro = resto.length ? (vez * 5) % resto.length : 0;
+        const apples = [...d.flatMap((x) => x.apple), ...novas, ...resto.slice(giro), ...resto.slice(0, giro)].slice(0, 8).map(comEstilo);
         const videos = [...d.flatMap((x) => x.youtube), ...y].slice(0, 3).map(comEstilo);
         return { estilo: e, apple: apples, youtube: videos };
       }),

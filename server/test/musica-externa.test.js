@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { makeMusicaExterna, daApple, doYoutube } from '../src/musicaExterna.js';
+import { makeMusicaExterna, daApple, doYoutube, ARTISTAS_DESTAQUE, RODIZIO } from '../src/musicaExterna.js';
 import { loadConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 
@@ -84,12 +84,42 @@ test('sugestões de Eletrônica: Jan Blomqvist entra primeiro, só músicas dele
     if (termo === 'Jan Blomqvist') return { results: [{ ...songApple(901, 'Time Again'), artistName: 'Jan Blomqvist' }, { ...songApple(902, 'Cover'), artistName: 'Outro' }] };
     return { results: [1, 2, 3].map((i) => songApple(`e${i}`)) };
   };
-  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar });
+  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar, agora: () => 1000 }); // 1º rodízio: Jan
   const s = await ext.sugestoes(['Eletrônica']);
   assert.equal(s.apple[0].artist, 'Jan Blomqvist');
   assert.ok(!s.apple.some((t) => t.artist === 'Outro'));
   assert.equal(s.youtube[0].videoId, 'janBlom1234');
   assert.equal(s.apple[0].estilo, 'Eletrônica');
+});
+
+test('destaques revezam a cada 2 h; novidades (lançadas há pouco) vêm logo depois', async () => {
+  const pedidos = [];
+  const hoje = new Date(Date.UTC(2026, 11, 10)).getTime();
+  const buscar = async (u) => {
+    if (u.includes('googleapis')) return { items: [] };
+    const termo = decodeURIComponent(/term=([^&]+)/.exec(u)[1]);
+    pedidos.push(termo);
+    if (termo === 'Henrique e Juliano') return { results: [{ ...songApple(701, 'Liberdade'), artistName: 'Henrique & Juliano' }] };
+    return { results: [{ ...songApple(1, 'Velha'), releaseDate: '2019-01-01T00:00:00Z' }, { ...songApple(2, 'Nova'), releaseDate: '2026-11-20T00:00:00Z' }] };
+  };
+  const vez = (n) => makeMusicaExterna({ cfg: {}, buscar, agora: () => hoje - (hoje % RODIZIO) + n * RODIZIO + 1 });
+  // Sertanejo tem 4 destaques: rodízios seguidos pedem artistas diferentes.
+  const nomes = new Set();
+  for (let n = 0; n < 4; n++) {
+    pedidos.length = 0;
+    await vez(n).sugestoes(['Sertanejo']);
+    nomes.add(pedidos.find((t) => ARTISTAS_DESTAQUE.Sertanejo.includes(t)));
+  }
+  assert.equal(nomes.size, 4);
+  // No rodízio do "Henrique e Juliano" (a loja escreve com &), as músicas deles entram primeiro.
+  const i = ARTISTAS_DESTAQUE.Sertanejo.indexOf('Henrique e Juliano');
+  const base = Math.floor(hoje / RODIZIO);
+  const n = (((i - base) % 4) + 4) % 4;
+  const s = await vez(n).sugestoes(['Sertanejo']);
+  assert.equal(s.apple[0].artist, 'Henrique & Juliano');
+  assert.ok(s.apple[0].destaque);
+  assert.equal(s.apple[1].title, 'Nova');
+  assert.ok(s.apple[1].novo);
 });
 
 test('rotas: precisam de login', async () => {
