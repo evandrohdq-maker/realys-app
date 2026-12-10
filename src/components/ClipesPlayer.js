@@ -101,7 +101,7 @@ function VideoYoutube({ videoId, onFim }) {
   const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}#p{width:100%;height:100%}</style></head><body><div id="p"></div>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
-function onYouTubeIframeAPIReady(){window.__p=new YT.Player('p',{videoId:${JSON.stringify(videoId)},width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1,start:${inicio}},
+function onYouTubeIframeAPIReady(){window.__p=new YT.Player('p',{videoId:${JSON.stringify(videoId)},width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1,fs:0,start:${inicio}},
 events:{onReady:function(e){setInterval(function(){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('t:'+e.target.getCurrentTime());}catch(x){}},2000);},
 onStateChange:function(e){if(!window.ReactNativeWebView)return;if(e.data===0)window.ReactNativeWebView.postMessage('fim');if(e.data===2)window.ReactNativeWebView.postMessage('pausa');}}});}
 </script></body></html>`;
@@ -114,7 +114,7 @@ onStateChange:function(e){if(!window.ReactNativeWebView)return;if(e.data===0)win
       style={{ flex: 1, backgroundColor: '#000' }}
       allowsInlineMediaPlayback
       mediaPlaybackRequiresUserAction={false}
-      allowsFullscreenVideo
+      allowsFullscreenVideo={false}
       javaScriptEnabled
       onMessage={(e) => {
         const m = String(e.nativeEvent.data || '');
@@ -303,7 +303,9 @@ export function ClipesFloat({ bottom = 150 }) {
   const [parado, setParado] = useState(false); // saiu do app: o clipe para; o play continua de onde estava
   useEffect(() => {
     const { AppState } = require('react-native');
-    const sub = AppState.addEventListener('change', (s) => s !== 'active' && setParado(true));
+    // Só quando o app sai da frente de verdade ('background'). O 'inactive' (aviso do sistema, a
+    // tela quase apagando, a cortina de notificações) não para mais o clipe.
+    const sub = AppState.addEventListener('change', (s) => s === 'background' && setParado(true));
     return () => sub.remove();
   }, []);
   const [comercial, setComercial] = useState(false);
@@ -315,6 +317,10 @@ export function ClipesFloat({ bottom = 150 }) {
   const FP = require('./FloatPlayers');
   const musicaNaBolinha = FP.useMusicBolinha();
   const desk = Platform.OS === 'web' && win.width >= 900;
+  // Tela cheia do Realyz (como a TV): gira o celular deitado e o clipe ocupa a tela toda. A tela
+  // cheia do próprio YouTube (dentro do WebView) ficou desligada: no Android ela travava o app ao
+  // voltar para a janela.
+  const rot = require('../pip').useVideoRotate(ab.indice != null && !!fila[ab.indice] && !mini && !grande);
   useEffect(() => {
     setI(ab.indice);
     setGrande(false);
@@ -401,6 +407,27 @@ export function ClipesFloat({ bottom = 150 }) {
     <VideoYoutube videoId={c.videoId} onFim={proximo} />
   );
 
+  if (rot.full && !mini && !grande) {
+    return (
+      <Floating full place={{ right: 10, bottom }} style={{ backgroundColor: '#000' }}>
+        <View style={{ flex: 1, backgroundColor: '#000' }}>{video}</View>
+        <View style={[st.cheiaTopo, { paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right) }]} pointerEvents="box-none">
+          <Text style={st.janMarca}>Realyz</Text>
+          <Text style={[st.janNome, { fontSize: 14 }]} numberOfLines={1}>{comercial ? 'Comercial' : c.title}</Text>
+          <TouchableOpacity onPress={proximo} disabled={!temProximo} style={[st.janBtn, !temProximo && { opacity: 0.35 }]} accessibilityLabel="Próximo clipe">
+            <Ionicons name="play-skip-forward" size={18} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={rot.exit} style={st.janBtn} hitSlop={8} accessibilityLabel="Sair da tela cheia">
+            <Ionicons name="contract" size={18} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={fecharClipes} style={st.janBtn} hitSlop={8} accessibilityLabel="Fechar os clipes">
+            <Ionicons name="close" size={20} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      </Floating>
+    );
+  }
+
   if (mini) {
     // O YouTube não deixa o clipe tocar escondido: minimizado, ele pausa; tocar na bolinha volta do mesmo ponto.
     return (
@@ -431,7 +458,10 @@ export function ClipesFloat({ bottom = 150 }) {
           <TouchableOpacity onPress={() => setMini(true)} style={st.janBtn} hitSlop={6} accessibilityLabel="Minimizar o clipe (pausa e volta do mesmo ponto)">
             <Ionicons name="remove" size={18} color="#fff" />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setGrande(true)} style={st.janBtn} hitSlop={6} accessibilityLabel="Abrir o player grande">
+          <TouchableOpacity onPress={() => setGrande(true)} style={st.janBtn} hitSlop={6} accessibilityLabel="Abrir o player grande (fila e coleções)">
+            <Ionicons name="list" size={16} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={rot.enter} style={st.janBtn} hitSlop={6} accessibilityLabel="Tela cheia">
             <Ionicons name="expand" size={15} color="#fff" />
           </TouchableOpacity>
           <TouchableOpacity onPress={fecharClipes} style={st.janBtn} hitSlop={6} accessibilityLabel="Fechar os clipes">
@@ -552,6 +582,7 @@ export function ClipesFloat({ bottom = 150 }) {
 }
 
 const st = StyleSheet.create({
+  cheiaTopo: { position: 'absolute', top: 8, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   tela: { flex: 1, backgroundColor: '#0B0D1A' },
   topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 8 },
   topoT: { color: '#fff', fontWeight: '800', fontSize: 15 },
