@@ -736,6 +736,41 @@ function Shell({ inviteTick }) {
     require('./src/serverStations').syncStations(kind).finally(() => require('./src/streamCats').openStation(kind, id));
   }, []);
 
+  // Link de música ou clipe compartilhado (realyz.com.br/?musica=ID, /m/ID, /?clipe=VIDEO&t=&a=, /clipe/VIDEO):
+  // abre no player do Realyz.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
+    const q = new URLSearchParams(window.location.search);
+    const caminho = window.location.pathname || '';
+    const musica = q.get('musica') || (/^\/m\/([\w-]+)/.exec(caminho) || [])[1];
+    const clipe = q.get('clipe') || (/^\/clipe\/([\w-]{6,20})/.exec(caminho) || [])[1];
+    let vivo = true;
+    if (clipe) {
+      require('./src/components/ClipesPlayer').abrirClipes([{ id: 'yt_' + clipe, videoId: clipe, title: q.get('t') || 'Clipe', artist: q.get('a') || '', link: `https://www.youtube.com/watch?v=${clipe}`, cover: `https://i.ytimg.com/vi/${clipe}/hqdefault.jpg` }], 0);
+    }
+    if (musica) {
+      const M = require('./src/music');
+      const achar = () => M.trackById(musica) || M.trackById('srv_' + musica);
+      // As músicas chegam do servidor logo depois de abrir: espera até 15 s por ela.
+      let tentativas = 0;
+      const tentar = () => {
+        if (!vivo) return;
+        const t = achar();
+        if (t) {
+          M.playTrack(t);
+          M.irParaMusicas(dispatch);
+          return;
+        }
+        if (++tentativas < 30) setTimeout(tentar, 500);
+      };
+      M.loadServerTracks && M.loadServerTracks().catch(() => {});
+      tentar();
+    }
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
   // Teste automático do site (?teste=1): deixa o robô navegar por todas as áreas e perfis.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined' || !/teste=1/.test(window.location.search)) return;

@@ -53,6 +53,7 @@ import { ServerTestimonialCard, ServerPendingTestimonials } from '../../../compo
 import { useServerTestimonials } from '../../../serverTestimonials';
 import NotifList, { buildNotifs, unseenNotifs } from '../../../components/Notifications';
 import ClassifyModal, { TagLine } from '../../../components/ClassifyModal';
+import MusicaCartao from '../../../components/MusicaCartao';
 import { ShopHero, CircleShortcuts, PillTabs, ShopProductCard, ShopGrid, StoreRow, CategoryPicker } from '../../../components/ShopKit';
 import { SegTabs, SpotlightCarousel, ClipStrip, PromoSector } from '../../../components/AdKit';
 import { SearchBar } from '../../../components/Search';
@@ -1066,7 +1067,11 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                 ) : null}
                 {it.p.station ? <StationPostPlayer station={it.p.station} /> : null}
                 {/* Música do post (página ou pessoa): toque para ouvir o trecho escolhido. */}
-                {it.p.musica ? (
+                {it.p.musica && it.p.musica.cartao ? (
+                  <View style={{ marginTop: 8 }}>
+                    <MusicaCartao music={it.p.musica} dispatch={dispatch} />
+                  </View>
+                ) : it.p.musica ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                     <MusicSticker music={it.p.musica} onPress={() => setSomPost(somPost === it.p.id ? null : it.p.id)} />
                     <TouchableOpacity onPress={() => setSomPost(somPost === it.p.id ? null : it.p.id)} style={{ marginLeft: 8 }} accessibilityLabel={somPost === it.p.id ? 'Pausar a música' : 'Tocar a música'}>

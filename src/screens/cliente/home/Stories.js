@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ClipeCard, videoDoLink } from '../../../components/LinkCard';
+import MusicaCartao from '../../../components/MusicaCartao';
 import { KeyboardLift } from '../../../keyboard';
 import { PHOTO_RULE } from '../../../moderation';
 import { View, StyleSheet, Modal, TouchableOpacity, ScrollView, Pressable, Platform, Image, Alert } from 'react-native';
@@ -118,7 +119,7 @@ const TICK = 50;
 // Compartilhar como post embaixo.
 export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, onCta, isMine, onProfile, onAdd, onSharePost, onShareReel }) {
   const insets = useSafeAreaInsets();
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   // Prévia ou perfil aberto por cima (tocou no nome): o story espera parado.
   const srvProfileOpen = useServerProfileOpen();
   const covered = !!onProfile && !!(state.viewProfile || state.viewCompany || srvProfileOpen);
@@ -277,6 +278,12 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
             <ClipeCard link={item.link} escuro antes={onClose} />
           </View>
         ) : null}
+        {item.music && item.music.cartao && !item.video && !item.image ? (
+          <View style={[StyleSheet.absoluteFill, { justifyContent: 'center' }]} pointerEvents="box-none">
+            {/* Cartão da música: "Ouça mais" fecha o registro e toca no player do Realyz. */}
+            <MusicaCartao music={item.music} grande dispatch={dispatch} onAntes={onClose} />
+          </View>
+        ) : null}
 
         <View style={[styles.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
           <View style={styles.bars}>
@@ -325,7 +332,7 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
               <Ionicons name="close" size={24} color={ink} />
             </TouchableOpacity>
           </View>
-          {item.music ? <MusicSticker music={item.music} style={{ marginTop: 10, marginLeft: 4 }} /> : null}
+          {item.music && !item.music.cartao ? <MusicSticker music={item.music} style={{ marginTop: 10, marginLeft: 4 }} /> : null}
         </View>
 
         {/* Lateral direita: Reels, Destacar, Compartilhar e Enviar. */}

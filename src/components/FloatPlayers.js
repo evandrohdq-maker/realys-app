@@ -386,6 +386,7 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
   const ultima = useRef(null);
   const ins = useSafeAreaInsets();
   const [letraAberta, setLetraAberta] = useState(false);
+  const { state, dispatch } = useStore();
   // Música ou rádio do Realyz tocando: o "abrir Lotus" também desliga (o microfone pausaria o som).
   require('../somAberto').useSomAberto(ativa && (n.status === 'tocando' || n.status === 'carregando'));
   if (!ativa || oculto || desk) return null; // no computador o player fica no menu da esquerda
@@ -447,6 +448,11 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
       {!radio && !anuncio && (t.letra || t.descricao) ? (
         <TouchableOpacity onPress={() => setLetraAberta(true)} style={st.musicBtn} accessibilityLabel="Ver letra">
           <Ionicons name="document-text-outline" size={16} color="#F5C542" />
+        </TouchableOpacity>
+      ) : null}
+      {!radio && !anuncio && t.url ? (
+        <TouchableOpacity onPress={() => require('./MusicaCartao').compartilharMusica(t, { dispatch, state })} style={st.musicBtn} accessibilityLabel="Compartilhar a música (Registros, Início ou WhatsApp)">
+          <Ionicons name="share-social-outline" size={16} color="#F5C542" />
         </TouchableOpacity>
       ) : null}
       <TouchableOpacity onPress={abrirBluetooth} style={st.musicBtn} accessibilityLabel="Ligar no Bluetooth (caixa de som, fone ou carro)">
