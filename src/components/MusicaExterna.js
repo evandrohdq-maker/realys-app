@@ -14,7 +14,7 @@ import { Photo } from './ui';
 import { abrirClipes } from './ClipesPlayer';
 import { radioNow, onRadioNow } from '../radio';
 import { pauseRadio } from './RadioKit';
-import { sugestoesExternas, buscarExterna, sugestoesGuardadas } from '../music';
+import { sugestoesExternas, buscarExterna, sugestoesGuardadas, onSugestoes } from '../music';
 
 let EA = null;
 if (Platform.OS !== 'web') {
@@ -223,15 +223,25 @@ function Faixas({ titulo, sub, apple = [], youtube = [] }) {
 
 // Topo das Músicas: um clipe que o Realyz indica (pelo gosto da pessoa). Um toque abre o player de
 // clipes e os outros sugeridos vêm em seguida, um atrás do outro.
-export function ClipeSugerido() {
-  const [r, setR] = useState(null);
+// As sugestões: mostra na hora a prévia salva no celular e troca pela lista nova quando ela chega.
+function useSugestoes() {
+  const [r, setR] = useState(() => sugestoesGuardadas());
   useEffect(() => {
     let vivo = true;
-    sugestoesExternas().then((x) => vivo && setR(x)).catch(() => {});
+    const tira = onSugestoes((v) => vivo && v && setR(v));
+    sugestoesExternas()
+      .then((x) => vivo && x && ((x.apple || []).length || (x.youtube || []).length) && setR(x))
+      .catch(() => {});
     return () => {
       vivo = false;
+      tira();
     };
   }, []);
+  return r;
+}
+
+export function ClipeSugerido() {
+  const r = useSugestoes();
   const yt = (r && r.youtube) || [];
   if (!yt.length) return null;
   const c = yt[0];
@@ -259,17 +269,10 @@ export function ClipeSugerido() {
 
 // Sugestões pelo gosto da pessoa (estilos mais ouvidos no Realyz). Poucas, e só com a Galeria aberta.
 export function SugestoesExternas() {
-  const [r, setR] = useState(null);
-  useEffect(() => {
-    let vivo = true;
-    sugestoesExternas().then((x) => vivo && setR(x)).catch(() => {});
-    return () => {
-      vivo = false;
-    };
-  }, []);
+  const r = useSugestoes();
   useEffect(() => () => pararPrevia(), []);
   if (!r) return null;
-  return <Faixas titulo="Sugestões para você" sub={`Fora do Realyz · ${r.estilos.join(', ')}. Ouça a prévia ou o clipe; a música completa fica na loja.`} apple={r.apple} youtube={r.youtube} />;
+  return <Faixas titulo="Sugestões para você" sub={`Fora do Realyz · ${(r.estilos || []).join(', ')}. Ouça a prévia ou o clipe; a música completa fica na loja.`} apple={r.apple} youtube={r.youtube} />;
 }
 
 // Resultado da busca fora do Realyz. Enquanto a pessoa digita, vem só a Apple (atualiza sozinho);

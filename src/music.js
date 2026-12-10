@@ -236,6 +236,22 @@ export const estilosDoCliente = () =>
 // Nada disso carrega ao abrir o app: a busca só roda quando a pessoa aperta "buscar", e as
 // sugestões (poucas, pelo gosto dela) só quando abre a Galeria das Músicas.
 let sugestoesCache = null; // { chave, ate, valor }
+// Prévia salva no celular: umas poucas músicas e clipes (capa, nome e o endereço para tocar) das últimas
+// sugestões. Abre na hora, mesmo antes do servidor responder; a lista nova chega por trás e troca.
+const KEY_SUG = 'realyz.sugestoes.previa';
+const ouvintesSug = new Set();
+export const onSugestoes = (fn) => (ouvintesSug.add(fn), () => ouvintesSug.delete(fn));
+const avisarSug = (v) => ouvintesSug.forEach((f) => f(v));
+const enxuta = (v) => ({ estilos: v.estilos || [], apple: (v.apple || []).slice(0, 6), youtube: (v.youtube || []).slice(0, 4), youtubeLigado: v.youtubeLigado, salva: true });
+AsyncStorage.getItem(KEY_SUG)
+  .then((t) => {
+    const v = t ? JSON.parse(t) : null;
+    if (v && !sugestoesCache) {
+      sugestoesCache = { chave: '', ate: 0, valor: v }; // vencida: aparece já, mas a próxima busca vai ao servidor
+      avisarSug(v);
+    }
+  })
+  .catch(() => {});
 export async function sugestoesExternas() {
   if (!serverOn()) return null;
   const estilos = estilosDoCliente();
@@ -246,7 +262,11 @@ export async function sugestoesExternas() {
   // estar vazia, e as sugestões não apareciam.
   const valor = await api('GET', `/musica-externa/sugestoes?estilos=${encodeURIComponent(chave)}`, undefined, {});
   // Só guarda quando veio música (vazio = alguma fonte falhou: tenta de novo na próxima vez).
-  if (valor && ((valor.apple || []).length || (valor.youtube || []).length)) sugestoesCache = { chave, ate: Date.now() + 30 * 60000, valor };
+  if (valor && ((valor.apple || []).length || (valor.youtube || []).length)) {
+    sugestoesCache = { chave, ate: Date.now() + 30 * 60000, valor };
+    AsyncStorage.setItem(KEY_SUG, JSON.stringify(enxuta(valor))).catch(() => {});
+    avisarSug(valor);
+  }
   return valor;
 }
 // As últimas sugestões que vieram (para mostrar na hora, enquanto uma busca nova procura).

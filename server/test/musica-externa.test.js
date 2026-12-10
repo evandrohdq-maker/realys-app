@@ -137,6 +137,9 @@ test('parada das mais tocadas: artista em alta vira destaque do estilo e a músi
   };
   // vez par: o 1º da lista do estilo (o artista da parada vem antes dos fixos).
   const ext = makeMusicaExterna({ cfg: {}, buscar, agora: () => hoje - (hoje % (2 * RODIZIO)) + 1 });
+  // A parada vem por trás (não segura as sugestões): a 1ª resposta sai sem ela, a seguinte já com ela.
+  await ext.sugestoes(['Eletrônica']);
+  await new Promise((ok) => setTimeout(ok, 20));
   const s = await ext.sugestoes(['Eletrônica']);
   assert.equal(s.apple[0].artist, 'DJ Em Alta');
   assert.ok(s.apple[0].destaque);
@@ -157,6 +160,26 @@ test('indicação do Realyz (Monolink - Father Ocean) vem primeiro para todos, m
   assert.equal(s.apple[0].id, 'apple:801');
   assert.ok(s.apple[0].indicada);
   assert.equal(s.youtube[0].videoId, 'monoFather1');
+});
+
+test('fonte lenta não segura as sugestões; YouTube sem cota (403) para de ser chamado', async () => {
+  let ytPedidos = 0;
+  const buscar = async (u) => {
+    if (u.includes('googleapis')) {
+      ytPedidos++;
+      throw new Error('HTTP 403 em www.googleapis.com');
+    }
+    if (u.includes('most-played')) return new Promise(() => {}); // a parada nunca responde
+    return { results: [songApple(1)] };
+  };
+  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar });
+  const ini = Date.now();
+  const s = await ext.sugestoes(['Funk']);
+  assert.ok(Date.now() - ini < 3000, 'não espera a parada');
+  assert.ok(s.apple.length > 0);
+  const antes = ytPedidos;
+  await ext.sugestoes(['Sertanejo']);
+  assert.equal(ytPedidos, antes, 'depois do 403, o YouTube não é mais chamado até a cota voltar');
 });
 
 test('rotas: precisam de login', async () => {
