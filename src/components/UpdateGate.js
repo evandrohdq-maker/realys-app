@@ -119,7 +119,7 @@ export default function UpdateGate({ children }) {
 
   return (
     <View style={st.wrap}>
-      <Image source={require('../../assets/wordmark-escuro.png')} style={st.logo} resizeMode="contain" accessibilityLabel="Realyz" />
+      <Image source={require('../../assets/logo-leao.png')} style={st.logo} resizeMode="contain" accessibilityLabel="Realyz" />
       <Text style={st.title}>{texto}</Text>
       {phase === 'downloading' ? (
         <View style={st.track} accessibilityLabel={`Atualizando, ${pct} por cento`}>
@@ -150,7 +150,7 @@ export default function UpdateGate({ children }) {
 
 const st = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  logo: { width: 220, height: 68, marginBottom: 24 },
+  logo: { width: 180, height: 180, marginBottom: 20 },
   title: { color: colors.text, fontWeight: '800', fontSize: 17, textAlign: 'center' },
   sub: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 12, lineHeight: 19, maxWidth: 320 },
   track: { width: 240, height: 8, borderRadius: 4, backgroundColor: '#EDE4CF', overflow: 'hidden', marginTop: 18 },

@@ -27,10 +27,10 @@ const ATUALIZADA = '25 de novembro de 2026';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const pagina = (titulo, corpo) => `<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(titulo)} · Realyz</title><link rel="icon" href="/assets/assets/icon.png"><link rel="stylesheet" href="/pioneiro.css">
+<title>${esc(titulo)} · Realyz</title><link rel="icon" href="/icone-realyz.png"><link rel="stylesheet" href="/pioneiro.css">
 <style>main section{margin:0}h2{font-size:17px;margin:22px 0 6px}p,li{color:#3A362E}.doc{background:#fff;border-radius:18px;padding:20px 18px;box-shadow:0 2px 14px rgba(122,88,6,.08)}.indice a{color:#7A5806}</style>
 </head><body>
-<header class="topo"><a href="/" class="marca">REALYZ</a><span><a href="/termos.html" class="lnk">Termos</a> · <a href="/privacidade.html" class="lnk">Privacidade</a></span></header>
+<header class="topo"><a href="/" class="marca"><img src="/logo-realyz.png" alt="Realyz" height="56"></a><span><a href="/termos.html" class="lnk">Termos</a> · <a href="/privacidade.html" class="lnk">Privacidade</a></span></header>
 <main><div class="doc">${corpo}</div></main>
 <footer>Realyz · Pessoas reais. Negócios reais.</footer></body></html>`;
 
