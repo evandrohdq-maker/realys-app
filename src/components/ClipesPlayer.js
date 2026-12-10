@@ -448,15 +448,9 @@ export function ClipesFloat({ bottom = 150 }) {
   }
 
   if (!grande) {
-    // Computador: player grande no centro da página (na coluna do meio), e não a janelinha pequena.
-    // Fica na raiz do app: trocar de página no Realyz não para o clipe.
-    let w = Math.round(Math.min(320, win.width * 0.8));
-    let lugar = { right: 10, bottom };
-    // No site o app fica dentro da coluna do meio (a medida da tela já é a da coluna).
-    if (Platform.OS === 'web' && require('../webFrame').realWidth() >= 900) {
-      w = Math.round(Math.min(720, win.width - 40));
-      lugar = { left: Math.round((win.width - w) / 2) - 3, top: 72 };
-    }
+    // Computador: a janelinha acompanha o site (dá para navegar) e se arrasta com o mouse.
+    const w = Math.round(Math.min(320, win.width * 0.8));
+    const lugar = { right: 10, bottom };
     // O YouTube pede o player com pelo menos 200 x 200: abaixo disso, a janelinha ganha faixas pretas.
     const h = Math.max(200, Math.round((w * 9) / 16));
     return (
