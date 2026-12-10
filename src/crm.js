@@ -3,6 +3,7 @@
 // Na demonstração fica salvo no celular; com o servidor, as conversas chegam dos clientes de verdade.
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { aoRestaurar } from './backupConta';
 import { ORDER_FEE_PCT, SERVICE_FEE_PCT } from './fees';
 import { pickOwner } from './team';
 import { api, serverOn, connectEvents } from './api';
@@ -635,3 +636,13 @@ export function crmCampaignRemove(id) {
   saveCamp();
   emit();
 }
+
+// Backup da conta: outro aparelho mudou o CRM → relê do aparelho (o backup já gravou a versão nova).
+aoRestaurar(KEY, () => {
+  if (!loaded) return;
+  AsyncStorage.getItem(KEY).then((raw) => raw && ((leads = [...JSON.parse(raw).map(normLead), ...leads.filter((l) => l.server)]), emit())).catch(() => {});
+});
+aoRestaurar(CAMP_KEY, () => {
+  if (!campLoaded) return;
+  AsyncStorage.getItem(CAMP_KEY).then((raw) => raw && ((campaigns = JSON.parse(raw)), emit())).catch(() => {});
+});

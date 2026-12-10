@@ -7,6 +7,7 @@
 // Na demonstração tudo fica salvo no celular; as faixas de exemplo são áudios públicos de teste.
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { aoRestaurar } from './backupConta';
 import { TAXAS } from './taxas';
 import { playRadio, stopRadio, setOnEnded, radioNow, onRadioNow } from './radio';
 import { Platform } from 'react-native';
@@ -536,3 +537,9 @@ export function usePagePlayer() {
   return v;
 }
 setOnEnded(nextTrack);
+
+// Backup da conta: outro aparelho mudou playlists, plano ou músicas → relê do aparelho.
+aoRestaurar(KEY, () => {
+  if (!loaded) return;
+  AsyncStorage.getItem(KEY).then((raw) => raw && ((data = { ...data, ...JSON.parse(raw) }), emit())).catch(() => {});
+});

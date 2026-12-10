@@ -7,6 +7,7 @@
 // Na demonstração fica salvo no celular. Com o servidor, cada funcionário entra com a própria conta.
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { aoRestaurar } from './backupConta';
 
 export const PERMS = [
   { key: 'atender', label: 'Atender clientes', hint: 'Conversar e mover os atendimentos de etapa' },
@@ -103,3 +104,9 @@ export function pickOwner(origin, openBy = {}) {
   const list = pool.length ? pool : able;
   return [...list].sort((a, b) => (openBy[a.id] || 0) - (openBy[b.id] || 0))[0].id;
 }
+
+// Backup da conta: outro aparelho mudou a equipe → relê do aparelho.
+aoRestaurar(KEY, () => {
+  if (!loaded) return;
+  AsyncStorage.getItem(KEY).then((raw) => raw && ((data = { ...data, ...JSON.parse(raw) }), emit())).catch(() => {});
+});

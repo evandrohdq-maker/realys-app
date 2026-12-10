@@ -2,6 +2,7 @@
 // (MP3, AAC ou HLS .m3u8; também aceita listas .pls e .m3u) e ela toca na página da rádio
 // e no diretório de Rádios. Um player só no app inteiro: tocar uma rádio para a outra.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { aoRestaurar } from './backupConta';
 
 const KEY = 'realys.radios';
 
@@ -151,3 +152,13 @@ export function toggleFollow(id) {
 }
 // Link para divulgar a estação fora do app (abre o perfil dela no Realyz).
 export const stationLink = (s, kind = 'radio') => `https://realyz.com.br/?estacao=${kind}:${s.id}`;
+
+// Backup da conta: outro aparelho mudou as rádios ou quem a pessoa segue → relê do aparelho.
+aoRestaurar(KEY, () => {
+  if (!loaded) return;
+  loaded = false;
+  loadRadios();
+});
+aoRestaurar(FKEY, () => {
+  AsyncStorage.getItem(FKEY).then((raw) => raw && ((following = JSON.parse(raw)), emit())).catch(() => {});
+});

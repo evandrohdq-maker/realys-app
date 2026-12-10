@@ -7,6 +7,7 @@
 // Na demonstração o plano fica no aparelho; os valores ficam aqui num lugar só.
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { aoRestaurar } from './backupConta';
 
 export const FREE_SENHA_MAX = 5; // grátis com senha: um squad
 
@@ -113,3 +114,8 @@ export function podeEntrar(cfg, pessoas, me, senha) {
   if (cfg.senha && String(senha) !== String(cfg.senha)) return { ok: false, pedeSenha: true, why: 'Senha errada.' };
   return { ok: true };
 }
+
+// Backup da conta: o plano da sala mudou em outro aparelho → relê do aparelho.
+aoRestaurar(KEY, () => {
+  AsyncStorage.getItem(KEY).then((v) => v && SALA_PLANOS[v] && ((plano = v), subs.forEach((fn) => fn()))).catch(() => {});
+});
