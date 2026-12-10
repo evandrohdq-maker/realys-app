@@ -9,6 +9,8 @@ import { Alert, AppState, Platform, View } from 'react-native';
 import React, { createContext, useContext, useReducer, useEffect, useRef } from 'react';
 import { unitPriceOf } from './supplierShop';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+// Backup da conta (antes de qualquer módulo gravar no aparelho): CRM, músicas, shows... vão para a conta.
+import { conferirBackup } from './backupConta';
 import { checkText, claimOf } from './lm/factCheck';
 import * as SecureStore from 'expo-secure-store';
 import * as D from './data';
@@ -2573,6 +2575,7 @@ export function StoreProvider({ children }) {
     if (!profileReady || !canSync(state.user)) return undefined;
     let busy = false;
     const check = () => {
+      conferirBackup(state.user); // o que fica no aparelho (CRM, músicas, shows...): no máximo a cada 2 min
       if (busy || pending.current) return;
       busy = true;
       pullProfile(srvAt.current)
@@ -2585,6 +2588,7 @@ export function StoreProvider({ children }) {
         .catch(() => {})
         .finally(() => (busy = false));
     };
+    conferirBackup(state.user, { forcar: true });
     const t = setInterval(() => appVisivel() && check(), 60000);
     const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
     const web = Platform.OS === 'web' && typeof window !== 'undefined';

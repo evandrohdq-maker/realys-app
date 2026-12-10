@@ -6,6 +6,7 @@
 // o usuário e a equipe enxergam o mesmo chamado, e a resposta chega na hora (WebSocket ou notificação).
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { aoRestaurar } from './backupConta';
 import { api, serverOn, connectEvents } from './api';
 
 export const SUPPORT_TOPICS = [
@@ -212,3 +213,9 @@ export const QUICK_REPLIES = [
   'Conferimos aqui e o valor foi devolvido para a sua carteira Realyz.',
   'Problema corrigido. Feche e abra o app para atualizar.',
 ];
+
+// Backup da conta: outro aparelho mudou os chamados → relê do aparelho.
+aoRestaurar(KEY, () => {
+  if (!loaded) return;
+  AsyncStorage.getItem(KEY).then((raw) => raw && ((tickets = JSON.parse(raw)), emit())).catch(() => {});
+});

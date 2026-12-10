@@ -1120,6 +1120,16 @@ const MIGRATIONS = [
   `
   -- Rádios e TVs (Stream) cadastradas pelas pessoas/empresas: ficam no servidor (logo e capa inclusive),
   -- aparecem para todos e quem segue recebe o aviso quando a estação entra ao vivo.
+  -- Backup da conta: o que o app guarda no aparelho (CRM, músicas, shows, favoritos, carrinho...) tem uma
+  -- cópia aqui, uma linha por parte (chave). O aparelho continua sendo o principal; o servidor só guarda
+  -- para a pessoa ver o mesmo no celular, no site e num aparelho novo. Só o dono lê.
+  CREATE TABLE IF NOT EXISTS user_backup (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    chave TEXT NOT NULL,
+    data TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, chave)
+  );
   CREATE TABLE IF NOT EXISTS estacoes (
     id TEXT PRIMARY KEY,
     owner_id TEXT NOT NULL REFERENCES users(id),

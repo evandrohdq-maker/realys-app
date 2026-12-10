@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { aoRestaurar } from './backupConta';
 import { api, connectEvents } from './api';
 import { entrarVoz, sairVoz, vozAtual, volumeDe, onVoz } from './vozGrupo';
 
@@ -453,3 +454,9 @@ export async function arenaSalvarCfg(sid, antes, depois, espaco = 'arena') {
 }
 // Entrar com o código (acha até os escondidos).
 export const arenaPorCodigo = (codigo) => api('GET', `/espacos/codigo/${encodeURIComponent(codigo)}`);
+
+// Backup da conta: outro aparelho mudou as preferências da Arena → relê do aparelho.
+aoRestaurar(PREFS_KEY, () => {
+  if (!prefsLoaded) return;
+  AsyncStorage.getItem(PREFS_KEY).then((raw) => raw && ((prefs = JSON.parse(raw)), emit())).catch(() => {});
+});

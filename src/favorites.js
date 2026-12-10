@@ -3,6 +3,7 @@
 // Fica salvo no celular, por tipo; a aba Stream e a aba Lives mostram os favoritos no topo.
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { aoRestaurar } from './backupConta';
 import { api, serverOn } from './api';
 
 const KEY = 'realys.favorites.v1';
@@ -112,3 +113,9 @@ export function useFavs() {
   useEffect(() => onFavs(() => tick((n) => n + 1)), []);
   return favs;
 }
+
+// Backup da conta: outro aparelho mudou os favoritos → relê do aparelho.
+aoRestaurar(KEY, () => {
+  if (!loaded) return;
+  AsyncStorage.getItem(KEY).then((raw) => raw && ((favs = { ...favs, ...JSON.parse(raw) }), emit())).catch(() => {});
+});

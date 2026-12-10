@@ -24,6 +24,7 @@
 // Taxa: o Realyz fica com 10% do cachê (src/taxas.js › show), cobrado do artista, só quando o show
 // acontece. Quem contrata não paga taxa. Deslocamento vai inteiro para o artista.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { aoRestaurar } from './backupConta';
 import { useEffect, useState } from 'react';
 import { TAXAS } from './taxas';
 import { distanceKm } from './geo';
@@ -345,3 +346,14 @@ export function storyCard(artista, pedido) {
   };
 }
 export const slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+// Backup da conta: outro aparelho mudou os shows → relê do aparelho.
+aoRestaurar(KEY, () => {
+  if (!loaded) return;
+  AsyncStorage.getItem(KEY).then((raw) => {
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    data = { ...data, mine: o.mine || data.mine, pedidos: o.pedidos || data.pedidos };
+    emit();
+  }).catch(() => {});
+});

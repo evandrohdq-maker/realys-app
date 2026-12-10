@@ -452,6 +452,35 @@ export default function authRoutes(r, { db, cfg, wallet, publicUser, limitLogin,
     return { updatedAt: at };
   });
 
+  // Backup da conta (o que fica no aparelho): uma parte por chave, só o dono lê.
+  // O app sobe uma parte quando ela muda (agrupado, nunca a cada toque) e só baixa ao entrar num
+  // aparelho novo ou quando outro aparelho mudou (confere as versões: resposta de poucos bytes).
+  const CHAVES_BACKUP = new Set(['crm', 'crm_campanhas', 'shows', 'suporte', 'favoritos', 'equipe', 'musicas', 'tvs', 'radios', 'radios_seguindo', 'arena', 'sala_plano']);
+  const BACKUP_MAX = 600 * 1024;
+  const chaveOk = (c) => {
+    const k = String(c || '');
+    if (!CHAVES_BACKUP.has(k)) fail(400, 'Parte do backup desconhecida.');
+    return k;
+  };
+  r.get('/me/backup', ({ user }) => {
+    const versoes = {};
+    for (const x of db.prepare('SELECT chave, updated_at FROM user_backup WHERE user_id = ?').all(user.id)) versoes[x.chave] = x.updated_at;
+    return { versoes };
+  });
+  r.get('/me/backup/:chave', ({ params, user }) => {
+    const row = db.prepare('SELECT data, updated_at FROM user_backup WHERE user_id = ? AND chave = ?').get(user.id, chaveOk(params.chave));
+    return row ? { data: row.data, updatedAt: row.updated_at } : { data: null, updatedAt: 0 };
+  });
+  r.put('/me/backup/:chave', ({ params, body, user }) => {
+    const k = chaveOk(params.chave);
+    const data = body && typeof body.data === 'string' ? body.data : null;
+    if (data == null) fail(400, 'Backup inválido.');
+    if (data.length > BACKUP_MAX) fail(413, 'Esta parte do backup ficou grande demais.');
+    const at = now();
+    db.prepare('INSERT INTO user_backup (user_id, chave, data, updated_at) VALUES (?,?,?,?) ON CONFLICT(user_id, chave) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at').run(user.id, k, data, at);
+    return { updatedAt: at };
+  });
+
   r.patch('/me', ({ body, user }) => {
     const fields = {};
     if (body.name !== undefined) fields.name = str(body.name, 'o nome', { min: 2, max: 80 });

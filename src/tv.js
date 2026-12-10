@@ -2,6 +2,7 @@
 // (HLS .m3u8 ou MP4) e passa a aparecer na aba Stream, ao lado das rádios.
 // Funciona igual às rádios (src/radio.js): a URL é do sinal ao vivo, não do site do canal.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { aoRestaurar } from './backupConta';
 
 const KEY = 'realys.tvs';
 
@@ -117,3 +118,10 @@ export function onTvFullAsk(fn) {
   return () => fsubs.delete(fn);
 }
 export const askTvFull = () => fsubs.forEach((fn) => fn());
+
+// Backup da conta: outro aparelho mudou as TVs → relê do aparelho.
+aoRestaurar(KEY, () => {
+  if (!loaded) return;
+  loaded = false;
+  loadTvs();
+});
