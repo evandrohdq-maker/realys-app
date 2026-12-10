@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../responsive';
 import { useStore } from '../store';
 import { Photo } from './ui';
+import Floating from './Floating';
 
 let WebView = null;
 if (Platform.OS !== 'web') {
@@ -157,41 +158,180 @@ function PorNaColecao({ clipe, onFechar }) {
   );
 }
 
-// fila: [{ id, videoId, title, artist, cover, link }], indice: qual começa tocando.
-export default function ClipesPlayer({ fila = [], indice = null, onFechar }) {
+// ---------- Clipes abertos (um player só para o app todo) ----------
+// Qualquer tela abre os clipes com abrirClipes(fila, indice); quem mostra é o ClipesFloat (na raiz).
+let aberto = { fila: [], indice: null, n: 0 };
+const ouvintes = new Set();
+const avisar = () => ouvintes.forEach((f) => f(aberto));
+export function abrirClipes(fila, indice = 0) {
+  if (!fila || !fila[indice]) return;
+  aberto = { fila, indice, n: aberto.n + 1 };
+  avisar();
+}
+export function fecharClipes() {
+  aberto = { fila: [], indice: null, n: aberto.n + 1 };
+  avisar();
+}
+function useClipesAbertos() {
+  const [c, setC] = useState(aberto);
+  useEffect(() => {
+    ouvintes.add(setC);
+    return () => ouvintes.delete(setC);
+  }, []);
+  return c;
+}
+
+// Compatível com quem ainda usa <ClipesPlayer fila indice onFechar />: só abre no player do app.
+export default function ClipesPlayer({ fila = [], indice = null }) {
+  useEffect(() => {
+    if (indice != null) abrirClipes(fila, indice);
+  }, [indice, fila]);
+  return null;
+}
+
+// ---------- Comercial nosso antes do clipe (quem não é Premium) ----------
+// Fica ANTES do vídeo, no nosso espaço (o vídeo do YouTube ainda nem abriu): nunca por cima dele.
+const COMERCIAIS = [
+  { icone: 'musical-notes', titulo: 'Realyz Premium', texto: 'Música sem propaganda, em qualquer lugar. 3 meses grátis.', botao: 'Quero o Premium', musicas: true },
+  { icone: 'construct-outline', titulo: 'Precisou? Acha na hora.', texto: 'Eletricista, diarista, mecânico: o profissional certo perto de você, no Realyz.' },
+  { icone: 'bag-handle-outline', titulo: 'Loja e Comida no Realyz', texto: 'Compre e peça sem sair do app. Frete na hora, pagamento seguro.' },
+];
+let comercialVez = 0;
+let clipesDesdeComercial = 99; // o primeiro clipe já vem com o comercial
+const COMERCIAL_S = 5;
+
+function ComercialRealyz({ onFim, grande }) {
+  const { dispatch } = useStore();
+  const [c] = useState(() => COMERCIAIS[comercialVez++ % COMERCIAIS.length]);
+  const [falta, setFalta] = useState(COMERCIAL_S);
+  useEffect(() => {
+    if (falta <= 0) return onFim();
+    const t = setTimeout(() => setFalta((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [falta]);
+  return (
+    <View style={st.com}>
+      <Text style={st.comMarca}>REALYZ</Text>
+      <Ionicons name={c.icone} size={grande ? 40 : 24} color={OURO} style={{ marginTop: grande ? 10 : 4 }} />
+      <Text style={[st.comT, grande && { fontSize: 20 }]} numberOfLines={1}>{c.titulo}</Text>
+      <Text style={[st.comS, grande && { fontSize: 14 }]} numberOfLines={2}>{c.texto}</Text>
+      {c.musicas ? (
+        <TouchableOpacity onPress={() => (fecharClipes(), require('../music').irParaMusicas(dispatch))} style={st.comBtn} accessibilityLabel={c.botao}>
+          <Text style={st.comBtnT}>{c.botao}</Text>
+        </TouchableOpacity>
+      ) : null}
+      {/* Sem pular: quem não é Premium assiste o comercial inteiro. */}
+      <View style={st.comPular} accessibilityLabel={`O clipe começa em ${falta} segundos`}>
+        <Text style={st.comPularT}>{`O clipe começa em ${falta}`}</Text>
+      </View>
+    </View>
+  );
+}
+
+// ---------- O player de clipes: janelinha (como a TV ao vivo) ou tela grande ----------
+// Janelinha: segure e arraste para qualquer canto; a moldura dourada e o nome Realyz ficam em volta.
+// Tela grande: a fila "A seguir", coleções, curtir e compartilhar.
+export function ClipesFloat({ bottom = 150 }) {
+  const ab = useClipesAbertos();
   const insets = useSafeAreaInsets();
-  const [i, setI] = useState(indice);
+  const { useWindowDimensions } = require('react-native');
+  const win = useWindowDimensions();
+  const [i, setI] = useState(null);
+  const [grande, setGrande] = useState(false);
+  const [comercial, setComercial] = useState(false);
   const [, mexeu] = useState(0);
   const [porNaColecao, setPorNaColecao] = useState(null);
   const { state } = useStore();
-  useEffect(() => setI(indice), [indice]);
-  // Abriu um clipe: para a prévia do Apple Music e pausa a rádio (um som de cada vez).
+  const fila = ab.fila;
   useEffect(() => {
-    if (indice == null) return;
+    setI(ab.indice);
+    setGrande(false);
+  }, [ab.n]);
+  // Um som de cada vez: abriu um clipe, para a prévia, pausa a música e fecha a TV ao vivo.
+  useEffect(() => {
+    if (ab.indice == null) return;
     try {
       require('./MusicaExterna').pararPrevia();
       const { radioNow } = require('../radio');
       const n = radioNow();
       if (n.radio && n.status !== 'parado' && n.status !== 'pausado') require('./RadioKit').pauseRadio();
+      const tv = require('../tv');
+      if (tv.tvNow().channel) tv.stopTv();
     } catch (e) {}
-  }, [indice]);
-  const aberto = i != null && fila[i];
-  const c = aberto ? fila[i] : null;
+  }, [ab.n]);
+  // A cada clipe novo: o comercial nosso entra antes (o 1º e depois a cada 3 clipes), menos no Premium.
+  useEffect(() => {
+    if (i == null) return;
+    let premium = false;
+    try {
+      premium = require('../music').planInfo().on;
+    } catch (e) {}
+    clipesDesdeComercial += 1;
+    if (!premium && clipesDesdeComercial >= 3) {
+      clipesDesdeComercial = 0;
+      setComercial(true);
+    } else setComercial(false);
+  }, [i]);
+  const c = i != null ? fila[i] : null;
+  if (!c) return null;
   const temAnterior = i > 0;
-  const temProximo = i != null && i < fila.length - 1;
+  const temProximo = i < fila.length - 1;
   const proximo = () => (temProximo ? setI(i + 1) : null);
-  const curtido = c && curtidos.has(c.id);
-  const compartilhar = () => c && Share.share({ message: `${c.title} · ${c.artist}\n${c.link}` }).catch(() => {});
+  const curtido = curtidos.has(c.id);
+  const compartilhar = () => Share.share({ message: `${c.title} · ${c.artist}\n${c.link}` }).catch(() => {});
+  const naColecao = (state.clipesColecoes || []).some((k) => k.itens.some((x) => x.id === c.id));
+  const video = comercial ? <ComercialRealyz key={`c${i}-${ab.n}`} grande={grande} onFim={() => setComercial(false)} /> : <VideoYoutube videoId={c.videoId} onFim={proximo} />;
+
+  if (!grande) {
+    const w = Math.round(Math.min(320, win.width * 0.8));
+    const h = Math.round((w * 9) / 16);
+    return (
+      <Floating place={{ right: 10, bottom }} style={[st.jan, { width: w + 6 }]}>
+        <View style={st.janTopo}>
+          <Ionicons name="move" size={12} color="rgba(255,255,255,0.6)" />
+          <Text style={st.janMarca}>Realyz</Text>
+          <Text style={st.janNome} numberOfLines={1}>{comercial ? 'Comercial' : c.title}</Text>
+          <TouchableOpacity onPress={() => setGrande(true)} style={st.janBtn} hitSlop={6} accessibilityLabel="Abrir o player grande">
+            <Ionicons name="expand" size={15} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={fecharClipes} style={st.janBtn} hitSlop={6} accessibilityLabel="Fechar os clipes">
+            <Ionicons name="close" size={17} color="#fff" />
+          </TouchableOpacity>
+        </View>
+        <View style={{ width: w, height: h, backgroundColor: '#000', alignSelf: 'center' }}>{video}</View>
+        <View style={st.janCtrl}>
+          <TouchableOpacity onPress={() => temAnterior && setI(i - 1)} disabled={!temAnterior} style={[st.janBtn, !temAnterior && { opacity: 0.35 }]} accessibilityLabel="Clipe anterior">
+            <Ionicons name="play-skip-back" size={16} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={proximo} disabled={!temProximo} style={[st.janBtn, !temProximo && { opacity: 0.35 }]} accessibilityLabel="Próximo clipe">
+            <Ionicons name="play-skip-forward" size={16} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={abrirBluetooth} style={st.janBtn} accessibilityLabel="Ligar no Bluetooth (caixa de som, fone ou carro)">
+            <Ionicons name="bluetooth" size={16} color={OURO} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={passarNaTv} style={st.janBtn} accessibilityLabel="Passar na TV">
+            <Ionicons name="tv-outline" size={16} color={OURO} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => setPorNaColecao(c)} style={st.janBtn} accessibilityLabel="Pôr numa coleção de clipes">
+            <Ionicons name={naColecao ? 'albums' : 'albums-outline'} size={16} color={OURO} />
+          </TouchableOpacity>
+          {fila.length > 1 ? <Text style={st.janQt}>{i + 1}/{fila.length}</Text> : null}
+        </View>
+        <PorNaColecao clipe={porNaColecao} onFechar={() => setPorNaColecao(null)} />
+      </Floating>
+    );
+  }
+
   return (
-    <Modal visible={!!aberto} animationType="slide" onRequestClose={onFechar} statusBarTranslucent>
+    <Modal visible animationType="slide" onRequestClose={() => setGrande(false)} statusBarTranslucent>
       <View style={[st.tela, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 8 }]}>
         <View style={st.topo}>
-          <TouchableOpacity onPress={onFechar} style={st.icone} accessibilityLabel="Fechar os clipes">
+          <TouchableOpacity onPress={() => setGrande(false)} style={st.icone} accessibilityLabel="Diminuir para a janelinha">
             <Ionicons name="chevron-down" size={26} color="#fff" />
           </TouchableOpacity>
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={st.topoT}>Clipes</Text>
-            <Text style={st.topoS}>{fila.length > 1 && i != null ? `${i + 1} de ${fila.length}` : 'no YouTube'}</Text>
+            <Text style={st.topoT}>Clipes · Realyz</Text>
+            <Text style={st.topoS}>{fila.length > 1 ? `${i + 1} de ${fila.length}` : 'no YouTube'}</Text>
           </View>
           <TouchableOpacity onPress={passarNaTv} style={st.icone} accessibilityLabel="Passar na TV">
             <Ionicons name="tv-outline" size={22} color={OURO} />
@@ -199,29 +339,32 @@ export default function ClipesPlayer({ fila = [], indice = null, onFechar }) {
           <TouchableOpacity onPress={abrirBluetooth} style={st.icone} accessibilityLabel="Ligar no Bluetooth (caixa de som, fone ou carro)">
             <Ionicons name="bluetooth" size={22} color={OURO} />
           </TouchableOpacity>
+          <TouchableOpacity onPress={fecharClipes} style={st.icone} accessibilityLabel="Fechar os clipes">
+            <Ionicons name="close" size={24} color="#fff" />
+          </TouchableOpacity>
         </View>
 
-        {/* O vídeo: player oficial do YouTube, sem nada nosso por cima. */}
-        <View style={st.video}>{c ? <VideoYoutube videoId={c.videoId} onFim={proximo} /> : null}</View>
+        {/* A moldura dourada é do Realyz; dentro, o player oficial do YouTube sem nada por cima. */}
+        <View style={st.moldura}>
+          <View style={st.video}>{video}</View>
+        </View>
 
-        {c ? (
-          <View style={st.info}>
-            <View style={{ flex: 1 }}>
-              <Text style={st.titulo} numberOfLines={2}>{c.title}</Text>
-              <Text style={st.artista} numberOfLines={1}>{c.artist}</Text>
-            </View>
-            <TouchableOpacity onPress={() => setPorNaColecao(c)} style={st.icone} accessibilityLabel="Pôr numa coleção de clipes">
-              <Ionicons name={(state.clipesColecoes || []).some((k) => k.itens.some((x) => x.id === c.id)) ? 'albums' : 'albums-outline'} size={23} color={OURO} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => (curtido ? curtidos.delete(c.id) : curtidos.add(c.id), mexeu((x) => x + 1))}
-              style={st.icone}
-              accessibilityLabel={curtido ? 'Descurtir' : 'Curtir'}
-            >
-              <Ionicons name={curtido ? 'heart' : 'heart-outline'} size={24} color={curtido ? '#FF4D6D' : '#fff'} />
-            </TouchableOpacity>
+        <View style={st.info}>
+          <View style={{ flex: 1 }}>
+            <Text style={st.titulo} numberOfLines={2}>{c.title}</Text>
+            <Text style={st.artista} numberOfLines={1}>{c.artist}</Text>
           </View>
-        ) : null}
+          <TouchableOpacity onPress={() => setPorNaColecao(c)} style={st.icone} accessibilityLabel="Pôr numa coleção de clipes">
+            <Ionicons name={naColecao ? 'albums' : 'albums-outline'} size={23} color={OURO} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => (curtido ? curtidos.delete(c.id) : curtidos.add(c.id), mexeu((x) => x + 1))}
+            style={st.icone}
+            accessibilityLabel={curtido ? 'Descurtir' : 'Curtir'}
+          >
+            <Ionicons name={curtido ? 'heart' : 'heart-outline'} size={24} color={curtido ? '#FF4D6D' : '#fff'} />
+          </TouchableOpacity>
+        </View>
 
         <View style={st.controles}>
           <TouchableOpacity onPress={compartilhar} style={st.icone} accessibilityLabel="Compartilhar o clipe">
@@ -236,7 +379,7 @@ export default function ClipesPlayer({ fila = [], indice = null, onFechar }) {
           <TouchableOpacity onPress={proximo} disabled={!temProximo} style={[st.pulo, !temProximo && { opacity: 0.35 }]} accessibilityLabel="Próximo clipe">
             <Ionicons name="play-skip-forward" size={26} color="#fff" />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => c && Linking.openURL(c.link).catch(() => {})} style={st.icone} accessibilityLabel="Abrir no YouTube">
+          <TouchableOpacity onPress={() => Linking.openURL(c.link).catch(() => {})} style={st.icone} accessibilityLabel="Abrir no YouTube">
             <Ionicons name="open-outline" size={22} color="#fff" />
           </TouchableOpacity>
         </View>
@@ -258,7 +401,7 @@ export default function ClipesPlayer({ fila = [], indice = null, onFechar }) {
             </ScrollView>
           </View>
         ) : null}
-        <Text style={st.nota}>Clipe do YouTube, no player oficial. A propaganda que aparecer é do YouTube. Bluetooth leva só o som; para ver na TV, use Passar na TV.</Text>
+        <Text style={st.nota}>Clipe do YouTube, no player oficial. A propaganda que aparecer dentro do vídeo é do YouTube. Bluetooth leva só o som; para ver na TV, use Passar na TV.</Text>
         <PorNaColecao clipe={porNaColecao} onFechar={() => setPorNaColecao(null)} />
       </View>
     </Modal>
@@ -272,6 +415,22 @@ const st = StyleSheet.create({
   topoS: { color: 'rgba(255,255,255,0.6)', fontSize: 11, marginTop: 1 },
   icone: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   video: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
+  moldura: { marginHorizontal: 8, borderWidth: 2, borderColor: OURO, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000', shadowColor: OURO, shadowOpacity: 0.5, shadowRadius: 12, elevation: 6 },
+  jan: { backgroundColor: '#0B0D1A', borderRadius: 16, borderWidth: 2, borderColor: OURO, overflow: 'hidden', paddingBottom: 2, elevation: 10, shadowColor: OURO, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  janTopo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 30 },
+  janMarca: { color: OURO, fontWeight: '900', fontSize: 12, letterSpacing: 0.5, marginLeft: 6, marginRight: 6 },
+  janNome: { flex: 1, color: 'rgba(255,255,255,0.85)', fontSize: 11.5, fontWeight: '600' },
+  janBtn: { width: 32, height: 28, alignItems: 'center', justifyContent: 'center' },
+  janCtrl: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, height: 34 },
+  janQt: { marginLeft: 'auto', color: 'rgba(255,255,255,0.6)', fontSize: 11, paddingRight: 6 },
+  com: { flex: 1, backgroundColor: '#0B0D1A', alignItems: 'center', justifyContent: 'center', padding: 10 },
+  comMarca: { color: OURO, fontWeight: '900', letterSpacing: 3, fontSize: 12 },
+  comT: { color: '#fff', fontWeight: '900', fontSize: 15, marginTop: 4, textAlign: 'center' },
+  comS: { color: 'rgba(255,255,255,0.75)', fontSize: 11.5, textAlign: 'center', marginTop: 3, paddingHorizontal: 10 },
+  comBtn: { marginTop: 8, backgroundColor: OURO, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6 },
+  comBtnT: { color: '#0B0D1A', fontWeight: '900', fontSize: 12 },
+  comPular: { position: 'absolute', right: 8, bottom: 8, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
+  comPularT: { color: '#fff', fontSize: 11, fontWeight: '700' },
   info: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14 },
   titulo: { color: '#fff', fontWeight: '800', fontSize: 17 },
   artista: { color: OURO, fontSize: 13, marginTop: 3, fontWeight: '600' },
@@ -300,7 +459,6 @@ const st = StyleSheet.create({
 // Músicas: "Minhas coleções de clipes". Toca a coleção inteira, um clipe atrás do outro.
 export function MinhasColecoesClipes() {
   const { state, dispatch } = useStore();
-  const [tocar, setTocar] = useState(null); // coleção aberta
   const cols = (state.clipesColecoes || []).filter((c) => c.itens.length);
   if (!cols.length) return null;
   return (
@@ -311,7 +469,7 @@ export function MinhasColecoesClipes() {
           <TouchableOpacity
             key={c.id}
             style={st2.card}
-            onPress={() => setTocar(c)}
+            onPress={() => abrirClipes(c.itens, 0)}
             onLongPress={() =>
               Alert.alert('Apagar coleção?', `"${c.nome}" (${c.itens.length} clipes). Os clipes continuam no YouTube.`, [
                 { text: 'Cancelar', style: 'cancel' },
@@ -332,7 +490,6 @@ export function MinhasColecoesClipes() {
           </TouchableOpacity>
         ))}
       </ScrollView>
-      <ClipesPlayer fila={tocar ? tocar.itens : []} indice={tocar ? 0 : null} onFechar={() => setTocar(null)} />
     </View>
   );
 }

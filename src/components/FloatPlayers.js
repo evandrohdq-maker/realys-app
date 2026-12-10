@@ -256,6 +256,17 @@ export function LiveFloat({ bottom = 150 }) {
 }
 
 const st = StyleSheet.create({
+  barra: { position: 'absolute', zIndex: 50, height: 58, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(11,13,26,0.96)', borderRadius: 16, paddingHorizontal: 7, borderWidth: 1, borderColor: 'rgba(245,197,66,0.5)', elevation: 9, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  barraPlay: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center', marginHorizontal: 2 },
+  bolinha: { position: 'absolute', zIndex: 50, width: 48, height: 48, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0D1A', borderWidth: 2, borderColor: '#F5C542', alignItems: 'center', justifyContent: 'center', elevation: 9 },
+  bolinhaSel: { position: 'absolute', right: 2, bottom: 2, width: 16, height: 16, borderRadius: 8, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center' },
+  music: { width: 270, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(11,13,26,0.94)', borderRadius: 18, padding: 8, borderWidth: 1, borderColor: 'rgba(245,197,66,0.45)', elevation: 8, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  musicCapa: { width: 44, height: 44, borderRadius: 10, overflow: 'hidden', backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' },
+  musicNome: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  musicArt: { color: '#F5C542', fontSize: 11, fontWeight: '600' },
+  musicBtns: { flexDirection: 'row', marginTop: 4 },
+  musicBtn: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center' },
+  musicFechar: { position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   tv: { backgroundColor: '#000', borderRadius: 14, overflow: 'hidden', elevation: 8, borderWidth: 1, borderColor: 'rgba(245,195,49,0.6)' },
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 10 },
   msg: { color: '#fff', fontSize: 12, textAlign: 'center', marginTop: 4 },
@@ -274,3 +285,98 @@ const st = StyleSheet.create({
   liveClose: { position: 'absolute', right: 4, top: 4, marginLeft: 0 },
   liveFav: { position: 'absolute', right: 4, top: 64, paddingHorizontal: 6, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
 });
+
+// ---------- Barrinha da música ----------
+// A música tocando fica numa barrinha fixa logo acima dos botões de baixo do app: dá para acompanhar
+// de qualquer tela. "Esconder" encolhe para uma bolinha no canto (um toque abre de novo).
+let barraEscondida = false;
+const barraOuv = new Set();
+const setBarraEscondida = (v) => {
+  barraEscondida = v;
+  barraOuv.forEach((f) => f(v));
+};
+function useBarraEscondida() {
+  const [v, setV] = useState(barraEscondida);
+  useEffect(() => {
+    barraOuv.add(setV);
+    return () => barraOuv.delete(setV);
+  }, []);
+  return v;
+}
+function useMusicaAtiva() {
+  const [n, setN] = useState(() => require('../radio').radioNow());
+  useEffect(() => onRadioNow(setN), []);
+  const ativa = !!(n.radio && (n.radio.track || n.radio.anuncio) && n.status !== 'parado');
+  return { n, ativa };
+}
+// App.js: a barrinha aberta ocupa espaço (a flor da Lotus sobe para não ficar por cima).
+export const MUSIC_BAR_H = 62;
+export function useMusicBarAberta() {
+  const { ativa } = useMusicaAtiva();
+  const esc = useBarraEscondida();
+  return ativa && !esc;
+}
+
+export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
+  const { n, ativa } = useMusicaAtiva();
+  const esc = useBarraEscondida();
+  const ultima = useRef(null);
+  if (!ativa || oculto) return null;
+  const { trackById, nextTrack, openArtist } = require('../music');
+  const { pauseRadio, resumeRadio } = require('./RadioKit');
+  const { stopRadio } = require('../radio');
+  const { abrirBluetooth, passarNaTv } = require('./ClipesPlayer');
+  const anuncio = !!n.radio.anuncio;
+  const t = anuncio
+    ? { title: 'Propaganda', artist: 'A música volta já', cover: null }
+    : trackById(n.radio.id) || { id: n.radio.id, title: n.radio.name, artist: n.radio.artist, cover: typeof n.radio.logo === 'string' ? n.radio.logo : null };
+  if (!anuncio) ultima.current = t;
+  const tocando = n.status === 'tocando' || n.status === 'carregando';
+  const tocarPausar = () => (tocando ? pauseRadio() : resumeRadio());
+  const lugar = desk ? { right: 16, bottom: 16, width: 400 } : { left: 8, right: 8, bottom: bottom + 6 };
+
+  if (esc) {
+    // Escondida: bolinha com a capa no canto esquerdo (a flor da Lotus fica no direito).
+    return (
+      <TouchableOpacity
+        onPress={() => setBarraEscondida(false)}
+        onLongPress={tocarPausar}
+        delayLongPress={350}
+        style={[st.bolinha, desk ? { left: undefined, right: 16, bottom: 16 } : { left: 12, bottom: bottom + 10 }]}
+        accessibilityLabel={`Mostrar a música: ${t.title}. Segure para ${tocando ? 'pausar' : 'tocar'}`}
+      >
+        {t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name="musical-notes" size={20} color="#F5C542" />}
+        <View style={st.bolinhaSel}>
+          <Ionicons name={tocando ? 'musical-note' : 'pause'} size={10} color="#0B0D1A" />
+        </View>
+      </TouchableOpacity>
+    );
+  }
+  return (
+    <View style={[st.barra, lugar]}>
+      <TouchableOpacity onPress={() => !anuncio && t.artist && openArtist(t.artist, t.artistId)} style={st.musicCapa} accessibilityLabel={`Ver ${t.artist || 'o artista'}`}>
+        {t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name={anuncio ? 'megaphone' : 'musical-notes'} size={20} color="#F5C542" />}
+      </TouchableOpacity>
+      <View style={{ flex: 1, minWidth: 0, marginLeft: 8 }}>
+        <Text style={st.musicNome} numberOfLines={1}>{t.title}</Text>
+        <Text style={st.musicArt} numberOfLines={1}>{n.status === 'carregando' ? 'Carregando…' : t.artist}</Text>
+      </View>
+      <TouchableOpacity onPress={tocarPausar} disabled={anuncio} style={[st.barraPlay, anuncio && { opacity: 0.4 }]} accessibilityLabel={tocando ? 'Pausar' : 'Tocar'}>
+        <Ionicons name={tocando ? 'pause' : 'play'} size={18} color="#0B0D1A" style={tocando ? null : { marginLeft: 2 }} />
+      </TouchableOpacity>
+      <TouchableOpacity onPress={() => !anuncio && nextTrack(n.radio)} disabled={anuncio} style={[st.musicBtn, anuncio && { opacity: 0.35 }]} accessibilityLabel="Próxima música">
+        <Ionicons name="play-skip-forward" size={17} color="#fff" />
+      </TouchableOpacity>
+      <TouchableOpacity onPress={abrirBluetooth} style={st.musicBtn} accessibilityLabel="Ligar no Bluetooth (caixa de som, fone ou carro)">
+        <Ionicons name="bluetooth" size={16} color="#F5C542" />
+      </TouchableOpacity>
+      <TouchableOpacity onPress={passarNaTv} style={st.musicBtn} accessibilityLabel="Passar na TV">
+        <Ionicons name="tv-outline" size={16} color="#F5C542" />
+      </TouchableOpacity>
+      <TouchableOpacity onPress={() => setBarraEscondida(true)} onLongPress={stopRadio} delayLongPress={500} style={st.musicBtn} accessibilityLabel="Esconder o player (a música continua). Segure para parar a música">
+        <Ionicons name="chevron-down" size={18} color="#fff" />
+      </TouchableOpacity>
+    </View>
+  );
+}
+

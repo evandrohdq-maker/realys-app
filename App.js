@@ -145,7 +145,8 @@ if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.servi
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 import { usePush } from './src/pushNotifications';
-import { TvFloat, LiveFloat } from './src/components/FloatPlayers';
+import { TvFloat, LiveFloat, MusicFloat, useMusicBarAberta, MUSIC_BAR_H } from './src/components/FloatPlayers';
+import { ClipesFloat } from './src/components/ClipesPlayer';
 import { BioGateModal, LockedScreen, canOpenTab, isVerified, useServerBio, PrazoBioLock } from './src/components/BioGate';
 import HRScreen from './src/screens/empresa/HRScreen';
 import { TechScreen, AgroScreen } from './src/screens/cliente/TechAgroScreen';
@@ -332,6 +333,8 @@ function Shell({ inviteTick }) {
   const lastBack = useRef(0);
   const live = useRef({});
   const [voice, setVoice] = useState(false);
+  const [tabH, setTabH] = useState(70); // altura da barra de botões de baixo (a barrinha da música fica logo acima)
+  const barraMusica = useMusicBarAberta();
   const videoFull = useVideoFullState(); // vídeo (TV, clipe ou live) em tela cheia: a flor da Lotus sai da frente
   // Rolando a tela: a flor desliza para fora pela direita (não tapa os botões da lista) e volta quando para.
   const rolando = useRolando();
@@ -902,13 +905,17 @@ function Shell({ inviteTick }) {
       <SupplierShowcaseHost />
       <PipManager />
       <LiveFloat bottom={150 + insets.bottom} />
+      {/* Música tocando: barrinha fixa logo acima dos botões de baixo (esconde e abre de novo). */}
+      <MusicFloat bottom={desk ? 0 : tabH} desk={desk} oculto={videoFull} />
+      {/* Clipes do YouTube: janelinha com a moldura Realyz (como a TV ao vivo) ou o player grande. */}
+      <ClipesFloat bottom={(desk ? 20 : tabH + 12) + (barraMusica ? MUSIC_BAR_H + 8 : 0)} />
       {/* Sua câmera na sala (Arena/Hub): janelinha pequena por cima de qualquer tela, até minimizada. */}
       <CamBubble bottom={160 + insets.bottom} />
       <Animated.View
         pointerEvents={rolando ? 'none' : 'box-none'}
         style={[
           styles.fab,
-          { bottom: 84 + insets.bottom, opacity: saidaLotus.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateX: saidaLotus.interpolate({ inputRange: [0, 1], outputRange: [0, 70] }) }] },
+          { bottom: 84 + insets.bottom + (barraMusica && !desk ? MUSIC_BAR_H + 6 : 0), opacity: saidaLotus.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateX: saidaLotus.interpolate({ inputRange: [0, 1], outputRange: [0, 70] }) }] },
           (videoFull || desk) && { display: 'none' },
         ]}
       >
@@ -938,7 +945,7 @@ function Shell({ inviteTick }) {
       ) : null}
 
       {/* No computador o menu fica na lateral (DeskShell). */}
-      {desk ? null : <View style={[styles.tabbar, { paddingBottom: 10 + insets.bottom }]}>{bottomMenu.map((t) => renderTab(t))}</View>}
+      {desk ? null : <View onLayout={(e) => setTabH(Math.round(e.nativeEvent.layout.height))} style={[styles.tabbar, { paddingBottom: 10 + insets.bottom }]}>{bottomMenu.map((t) => renderTab(t))}</View>}
 
       <VoiceAssistant
         visible={voice}
