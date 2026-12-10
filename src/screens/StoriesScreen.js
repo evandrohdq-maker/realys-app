@@ -62,10 +62,16 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
   const [top, setTop] = useState('comunidade');
   const [kick, setKick] = useState(0);
   useBack(top !== 'comunidade', () => setTop('comunidade'));
-  useEffect(() => {
-    if (!explore || explore.tab !== 'stories') return;
-    setTop(explore.top && COMMUNITY_TOP_KEYS.includes(explore.top) ? explore.top : 'comunidade');
-  }, [explore]);
+  // Pedido de navegação novo (Início no rodapé, logo, Lotus, busca...): troca a sub-aba já neste
+  // desenho, e não depois (com o efeito, a página antiga, ex.: o Play, aparecia antes do Início).
+  const [exploreVisto, setExploreVisto] = useState(explore);
+  if (explore !== exploreVisto) {
+    setExploreVisto(explore);
+    if (explore && explore.tab === 'stories') {
+      const novo = explore.top && COMMUNITY_TOP_KEYS.includes(explore.top) ? explore.top : 'comunidade';
+      if (novo !== top) setTop(novo);
+    }
+  }
   // Veio do "Seu story" do menu lateral (computador): ver/criar o story ou abrir o "+".
   useEffect(() => {
     if (!explore || explore.tab !== 'stories' || !explore.story) return;
@@ -141,7 +147,13 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
   useEffect(() => setMarcada(top), [top]);
   const trocarTopo = (k) => {
     const item = COMMUNITY_TOP.find((t) => t.key === k);
-    if (item && item.go) return navigate && navigate(item.go); // Viagens: área própria
+    if (item && item.go) {
+      // Viagens: área própria (outra aba). A Community por trás volta para o feed: assim o Início
+      // (rodapé, logo ou o voltar do celular) não reabre o Play, Notícias ou Eventos que estava aberto.
+      setMarcada('comunidade');
+      setTop('comunidade');
+      return navigate && navigate(item.go);
+    }
     if (k === top) return setKick((n) => n + 1);
     setMarcada(k);
     startTransition(() => setTop(k));

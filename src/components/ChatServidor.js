@@ -401,7 +401,7 @@ export default function ChatServidor() {
               <TouchableOpacity onPress={() => ligar('video')} style={st.headBtn} accessibilityLabel={`Chamada de vídeo com ${open.name}`}>
                 <Ionicons name="videocam-outline" size={21} color={colors.primary} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => setClassificar(true)} style={st.headBtn} accessibilityLabel={`Classificar ${open.name}`}>
+              <TouchableOpacity onPress={() => setClassificar(true)} style={st.headBtn} accessibilityLabel={`Pôr ${open.name} numa lista`}>
                 <Ionicons name={minhasListas.length ? 'pricetag' : 'pricetag-outline'} size={19} color={colors.primary} />
               </TouchableOpacity>
             </>
