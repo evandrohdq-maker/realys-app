@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { makeMusicaExterna, daApple, doYoutube } from '../src/musicaExterna.js';
+import { makeMusicaExterna, daApple, doYoutube, ARTISTAS_DESTAQUE, RODIZIO } from '../src/musicaExterna.js';
 import { loadConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 
@@ -84,12 +84,79 @@ test('sugestões de Eletrônica: Jan Blomqvist entra primeiro, só músicas dele
     if (termo === 'Jan Blomqvist') return { results: [{ ...songApple(901, 'Time Again'), artistName: 'Jan Blomqvist' }, { ...songApple(902, 'Cover'), artistName: 'Outro' }] };
     return { results: [1, 2, 3].map((i) => songApple(`e${i}`)) };
   };
-  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar });
+  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar, agora: () => 1000 }); // 1º rodízio: Jan
   const s = await ext.sugestoes(['Eletrônica']);
   assert.equal(s.apple[0].artist, 'Jan Blomqvist');
   assert.ok(!s.apple.some((t) => t.artist === 'Outro'));
-  assert.equal(s.youtube[0].videoId, 'janBlom1234');
+  assert.equal(s.youtube.filter((t) => !t.indicada)[0].videoId, 'janBlom1234');
   assert.equal(s.apple[0].estilo, 'Eletrônica');
+});
+
+test('destaques revezam a cada 2 h; novidades (lançadas há pouco) vêm logo depois', async () => {
+  const pedidos = [];
+  const hoje = new Date(Date.UTC(2026, 11, 10)).getTime();
+  const buscar = async (u) => {
+    if (u.includes('googleapis')) return { items: [] };
+    const termo = decodeURIComponent(/term=([^&]+)/.exec(u)[1]);
+    pedidos.push(termo);
+    if (termo === 'Henrique e Juliano') return { results: [{ ...songApple(701, 'Liberdade'), artistName: 'Henrique & Juliano' }] };
+    return { results: [{ ...songApple(1, 'Velha'), releaseDate: '2019-01-01T00:00:00Z' }, { ...songApple(2, 'Nova'), releaseDate: '2026-11-20T00:00:00Z' }] };
+  };
+  const vez = (n) => makeMusicaExterna({ cfg: {}, buscar, agora: () => hoje - (hoje % RODIZIO) + n * RODIZIO + 1 });
+  // Sertanejo tem 4 destaques: rodízios seguidos pedem artistas diferentes.
+  const nomes = new Set();
+  for (let n = 0; n < 4; n++) {
+    pedidos.length = 0;
+    await vez(n).sugestoes(['Sertanejo']);
+    nomes.add(pedidos.find((t) => ARTISTAS_DESTAQUE.Sertanejo.includes(t)));
+  }
+  assert.equal(nomes.size, 4);
+  // No rodízio do "Henrique e Juliano" (a loja escreve com &), as músicas deles entram primeiro.
+  const i = ARTISTAS_DESTAQUE.Sertanejo.indexOf('Henrique e Juliano');
+  const base = Math.floor(hoje / RODIZIO);
+  const n = (((i - base) % 4) + 4) % 4;
+  const s = await vez(n).sugestoes(['Sertanejo']);
+  assert.equal(s.apple[0].artist, 'Henrique & Juliano');
+  assert.ok(s.apple[0].destaque);
+  assert.equal(s.apple[1].title, 'Nova');
+  assert.ok(s.apple[1].novo);
+});
+
+test('parada das mais tocadas: artista em alta vira destaque do estilo e a música entra com selo', async () => {
+  const hoje = new Date(Date.UTC(2026, 11, 10)).getTime();
+  const buscar = async (u) => {
+    if (u.includes('googleapis')) return { items: [] };
+    if (u.includes('most-played')) return { feed: { results: [{ id: '501' }, { id: '502' }] } };
+    if (u.includes('/lookup')) return { results: [
+      { ...songApple(501, 'Hit do Momento'), artistName: 'DJ Em Alta', primaryGenreName: 'Dance', releaseDate: '2026-12-01T00:00:00Z' },
+      { ...songApple(502, 'Modão'), artistName: 'Dupla Nova', primaryGenreName: 'Sertanejo', releaseDate: '2025-01-01T00:00:00Z' },
+    ] };
+    const termo = decodeURIComponent(/term=([^&]+)/.exec(u)[1]);
+    if (termo === 'DJ Em Alta') return { results: [{ ...songApple(601, 'Outra dele'), artistName: 'DJ Em Alta' }] };
+    return { results: [songApple(1)] };
+  };
+  // vez par: o 1º da lista do estilo (o artista da parada vem antes dos fixos).
+  const ext = makeMusicaExterna({ cfg: {}, buscar, agora: () => hoje - (hoje % (2 * RODIZIO)) + 1 });
+  const s = await ext.sugestoes(['Eletrônica']);
+  assert.equal(s.apple[0].artist, 'DJ Em Alta');
+  assert.ok(s.apple[0].destaque);
+  const hit = s.apple.find((t) => t.title === 'Hit do Momento');
+  assert.ok(hit && hit.novo);
+  assert.ok(!s.apple.some((t) => t.title === 'Modão'), 'música de outro estilo não entra');
+});
+
+test('indicação do Realyz (Monolink - Father Ocean) vem primeiro para todos, música e clipe', async () => {
+  const buscar = async (u) => {
+    if (u.includes('googleapis')) return { items: [videoYt(u.includes('Monolink') ? 'monoFather1' : 'outro123456')] };
+    const termo = decodeURIComponent(/term=([^&]+)/.exec(u)[1]);
+    if (termo === 'Monolink Father Ocean') return { results: [{ ...songApple(801, 'Father Ocean (Ben Böhmer Remix)'), artistName: 'Monolink & Ben Böhmer' }, { ...songApple(802, 'Outra'), artistName: 'Fulano' }] };
+    return { results: [songApple(1)] };
+  };
+  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar });
+  const s = await ext.sugestoes(['Funk']);
+  assert.equal(s.apple[0].id, 'apple:801');
+  assert.ok(s.apple[0].indicada);
+  assert.equal(s.youtube[0].videoId, 'monoFather1');
 });
 
 test('rotas: precisam de login', async () => {

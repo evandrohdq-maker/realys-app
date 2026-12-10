@@ -143,6 +143,23 @@ function PlayerPrevia() {
 
 // ---------- Peças ----------
 // Música da Apple: capa (toca a prévia), nome, artista e o botão da loja logo embaixo.
+// Selo no canto da capa: artista em destaque (revezam a cada 2 h), lançamento recente ou em alta (parada).
+function SeloTopo({ t }) {
+  if (t.indicada) {
+    return (
+      <View style={[st.seloTopo, { backgroundColor: '#0B0D1A', borderWidth: 1, borderColor: '#F5C542' }]}>
+        <Text style={[st.seloTopoT, { color: '#F5C542' }]}>REALYZ INDICA</Text>
+      </View>
+    );
+  }
+  if (!t.destaque && !t.novo && !t.emAlta) return null;
+  const cor = t.destaque ? '#F5C542' : t.novo ? '#1E9E5A' : '#E5484D';
+  return (
+    <View style={[st.seloTopo, { backgroundColor: cor }]}>
+      <Text style={[st.seloTopoT, !t.destaque && { color: '#fff' }]}>{t.destaque ? 'DESTAQUE' : t.novo ? 'NOVIDADE' : 'EM ALTA'}</Text>
+    </View>
+  );
+}
 function CartaoApple({ t, tocando }) {
   return (
     <View style={st.card}>
@@ -151,6 +168,7 @@ function CartaoApple({ t, tocando }) {
         <View style={st.playBolinha}>
           <Ionicons name={tocando ? 'pause' : 'play'} size={16} color="#fff" />
         </View>
+        <SeloTopo t={t} />
       </TouchableOpacity>
       <Text style={st.nome} numberOfLines={1}>{t.title}</Text>
       <Text style={st.artista} numberOfLines={1}>{t.artist}</Text>
@@ -169,6 +187,7 @@ function CartaoYoutube({ t, onAbrir }) {
         <View style={st.ytPlay}>
           <Ionicons name="logo-youtube" size={30} color="#FF0000" />
         </View>
+        <SeloTopo t={t} />
       </View>
       <Text style={st.nome} numberOfLines={2}>{t.title}</Text>
       <Text style={st.artista} numberOfLines={1}>{t.artist}</Text>
@@ -356,6 +375,8 @@ export function BuscaExterna({ termo, youtube = false }) {
 }
 
 const st = StyleSheet.create({
+  seloTopo: { position: 'absolute', left: 6, top: 6, backgroundColor: '#F5C542', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  seloTopoT: { color: '#0B0D1A', fontWeight: '900', fontSize: 9, letterSpacing: 0.6 },
   h: { color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 8 },
   procurando: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   sub: { color: colors.muted, fontSize: 12, marginTop: 2 },
