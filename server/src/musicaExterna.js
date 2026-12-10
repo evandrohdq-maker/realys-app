@@ -78,6 +78,8 @@ const PARADA_URLS = [
 export const INDICACOES = [
   { artist: 'Monolink', title: 'Father Ocean', estilo: 'Eletrônica', clipe: 'Monolink Father Ocean Live Video', clipeTitulo: /live video/i },
   { artist: 'Ben Böhmer', title: 'Beyond Beliefs', estilo: 'Eletrônica', clipe: 'Ben Böhmer Beyond Beliefs Live from König Galerie Berlin', clipeTitulo: /k[oö]nig galerie|berlin/i },
+  // Música da Apple: basta o 1º artista (a loja escreve "Lynnic, ItsArius & Dinia").
+  { artist: 'Lynnic', title: 'Gravity', estilo: 'Eletrônica', clipe: 'Lynnic ItsArius Dinia Gravity Live Performance', clipeTitulo: /live performance/i },
 ];
 export const RODIZIO = 2 * 3600000; // troca o destaque e o termo de busca do estilo a cada 2 h
 // Nome sem acento, "&" vira "e" (a loja escreve "Henrique & Juliano").
