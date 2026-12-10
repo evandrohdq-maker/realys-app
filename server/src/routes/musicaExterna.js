@@ -5,6 +5,9 @@ import { makeMusicaExterna, ESTILOS_EXTERNOS } from '../musicaExterna.js';
 
 export default function musicaExternaRoutes(r, deps) {
   const ext = deps.musicaExterna || (deps.musicaExterna = makeMusicaExterna({ cfg: deps.cfg }));
+  // Aquece as sugestões padrão logo que o servidor liga: a primeira pessoa não espera a Apple e o YouTube.
+  const aquecer = setTimeout(() => ext.sugestoes([]).catch(() => {}), 5000);
+  if (aquecer && aquecer.unref) aquecer.unref();
   r.get('/musica-externa/buscar', ({ query }) => ext.buscar(String(query.q || ''), { comYoutube: query.yt !== '0' }));
   r.get('/musica-externa/sugestoes', ({ query }) =>
     ext.sugestoes(String(query.estilos || '').split(',').map((s) => s.trim()).filter((s) => ESTILOS_EXTERNOS.includes(s))),

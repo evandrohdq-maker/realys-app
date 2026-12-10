@@ -241,11 +241,16 @@ export async function sugestoesExternas() {
   const estilos = estilosDoCliente();
   const chave = estilos.join(',');
   if (sugestoesCache && sugestoesCache.chave === chave && sugestoesCache.ate > Date.now()) return sugestoesCache.valor;
-  const valor = await api('GET', `/musica-externa/sugestoes?estilos=${encodeURIComponent(chave)}`);
-  sugestoesCache = { chave, ate: Date.now() + 30 * 60000, valor };
+  // headers {}: espera a resposta nova do servidor. Sem isso, se o servidor demorasse mais de 3,5 s
+  // (a primeira busca na Apple e no YouTube demora), o app mostrava a cópia velha guardada, que podia
+  // estar vazia, e as sugestões não apareciam.
+  const valor = await api('GET', `/musica-externa/sugestoes?estilos=${encodeURIComponent(chave)}`, undefined, {});
+  // Só guarda quando veio música (vazio = alguma fonte falhou: tenta de novo na próxima vez).
+  if (valor && ((valor.apple || []).length || (valor.youtube || []).length)) sugestoesCache = { chave, ate: Date.now() + 30 * 60000, valor };
   return valor;
 }
-export const buscarExterna = (q, comYoutube = true) => (serverOn() ? api('GET', `/musica-externa/buscar?q=${encodeURIComponent(q)}${comYoutube ? '' : '&yt=0'}`) : Promise.resolve(null));
+export const buscarExterna = (q, comYoutube = true) =>
+  serverOn() ? api('GET', `/musica-externa/buscar?q=${encodeURIComponent(q)}${comYoutube ? '' : '&yt=0'}`, undefined, {}) : Promise.resolve(null);
 
 // ---------- Tocar e passar para a próxima sozinho ----------
 // A fila é a lista em que a pessoa tocou a música (Galeria, uma playlist, Compradas). Quando a faixa
