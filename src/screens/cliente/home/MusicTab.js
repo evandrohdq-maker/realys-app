@@ -261,6 +261,8 @@ export default function MusicTab() {
     <View>
       {/* Topo: um clipe que o Realyz indica. A música tocando fica na barrinha de baixo (todas as telas). */}
       <ClipeSugerido />
+      {/* As coleções de clipes da pessoa logo abaixo: tocar numa toca todos em sequência (dá para passar na TV). */}
+      <MinhasColecoesClipes />
       {/* Plano: ouvir é grátis com propaganda; o Premium tira a propaganda (3 meses grátis). */}
       <View style={st.plan}>
         <Ionicons name={plan.on ? 'sparkles' : 'megaphone-outline'} size={18} color={colors.text} />
@@ -345,7 +347,6 @@ export default function MusicTab() {
                 ))}
               </ScrollView>
               {/* Poucas músicas de fora, pelos estilos que a pessoa mais ouve (o resto, só pela busca). */}
-              <MinhasColecoesClipes />
               <SugestoesExternas />
               <Text style={st.h}>Músicas</Text>
             </>

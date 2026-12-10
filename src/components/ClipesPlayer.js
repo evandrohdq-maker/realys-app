@@ -25,9 +25,12 @@ const OURO = '#F5C542';
 const SITE = 'realyz.com.br';
 
 // Vídeo do YouTube pela API oficial do player (IFrame API): avisa quando o clipe acaba.
+// Onde cada clipe parou (segundos): minimizou ou trocou de player, volta do mesmo ponto.
+const parouEm = new Map();
 function VideoYoutube({ videoId, onFim }) {
   const fim = useRef(onFim);
   fim.current = onFim;
+  const [inicio] = useState(() => Math.max(0, Math.floor(parouEm.get(videoId) || 0)));
   const frame = useRef(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -37,15 +40,16 @@ function VideoYoutube({ videoId, onFim }) {
       try {
         const d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         const estado = d && (d.event === 'onStateChange' ? d.info : d.info && d.info.playerState);
-        if (estado === 0) fim.current && fim.current();
+        if (d && d.info && typeof d.info.currentTime === 'number') parouEm.set(videoId, d.info.currentTime);
+        if (estado === 0) (parouEm.delete(videoId), fim.current && fim.current());
       } catch (e) {}
     };
     window.addEventListener('message', ouvir);
     return () => window.removeEventListener('message', ouvir);
-  }, []);
+  }, [videoId]);
   if (Platform.OS === 'web') {
     const origem = typeof window !== 'undefined' ? window.location.origin : `https://${SITE}`;
-    const src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(origem)}`;
+    const src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${inicio ? `&start=${inicio}` : ''}&origin=${encodeURIComponent(origem)}`;
     return React.createElement('iframe', {
       key: videoId,
       ref: frame,
@@ -65,8 +69,9 @@ function VideoYoutube({ videoId, onFim }) {
   const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}#p{width:100%;height:100%}</style></head><body><div id="p"></div>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
-function onYouTubeIframeAPIReady(){new YT.Player('p',{videoId:${JSON.stringify(videoId)},width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1},
-events:{onStateChange:function(e){if(e.data===0&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage('fim');}}});}
+function onYouTubeIframeAPIReady(){new YT.Player('p',{videoId:${JSON.stringify(videoId)},width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1,start:${inicio}},
+events:{onReady:function(e){setInterval(function(){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('t:'+e.target.getCurrentTime());}catch(x){}},2000);},
+onStateChange:function(e){if(e.data===0&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage('fim');}}});}
 </script></body></html>`;
   return (
     <WebView
@@ -77,7 +82,11 @@ events:{onStateChange:function(e){if(e.data===0&&window.ReactNativeWebView)windo
       mediaPlaybackRequiresUserAction={false}
       allowsFullscreenVideo
       javaScriptEnabled
-      onMessage={(e) => e.nativeEvent.data === 'fim' && fim.current && fim.current()}
+      onMessage={(e) => {
+        const m = String(e.nativeEvent.data || '');
+        if (m.startsWith('t:')) return void parouEm.set(videoId, parseFloat(m.slice(2)) || 0);
+        if (m === 'fim') (parouEm.delete(videoId), fim.current && fim.current());
+      }}
     />
   );
 }
@@ -238,14 +247,16 @@ export function ClipesFloat({ bottom = 150 }) {
   const win = useWindowDimensions();
   const [i, setI] = useState(null);
   const [grande, setGrande] = useState(false);
+  const [mini, setMini] = useState(false); // minimizado: bolinha dourada (o clipe pausa e volta do mesmo ponto)
   const [comercial, setComercial] = useState(false);
   const [, mexeu] = useState(0);
   const [porNaColecao, setPorNaColecao] = useState(null);
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const fila = ab.fila;
   useEffect(() => {
     setI(ab.indice);
     setGrande(false);
+    setMini(false);
   }, [ab.n]);
   // Um som de cada vez: abriu um clipe, para a prévia, pausa a música e fecha a TV ao vivo.
   useEffect(() => {
@@ -278,19 +289,52 @@ export function ClipesFloat({ bottom = 150 }) {
   const temProximo = i < fila.length - 1;
   const proximo = () => (temProximo ? setI(i + 1) : null);
   const curtido = curtidos.has(c.id);
-  const compartilhar = () => Share.share({ message: `${c.title} · ${c.artist}\n${c.link}` }).catch(() => {});
+  const compartilharFora = () => Share.share({ message: `${c.title} · ${c.artist}\n${c.link}` }).catch(() => {});
+  // Compartilhar: o cartão do clipe nos Registros ou no feed (abre no player do Realyz; o som não sai
+  // do clipe). Artista com músicas no Realyz ganha o botão "Ouvir no Realyz" no cartão.
+  const compartilhar = () => {
+    const link = { url: c.link, title: c.title, artist: c.artist, image: c.cover || null, site: 'youtube.com', clipe: true };
+    const nome = state.user ? state.user.name : 'Você';
+    Alert.alert('Compartilhar o clipe', 'Vai como um cartão: quem tocar assiste no Realyz.', [
+      { text: 'Nos meus Registros', onPress: () => (dispatch({ type: 'PUBLISH_STORY', item: { id: 'clp' + Date.now(), text: '', link, time: 'agora', views: 0, at: Date.now() } }), Alert.alert('Publicado nos Registros ✅', 'O clipe fica nos seus Registros por 24 horas.')) },
+      { text: 'No Início (feed)', onPress: () => (dispatch({ type: 'POST_PUBLISH', post: { id: 'clp' + Date.now(), text: '', image: null, link, likes: 0, comments: 0, time: 'agora', author: nome } }), Alert.alert('Publicado no Início ✅')) },
+      { text: 'Outros apps', onPress: compartilharFora },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  };
   const naColecao = (state.clipesColecoes || []).some((k) => k.itens.some((x) => x.id === c.id));
   const video = comercial ? <ComercialRealyz key={`c${i}-${ab.n}`} grande={grande} onFim={() => setComercial(false)} /> : <VideoYoutube videoId={c.videoId} onFim={proximo} />;
 
+  if (mini) {
+    // O YouTube não deixa o clipe tocar escondido: minimizado, ele pausa; tocar na bolinha volta do mesmo ponto.
+    return (
+      <Floating place={{ right: 12, bottom }} style={st.bola}>
+        <TouchableOpacity onPress={() => setMini(false)} style={StyleSheet.absoluteFill} accessibilityLabel={`Voltar ao clipe: ${c.title}`}>
+          {c.cover ? <Photo uri={c.cover} style={StyleSheet.absoluteFill} /> : null}
+          <View style={st.bolaPlay}>
+            <Ionicons name="play" size={18} color="#0B0D1A" style={{ marginLeft: 2 }} />
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={fecharClipes} style={st.bolaX} hitSlop={8} accessibilityLabel="Fechar os clipes">
+          <Ionicons name="close" size={11} color="#fff" />
+        </TouchableOpacity>
+      </Floating>
+    );
+  }
+
   if (!grande) {
     const w = Math.round(Math.min(320, win.width * 0.8));
-    const h = Math.round((w * 9) / 16);
+    // O YouTube pede o player com pelo menos 200 x 200: abaixo disso, a janelinha ganha faixas pretas.
+    const h = Math.max(200, Math.round((w * 9) / 16));
     return (
       <Floating place={{ right: 10, bottom }} style={[st.jan, { width: w + 6 }]}>
         <View style={st.janTopo}>
           <Ionicons name="move" size={12} color="rgba(255,255,255,0.6)" />
           <Text style={st.janMarca}>Realyz</Text>
           <Text style={st.janNome} numberOfLines={1}>{comercial ? 'Comercial' : c.title}</Text>
+          <TouchableOpacity onPress={() => setMini(true)} style={st.janBtn} hitSlop={6} accessibilityLabel="Minimizar o clipe (pausa e volta do mesmo ponto)">
+            <Ionicons name="remove" size={18} color="#fff" />
+          </TouchableOpacity>
           <TouchableOpacity onPress={() => setGrande(true)} style={st.janBtn} hitSlop={6} accessibilityLabel="Abrir o player grande">
             <Ionicons name="expand" size={15} color="#fff" />
           </TouchableOpacity>
@@ -314,6 +358,9 @@ export function ClipesFloat({ bottom = 150 }) {
           </TouchableOpacity>
           <TouchableOpacity onPress={() => setPorNaColecao(c)} style={st.janBtn} accessibilityLabel="Pôr numa coleção de clipes">
             <Ionicons name={naColecao ? 'albums' : 'albums-outline'} size={16} color={OURO} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={compartilhar} style={st.janBtn} accessibilityLabel="Compartilhar o clipe nos Registros ou no Início">
+            <Ionicons name="paper-plane-outline" size={16} color={OURO} />
           </TouchableOpacity>
           {fila.length > 1 ? <Text style={st.janQt}>{i + 1}/{fila.length}</Text> : null}
         </View>
@@ -416,6 +463,9 @@ const st = StyleSheet.create({
   icone: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   video: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
   moldura: { marginHorizontal: 8, borderWidth: 2, borderColor: OURO, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000', shadowColor: OURO, shadowOpacity: 0.5, shadowRadius: 12, elevation: 6 },
+  bola: { width: 64, height: 64, borderRadius: 32, overflow: 'hidden', borderWidth: 2, borderColor: OURO, backgroundColor: '#0B0D1A', elevation: 10, shadowColor: OURO, shadowOpacity: 0.5, shadowRadius: 8 },
+  bolaPlay: { position: 'absolute', left: 18, top: 18, width: 26, height: 26, borderRadius: 13, backgroundColor: OURO, alignItems: 'center', justifyContent: 'center' },
+  bolaX: { position: 'absolute', right: 2, top: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   jan: { backgroundColor: '#0B0D1A', borderRadius: 16, borderWidth: 2, borderColor: OURO, overflow: 'hidden', paddingBottom: 2, elevation: 10, shadowColor: OURO, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   janTopo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 30 },
   janMarca: { color: OURO, fontWeight: '900', fontSize: 12, letterSpacing: 0.5, marginLeft: 6, marginRight: 6 },
