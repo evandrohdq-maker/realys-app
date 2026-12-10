@@ -29,11 +29,12 @@ import { SugestoesExternas, BuscaExterna, ClipeSugerido } from '../../../compone
 import { MinhasColecoesClipes } from '../../../components/ClipesPlayer';
 import { Asset } from 'expo-asset';
 
-// Comercial do próprio Realyz (30 s: 3 s de abertura + voz do Evandro, com fundo musical): entra num
+// Comercial do próprio Realyz (31 s: 3 s de abertura + voz do Evandro, com fundo musical e 1 s de
+// suspense depois de "Tá curtindo o som?"): entra num
 // intervalo sim, outro não, e sempre que não houver artista com pacote. Convida a assinar o Realyz
 // Premium. É obrigatório: quem ouve grátis não pode pular, ouve até o fim.
 const COMERCIAL_PREMIUM = require('../../../../assets/comercial-premium.mp3');
-const COMERCIAL_SEG = 30;
+const COMERCIAL_SEG = 31;
 let intervalos = 0;
 async function urlDoComercial() {
   try {
