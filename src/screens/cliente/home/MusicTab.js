@@ -549,7 +549,7 @@ export default function MusicTab() {
               <Text style={{ color: '#F5C542', fontWeight: '900', fontSize: 22, textAlign: 'center' }}>Realyz Premium</Text>
               <Text style={{ color: '#fff', fontSize: 14, textAlign: 'center', marginTop: 6 }}>Som sem corte. Offline, no carro, no paredão e na TV.</Text>
               <TouchableOpacity style={{ marginTop: 16, backgroundColor: '#F5C542', borderRadius: 14, paddingVertical: 12, alignSelf: 'stretch', alignItems: 'center' }} onPress={() => { subscribePlan(); fimDoAnuncio(); }}>
-                <Text numberOfLines={1} style={{ color: '#0B0D1A', fontWeight: '900', fontSize: 14 }}>Quero o Premium</Text>
+                <Text numberOfLines={1} style={{ color: '#0B0D1A', fontWeight: '900', fontSize: 14 }}>Assine já</Text>
               </TouchableOpacity>
               {/* Sem botão de pular: o comercial do Premium é obrigatório para quem ouve grátis. */}
               <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12.5, marginTop: 12 }}>Sua música começa em {left} s</Text>

@@ -253,7 +253,7 @@ export default function ClipesPlayer({ fila = [], indice = null }) {
 // ---------- Comercial nosso antes do clipe (quem não é Premium) ----------
 // Fica ANTES do vídeo, no nosso espaço (o vídeo do YouTube ainda nem abriu): nunca por cima dele.
 const COMERCIAIS = [
-  { icone: 'musical-notes', titulo: 'Realyz Premium', texto: 'Música sem propaganda, em qualquer lugar. 3 meses grátis.', botao: 'Quero o Premium', musicas: true },
+  { icone: 'musical-notes', titulo: 'Realyz Premium', texto: 'Música sem propaganda, em qualquer lugar. 3 meses grátis.', botao: 'Assine já', musicas: true },
   { icone: 'construct-outline', titulo: 'Precisou? Acha na hora.', texto: 'Eletricista, diarista, mecânico: o profissional certo perto de você, no Realyz.' },
   { icone: 'bag-handle-outline', titulo: 'Loja e Comida no Realyz', texto: 'Compre e peça sem sair do app. Frete na hora, pagamento seguro.' },
 ];
