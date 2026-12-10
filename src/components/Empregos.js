@@ -20,6 +20,7 @@ import { Photo } from './ui';
 import { abrirArquivoProtegido } from '../abrirArquivo';
 import { FUNCOES_EMPREGO, funcaoEmprego, TIPOS, ESCOLARIDADES, DISTANCIAS, STATUS_CAND, MIMES_CURRICULO, enviarArquivo } from '../empregosApp';
 import { NIVEIS, DIAS, TURNOS, ITENS } from '../extras';
+import { MeiGuia } from './ProfissaoBusca';
 
 const full = (u) => (u && u.startsWith('/') ? API_URL + u : u);
 const brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -59,6 +60,52 @@ export function mandarNoWhatsApp(v) {
   if (Platform.OS === 'web') return Linking.openURL(url).catch(() => {});
   return Linking.openURL(`whatsapp://send?text=${encodeURIComponent(t)}`).catch(() => Share.share({ message: t }).catch(() => {}));
 }
+// Nota dos extras: ★ 4,8 (12).
+const notaTxt = (n) => (n && n.n ? `★ ${String(n.media).replace('.', ',')} (${n.n})` : '');
+// Avaliar depois do extra: 1 a 5 estrelas e um comentário curto (opcional).
+function AvaliarExtra({ alvo, onClose, onFeito }) {
+  const [nota, setNota] = useState(0);
+  const [txt, setTxt] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!alvo) return null;
+  const enviar = async () => {
+    if (!nota) return Alert.alert('Avaliação', 'Toque nas estrelas para dar a nota.');
+    setBusy(true);
+    try {
+      await api('POST', `/vagas/${alvo.vagaId}/avaliar`, { nota, texto: txt.trim() || undefined, ...(alvo.para ? { para: alvo.para } : {}) });
+      onFeito && onFeito();
+      onClose();
+      Alert.alert('Obrigado!', 'Sua avaliação ajuda os bons profissionais e as boas empresas a se destacarem no Realyz.');
+    } catch (e) {
+      Alert.alert('Avaliação', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(11,17,36,0.55)', justifyContent: 'center', padding: 22 }}>
+        <View style={[st.card, { padding: 18 }]}>
+          <Text style={st.title}>{alvo.para ? `Como foi o trabalho de ${alvo.nome}?` : `Como foi trabalhar na ${alvo.nome}?`}</Text>
+          <Text style={[st.muted, { marginTop: 2 }]}>{alvo.titulo}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', marginVertical: 14 }}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <TouchableOpacity key={n} onPress={() => setNota(n)} style={{ padding: 4 }} accessibilityLabel={`${n} estrela${n > 1 ? 's' : ''}`}>
+                <Ionicons name={n <= nota ? 'star' : 'star-outline'} size={34} color="#E0A800" />
+              </TouchableOpacity>
+            ))}
+          </View>
+          <TextInput value={txt} onChangeText={setTxt} placeholder="Comentário (opcional)" placeholderTextColor={colors.muted} maxLength={300} style={st.input} />
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
+            <TouchableOpacity onPress={onClose} style={[st.btn, st.btnLight, { marginRight: 8 }]}><Text style={[st.btnTxt, { color: colors.primary, marginLeft: 0 }]}>Agora não</Text></TouchableOpacity>
+            <TouchableOpacity onPress={busy ? undefined : enviar} style={st.btn}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={[st.btnTxt, { marginLeft: 0 }]}>Avaliar</Text>}</TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 // Detalhes da vaga em linhas curtas (benefícios, como chegar, horário, escala).
 function Especificacoes({ v }) {
   const linhas = [
@@ -443,6 +490,7 @@ function MinhasVagas({ recarregar }) {
   const andamento = (k, status) => api('POST', `/candidaturas/${k.id}/status`, { status }).then(load).catch((e) => Alert.alert('Candidato', e.message));
   const { dispatch } = useStore();
   const [comoAberto, setComoAberto] = useState(false);
+  const [avaliar, setAvaliar] = useState(null);
   return (
     <View>
       {/* Como divulgar: os passos (sempre à mão) e o atalho para o RH. */}
@@ -508,9 +556,10 @@ function MinhasVagas({ recarregar }) {
           {v.candidatos.map((k) => (
             <View key={k.id} style={{ marginTop: 6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ flex: 1, color: colors.text, fontWeight: '700' }}>{k.nome} · {k.pct}%</Text>
+                <Text style={{ flex: 1, color: colors.text, fontWeight: '700' }}>{k.nome} · {k.pct}%{k.nota ? `  ${notaTxt(k.nota)}` : ''}</Text>
                 <Text style={st.muted}>{STATUS_CAND[k.status] || k.status}</Text>
               </View>
+              {k.podeAvaliar ? <Chip on icon="star" label="Avaliar o trabalho" onPress={() => setAvaliar({ vagaId: v.id, para: k.userId, nome: k.nome, titulo: v.titulo })} /> : null}
               {k.porques && k.porques.length ? <Text style={st.muted}>{k.porques.join(' · ')}</Text> : null}
               {k.userId ? (
                 <View style={st.wrap}>
@@ -540,6 +589,7 @@ function MinhasVagas({ recarregar }) {
         </View>
       ))}
       {nova ? <VagaForm onClose={() => setNova(false)} onCriada={load} /> : null}
+      <AvaliarExtra alvo={avaliar} onClose={() => setAvaliar(null)} onFeito={load} />
     </View>
   );
 }
@@ -554,7 +604,7 @@ function VagaCard({ v, onCandidatar, onAceitar, onDesistir, destaque }) {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
           <Text style={st.title}>{v.titulo}</Text>
-          <Text style={st.muted}>{v.empresa} · {(TIPOS.find((t) => t.key === v.tipo) || {}).label}{v.salario ? ` · ${brl(v.salario)} ${UNID[v.salarioUnidade] || ''}` : ''}</Text>
+          <Text style={st.muted}>{v.empresa}{v.notaEmpresa ? ` ${notaTxt(v.notaEmpresa)}` : ''} · {(TIPOS.find((t) => t.key === v.tipo) || {}).label}{v.salario ? ` · ${brl(v.salario)} ${UNID[v.salarioUnidade] || ''}` : ''}</Text>
         </View>
         {v.pct != null ? <View style={[st.pct, { backgroundColor: v.pct >= 75 ? colors.success : v.pct >= 50 ? colors.primary : '#9A9384' }]}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{v.pct}%</Text></View> : null}
       </View>
@@ -596,6 +646,8 @@ export default function EmpregosReal({ inicio = 'vagas', vagaId = null, pedido =
   // Veio pelo link da vaga (grupo do WhatsApp) ou pelo aviso do extra: a vaga aparece no topo.
   const [aberta, setAberta] = useState(null);
   const [aplicarDepois, setAplicarDepois] = useState(null); // sem currículo: depois de salvar, candidata sozinho
+  const [avaliarEmp, setAvaliarEmp] = useState(null);
+  const [mei, setMei] = useState(false); // passo a passo para abrir o MEI
   const carregarAberta = useCallback(() => {
     if (!vagaId) return setAberta(null);
     api('GET', `/vagas/${vagaId}`).then(setAberta).catch(() => setAberta({ erro: true }));
@@ -745,6 +797,7 @@ export default function EmpregosReal({ inicio = 'vagas', vagaId = null, pedido =
             <View key={k.candidatura.id} style={st.card}>
               <Text style={st.title}>{k.titulo}</Text>
               <Text style={st.muted}>{k.empresa} · {STATUS_CAND[k.candidatura.status] || k.candidatura.status}</Text>
+              {k.podeAvaliar ? <Chip on icon="star" label="Avaliar a empresa" onPress={() => setAvaliarEmp({ vagaId: k.id, nome: k.empresa, titulo: k.titulo })} /> : null}
               {k.candidatura.status === 'convidado' ? (
                 <View style={st.wrap}>
                   <Chip on label="Aceitar o convite" onPress={() => responder(k, true)} />
@@ -758,6 +811,19 @@ export default function EmpregosReal({ inicio = 'vagas', vagaId = null, pedido =
       ) : null}
 
       {aba === 'empresa' ? <MinhasVagas /> : null}
+      <AvaliarExtra alvo={avaliarEmp} onClose={() => setAvaliarEmp(null)} onFeito={load} />
+      {/* Quem procura trabalho também pode trabalhar por conta: o MEI é grátis e abre pelo celular. */}
+      {aba !== 'empresa' ? (
+        <TouchableOpacity style={[st.card, { flexDirection: 'row', alignItems: 'center', marginTop: 6 }]} onPress={() => setMei(true)} accessibilityLabel="Como abrir o MEI">
+          <Ionicons name="ribbon-outline" size={22} color={colors.primary} />
+          <View style={{ flex: 1, marginLeft: 10 }}>
+            <Text style={st.title}>Quer trabalhar por conta?</Text>
+            <Text style={st.muted}>Abra o seu MEI grátis pelo celular e preste serviço pelo Realyz. Veja o passo a passo.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </TouchableOpacity>
+      ) : null}
+      <MeiGuia visible={mei} onClose={() => setMei(false)} profKey={null} />
       {editando ? (
         <CurriculoEditor
           onClose={() => (setEditando(false), setAplicarDepois(null))}

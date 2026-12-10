@@ -2030,6 +2030,21 @@ const MIGRATIONS = [
   ALTER TABLE companies ADD COLUMN agencias TEXT;
   ALTER TABLE orders ADD COLUMN frete_agencia TEXT;
   `,
+  // Avaliação depois do extra: a empresa avalia quem trabalhou e a pessoa avalia a empresa (1 a 5).
+  // A média aparece para os dois lados nos próximos extras (o bom profissional ganha nome).
+  `
+  CREATE TABLE avaliacoes_extra (
+    id TEXT PRIMARY KEY,
+    vaga_id TEXT NOT NULL REFERENCES vagas(id),
+    de_id TEXT NOT NULL REFERENCES users(id),
+    para_id TEXT NOT NULL REFERENCES users(id),
+    nota INTEGER NOT NULL CHECK (nota BETWEEN 1 AND 5),
+    texto TEXT,
+    created_at INTEGER NOT NULL,
+    UNIQUE (vaga_id, de_id, para_id)
+  );
+  CREATE INDEX avaliacoes_extra_para ON avaliacoes_extra(para_id);
+  `,
 ];
 
 export function openDb(file) {

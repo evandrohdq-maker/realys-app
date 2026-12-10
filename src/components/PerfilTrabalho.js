@@ -1,6 +1,7 @@
 // Perfil de trabalho (uma conta, vários perfis). Pessoa: cria o perfil de prestador ou de artista com o
 // CNPJ do próprio CPF (MEI vale); só aí aparecem as funções de trabalho. Empresa: o titular cria o
 // perfil social dele, e o botão de troca passa a ir da empresa para o social.
+import { MeiGuia } from './ProfissaoBusca';
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Modal, Alert } from 'react-native';
 import { Text, TextInput } from '../responsive';
@@ -31,6 +32,7 @@ export default function PerfilTrabalho() {
   const [eu, setEu] = useState(null);
   const [perfis, setPerfis] = useState([]);
   const [aberto, setAberto] = useState(false);
+  const [mei, setMei] = useState(false); // passo a passo do MEI
   const [tipo, setTipo] = useState('prestador');
   const [cnpj, setCnpj] = useState('');
   const [nome, setNome] = useState('');
@@ -127,6 +129,15 @@ export default function PerfilTrabalho() {
             </View>
             {tipo === 'saude' ? <Text style={[st.txt, { marginTop: -2 }]}>Saúde: depois de criar, cadastre também o registro do conselho (CRM, CRP, COREN...) em Perfil › Credenciais para poder atender e receitar.</Text> : null}
             <TextInput value={cnpj} onChangeText={(v) => setCnpj(formatCnpj(v))} keyboardType="number-pad" placeholder="CNPJ (00.000.000/0000-00)" placeholderTextColor={colors.muted} style={st.input} />
+            {/* Sem CNPJ ainda: o passo a passo para abrir o MEI (grátis, no gov.br, sai na hora). */}
+            <TouchableOpacity onPress={() => (setAberto(false), setMei(true))} style={st.mei} accessibilityLabel="Ainda não tenho CNPJ: como abrir o MEI">
+              <Ionicons name="ribbon-outline" size={18} color={colors.primaryDark} />
+              <View style={{ flex: 1, marginLeft: 8 }}>
+                <Text style={st.meiT}>Ainda não tem CNPJ? Abra seu MEI grátis</Text>
+                <Text style={st.s}>Pelo celular, no gov.br, e o CNPJ sai na hora. Veja o passo a passo.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+            </TouchableOpacity>
             <TextInput value={nome} onChangeText={setNome} placeholder={tipo === 'artista' ? 'Nome artístico' : 'Nome do seu trabalho (ex.: João Elétrica)'} placeholderTextColor={colors.muted} style={st.input} />
             <TouchableOpacity style={[st.btn, busy && { opacity: 0.6 }]} onPress={enviar} disabled={busy}>
               <Text style={st.btnTxt}>{busy ? 'Conferindo na Receita…' : 'Criar perfil de trabalho'}</Text>
@@ -134,6 +145,8 @@ export default function PerfilTrabalho() {
           </View>
         </View>
       </Modal>
+      {/* Fechou o passo a passo: volta para o cadastro do perfil de trabalho. */}
+      <MeiGuia visible={mei} onClose={() => (setMei(false), setAberto(true))} profKey={null} />
     </>
   );
 }
@@ -154,4 +167,6 @@ const st = StyleSheet.create({
   input: { backgroundColor: colors.bg, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 11, color: colors.text, marginBottom: 10, fontSize: 15 },
   btn: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: 4 },
   btnTxt: { color: colors.onPrimary, fontWeight: '800', fontSize: 15 },
+  mei: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFBEF', borderRadius: 12, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: '#F0E2B6' },
+  meiT: { color: colors.text, fontWeight: '800', fontSize: 13 },
 });

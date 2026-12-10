@@ -147,3 +147,32 @@ test('vaga colada do WhatsApp, Extra para hoje (primeiro que aceita fica) e pág
   const emps = await (await fetch(`${base}/empresas`)).text();
   assert.ok(emps.includes('cole o texto') && emps.includes('?empresa=vagas'));
 });
+
+test('avaliação depois do extra: empresa avalia quem trabalhou, pessoa avalia a empresa, uma vez só', async () => {
+  const emp = await call('POST', '/auth/signup', null, { kind: 'empresa', titularNome: 'Titular Pizza', titularCpf: '24843803480', name: 'Pizzaria Bella', doc: '04.252.011/0001-10', username: 'pizzabella', email: 'rh@pizza.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: TERMO_ADESAO_VERSAO, segment: 'Restaurante' });
+  const joao = await pessoa('João Dias', '53017866017', 'joaodias');
+  const fora = await pessoa('Pedro Ninguém', '63478926009', 'pedroninguem');
+  await call('PUT', '/curriculo', joao.accessToken, { funcoes: [{ funcao: 'garcom', nivel: 'experiente' }], tipos: ['extra'] });
+  const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+  const v = await call('POST', '/vagas', emp.accessToken, { titulo: 'Garçom hoje', funcao: 'garcom', urgente: true, data: hoje, horaInicio: '19:00', salario: 130, salarioUnidade: 'dia' });
+  await call('POST', `/vagas/${v.id}/aceitar-extra`, joao.accessToken);
+  // A empresa vê que pode avaliar; avalia com 5 estrelas.
+  const [minha] = (await call('GET', '/vagas/minhas', emp.accessToken)).filter((x) => x.id === v.id);
+  const k = minha.candidatos.find((c) => c.userId === joao.user.id);
+  assert.equal(k.podeAvaliar, true);
+  const r = await call('POST', `/vagas/${v.id}/avaliar`, emp.accessToken, { para: joao.user.id, nota: 5, texto: 'Ótimo' });
+  assert.deepEqual(r.nota, { media: 5, n: 1 });
+  await assert.rejects(call('POST', `/vagas/${v.id}/avaliar`, emp.accessToken, { para: joao.user.id, nota: 4 }), /409/);
+  await assert.rejects(call('POST', `/vagas/${v.id}/avaliar`, emp.accessToken, { para: fora.user.id, nota: 1 }), /403/);
+  await assert.rejects(call('POST', `/vagas/${v.id}/avaliar`, fora.accessToken, { nota: 1 }), /403/);
+  // João avalia a empresa; a nota aparece nos extras dela.
+  const cands = await call('GET', '/candidaturas', joao.accessToken);
+  assert.equal(cands.find((c) => c.id === v.id).podeAvaliar, true);
+  await call('POST', `/vagas/${v.id}/avaliar`, joao.accessToken, { nota: 4 });
+  const vista = await call('GET', `/vagas/${v.id}`, joao.accessToken);
+  assert.deepEqual(vista.notaEmpresa, { media: 4, n: 1 });
+  const [depois] = (await call('GET', '/vagas/minhas', emp.accessToken)).filter((x) => x.id === v.id);
+  const k2 = depois.candidatos.find((c) => c.userId === joao.user.id);
+  assert.equal(k2.podeAvaliar, false);
+  assert.deepEqual(k2.nota, { media: 5, n: 1 });
+});
