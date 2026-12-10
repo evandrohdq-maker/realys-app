@@ -161,8 +161,15 @@ export async function passarNaTv() {
   Alert.alert('Passar na TV', 'Na TV, abra o navegador e entre em realyz.com.br com a sua conta: as suas coleções de clipes estão lá.');
 }
 
-const curtidos = new Set(); // clipes curtidos (nesta sessão do app)
-const doClipe = (c) => ({ id: c.id, videoId: c.videoId, title: c.title, artist: c.artist, cover: c.cover || null, link: c.link });
+// O que se guarda de um clipe (coleções e favoritos): só o link e a apresentação. Sem capa, a do YouTube.
+const doClipe = (c) => ({
+  id: c.id,
+  videoId: c.videoId,
+  title: c.title,
+  artist: c.artist,
+  cover: c.cover || (c.videoId ? `https://i.ytimg.com/vi/${c.videoId}/hqdefault.jpg` : null),
+  link: c.link || (c.videoId ? `https://www.youtube.com/watch?v=${c.videoId}` : null),
+});
 
 // Tela por cima: pôr o clipe numa ou mais coleções, ou criar uma nova.
 function PorNaColecao({ clipe, onFechar }) {
@@ -383,7 +390,10 @@ export function ClipesFloat({ bottom = 150 }) {
   const temAnterior = i > 0;
   const temProximo = i < fila.length - 1;
   const proximo = () => (temProximo ? setI(i + 1) : null);
-  const curtido = curtidos.has(c.id);
+  // Favorito fica salvo na conta (coleção "Favoritos": link, capa, nome e artista; o vídeo não).
+  const favs = (state.clipesColecoes || []).find((k) => k.id === 'fav');
+  const curtido = !!favs && favs.itens.some((x) => x.id === c.id);
+  const favoritar = () => dispatch({ type: 'CLIPES_FAVORITO', clipe: doClipe(c) });
   // Fora do Realyz (WhatsApp...): o link do Realyz, com o cartão do clipe e o nosso player.
   const compartilharFora = () => {
     const nosso = require('../compartilhar').linkClipe(c);
@@ -401,7 +411,7 @@ export function ClipesFloat({ bottom = 150 }) {
       { text: 'Cancelar', style: 'cancel' },
     ]);
   };
-  const naColecao = (state.clipesColecoes || []).some((k) => k.itens.some((x) => x.id === c.id));
+  const naColecao = (state.clipesColecoes || []).some((k) => k.id !== 'fav' && k.itens.some((x) => x.id === c.id));
   const video = comercial ? (
     <ComercialRealyz key={`c${i}-${ab.n}`} grande={grande} onFim={() => setComercial(false)} />
   ) : parado ? (
@@ -448,7 +458,7 @@ export function ClipesFloat({ bottom = 150 }) {
           <Text style={[st.janNome, { fontSize: 14 }]} numberOfLines={1}>{comercial ? 'Comercial' : c.title}</Text>
           {/* Favoritar também na tela cheia (o mesmo coração do player grande). */}
           <TouchableOpacity
-            onPress={() => (curtido ? curtidos.delete(c.id) : curtidos.add(c.id), mexeu((x) => x + 1))}
+            onPress={favoritar}
             style={st.janBtn}
             hitSlop={8}
             accessibilityLabel={curtido ? 'Tirar dos favoritos' : 'Favoritar o clipe'}
@@ -534,7 +544,7 @@ export function ClipesFloat({ bottom = 150 }) {
             <Ionicons name="paper-plane-outline" size={16} color={OURO} />
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={() => (curtido ? curtidos.delete(c.id) : curtidos.add(c.id), mexeu((x) => x + 1))}
+            onPress={favoritar}
             style={st.janBtn}
             accessibilityLabel={curtido ? 'Tirar dos favoritos' : 'Favoritar o clipe'}
           >
@@ -583,7 +593,7 @@ export function ClipesFloat({ bottom = 150 }) {
             <Ionicons name={naColecao ? 'albums' : 'albums-outline'} size={23} color={OURO} />
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={() => (curtido ? curtidos.delete(c.id) : curtidos.add(c.id), mexeu((x) => x + 1))}
+            onPress={favoritar}
             style={st.icone}
             accessibilityLabel={curtido ? 'Descurtir' : 'Curtir'}
           >

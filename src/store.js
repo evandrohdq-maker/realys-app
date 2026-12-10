@@ -1490,6 +1490,18 @@ function baseReducer(state, a) {
           return { ...c, itens: quer ? [...c.itens, a.clipe].slice(0, 200) : c.itens.filter((x) => x.id !== a.clipe.id) };
         }),
       };
+    // Favoritos dos clipes: uma coleção fixa ("Favoritos", sempre a primeira). Guarda só o link,
+    // a capa, o nome e o artista; o vídeo continua no YouTube. Vai para a conta no servidor.
+    case 'CLIPES_FAVORITO': {
+      if (!a.clipe || !a.clipe.id) return state;
+      const cols = state.clipesColecoes || [];
+      const fav = cols.find((c) => c.id === 'fav') || { id: 'fav', nome: 'Favoritos', itens: [] };
+      const tem = fav.itens.some((x) => x.id === a.clipe.id);
+      const quer = a.on == null ? !tem : a.on;
+      if (quer === tem) return state;
+      const novo = { ...fav, itens: quer ? [a.clipe, ...fav.itens].slice(0, 500) : fav.itens.filter((x) => x.id !== a.clipe.id) };
+      return { ...state, clipesColecoes: [novo, ...cols.filter((c) => c.id !== 'fav')] };
+    }
     case 'CLIPES_COLECAO_APAGAR':
       return { ...state, clipesColecoes: (state.clipesColecoes || []).filter((c) => c.id !== a.colId) };
     // Endereços de entrega (Perfil › Endereços de entrega, produto e carrinho). O primeiro vira o principal.
