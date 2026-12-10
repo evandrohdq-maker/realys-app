@@ -121,7 +121,17 @@ export function setRadioNow(patch) {
   now = { ...now, ...patch };
   pemit();
 }
-export const playRadio = (radio) => setRadioNow({ radio, status: 'carregando', error: null, req: Date.now() });
+// Um player só no app: tocar música ou rádio fecha o clipe do YouTube e a TV ao vivo (as bolinhas
+// deles saem do topo) e o som novo entra no lugar, em vez de ficarem vários players abertos.
+export const playRadio = (radio) => {
+  try {
+    require('./components/ClipesPlayer').fecharClipes();
+  } catch (e) {}
+  try {
+    require('./tv').stopTv();
+  } catch (e) {}
+  setRadioNow({ radio, status: 'carregando', error: null, req: Date.now() });
+};
 export const stopRadio = () => setRadioNow({ status: 'parado', error: null, req: Date.now() });
 // Quem cuida do fim de uma faixa (músicas: passa para a próxima). Definido em src/music.js.
 let endedHandler = null;

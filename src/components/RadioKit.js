@@ -15,6 +15,7 @@ import { isVerified } from './BioGate';
 import { FavHeart, PlaylistPlus } from './FavKit';
 import { mostrarPlayer, esconderPlayer, onPlayerAcao, notifOk } from '../radioNotif';
 import { favList, isFav, toggleFav, onFavs } from '../favorites';
+import EstiloIcone from './EstiloIcone';
 
 loadRadios(); // rádios indexadas guardadas no celular
 
@@ -59,7 +60,14 @@ export function StationLogo({ s, kind = 'radio', size = 58, radius = 16 }) {
   const src = logoSource(s && s.logo);
   return (
     <View style={{ width: size, height: size, borderRadius: radius, overflow: 'hidden', backgroundColor: cat.tint + '22', alignItems: 'center', justifyContent: 'center' }}>
-      {src ? <Image source={src} style={{ width: size, height: size }} resizeMode="cover" /> : <Text style={{ fontSize: size * 0.5 }}>{(s && s.emoji) || cat.emoji}</Text>}
+      {src ? (
+        <Image source={src} style={{ width: size, height: size }} resizeMode="cover" />
+      ) : s && s.track ? (
+        // Música sem capa: o símbolo do estilo (não a notinha igual para tudo).
+        <EstiloIcone genero={s.genre} size={size} radius={radius} />
+      ) : (
+        <Text style={{ fontSize: size * 0.5 }}>{(s && s.emoji) || cat.emoji}</Text>
+      )}
     </View>
   );
 }

@@ -11,9 +11,10 @@ import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import Floating from './Floating';
 import { Photo } from './ui';
+import EstiloIcone from './EstiloIcone';
 import { useStore } from '../store';
 import { tvNow, onTvNow, stopTv, playTv, allTvs, tvDocked, onTvDock, onTvFullAsk } from '../tv';
-import { onRadioNow } from '../radio';
+import { onRadioNow, radioNow, stopRadio } from '../radio';
 import { usePipState, minimizeApp, useVideoRotate } from '../pip';
 import { useBack } from '../back';
 import { LiveStage } from './LiveVideo';
@@ -219,6 +220,24 @@ export function LiveFloat({ bottom = 150 }) {
   const l = state.liveMini;
   const open = state.liveOpen;
   const inPip = usePipState();
+  // Um player só no app: abrir ou minimizar uma live para a música/rádio, a TV e o clipe...
+  const comLive = !!(l || open);
+  useEffect(() => {
+    if (!comLive) return;
+    if (radioNow().status !== 'parado') stopRadio();
+    stopTv();
+    require('./ClipesPlayer').fecharClipes();
+  }, [comLive]);
+  // ...e tocar outra coisa (música, rádio, TV ou clipe) fecha a live minimizada.
+  const miniRef = useRef(l);
+  miniRef.current = l;
+  useEffect(() => {
+    const fechar = () => miniRef.current && dispatch({ type: 'LIVE_MINI_CLOSE' });
+    const offR = onRadioNow((n) => n.status === 'carregando' && fechar());
+    const offT = onTvNow((n) => n.channel && fechar());
+    const offC = require('./ClipesPlayer').onClipesAbertos((c) => c.indice != null && fechar());
+    return () => (offR(), offT(), offC());
+  }, []);
   return (
     <>
       {l ? (
@@ -269,7 +288,7 @@ const st = StyleSheet.create({
   musicNome: { color: '#fff', fontWeight: '800', fontSize: 13 },
   musicArt: { color: '#F5C542', fontSize: 11, fontWeight: '600' },
   musicBtns: { flexDirection: 'row', marginTop: 4 },
-  musicBtn: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center' },
+  musicBtn: { width: 29, height: 36, alignItems: 'center', justifyContent: 'center' },
   musicFechar: { position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   tv: { backgroundColor: '#000', borderRadius: 14, overflow: 'hidden', elevation: 8, borderWidth: 1, borderColor: 'rgba(245,195,49,0.6)' },
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 10 },
@@ -397,7 +416,7 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
         style={[st.bolinha, lugarBolinha(ins, desk)]}
         accessibilityLabel={`Mostrar a música: ${t.title}. Segure para ${tocando ? 'pausar' : 'tocar'}`}
       >
-        {radio ? <StationLogo s={n.radio} size={42} radius={21} /> : t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name="musical-notes" size={18} color="#F5C542" />}
+        {radio ? <StationLogo s={n.radio} size={42} radius={21} /> : t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <EstiloIcone genero={t.genre || n.radio.genre} size={42} radius={21} />}
         <View style={st.bolinhaSel}>
           <Ionicons name={tocando ? 'musical-note' : 'pause'} size={9} color="#0B0D1A" />
         </View>
@@ -409,7 +428,7 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
     <LetraModal t={letraAberta ? t : null} onClose={() => setLetraAberta(false)} />
     <View style={[st.barra, lugar]}>
       <TouchableOpacity onPress={() => (radio ? openStation('radio', n.radio.id) : !anuncio && t.artist && openArtist(t.artist, t.artistId))} style={st.musicCapa} accessibilityLabel={radio ? `Abrir ${n.radio.name}` : `Ver ${t.artist || 'o artista'}`}>
-        {radio ? <StationLogo s={n.radio} size={44} radius={10} /> : t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name={anuncio ? 'megaphone' : 'musical-notes'} size={20} color="#F5C542" />}
+        {radio ? <StationLogo s={n.radio} size={44} radius={10} /> : t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : anuncio ? <Ionicons name="megaphone" size={20} color="#F5C542" /> : <EstiloIcone genero={t.genre || n.radio.genre} size={44} radius={10} />}
       </TouchableOpacity>
       <View style={{ flex: 1, minWidth: 0, marginLeft: 8 }}>
         <Text style={st.barraMarca}>REALYZ</Text>
@@ -436,8 +455,12 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
       <TouchableOpacity onPress={passarNaTv} style={st.musicBtn} accessibilityLabel="Passar na TV">
         <Ionicons name="tv-outline" size={16} color="#F5C542" />
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => setBarraEscondida(true)} onLongPress={stopRadio} delayLongPress={500} style={st.musicBtn} accessibilityLabel="Minimizar o player (o som continua). Segure para parar">
+      <TouchableOpacity onPress={() => setBarraEscondida(true)} style={st.musicBtn} accessibilityLabel="Minimizar o player (o som continua)">
         <Ionicons name="chevron-down" size={18} color="#fff" />
+      </TouchableOpacity>
+      {/* Fechar: para a música (ou a rádio) e o player some, também da notificação. */}
+      <TouchableOpacity onPress={stopRadio} style={st.musicBtn} accessibilityLabel="Fechar o player">
+        <Ionicons name="close" size={19} color="#fff" />
       </TouchableOpacity>
     </View>
     </>

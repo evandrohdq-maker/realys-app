@@ -215,13 +215,24 @@ const ouvintes = new Set();
 const avisar = () => ouvintes.forEach((f) => f(aberto));
 export function abrirClipes(fila, indice = 0) {
   if (!fila || !fila[indice]) return;
+  // Um player só no app: o clipe entra no lugar da música/rádio e da TV ao vivo (as bolinhas saem do topo).
+  try {
+    const r = require('../radio');
+    if (r.radioNow().status !== 'parado') r.stopRadio();
+  } catch (e) {}
+  try {
+    require('../tv').stopTv();
+  } catch (e) {}
   aberto = { fila, indice, n: aberto.n + 1 };
   avisar();
 }
 export function fecharClipes() {
+  if (!aberto.fila.length && aberto.indice == null) return; // nada aberto: não mexe
   aberto = { fila: [], indice: null, n: aberto.n + 1 };
   avisar();
 }
+// Avisa quando um clipe abre ou fecha (a live minimizada fecha quando um clipe entra).
+export const onClipesAbertos = (fn) => (ouvintes.add(fn), () => ouvintes.delete(fn));
 function useClipesAbertos() {
   const [c, setC] = useState(aberto);
   useEffect(() => {
