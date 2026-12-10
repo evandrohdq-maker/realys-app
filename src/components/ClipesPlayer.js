@@ -259,6 +259,10 @@ export function ClipesFloat({ bottom = 150 }) {
   const [porNaColecao, setPorNaColecao] = useState(null);
   const { state, dispatch } = useStore();
   const fila = ab.fila;
+  // A bolinha da música minimizada ocupa o lugar em cima da logo: o clipe minimizado fica ao lado.
+  const FP = require('./FloatPlayers');
+  const musicaNaBolinha = FP.useMusicBolinha();
+  const desk = Platform.OS === 'web' && win.width >= 900;
   useEffect(() => {
     setI(ab.indice);
     setGrande(false);
@@ -327,7 +331,7 @@ export function ClipesFloat({ bottom = 150 }) {
   if (mini) {
     // O YouTube não deixa o clipe tocar escondido: minimizado, ele pausa; tocar na bolinha volta do mesmo ponto.
     return (
-      <Floating place={{ right: 12, bottom }} style={st.bola}>
+      <View style={[st.bola, { position: 'absolute', zIndex: 60 }, FP.lugarBolinha(insets, desk, musicaNaBolinha ? 1 : 0)]}>
         <TouchableOpacity onPress={() => setMini(false)} style={StyleSheet.absoluteFill} accessibilityLabel={`Voltar ao clipe: ${c.title}`}>
           {c.cover ? <Photo uri={c.cover} style={StyleSheet.absoluteFill} /> : null}
           <View style={st.bolaPlay}>
@@ -337,7 +341,7 @@ export function ClipesFloat({ bottom = 150 }) {
         <TouchableOpacity onPress={fecharClipes} style={st.bolaX} hitSlop={8} accessibilityLabel="Fechar os clipes">
           <Ionicons name="close" size={11} color="#fff" />
         </TouchableOpacity>
-      </Floating>
+      </View>
     );
   }
 
@@ -483,8 +487,8 @@ const st = StyleSheet.create({
   video: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
   moldura: { marginHorizontal: 8, borderWidth: 2, borderColor: OURO, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000', shadowColor: OURO, shadowOpacity: 0.5, shadowRadius: 12, elevation: 6 },
   bolaPlay2: { width: 56, height: 56, borderRadius: 28, backgroundColor: OURO, alignItems: 'center', justifyContent: 'center' },
-  bola: { width: 64, height: 64, borderRadius: 32, overflow: 'hidden', borderWidth: 2, borderColor: OURO, backgroundColor: '#0B0D1A', elevation: 10, shadowColor: OURO, shadowOpacity: 0.5, shadowRadius: 8 },
-  bolaPlay: { position: 'absolute', left: 18, top: 18, width: 26, height: 26, borderRadius: 13, backgroundColor: OURO, alignItems: 'center', justifyContent: 'center' },
+  bola: { width: 60, height: 60, borderRadius: 30, overflow: 'hidden', borderWidth: 2, borderColor: OURO, backgroundColor: '#0B0D1A', elevation: 10, shadowColor: OURO, shadowOpacity: 0.5, shadowRadius: 8 },
+  bolaPlay: { position: 'absolute', left: 16, top: 16, width: 26, height: 26, borderRadius: 13, backgroundColor: OURO, alignItems: 'center', justifyContent: 'center' },
   bolaX: { position: 'absolute', right: 2, top: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   jan: { backgroundColor: '#0B0D1A', borderRadius: 16, borderWidth: 2, borderColor: OURO, overflow: 'hidden', paddingBottom: 2, elevation: 10, shadowColor: OURO, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   janTopo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 30 },

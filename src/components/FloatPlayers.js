@@ -259,8 +259,8 @@ const st = StyleSheet.create({
   barra: { position: 'absolute', zIndex: 50, height: 60, flexDirection: 'row', alignItems: 'center', backgroundColor: '#0B0D1A', borderRadius: 16, paddingHorizontal: 7, borderWidth: 2, borderColor: '#F5C542', elevation: 10, shadowColor: '#F5C542', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   barraMarca: { color: '#F5C542', fontWeight: '900', fontSize: 8.5, letterSpacing: 1.5 },
   barraPlay: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center', marginHorizontal: 2 },
-  bolinha: { position: 'absolute', zIndex: 50, width: 48, height: 48, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0D1A', borderWidth: 2, borderColor: '#F5C542', alignItems: 'center', justifyContent: 'center', elevation: 9 },
-  bolinhaSel: { position: 'absolute', right: 2, bottom: 2, width: 16, height: 16, borderRadius: 8, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center' },
+  bolinha: { position: 'absolute', zIndex: 60, width: 60, height: 60, borderRadius: 30, overflow: 'hidden', backgroundColor: '#0B0D1A', borderWidth: 2, borderColor: '#F5C542', alignItems: 'center', justifyContent: 'center', elevation: 9 },
+  bolinhaSel: { position: 'absolute', right: 4, bottom: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center' },
   music: { width: 270, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(11,13,26,0.94)', borderRadius: 18, padding: 8, borderWidth: 1, borderColor: 'rgba(245,197,66,0.45)', elevation: 8, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
   musicCapa: { width: 44, height: 44, borderRadius: 10, overflow: 'hidden', backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' },
   musicNome: { color: '#fff', fontWeight: '800', fontSize: 13 },
@@ -312,6 +312,15 @@ function useMusicaAtiva() {
 }
 // App.js: a barrinha aberta ocupa espaço (a flor da Lotus sobe para não ficar por cima).
 export const MUSIC_BAR_H = 64;
+// Minimizado (música, rádio ou clipe): a bolinha dourada fica sempre no mesmo lugar, em cima da logo
+// do cabeçalho. Tocar nela abre de volta. Música e rádio continuam tocando; o clipe do YouTube pausa.
+export const BOLINHA = 60;
+export const lugarBolinha = (insets, desk, vez = 0) => (desk ? { right: 16 + vez * (BOLINHA + 8), bottom: 16 } : { left: 18 + vez * (BOLINHA + 8), top: (insets ? insets.top : 0) + 8 });
+export function useMusicBolinha() {
+  const { ativa } = useMusicaAtiva();
+  const esc = useBarraEscondida();
+  return ativa && esc;
+}
 export function useMusicBarAberta() {
   const { ativa } = useMusicaAtiva();
   const esc = useBarraEscondida();
@@ -322,6 +331,7 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
   const { n, ativa } = useMusicaAtiva();
   const esc = useBarraEscondida();
   const ultima = useRef(null);
+  const ins = useSafeAreaInsets();
   if (!ativa || oculto || desk) return null; // no computador o player fica no menu da esquerda
   const { trackById, nextTrack, openArtist } = require('../music');
   const { pauseRadio, resumeRadio, StationLogo } = require('./RadioKit');
@@ -341,13 +351,13 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
   const lugar = desk ? { right: 16, bottom: 16, width: 400 } : { left: 8, right: 8, bottom: bottom + 6 };
 
   if (esc) {
-    // Escondida: bolinha com a capa no canto esquerdo (a flor da Lotus fica no direito).
+    // Minimizada: bolinha com a capa em cima da logo do cabeçalho (a música continua tocando).
     return (
       <TouchableOpacity
         onPress={() => setBarraEscondida(false)}
         onLongPress={tocarPausar}
         delayLongPress={350}
-        style={[st.bolinha, desk ? { left: undefined, right: 16, bottom: 16 } : { left: 12, bottom: bottom + 10 }]}
+        style={[st.bolinha, lugarBolinha(ins, desk)]}
         accessibilityLabel={`Mostrar a música: ${t.title}. Segure para ${tocando ? 'pausar' : 'tocar'}`}
       >
         {radio ? <StationLogo s={n.radio} size={44} radius={22} /> : t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name="musical-notes" size={20} color="#F5C542" />}
