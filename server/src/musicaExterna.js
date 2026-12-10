@@ -33,6 +33,11 @@ export const BUSCA_POR_ESTILO = {
   'Black music': ['black music'],
 };
 export const ESTILOS_EXTERNOS = Object.keys(BUSCA_POR_ESTILO);
+// Artistas de fora escolhidos a dedo: entram primeiro nas sugestões do estilo deles
+// (algumas músicas e um clipe), misturados com o resto. Continuam nunca à venda.
+export const ARTISTAS_DESTAQUE = {
+  Eletrônica: ['Jan Blomqvist'],
+};
 
 const limpa = (s, n = 120) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 const html = (s) => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
@@ -123,8 +128,21 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     const porEstilo = await Promise.all(
       usar.map(async (e) => {
         const termos = BUSCA_POR_ESTILO[e];
-        const [a, y] = await Promise.all([seguro(apple(termos[0], 25), 'apple'), seguro(youtube(termos[0], 5), 'youtube')]);
-        return { estilo: e, apple: a.slice(0, 8).map((t) => ({ ...t, estilo: e })), youtube: y.slice(0, 3).map((t) => ({ ...t, estilo: e })) };
+        const destaques = ARTISTAS_DESTAQUE[e] || [];
+        const [a, y, ...d] = await Promise.all([
+          seguro(apple(termos[0], 25), 'apple'),
+          seguro(youtube(termos[0], 5), 'youtube'),
+          ...destaques.map(async (nome) => {
+            const [da, dy] = await Promise.all([seguro(apple(nome, 10), 'apple'), seguro(youtube(nome, 2), 'youtube')]);
+            // Só as músicas do próprio artista (a busca da loja às vezes traz outros).
+            const dele = (t) => String(t.artist || '').toLowerCase().includes(nome.toLowerCase());
+            return { apple: da.filter(dele).slice(0, 3), youtube: dy.slice(0, 1) };
+          }),
+        ]);
+        const comEstilo = (t) => ({ ...t, estilo: e });
+        const apples = [...d.flatMap((x) => x.apple), ...a].slice(0, 8).map(comEstilo);
+        const videos = [...d.flatMap((x) => x.youtube), ...y].slice(0, 3).map(comEstilo);
+        return { estilo: e, apple: apples, youtube: videos };
       }),
     );
     // Intercala os estilos (um de cada vez) para a lista não ficar só de um.
