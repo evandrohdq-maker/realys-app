@@ -249,6 +249,8 @@ export async function sugestoesExternas() {
   if (valor && ((valor.apple || []).length || (valor.youtube || []).length)) sugestoesCache = { chave, ate: Date.now() + 30 * 60000, valor };
   return valor;
 }
+// As últimas sugestões que vieram (para mostrar na hora, enquanto uma busca nova procura).
+export const sugestoesGuardadas = () => (sugestoesCache ? sugestoesCache.valor : null);
 export const buscarExterna = (q, comYoutube = true) =>
   serverOn() ? api('GET', `/musica-externa/buscar?q=${encodeURIComponent(q)}${comYoutube ? '' : '&yt=0'}`, undefined, {}) : Promise.resolve(null);
 

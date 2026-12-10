@@ -14,7 +14,7 @@ import { buscarJson as buscarJsonPadrao } from './acervoFontes.js';
 
 const HORA = 3600000;
 // A pessoa está esperando na tela: a Apple ou o YouTube que demorar mais que isso fica de fora desta vez.
-const ESPERA_MAX = 6000;
+const ESPERA_MAX = 8000;
 // Estilo do Realyz → o que procurar nas lojas (Brasil). Trap gringo e DJs famosos também.
 export const BUSCA_POR_ESTILO = {
   Funk: ['funk', 'mc funk'],
@@ -73,13 +73,31 @@ export function doYoutube(x) {
 
 export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora = () => Date.now() } = {}) {
   const cache = new Map(); // chave → { ate, valor }
+  const andando = new Map(); // a mesma busca pedida por várias pessoas ao mesmo tempo: vai uma vez só
   const guardado = async (chave, validade, fazer) => {
     const c = cache.get(chave);
     if (c && c.ate > agora()) return c.valor;
-    const valor = await fazer();
-    if (cache.size > 2000) cache.delete(cache.keys().next().value); // o mais antigo sai
-    cache.set(chave, { ate: agora() + validade, valor });
-    return valor;
+    if (andando.has(chave)) return andando.get(chave);
+    const p = (async () => {
+      let valor;
+      try {
+        valor = await fazer();
+      } catch (e) {
+        // Falhou (a Apple limita pedidos seguidos, o site demorou): tenta mais uma vez logo depois.
+        await new Promise((ok) => setTimeout(ok, 900));
+        valor = await fazer();
+      }
+      if (cache.size > 2000) cache.delete(cache.keys().next().value); // o mais antigo sai
+      // Vazio fica guardado pouco tempo (10 min): pode ter sido só um momento ruim da fonte.
+      cache.set(chave, { ate: agora() + (valor && valor.length ? validade : 10 * 60000), valor });
+      return valor;
+    })();
+    andando.set(chave, p);
+    try {
+      return await p;
+    } finally {
+      andando.delete(chave);
+    }
   };
   const chaveYt = cfg.youtubeApiKey || '';
 
@@ -101,9 +119,11 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
           return ((r && r.items) || []).map(doYoutube).filter(Boolean);
         });
   // Uma fonte fora do ar não derruba a outra.
-  const seguro = (p, nome) =>
+  // Quem falhou vai na resposta (falhou: ['apple']): o app tenta de novo sozinho em vez de desistir.
+  const seguro = (p, nome, falhas) =>
     p.catch((e) => {
       console.warn(`[musica-externa] ${nome}: ${e.message}`);
+      if (falhas) falhas.push(nome);
       return [];
     });
 
@@ -112,8 +132,9 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
   const buscarTudo = async (q, { comYoutube = true } = {}) => {
     const termo = limpa(q, 80).toLowerCase();
     if (termo.length < 2) return { apple: [], youtube: [], youtubeLigado: !!chaveYt };
-    const [a, y] = await Promise.all([seguro(apple(termo), 'apple'), comYoutube ? seguro(youtube(termo), 'youtube') : Promise.resolve([])]);
-    return { apple: a, youtube: y, youtubeLigado: !!chaveYt };
+    const falhou = [];
+    const [a, y] = await Promise.all([seguro(apple(termo), 'apple', falhou), comYoutube ? seguro(youtube(termo), 'youtube', falhou) : Promise.resolve([])]);
+    return { apple: a, youtube: y, youtubeLigado: !!chaveYt, falhou };
   };
 
   // Sugestões pelo gosto do cliente: poucos itens de cada estilo que ele mais ouve, misturados.
