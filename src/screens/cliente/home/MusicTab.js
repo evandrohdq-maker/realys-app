@@ -785,7 +785,7 @@ function BoostEAnuncio({ meu, setMeu, minhas }) {
 function ArtistArea() {
   const { state } = useStore();
   const m = useMusic();
-  const [f, setF] = useState({ title: '', genre: null, price: String(MUSIC_ARTIST_SUGGESTED.toFixed(2)).replace('.', ','), url: '', album: '', albumYear: '', albumCover: null });
+  const [f, setF] = useState({ title: '', genre: null, price: String(MUSIC_ARTIST_SUGGESTED.toFixed(2)).replace('.', ','), url: '', album: '', albumYear: '', albumCover: null, descricao: '', letra: '' });
   // Álbuns que eu já publiquei (para escolher em vez de digitar de novo).
   const meusAlbuns = [...new Set((m.server || []).filter((t) => state.user && t.artistId === state.user.serverId && t.album).map((t) => t.album))];
   const [capaSubindo, setCapaSubindo] = useState(false);
@@ -854,10 +854,10 @@ function ArtistArea() {
     // Conta ligada ao servidor: a música vai para a Galeria de todo mundo e as vendas caem no saldo de verdade.
     if (state.user && state.user.serverId) {
       if (!paginaEscolhida) return Alert.alert('Crie a sua página de artista', 'A música é publicada pela sua página de artista, não pelo perfil pessoal. Crie a página em Perfil › Páginas (ex.: o seu nome artístico) e volte aqui.');
-      return publishServerTrack({ paginaId: paginaEscolhida, title: f.title.trim(), genre: f.genre, artistValue: mine, url: f.url.trim(), cover: f.albumCover, album: f.album.trim(), albumCover: f.albumCover, albumYear: f.albumYear })
+      return publishServerTrack({ paginaId: paginaEscolhida, title: f.title.trim(), genre: f.genre, artistValue: mine, url: f.url.trim(), cover: f.albumCover, album: f.album.trim(), albumCover: f.albumCover, albumYear: f.albumYear, descricao: f.descricao.trim(), letra: f.letra.trim() })
         .then(() => {
           // Continua no mesmo álbum, para publicar a próxima faixa dele.
-          setF({ ...f, title: '', url: '' });
+          setF({ ...f, title: '', url: '', descricao: '', letra: '' });
           setArquivoNome('');
           Alert.alert('Música publicada ✅', `Ela já está na Galeria do Realyz. A cada venda, você recebe ${brl(mine)} e o cliente paga ${brl(price)}.`);
         })
@@ -947,6 +947,9 @@ function ArtistArea() {
             </ScrollView>
           ) : null}
           <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 2 }}>Capa quadrada. Mesma capa e ano valem para todas as músicas do álbum.</Text>
+          {/* Descrição e letra: aparecem no "Ver letra" do player para quem ouve. */}
+          <TextInput value={f.descricao} onChangeText={(t) => setF({ ...f, descricao: t })} placeholder="Descrição (sobre a música, créditos, participações)" placeholderTextColor={colors.muted} multiline maxLength={1000} style={[st.field, { minHeight: 60, textAlignVertical: 'top' }]} />
+          <TextInput value={f.letra} onChangeText={(t) => setF({ ...f, letra: t })} placeholder="Letra da música (opcional, só de música sua)" placeholderTextColor={colors.muted} multiline maxLength={8000} style={[st.field, { minHeight: 110, textAlignVertical: 'top' }]} />
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
