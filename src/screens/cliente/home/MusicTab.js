@@ -25,7 +25,7 @@ import ReelsStrip from '../../../components/ReelsStrip';
 import { useServerReels, publicarReel } from '../../../serverReels';
 import { useFavs, favList } from '../../../favorites';
 import { SugestoesExternas, BuscaExterna } from '../../../components/MusicaExterna';
-import { MinhasColecoesClipes } from '../../../components/ClipesPlayer';
+import { MinhasColecoesClipes, abrirBluetooth, passarNaTv } from '../../../components/ClipesPlayer';
 import { Asset } from 'expo-asset';
 
 // Comercial do próprio Realyz ("Som sem corte", 30 s, voz do Evandro): entra num intervalo sim, outro
@@ -1042,6 +1042,17 @@ function MusicPagePlayer({ fila, onPlaylist }) {
           <Ionicons name="add-circle-outline" size={22} color={colors.text} />
         </TouchableOpacity>
       </View>
+      {/* Som na caixa, no fone ou no carro (Bluetooth) e na TV (espelhar a tela). */}
+      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 8 }}>
+        <TouchableOpacity onPress={abrirBluetooth} style={st.ppExtra} accessibilityLabel="Ligar no Bluetooth (caixa de som, fone ou carro)">
+          <Ionicons name="bluetooth" size={16} color="#A8843A" />
+          <Text style={st.ppExtraT}>Bluetooth</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={passarNaTv} style={st.ppExtra} accessibilityLabel="Passar na TV">
+          <Ionicons name="tv-outline" size={16} color="#A8843A" />
+          <Text style={st.ppExtraT}>Passar na TV</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -1056,6 +1067,8 @@ const st = StyleSheet.create({
   ppCtrl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingHorizontal: 6 },
   ppBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   ppPlay: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#A8843A', alignItems: 'center', justifyContent: 'center' },
+  ppExtra: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: '#F6EDD6', marginHorizontal: 5 },
+  ppExtraT: { color: '#A8843A', fontWeight: '800', fontSize: 12, marginLeft: 5 },
   ppVolta: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: '#FFF8E4', borderWidth: 1, borderColor: '#EAD7A4', marginBottom: 10 },
   estilo: { color: '#A8843A', fontWeight: '800', fontSize: 13, letterSpacing: 0.4, marginTop: 12, marginBottom: 4, textTransform: 'uppercase' },
   artista: { width: 92, marginRight: 12, alignItems: 'center' },

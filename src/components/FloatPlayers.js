@@ -256,6 +256,13 @@ export function LiveFloat({ bottom = 150 }) {
 }
 
 const st = StyleSheet.create({
+  music: { width: 270, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(11,13,26,0.94)', borderRadius: 18, padding: 8, borderWidth: 1, borderColor: 'rgba(245,197,66,0.45)', elevation: 8, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  musicCapa: { width: 52, height: 52, borderRadius: 10, overflow: 'hidden', backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' },
+  musicNome: { color: '#fff', fontWeight: '800', fontSize: 13, paddingRight: 16 },
+  musicArt: { color: '#F5C542', fontSize: 11, fontWeight: '600' },
+  musicBtns: { flexDirection: 'row', marginTop: 4 },
+  musicBtn: { width: 34, height: 30, alignItems: 'center', justifyContent: 'center' },
+  musicFechar: { position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   tv: { backgroundColor: '#000', borderRadius: 14, overflow: 'hidden', elevation: 8, borderWidth: 1, borderColor: 'rgba(245,195,49,0.6)' },
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 10 },
   msg: { color: '#fff', fontSize: 12, textAlign: 'center', marginTop: 4 },
@@ -274,3 +281,49 @@ const st = StyleSheet.create({
   liveClose: { position: 'absolute', right: 4, top: 4, marginLeft: 0 },
   liveFav: { position: 'absolute', right: 4, top: 64, paddingHorizontal: 6, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
 });
+
+// MusicFloat: a música tocando (fora do player da página de Músicas) numa janelinha que dá para
+// arrastar (segure e arraste): capa, nome, tocar/pausar, próxima, Bluetooth, Passar na TV e fechar.
+// Na página de Músicas com o player aberto, ela some (a música está no player da página).
+export function MusicFloat({ bottom = 150 }) {
+  const [n, setN] = useState(() => require('../radio').radioNow());
+  const { usePagePlayer, trackById, nextTrack, openArtist } = require('../music');
+  const pp = usePagePlayer();
+  const [fechada, setFechada] = useState(null); // id da música que a pessoa escondeu
+  useEffect(() => onRadioNow(setN), []);
+  const ehMusica = !!(n.radio && n.radio.track && n.status !== 'parado');
+  if (!ehMusica || (pp.on && !pp.min) || fechada === n.radio.id) return null;
+  const { pauseRadio, resumeRadio } = require('./RadioKit');
+  const { stopRadio } = require('../radio');
+  const { abrirBluetooth, passarNaTv } = require('./ClipesPlayer');
+  const t = trackById(n.radio.id) || { id: n.radio.id, title: n.radio.name, artist: n.radio.artist, cover: typeof n.radio.logo === 'string' ? n.radio.logo : null };
+  const tocando = n.status === 'tocando' || n.status === 'carregando';
+  return (
+    <Floating place={{ right: 12, bottom }} style={st.music}>
+      <TouchableOpacity onPress={() => t.artist && openArtist(t.artist, t.artistId)} style={st.musicCapa} accessibilityLabel={`Ver ${t.artist || 'o artista'}`}>
+        {t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Text style={{ fontSize: 22 }}>🎵</Text>}
+      </TouchableOpacity>
+      <View style={{ flex: 1, minWidth: 0, marginLeft: 8 }}>
+        <Text style={st.musicNome} numberOfLines={1}>{t.title}</Text>
+        <Text style={st.musicArt} numberOfLines={1}>{t.artist}</Text>
+        <View style={st.musicBtns}>
+          <TouchableOpacity onPress={() => (tocando ? pauseRadio() : resumeRadio())} style={st.musicBtn} accessibilityLabel={tocando ? 'Pausar' : 'Tocar'}>
+            <Ionicons name={tocando ? 'pause' : 'play'} size={18} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => nextTrack(n.radio)} style={st.musicBtn} accessibilityLabel="Próxima música">
+            <Ionicons name="play-skip-forward" size={16} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={abrirBluetooth} style={st.musicBtn} accessibilityLabel="Ligar no Bluetooth (caixa de som, fone ou carro)">
+            <Ionicons name="bluetooth" size={16} color="#F5C542" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={passarNaTv} style={st.musicBtn} accessibilityLabel="Passar na TV">
+            <Ionicons name="tv-outline" size={16} color="#F5C542" />
+          </TouchableOpacity>
+        </View>
+      </View>
+      <TouchableOpacity onPress={() => (stopRadio(), setFechada(n.radio.id))} style={st.musicFechar} hitSlop={8} accessibilityLabel="Fechar a música">
+        <Ionicons name="close" size={14} color="#fff" />
+      </TouchableOpacity>
+    </Floating>
+  );
+}

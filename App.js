@@ -145,7 +145,7 @@ if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.servi
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 import { usePush } from './src/pushNotifications';
-import { TvFloat, LiveFloat } from './src/components/FloatPlayers';
+import { TvFloat, LiveFloat, MusicFloat } from './src/components/FloatPlayers';
 import { BioGateModal, LockedScreen, canOpenTab, isVerified, useServerBio, PrazoBioLock } from './src/components/BioGate';
 import HRScreen from './src/screens/empresa/HRScreen';
 import { TechScreen, AgroScreen } from './src/screens/cliente/TechAgroScreen';
@@ -902,6 +902,8 @@ function Shell({ inviteTick }) {
       <SupplierShowcaseHost />
       <PipManager />
       <LiveFloat bottom={150 + insets.bottom} />
+      {/* Música tocando fora do player da página: janelinha que dá para arrastar (Bluetooth e TV). */}
+      <MusicFloat bottom={150 + insets.bottom} />
       {/* Sua câmera na sala (Arena/Hub): janelinha pequena por cima de qualquer tela, até minimizada. */}
       <CamBubble bottom={160 + insets.bottom} />
       <Animated.View
