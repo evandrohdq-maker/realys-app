@@ -313,16 +313,21 @@ export function ClipesFloat({ bottom = 150 }) {
   const [comercial, setComercial] = useState(false);
   const [, mexeu] = useState(0);
   const [porNaColecao, setPorNaColecao] = useState(null);
+  const [areaCheia, setAreaCheia] = useState(null); // tamanho real da tela cheia (sem as barras do Android)
   const { state, dispatch } = useStore();
   const fila = ab.fila;
   // A bolinha da música minimizada ocupa o lugar em cima da logo: o clipe minimizado fica ao lado.
   const FP = require('./FloatPlayers');
   const musicaNaBolinha = FP.useMusicBolinha();
   const desk = Platform.OS === 'web' && win.width >= 900;
-  // Tela cheia do Realyz (como a TV): gira o celular deitado e o clipe ocupa a tela toda. A tela
-  // cheia do próprio YouTube (dentro do WebView) ficou desligada: no Android ela travava o app ao
-  // voltar para a janela.
-  const rot = require('../pip').useVideoRotate(ab.indice != null && !!fila[ab.indice] && !mini && !grande);
+  // Tela cheia do Realyz: o nosso botão (não o do YouTube, que fica desligado: no Android ele travava
+  // o app ao voltar para a janela). No celular gira SÓ o player: o app fica em pé e a página atrás
+  // não se mexe (girar o app inteiro com o clipe tocando fechava o Realyz). No site, a tela cheia do navegador.
+  const PIP = require('../pip');
+  const clipeNaJanela = ab.indice != null && !!fila[ab.indice] && !mini && !grande;
+  const rotSite = PIP.useVideoRotate(Platform.OS === 'web' && clipeNaJanela);
+  const rotCel = PIP.useGiroSoDoClipe(Platform.OS !== 'web' && clipeNaJanela);
+  const rot = Platform.OS === 'web' ? rotSite : rotCel;
   useEffect(() => {
     setI(ab.indice);
     setGrande(false);
@@ -410,10 +415,34 @@ export function ClipesFloat({ bottom = 150 }) {
   );
 
   if (rot.full && !mini && !grande) {
+    // Celular: o app continua em pé; o player deitado ocupa a tela, girado para o lado do celular.
+    const girado = Platform.OS !== 'web';
+    const lado = Math.max(14, insets.top, insets.bottom); // entalhe da câmera fica num dos lados
+    const W = (areaCheia && areaCheia.w) || win.width;
+    const H = (areaCheia && areaCheia.h) || win.height;
+    const caixa = girado
+      ? {
+          position: 'absolute',
+          width: H,
+          height: W,
+          left: (W - H) / 2,
+          top: (H - W) / 2,
+          backgroundColor: '#000',
+          transform: [{ rotate: `${rot.angulo}deg` }],
+        }
+      : { flex: 1, backgroundColor: '#000' };
     return (
       <Floating full place={{ right: 10, bottom }} style={{ backgroundColor: '#000' }}>
+        <View
+          style={{ flex: 1, backgroundColor: '#000', overflow: 'hidden' }}
+          onLayout={(e) => {
+            const { width: w, height: h } = e.nativeEvent.layout;
+            if (w && h && (!areaCheia || areaCheia.w !== w || areaCheia.h !== h)) setAreaCheia({ w, h });
+          }}
+        >
+        <View style={caixa}>
         <View style={{ flex: 1, backgroundColor: '#000' }}>{video}</View>
-        <View style={[st.cheiaTopo, { paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right) }]} pointerEvents="box-none">
+        <View style={[st.cheiaTopo, girado ? { paddingLeft: lado, paddingRight: lado } : { paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right) }]} pointerEvents="box-none">
           <Text style={st.janMarca}>Realyz</Text>
           <Text style={[st.janNome, { fontSize: 14 }]} numberOfLines={1}>{comercial ? 'Comercial' : c.title}</Text>
           <TouchableOpacity onPress={proximo} disabled={!temProximo} style={[st.janBtn, !temProximo && { opacity: 0.35 }]} accessibilityLabel="Próximo clipe">
@@ -425,6 +454,8 @@ export function ClipesFloat({ bottom = 150 }) {
           <TouchableOpacity onPress={fecharClipes} style={st.janBtn} hitSlop={8} accessibilityLabel="Fechar os clipes">
             <Ionicons name="close" size={20} color="#fff" />
           </TouchableOpacity>
+        </View>
+        </View>
         </View>
       </Floating>
     );
