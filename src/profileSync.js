@@ -44,6 +44,8 @@ export function payloadOf(state) {
     colecoes: state.colecoes || [],
     // Endereços de entrega: só o dono vê (iguais no app e no site).
     enderecos: state.enderecos || [],
+    // Coleções de clipes (só os links do YouTube): iguais no app e no site, só o dono vê.
+    clipesColecoes: state.clipesColecoes || [],
     // Etiquetas das rádios e canais (mesmas no app e no site).
     etiquetas: state.etiquetas,
   };
