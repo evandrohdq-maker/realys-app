@@ -446,6 +446,15 @@ export function ClipesFloat({ bottom = 150 }) {
         <View style={[st.cheiaTopo, girado ? { paddingLeft: lado, paddingRight: lado } : { paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right) }]} pointerEvents="box-none">
           <Text style={st.janMarca}>Realyz</Text>
           <Text style={[st.janNome, { fontSize: 14 }]} numberOfLines={1}>{comercial ? 'Comercial' : c.title}</Text>
+          {/* Favoritar também na tela cheia (o mesmo coração do player grande). */}
+          <TouchableOpacity
+            onPress={() => (curtido ? curtidos.delete(c.id) : curtidos.add(c.id), mexeu((x) => x + 1))}
+            style={st.janBtn}
+            hitSlop={8}
+            accessibilityLabel={curtido ? 'Tirar dos favoritos' : 'Favoritar o clipe'}
+          >
+            <Ionicons name={curtido ? 'heart' : 'heart-outline'} size={20} color={curtido ? '#FF4D6D' : '#fff'} />
+          </TouchableOpacity>
           <TouchableOpacity onPress={proximo} disabled={!temProximo} style={[st.janBtn, !temProximo && { opacity: 0.35 }]} accessibilityLabel="Próximo clipe">
             <Ionicons name="play-skip-forward" size={18} color="#fff" />
           </TouchableOpacity>
@@ -523,6 +532,13 @@ export function ClipesFloat({ bottom = 150 }) {
           </TouchableOpacity>
           <TouchableOpacity onPress={compartilhar} style={st.janBtn} accessibilityLabel="Compartilhar o clipe nos Registros ou no Início">
             <Ionicons name="paper-plane-outline" size={16} color={OURO} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => (curtido ? curtidos.delete(c.id) : curtidos.add(c.id), mexeu((x) => x + 1))}
+            style={st.janBtn}
+            accessibilityLabel={curtido ? 'Tirar dos favoritos' : 'Favoritar o clipe'}
+          >
+            <Ionicons name={curtido ? 'heart' : 'heart-outline'} size={17} color={curtido ? '#FF4D6D' : OURO} />
           </TouchableOpacity>
           {fila.length > 1 ? <Text style={st.janQt}>{i + 1}/{fila.length}</Text> : null}
         </View>
