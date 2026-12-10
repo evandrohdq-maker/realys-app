@@ -406,9 +406,8 @@ export function nextTrack(current) {
 }
 // ---------- Pré-carregamento: a próxima já está no aparelho quando a atual acaba ----------
 // Quando a música que está tocando terminou de carregar (status "tocando"), o app já baixa as
-// próximas da fila, uma de cada vez, para a troca ser na hora, sem ficar carregando:
-//   - no Wi-Fi: as próximas 3;
-//   - nos dados móveis: só a próxima (para não gastar o pacote da pessoa).
+// próximas da fila, uma de cada vez, para a troca ser na hora, sem ficar carregando: cerca de MEIA
+// HORA de música à frente (Wi-Fi ou dados móveis: música gasta pouco, uns 3 a 5 MB cada).
 // As cópias ficam no cache do app (não na galeria nem nos downloads), servem só para tocar e são
 // apagadas quando saem da fila. Nada disso vale para as músicas de fora (Apple/YouTube): essas nunca
 // são baixadas.
@@ -438,20 +437,19 @@ function proximasDa(current, n) {
   }
   return out;
 }
-async function noWifi() {
-  try {
-    if (Platform.OS === 'web') {
-      const c = typeof navigator !== 'undefined' && navigator.connection;
-      if (!c) return true; // computador: quase sempre em rede fixa
-      if (c.saveData) return false;
-      return c.type ? c.type === 'wifi' || c.type === 'ethernet' : c.effectiveType === '4g';
-    }
-    const Net = require('expo-network');
-    const s = await Net.getNetworkStateAsync();
-    return s.type === Net.NetworkStateType.WIFI || s.type === Net.NetworkStateType.ETHERNET;
-  } catch (e) {
-    return false;
+const MEIA_HORA = 30 * 60; // segundos de música baixados à frente
+const DURACAO_MEDIA = 210; // música sem duração informada: conta 3,5 min
+const MAX_FAIXAS = 12; // e nunca mais que isso de uma vez
+// As próximas até somar meia hora.
+function meiaHoraDepois(atual) {
+  const out = [];
+  let soma = 0;
+  for (const t of proximasDa(atual, MAX_FAIXAS)) {
+    if (soma >= MEIA_HORA) break;
+    out.push(t);
+    soma += Number(t.duration || t.duracao) > 0 ? Number(t.duration || t.duracao) : DURACAO_MEDIA;
   }
+  return out;
 }
 const nomeArquivo = (id) => 'proxima-' + String(id).replace(/[^\w-]/g, '_') + '.audio';
 async function baixar(t) {
@@ -490,8 +488,7 @@ let preId = null;
 async function preCarregar(atual) {
   if (!atual || preId === atual.id) return;
   preId = atual.id;
-  const n = (await noWifi()) ? 3 : 1;
-  const prox = proximasDa(atual, n).filter((t) => !t.free || t.url); // faixas do Realyz e do acervo
+  const prox = meiaHoraDepois(atual); // faixas do Realyz e do acervo (as de fora nunca entram na fila)
   limparBaixadas(new Set([atual.id, ...prox.map((t) => t.id)]));
   for (const t of prox) {
     if (preId !== atual.id) return; // trocou de música no meio: recomeça pela nova
