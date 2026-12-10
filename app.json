@@ -14,7 +14,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundImage": "./assets/adaptive-icon-bg.png",
         "monochromeImage": "./assets/adaptive-icon-mono.png",
-        "backgroundColor": "#0A0C1E"
+        "backgroundColor": "#000000"
       },
       "permissions": [
         "USE_BIOMETRIC",
