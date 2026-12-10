@@ -73,7 +73,9 @@ export default function MusicTab() {
     const t = q.trim();
     if (t.length < 2) return setBuscado({ termo: '', youtube: false });
     if (t === buscado.termo) return;
-    const id = setTimeout(() => setBuscado({ termo: t, youtube: false }), 350);
+    if (t.length < 3) return; // 2 letras: só ao apertar buscar
+    // Espera a pessoa parar de digitar (menos pedidos seguidos: a Apple bloqueia quem pede demais).
+    const id = setTimeout(() => setBuscado((b) => (b.termo === t ? b : { termo: t, youtube: false })), 600);
     return () => clearTimeout(id);
   }, [q]);
   const [genre, setGenre] = useState(null);

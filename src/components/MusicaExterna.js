@@ -265,6 +265,8 @@ const guardada = (k) => {
 export function BuscaExterna({ termo, youtube = false }) {
   const [r, setR] = useState(() => guardada(String(termo || '').trim().toLowerCase() + (youtube ? '|yt' : '')) || guardada(String(termo || '').trim().toLowerCase()));
   const [carregando, setCarregando] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+  const [de_novo, setDeNovo] = useState(0); // "Tentar de novo"
   const ultimo = useRef('');
   useEffect(() => {
     const q = String(termo || '').trim();
@@ -273,7 +275,7 @@ export function BuscaExterna({ termo, youtube = false }) {
       return setR(null);
     }
     const chave = q.toLowerCase() + (youtube ? '|yt' : '');
-    if (chave === ultimo.current) return;
+    if (chave === ultimo.current && !de_novo) return;
     ultimo.current = chave;
     // Já buscado antes: aparece na hora. Sem os clipes ainda, mostra a Apple enquanto eles chegam.
     const pronta = guardada(chave);
@@ -285,19 +287,36 @@ export function BuscaExterna({ termo, youtube = false }) {
     if (soApple) setR(soApple);
     let vivo = true;
     setCarregando(true);
-    buscarExterna(q, youtube)
-      .then((x) => {
-        if (!x) return;
-        if (buscasFeitas.size > 200) buscasFeitas.delete(buscasFeitas.keys().next().value);
-        buscasFeitas.set(chave, { ate: Date.now() + 30 * 60000, valor: x });
-        if (vivo) setR(x);
-      })
-      .catch(() => {})
-      .finally(() => vivo && setCarregando(false));
+    setFalhou(false);
+    // Busca; se a fonte falhou (ou a internet caiu), tenta de novo sozinho (2 s e 6 s depois).
+    // Só guarda resultado que veio completo: um vazio por falha não pode travar a busca por 30 min.
+    let espera = null;
+    const tentar = (n) =>
+      buscarExterna(q, youtube)
+        .then((x) => {
+          if (!vivo) return;
+          const falha = !x || (x.falhou && x.falhou.length);
+          if (x && !falha) {
+            if (buscasFeitas.size > 200) buscasFeitas.delete(buscasFeitas.keys().next().value);
+            buscasFeitas.set(chave, { ate: Date.now() + 30 * 60000, valor: x });
+          }
+          if (x && (x.apple.length || x.youtube.length || !falha)) setR(x);
+          if (falha && n < 2) return void (espera = setTimeout(() => tentar(n + 1), n ? 6000 : 2000));
+          if (falha) setFalhou(true);
+          setCarregando(false);
+        })
+        .catch(() => {
+          if (!vivo) return;
+          if (n < 2) return void (espera = setTimeout(() => tentar(n + 1), n ? 6000 : 2000));
+          setFalhou(true);
+          setCarregando(false);
+        });
+    tentar(0);
     return () => {
       vivo = false;
+      clearTimeout(espera);
     };
-  }, [termo, youtube]);
+  }, [termo, youtube, de_novo]);
   useEffect(() => () => pararPrevia(), []);
   // Enquanto busca de novo, o resultado anterior continua na tela (sem piscar).
   // Procurando: uma linha pequena com o aviso (as músicas do Realyz já aparecem logo abaixo).
@@ -307,8 +326,14 @@ export function BuscaExterna({ termo, youtube = false }) {
       <Text style={[st.sub, { marginTop: 0, marginLeft: 8 }]}>Procurando também fora do Realyz…</Text>
     </View>
   );
-  if (!r) return carregando ? procurando : null;
-  if (!r.apple.length && !r.youtube.length) return carregando ? procurando : <Text style={st.sub}>Nada encontrado fora do Realyz.</Text>;
+  const tentarDeNovo = (
+    <TouchableOpacity onPress={() => (ultimo.current = '', setDeNovo((n) => n + 1))} style={st.procurando} accessibilityLabel="Buscar de novo fora do Realyz">
+      <Ionicons name="refresh" size={16} color={colors.primary} />
+      <Text style={[st.sub, { marginTop: 0, marginLeft: 6, color: colors.primary, fontWeight: '700' }]}>Não deu para buscar fora do Realyz agora. Tocar para tentar de novo</Text>
+    </TouchableOpacity>
+  );
+  if (!r) return carregando ? procurando : falhou ? tentarDeNovo : null;
+  if (!r.apple.length && !r.youtube.length) return carregando ? procurando : falhou ? tentarDeNovo : <Text style={st.sub}>Nada encontrado fora do Realyz.</Text>;
   return (
     <View style={{ opacity: carregando ? 0.6 : 1 }}>
       <Faixas titulo="Fora do Realyz" sub="Ouça a prévia aqui; a completa fica na loja. Não são vendidas no Realyz." apple={r.apple} youtube={r.youtube} />
