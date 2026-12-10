@@ -184,14 +184,54 @@ function Rail({ onOrders, onLotus, onGo, commTop, currentKey }) {
   );
 }
 
+// Teclado no computador: as setas ↑ e ↓ (e Page Up/Down, Home/End) rolam a tela do meio (o feed),
+// sem precisar clicar nela antes. Escrevendo num campo de texto, as setas continuam no campo.
+function useSetasRolam(coluna) {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
+    const PASSO = { ArrowDown: 90, ArrowUp: -90 };
+    const rolavel = (el) => {
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        const o = window.getComputedStyle(n).overflowY;
+        if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight + 2) return n;
+      }
+      return null;
+    };
+    const tecla = (e) => {
+      const alvo = e.target;
+      const tag = alvo && alvo.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (alvo && alvo.isContentEditable)) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const k = e.key;
+      if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(k)) return;
+      const col = coluna.current;
+      if (!col || !col.getBoundingClientRect) return;
+      const b = col.getBoundingClientRect();
+      // O que rola é o que está no meio da coluna (o feed da página aberta).
+      const meio = document.elementFromPoint(b.left + b.width / 2, b.top + Math.min(b.height / 2, 400));
+      const sc = meio && col.contains(meio) ? rolavel(meio) : null;
+      if (!sc) return;
+      e.preventDefault();
+      const pagina = sc.clientHeight * 0.85;
+      if (k === 'Home') return sc.scrollTo({ top: 0, behavior: 'smooth' });
+      if (k === 'End') return sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' });
+      sc.scrollBy({ top: PASSO[k] || (k === 'PageDown' ? pagina : -pagina), behavior: 'smooth' });
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
+}
+
 // Moldura do computador: menu | tela do app | coluna da direita.
 export default function DeskShell({ desk, rail, children, ...p }) {
+  const coluna = useRef(null);
+  useSetasRolam(coluna);
   if (!desk) {
     if (Platform.OS !== 'web') return children;
     // Navegador estreito (tablet): as telas do app numa coluna central.
     return (
       <View style={[st.center, { backgroundColor: '#F1EBDD' }]}>
-        <View style={st.column}>{children}</View>
+        <View style={st.column} ref={coluna}>{children}</View>
       </View>
     );
   }
@@ -200,7 +240,7 @@ export default function DeskShell({ desk, rail, children, ...p }) {
     <View style={st.page}>
       <Side {...nav} />
       <View style={st.center}>
-        <View style={st.column}>{children}</View>
+        <View style={st.column} ref={coluna}>{children}</View>
       </View>
       {rail ? <Rail onOrders={nav.onOrders} onLotus={p.onLotus} onGo={nav.onGo} commTop={p.commTop} currentKey={p.currentKey} /> : null}
     </View>
