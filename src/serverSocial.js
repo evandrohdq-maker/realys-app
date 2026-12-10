@@ -152,7 +152,8 @@ export async function publicar(kind, item) {
   const media = await subir(item.video || item.image, !!item.video);
   // Post: qualquer link. Registro: só o cartão do clipe do YouTube.
   const link = item.link && item.link.url && (kind === 'post' || item.link.clipe) ? item.link.url : undefined;
-  if (!media && !link && !String(item.text || item.caption || '').trim()) return null;
+  const cartaoMusica = !!((item.music || item.musica) && (item.music || item.musica).cartao);
+  if (!media && !link && !cartaoMusica && !String(item.text || item.caption || '').trim()) return null;
   const m = item.music || item.musica;
   // A música vai junto (endereço do próprio Realyz fica curto, como /media/...).
   const musica = m && m.url ? { ...m, url: m.url.startsWith(API_URL) ? m.url.slice(API_URL.length) : m.url, cover: m.cover && m.cover.startsWith(API_URL) ? m.cover.slice(API_URL.length) : m.cover || null } : undefined;

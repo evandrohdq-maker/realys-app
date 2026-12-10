@@ -205,7 +205,7 @@ export default function MusicTab() {
             <EstiloIcone genero={t.genre} />
           )}
         </TouchableOpacity>
-        <TouchableOpacity style={{ flex: 1, marginLeft: 10 }} onPress={() => play(t, list)} activeOpacity={0.8}>
+        <TouchableOpacity style={{ flex: 1, marginLeft: 10 }} onPress={() => play(t, list)} onLongPress={() => require('../../../components/MusicaCartao').compartilharMusica(t, { dispatch, state })} delayLongPress={450} activeOpacity={0.8} accessibilityLabel={`${t.title}. Segure para compartilhar`}>
           <Text style={{ color: on ? colors.primary : colors.text, fontWeight: '800' }} numberOfLines={1}>{t.title}</Text>
           <Text style={{ color: colors.muted, fontSize: 12.5 }} numberOfLines={1}>
             {/* Tocar no nome do artista abre o perfil dele */}

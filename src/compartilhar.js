@@ -11,6 +11,18 @@ const extra = (Constants.expoConfig && Constants.expoConfig.extra) || {};
 export const SHARE_BASE = String(extra.shareUrl || API_URL || 'https://realyz.com.br').replace(/\/$/, '');
 
 export const linkPost = (id) => (id ? `${SHARE_BASE}/p/${encodeURIComponent(String(id))}` : null);
+// Música do Realyz (do artista ou do Acervo): abre o cartão da música com "Ouvir no Realyz".
+export const linkMusica = (t) => (t && t.id ? `${SHARE_BASE}/m/${encodeURIComponent(String(t.serverId || t.id))}` : null);
+// Clipe do YouTube: vai o link do Realyz (cartão com a nossa marca, abre no nosso player), não o do YouTube.
+export const idDoVideo = (url) => {
+  const m = /(?:v=|youtu\.be\/|\/embed\/|\/shorts\/)([\w-]{6,20})/.exec(String(url || ''));
+  return m ? m[1] : null;
+};
+export const linkClipe = (c) => {
+  const v = c && idDoVideo(c.link || c.url);
+  if (!v) return null;
+  return `${SHARE_BASE}/clipe/${v}?t=${encodeURIComponent(String(c.title || 'Clipe').slice(0, 120))}${c.artist ? `&a=${encodeURIComponent(String(c.artist).slice(0, 80))}` : ''}`;
+};
 export const linkPerfil = (usuario) => (usuario ? `${SHARE_BASE}/u/${encodeURIComponent(String(usuario).replace(/^[@*]/, ''))}` : null);
 
 // Matriz do QR Code (true = quadradinho preto). Nível M: aguenta um pouco de sujeira ou reflexo.

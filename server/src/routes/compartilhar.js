@@ -3,6 +3,8 @@
 //   GET /u/:username  → perfil (só perfil aberto, empresa ou prestador)
 //   GET /vaga/:id     → vaga de emprego (para o grupo do WhatsApp; leva ao cadastro e à vaga)
 //   GET /empresas     → para empresas: como divulgar vagas grátis (leva ao cadastro de empresa)
+//   GET /m/:id        → música do Realyz (artista ou Acervo): cartão de apresentação, ouvir e planos
+//   GET /clipe/:video → clipe do YouTube compartilhado pelo Realyz: abre no player do Realyz
 // É uma página leve (HTML), com as etiquetas og: para o WhatsApp e as outras redes mostrarem
 // a prévia com foto. Quem não tem o Realyz vê o conteúdo e o botão "Baixar o Realyz".
 // Conteúdo de amigos, perfil fechado, story, removido ou marcado como falso: nunca aparece aqui.
@@ -80,10 +82,12 @@ ${botoes || `<a class="b b1" href="${esc(apiBase)}/baixar/realyz.apk">Baixar o R
 }
 
 import { makeCartaoVaga } from '../cartaoVaga.js';
+import { makeCartaoMidia } from '../cartaoMidia.js';
 import { readFileSync } from 'node:fs';
 
 export default function compartilharRoutes(r, { db, cfg, ff }) {
   const cartaoVaga = ff ? makeCartaoVaga({ ff, cfg }) : null;
+  const cartaoMidia = ff ? makeCartaoMidia({ ff, cfg }) : null;
   // Endereço público do servidor (para as fotos e o download do APK). PUBLIC_URL no .env; sem ele,
   // o endereço por onde a pessoa chegou.
   const baseDe = (req) => cfg.publicUrl || `https://${String(req.headers['x-forwarded-host'] || req.headers.host || 'api.realyz.com.br').split(',')[0].trim()}`;
@@ -259,6 +263,122 @@ ${d.descricao ? `<div class="lin"><b>Sobre a vaga</b>${esc(corta(d.descricao, 15
         return res.end('Cartão indisponível agora.');
       }
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300', 'Content-Disposition': `inline; filename="vaga-${v.id}.png"` });
+      res.end(readFileSync(arq));
+    },
+    { auth: false }
+  );
+
+  // ---------- Música do Realyz (link para o WhatsApp e as outras redes) ----------
+  // id: o da música do artista ("srv_..." como no app, ou o id do servidor) ou o da faixa do Acervo.
+  // Mostra o cartão de apresentação, a música (Acervo: ouve inteira; artista: no Realyz, com os
+  // planos e a compra) e o botão que abre o player do Realyz.
+  const PREMIUM = 'Realyz Premium: sem propaganda e com músicas offline. 3 meses grátis, depois R$ 23,90 por mês.'; // src/taxas.js › musicaPremium
+  const musicaDe = (idIn) => {
+    const id = String(idIn || '').replace(/^srv_/, '').slice(0, 80);
+    const t = db.prepare("SELECT t.*, COALESCE(pg.name, u.name) AS artista, u.status AS u_status FROM tracks t JOIN users u ON u.id = t.artist_id LEFT JOIN paginas pg ON pg.id = t.pagina_id AND pg.removed = 0 WHERE t.id = ?").get(id);
+    if (t && t.active && t.u_status === 'ativo') return { id: t.id, appId: 'srv_' + t.id, titulo: t.title, artista: t.artista, estilo: t.genre, capa: t.album_capa || t.cover, url: t.url, livre: false, preco: (t.price + Math.round((cfg.musicFee ?? 0.99) * 100)) / 100 };
+    const f = db.prepare('SELECT f.*, a.nome AS artista, a.ativo AS a_ativo FROM acervo_faixas f JOIN acervo_artistas a ON a.id = f.artista_id WHERE f.id = ?').get(id);
+    if (f && f.ativo && f.a_ativo) return { id: f.id, appId: f.id, titulo: f.titulo, artista: f.artista, estilo: f.genero, capa: f.capa, url: f.url, livre: true, licenca: f.licenca };
+    return null;
+  };
+  const brlM = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+  r.get(
+    '/m/:id',
+    ({ params, req, res }) => {
+      const base = baseDe(req);
+      const m = musicaDe(params.id);
+      const url = aqui(req, `/m/${encodeURIComponent(String(params.id || '').slice(0, 80))}`);
+      if (!m) return indisponivel(req, res, url, 'Esta música não está mais disponível.');
+      const capa = abs(base, m.capa);
+      const audio = m.livre ? abs(base, m.url) : null;
+      const ouvir = `${SITE}/?musica=${encodeURIComponent(m.appId)}`;
+      responder(
+        res,
+        200,
+        pagina({
+          titulo: `${m.titulo} · ${m.artista} | Realyz`,
+          descricao: `Ouça "${m.titulo}" de ${m.artista} no Realyz.`,
+          imagem: cartaoMidia ? aqui(req, `/m/${encodeURIComponent(m.id)}/cartao.png`) : capa,
+          url,
+          apiBase: base,
+          corpo: `<article class="card">${capa ? `<img class="midia" src="${esc(capa)}" alt="">` : ''}<div class="txt"><b style="font-size:20px">${esc(m.titulo)}</b><br><span style="color:#7A5806;font-weight:700">${esc(m.artista)}</span>${m.estilo ? ` · ${esc(m.estilo)}` : ''}</div>${audio ? `<audio controls preload="none" src="${esc(audio)}" style="width:calc(100% - 28px);margin:0 14px 14px"></audio>` : ''}</article>
+<div class="aviso"><b>Ouça mais no Realyz.</b><ul><li>Grátis com propaganda: a galeria dos artistas e o Acervo livre.</li><li>${esc(PREMIUM)}</li>${m.livre ? `<li>Música de licença livre (${esc(m.licenca)}).</li>` : `<li>Compre e baixe direto do artista: ${esc(brlM(m.preco))}. O valor vai para o artista.</li>`}</ul></div>`,
+          botoes: `<a class="b b1" href="${esc(ouvir)}">▶ Ouvir no Realyz</a>
+<a class="b b2" href="${esc(base)}/baixar/realyz.apk">Baixar o Realyz</a>`,
+        })
+      );
+    },
+    { auth: false }
+  );
+  r.get(
+    '/m/:id/cartao.png',
+    async ({ params, req, res }) => {
+      const m = musicaDe(params.id);
+      if (!m || !cartaoMidia) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Cartão não encontrado.');
+      }
+      const arq = await cartaoMidia(m.id, 'musica', { titulo: m.titulo, artista: m.artista, estilo: m.estilo, capa: abs(baseDe(req), m.capa), link: `${SITE}/m/${m.id}` });
+      if (!arq) {
+        res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Cartão indisponível agora.');
+      }
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' });
+      res.end(readFileSync(arq));
+    },
+    { auth: false }
+  );
+
+  // ---------- Clipe do YouTube compartilhado pelo Realyz ----------
+  // Em vez do link do YouTube puro, vai o link do Realyz: a prévia mostra o cartão do clipe com a
+  // marca do Realyz, e o botão abre o clipe no player do Realyz. Nome e artista vêm no link (?t=&a=).
+  const idVideo = (v) => (/^[\w-]{6,20}$/.test(String(v || '')) ? String(v) : null);
+  const clipeDe = (params, query) => {
+    const v = idVideo(params.video);
+    if (!v) return null;
+    return { v, titulo: corta(query.t, 120) || 'Clipe', artista: corta(query.a, 80), capa: `https://i.ytimg.com/vi/${v}/hqdefault.jpg` };
+  };
+  const qsClipe = (c) => `t=${encodeURIComponent(c.titulo)}${c.artista ? `&a=${encodeURIComponent(c.artista)}` : ''}`;
+  r.get(
+    '/clipe/:video',
+    ({ params, query, req, res }) => {
+      const base = baseDe(req);
+      const c = clipeDe(params, query);
+      const url = c ? aqui(req, `/clipe/${c.v}?${qsClipe(c)}`) : aqui(req, '/clipe/');
+      if (!c) return indisponivel(req, res, url, 'Clipe não encontrado.');
+      const abrir = `${SITE}/?clipe=${c.v}&${qsClipe(c)}`;
+      responder(
+        res,
+        200,
+        pagina({
+          titulo: `${c.titulo}${c.artista ? ` · ${c.artista}` : ''} | Realyz`,
+          descricao: 'Assista no player do Realyz.',
+          imagem: cartaoMidia ? aqui(req, `/clipe/${c.v}/cartao.png?${qsClipe(c)}`) : c.capa,
+          url,
+          apiBase: base,
+          corpo: `<article class="card"><a href="${esc(abrir)}"><img class="midia" src="${esc(c.capa)}" alt=""></a><div class="txt"><b style="font-size:20px">${esc(c.titulo)}</b>${c.artista ? `<br><span style="color:#7A5806;font-weight:700">${esc(c.artista)}</span>` : ''}</div></article>
+<div class="aviso"><b>No Realyz você assiste aos clipes no nosso player</b>, monta coleções e ouve as músicas dos artistas. ${esc(PREMIUM)}</div>`,
+          botoes: `<a class="b b1" href="${esc(abrir)}">▶ Assistir no Realyz</a>
+<a class="b b2" href="${esc(base)}/baixar/realyz.apk">Baixar o Realyz</a>`,
+        })
+      );
+    },
+    { auth: false }
+  );
+  r.get(
+    '/clipe/:video/cartao.png',
+    async ({ params, query, res }) => {
+      const c = clipeDe(params, query);
+      if (!c || !cartaoMidia) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Cartão não encontrado.');
+      }
+      const arq = await cartaoMidia(c.v, 'clipe', { titulo: c.titulo, artista: c.artista, capa: c.capa, link: `${SITE}/clipe/${c.v}` });
+      if (!arq) {
+        res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Cartão indisponível agora.');
+      }
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' });
       res.end(readFileSync(arq));
     },
     { auth: false }

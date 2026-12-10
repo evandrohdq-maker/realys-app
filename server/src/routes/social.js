@@ -43,7 +43,7 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     const url = String(m.url || '');
     if (!/^(https:\/\/|\/media\/)/.test(url)) return null;
     const t = (v, n) => String(v || '').slice(0, n);
-    return JSON.stringify({ id: t(m.id, 60), title: t(m.title, 120), artist: t(m.artist, 120), cover: m.cover ? t(m.cover, 300) : null, url: t(url, 300), start: Math.max(0, Number(m.start) || 0), len: Math.max(0, Math.min(90, Number(m.len) || 0)) });
+    return JSON.stringify({ id: t(m.id, 60), title: t(m.title, 120), artist: t(m.artist, 120), cover: m.cover ? t(m.cover, 300) : null, url: t(url, 300), start: Math.max(0, Number(m.start) || 0), len: Math.max(0, Math.min(90, Number(m.len) || 0)), ...(m.cartao ? { cartao: true, genre: t(m.genre, 40) || null } : {}) });
   };
   // Post de página: a autora é a página (página anônima nunca mostra o dono).
   const VENDA_FORA = 'Link de venda de produto de fora não é permitido no Realyz. Para vender, cadastre o produto na sua loja do Realyz (Estoque ou Vitrine). Vídeos, fotos e posts de outras redes podem.';
@@ -264,7 +264,9 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
         if (typeof body.linkTitulo === 'string' && body.linkTitulo.trim()) link.title = body.linkTitulo.trim().slice(0, 200);
       }
     }
-    if (!text && !media && !link) fail(400, 'Escreva algo, escolha uma foto ou cole um link.');
+    // Cartão da música (Registros, Reels, Início): a própria música é o conteúdo.
+    const cartaoMusica = !!(body.musica && body.musica.cartao && musicaSalvar(body.musica));
+    if (!text && !media && !link && !cartaoMusica) fail(400, 'Escreva algo, escolha uma foto ou cole um link.');
     const m = moderateText(text, 'publico');
     if (!m.ok) fail(422, m.why, m.kind);
     if (link) {

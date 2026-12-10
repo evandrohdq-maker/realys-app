@@ -80,3 +80,24 @@ test('perfil aberto: página com nome e *usuário', async () => {
   assert.equal(r.status, 200);
   assert.match(r.data, /Ana \(\*anazinha\) no Realyz/);
 });
+
+test('música do Acervo: página com cartão, ouvir no Realyz e planos; clipe abre no player do Realyz', async () => {
+  const t = Date.now();
+  app.db.prepare("INSERT INTO acervo_artistas (id, nome, licenca, credito, created_at) VALUES ('ar1', 'Admiral Bob', 'CC BY', 'Admiral Bob (ccMixter)', ?)").run(t);
+  app.db.prepare("INSERT INTO acervo_faixas (id, artista_id, titulo, genero, url, licenca, created_at) VALUES ('af1', 'ar1', 'Light Me <Up>', 'Black music', '/media/x.mp3', 'CC BY', ?)").run(t);
+  const r = await api('GET', '/m/af1');
+  assert.equal(r.status, 200);
+  assert.match(r.data, /og:title" content="Light Me &lt;Up&gt; · Admiral Bob \| Realyz"/);
+  assert.match(r.data, /Ouvir no Realyz/);
+  assert.match(r.data, /realyz\.com\.br\/\?musica=af1/);
+  assert.match(r.data, /Realyz Premium/);
+  assert.match(r.data, /<audio/);
+  assert.equal((await api('GET', '/m/nao-existe')).status, 404);
+
+  const c = await api('GET', '/clipe/dQw4w9WgXcQ?t=Never%20Gonna&a=Rick');
+  assert.equal(c.status, 200);
+  assert.match(c.data, /Assistir no Realyz/);
+  assert.match(c.data, /\?clipe=dQw4w9WgXcQ&amp;t=Never%20Gonna&amp;a=Rick/);
+  assert.match(c.data, /og:image" content="[^"]*\/clipe\/dQw4w9WgXcQ\/cartao\.png/);
+  assert.equal((await api('GET', '/clipe/<bad>')).status, 404);
+});

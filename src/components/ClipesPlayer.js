@@ -353,7 +353,11 @@ export function ClipesFloat({ bottom = 150 }) {
   const temProximo = i < fila.length - 1;
   const proximo = () => (temProximo ? setI(i + 1) : null);
   const curtido = curtidos.has(c.id);
-  const compartilharFora = () => Share.share({ message: `${c.title} · ${c.artist}\n${c.link}` }).catch(() => {});
+  // Fora do Realyz (WhatsApp...): o link do Realyz, com o cartão do clipe e o nosso player.
+  const compartilharFora = () => {
+    const nosso = require('../compartilhar').linkClipe(c);
+    Share.share({ message: `${c.title}${c.artist ? ` · ${c.artist}` : ''}\nAssista no Realyz: ${nosso || c.link}` }).catch(() => {});
+  };
   // Compartilhar: o cartão do clipe nos Registros ou no feed (abre no player do Realyz; o som não sai
   // do clipe). Artista com músicas no Realyz ganha o botão "Ouvir no Realyz" no cartão.
   const compartilhar = () => {
