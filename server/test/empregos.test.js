@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
+import { spawnSync } from 'node:child_process';
 import { loadConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 import { TERMO_ADESAO_VERSAO } from '../src/termos.js';
@@ -140,10 +141,15 @@ test('vaga colada do WhatsApp, Extra para hoje (primeiro que aceita fica) e pág
   assert.ok(html.includes('Vaga encerrada'), 'preenchida aparece como encerrada');
   assert.ok(html.includes(`/vaga/${v.id}/cartao.png`), 'a prévia do link é o cartão de convite');
   const png = await fetch(`${base}/vaga/${v.id}/cartao.png`);
-  assert.equal(png.status, 200);
-  assert.equal(png.headers.get('content-type'), 'image/png');
-  const bytes = Buffer.from(await png.arrayBuffer());
-  assert.equal(bytes.slice(1, 4).toString(), 'PNG');
+  // Sem ffmpeg na máquina (ex.: o teste automático do GitHub), o cartão responde 503; no servidor do
+  // Realyz o ffmpeg é instalado pelo update.sh.
+  const temFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+  if (temFfmpeg) {
+    assert.equal(png.status, 200);
+    assert.equal(png.headers.get('content-type'), 'image/png');
+    const bytes = Buffer.from(await png.arrayBuffer());
+    assert.equal(bytes.slice(1, 4).toString(), 'PNG');
+  } else assert.equal(png.status, 503);
   const emps = await (await fetch(`${base}/empresas`)).text();
   assert.ok(emps.includes('cole o texto') && emps.includes('?empresa=vagas'));
 });
