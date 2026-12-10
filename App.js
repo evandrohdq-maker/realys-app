@@ -438,8 +438,12 @@ function Shell({ inviteTick }) {
   const goCommunity = () => {
     if (state.user.roles.includes('cliente') && verified) {
       setCameFromEmpresa(true);
+      setExplore({ tab: 'stories', at: Date.now() }); // abre no feed (não numa sub-aba antiga)
       switchRole('cliente', 'stories');
-    } else setTab('stories');
+    } else {
+      setExplore({ tab: 'stories', at: Date.now() });
+      setTab('stories');
+    }
   };
 
   // Troca de perfil (botãozinho do cabeçalho): trabalho (prestador, empresa, fornecedor) ⇄ usuário.
@@ -502,6 +506,8 @@ function Shell({ inviteTick }) {
     }
     const first = TABS[role][0].key;
     if (curTab !== first) {
+      // Volta para a aba inicial: se for a Community, abre no feed (Início), não no Play/Notícias.
+      if (first === 'stories') setExplore({ tab: 'stories', at: Date.now() });
       setTabRaw(first);
       return true;
     }

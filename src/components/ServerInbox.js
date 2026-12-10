@@ -12,7 +12,7 @@ import { useServerFriends } from '../serverFriends';
 import { openServerProfile } from './ServerProfile';
 import { Photo } from './ui';
 import { colors } from '../theme';
-import ClassifyModal, { TagLine, EtiquetasModal, useListas, listasDe, buscaPorLista } from './ClassifyModal';
+import ClassifyModal, { TagLine, EtiquetasModal, FiltrosListas, useListas, listasDe, buscaPorLista } from './ClassifyModal';
 import { NovoGrupo, GrupoChat, ConvitesGrupos } from './Grupos';
 import { aCada } from '../ritmo';
 import Petalas from './Petalas';
@@ -70,12 +70,14 @@ export default function ServerInbox({ vazia = false, onContatos } = {}) {
   // Busca pelo nome, pelo *usuário ou pela classificação ("família" mostra só quem está em Família).
   const match = (u) => !q.trim() || `${u.name} ${u.username || ''}`.toLowerCase().includes(q.trim().toLowerCase().replace(/^[*@]/, '')) || buscaPorLista(listas, listasDe(state, u.id), q);
   const soGrupos = filtro === '__grupos';
-  const naEtiqueta = (id) => !filtro || (!soGrupos && listasDe(state, id).includes(filtro));
-  const gruposVistos = grupos.filter((g) => (!filtro || soGrupos) && (!q.trim() || g.name.toLowerCase().includes(q.trim().toLowerCase())));
-  const lista = convs.filter((c) => c.with && match(c.with) && naEtiqueta(c.with.id));
-  const novos = friends.filter((u) => !has.has(u.id) && match(u) && naEtiqueta(u.id));
+  const naoLidas = filtro === '__naolidas';
+  const naEtiqueta = (id) => !filtro || (!soGrupos && !naoLidas && listasDe(state, id).includes(filtro));
+  const gruposVistos = grupos.filter((g) => (!filtro || soGrupos || (naoLidas && g.unread)) && (!q.trim() || g.name.toLowerCase().includes(q.trim().toLowerCase())));
+  const lista = convs.filter((c) => c.with && match(c.with) && (naoLidas ? c.unread : naEtiqueta(c.with.id)));
+  const novos = naoLidas ? [] : friends.filter((u) => !has.has(u.id) && match(u) && naEtiqueta(u.id));
   const pessoas = [...convs.filter((c) => c.with).map((c) => c.with), ...friends.filter((u) => !has.has(u.id))];
-  const vendo = soGrupos ? { id: '__grupos', name: 'Grupos', color: colors.primaryDark } : filtro ? listas.find((l) => l.id === filtro) : null;
+  // Segurar a conversa (ou tocar na etiqueta) abre o "Escolher lista".
+  const escolherLista = (u) => setClassificar({ id: u.id, name: u.name });
   if (!convs.length && !friends.length && !grupos.length) {
     // Nenhuma conversa ainda: a caixa abre mesmo assim, com o caminho para achar pessoas.
     if (!vazia) return null;
@@ -96,21 +98,17 @@ export default function ServerInbox({ vazia = false, onContatos } = {}) {
     <View style={{ marginBottom: 10 }}>
       <View style={st.search}>
         <Ionicons name="search" size={17} color={colors.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Buscar nome ou etiqueta (ex.: família)" placeholderTextColor={colors.muted} style={st.input} />
+        <TextInput value={q} onChangeText={setQ} placeholder="Buscar nome ou lista (ex.: família)" placeholderTextColor={colors.muted} style={st.input} />
         {/* Etiquetas: escolher o que ver (Família, Trabalho, Clientes...) e etiquetar alguém pelo nome. */}
         <TouchableOpacity onPress={() => setNovoGrupo(true)} hitSlop={8} style={{ paddingHorizontal: 6 }} accessibilityLabel="Novo grupo">
           <Ionicons name="people-circle-outline" size={21} color={colors.primary} />
         </TouchableOpacity>
         <TouchableOpacity onPress={() => setEtiquetas(true)} hitSlop={8} style={{ paddingHorizontal: 6 }} accessibilityLabel="Etiquetas">
-          <Ionicons name={filtro ? 'pricetag' : 'pricetag-outline'} size={19} color={vendo ? vendo.color : colors.primary} />
+          <Ionicons name="pricetag-outline" size={19} color={colors.primary} />
         </TouchableOpacity>
       </View>
-      {vendo ? (
-        <TouchableOpacity onPress={() => setFiltro(null)} style={[st.vendo, { borderColor: vendo.color }]} accessibilityLabel={`Parar de filtrar por ${vendo.name}`}>
-          <Text style={{ color: vendo.color, fontWeight: '800', fontSize: 12 }}>● {vendo.name}</Text>
-          <Ionicons name="close" size={14} color={vendo.color} style={{ marginLeft: 4 }} />
-        </TouchableOpacity>
-      ) : null}
+      {/* Filtros, como no WhatsApp: Todas, Não lidas, Favoritos, Grupos e as suas listas. */}
+      <FiltrosListas valor={filtro} onChange={setFiltro} temGrupos={!!grupos.length} onEditar={() => setEtiquetas(true)} />
       <EtiquetasModal visible={etiquetas} onClose={() => setEtiquetas(false)} pessoas={pessoas} filtro={filtro} setFiltro={setFiltro} grupos={grupos.length} />
       <NovoGrupo visible={novoGrupo} onClose={() => setNovoGrupo(false)} onCriado={(id) => setGrupoAberto(id)} />
       {grupoAberto ? <GrupoChat id={grupoAberto} onClose={() => setGrupoAberto(null)} /> : null}
@@ -139,13 +137,13 @@ export default function ServerInbox({ vazia = false, onContatos } = {}) {
           </View>
         </TouchableOpacity>
       ))}
-      {filtro && !lista.length && !novos.length && !gruposVistos.length ? <Text style={{ color: colors.muted, fontSize: 13, marginVertical: 8 }}>{soGrupos ? 'Você ainda não está em nenhum grupo. Toque em 👥 ao lado da busca para criar um.' : 'Ninguém com essa etiqueta ainda. Toque na etiqueta 🏷️ e digite o nome para etiquetar.'}</Text> : null}
+      {filtro && !lista.length && !novos.length && !gruposVistos.length ? <Text style={{ color: colors.muted, fontSize: 13, marginVertical: 8 }}>{soGrupos ? 'Você ainda não está em nenhum grupo. Toque em 👥 ao lado da busca para criar um.' : naoLidas ? 'Nenhuma conversa não lida.' : 'Ninguém nesta lista ainda. Segure uma conversa para pôr na lista.'}</Text> : null}
       {novos.length ? (
         <>
           <Text style={st.title}>Começar conversa</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 6 }}>
             {novos.map((u) => (
-              <TouchableOpacity key={u.id} style={st.chip} onPress={() => chat(u)} onLongPress={() => openServerProfile(u.id)} accessibilityLabel={`Conversar com ${u.name}. Segure para ver o perfil`}>
+              <TouchableOpacity key={u.id} style={st.chip} onPress={() => chat(u)} onLongPress={() => escolherLista(u)} accessibilityLabel={`Conversar com ${u.name}. Segure para pôr numa lista`}>
                 <Avatar u={u} size={52} />
                 <Text numberOfLines={1} style={st.chipName}>{(u.name || '').split(' ')[0]}</Text>
                 <TagLine contactId={u.id} style={{ justifyContent: 'center' }} />
@@ -156,7 +154,7 @@ export default function ServerInbox({ vazia = false, onContatos } = {}) {
       ) : null}
       {lista.length ? <Text style={st.title}>Conversas no Realyz</Text> : null}
       {lista.map((c) => (
-        <TouchableOpacity key={c.with.id} style={st.row} onPress={() => chat(c.with)} activeOpacity={0.8} accessibilityLabel={`Conversa com ${c.with.name}`}>
+        <TouchableOpacity key={c.with.id} style={st.row} onPress={() => chat(c.with)} onLongPress={() => escolherLista(c.with)} delayLongPress={450} activeOpacity={0.8} accessibilityLabel={`Conversa com ${c.with.name}. Segure para pôr numa lista`}>
           <TouchableOpacity onPress={() => openServerProfile(c.with.id)} accessibilityLabel={`Ver perfil de ${c.with.name}`}>
             <Avatar u={c.with} />
           </TouchableOpacity>
@@ -164,7 +162,7 @@ export default function ServerInbox({ vazia = false, onContatos } = {}) {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={{ flex: 1, color: colors.text, fontWeight: c.unread ? '800' : '700' }} numberOfLines={1}>{c.with.name}</Text>
               <Text style={{ color: c.unread ? colors.primary : colors.muted, fontSize: 11 }}>{quando(c.last.at)}</Text>
-              <TouchableOpacity onPress={() => setClassificar({ id: c.with.id, name: c.with.name })} hitSlop={8} style={{ marginLeft: 8 }} accessibilityLabel={`Classificar ${c.with.name}`}>
+              <TouchableOpacity onPress={() => escolherLista(c.with)} hitSlop={8} style={{ marginLeft: 8 }} accessibilityLabel={`Listas de ${c.with.name}`}>
                 <Ionicons name={listasDe(state, c.with.id).length ? 'pricetag' : 'pricetag-outline'} size={15} color={colors.muted} />
               </TouchableOpacity>
             </View>
