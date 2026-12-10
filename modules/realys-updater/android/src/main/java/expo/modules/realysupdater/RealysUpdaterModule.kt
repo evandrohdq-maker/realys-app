@@ -103,7 +103,7 @@ class RealysUpdaterModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RealysUpdater")
-    Events("onInstallStatus", "onPipChange", "onLiveOverlay", "onRadioNotif", "onBgTick")
+    Events("onInstallStatus", "onPipChange", "onLiveOverlay", "onRadioNotif", "onBgTick", "onVozFone")
 
     OnCreate {
       // Diagnóstico: se o app cair por erro, guarda o motivo num arquivo para mandar ao servidor
@@ -113,6 +113,15 @@ class RealysUpdaterModule : Module() {
         val antes = Thread.getDefaultUncaughtExceptionHandler()
         if (antes !is CapturaErro) Thread.setDefaultUncaughtExceptionHandler(CapturaErro(ctx, antes))
       } catch (e: Throwable) {}
+      // Segurou o botão do fone com o Realyz já aberto: avisa o app na hora (abre a Lotus ouvindo).
+      VozFoneActivity.listener = {
+        VozFoneActivity.pendente = false
+        try {
+          sendEvent("onVozFone", mapOf("t" to System.currentTimeMillis()))
+        } catch (e: Throwable) {
+          VozFoneActivity.pendente = true
+        }
+      }
       InstallResultReceiver.listener = { status, message ->
         sendEvent("onInstallStatus", mapOf("status" to status, "message" to (message ?: "")))
       }
@@ -131,12 +140,20 @@ class RealysUpdaterModule : Module() {
       tickOn = false
       tickHandler.removeCallbacks(tick)
       InstallResultReceiver.listener = null
+      VozFoneActivity.listener = null
       LiveOverlay.onAction = null
       LiveOverlay.hide()
       RadioNotifService.listener = null
     }
     // Avisa o app quando entra e sai da janelinha (picture-in-picture), para ele mostrar só o player.
     OnActivityEntersForeground { hookPip() }
+
+    // O Realyz abriu porque seguraram o botão do fone (com o app fechado)? Responde uma vez só.
+    Function("vozFonePendente") {
+      val p = VozFoneActivity.pendente
+      VozFoneActivity.pendente = false
+      p
+    }
 
     // Música de outro app (Spotify, YouTube Music, rádio…) tocando agora?
     // A Lotus usa isso para não pausar a música: com música tocando, o "abrir Lotus" fica desligado.
