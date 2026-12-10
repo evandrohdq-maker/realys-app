@@ -14,7 +14,7 @@ import { Photo } from './ui';
 import { abrirClipes } from './ClipesPlayer';
 import { radioNow, onRadioNow } from '../radio';
 import { pauseRadio } from './RadioKit';
-import { sugestoesExternas, buscarExterna } from '../music';
+import { sugestoesExternas, buscarExterna, sugestoesGuardadas } from '../music';
 
 let EA = null;
 if (Platform.OS !== 'web') {
@@ -332,10 +332,23 @@ export function BuscaExterna({ termo, youtube = false }) {
       <Text style={[st.sub, { marginTop: 0, marginLeft: 6, color: colors.primary, fontWeight: '700' }]}>Não deu para buscar fora do Realyz agora. Tocar para tentar de novo</Text>
     </TouchableOpacity>
   );
-  if (!r) return carregando ? procurando : falhou ? tentarDeNovo : null;
-  if (!r.apple.length && !r.youtube.length) return carregando ? procurando : falhou ? tentarDeNovo : <Text style={st.sub}>Nada encontrado fora do Realyz.</Text>;
+  // Primeira busca ainda procurando: as sugestões continuam na tela (dá para ir ouvindo enquanto isso).
+  const enquanto = () => {
+    const s = sugestoesGuardadas();
+    if (!s || (!s.apple.length && !s.youtube.length)) return procurando;
+    return (
+      <View>
+        {procurando}
+        <Faixas titulo="Enquanto procura, ouça" sub="Sugestões pelo seu gosto." apple={s.apple} youtube={s.youtube} />
+      </View>
+    );
+  };
+  if (!r) return carregando ? enquanto() : falhou ? tentarDeNovo : null;
+  if (!r.apple.length && !r.youtube.length) return carregando ? enquanto() : falhou ? tentarDeNovo : <Text style={st.sub}>Nada encontrado fora do Realyz.</Text>;
   return (
-    <View style={{ opacity: carregando ? 0.6 : 1 }}>
+    <View>
+      {/* Procurando a palavra nova: o resultado anterior continua tocável até o novo chegar. */}
+      {carregando ? procurando : null}
       <Faixas titulo="Fora do Realyz" sub="Ouça a prévia aqui; a completa fica na loja. Não são vendidas no Realyz." apple={r.apple} youtube={r.youtube} />
       {!youtube && r.youtubeLigado ? <Text style={st.credito}>Aperte buscar no teclado para ver também os clipes do YouTube.</Text> : null}
     </View>
