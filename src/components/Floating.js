@@ -65,25 +65,6 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
     [],
   );
 
-  // Tela cheia: presa nas quatro bordas (não pela medida da janela, que no giro do celular chega
-  // atrasada e deixava uma faixa vazia de um lado). No site, ocupa a janela inteira do navegador.
-  // No site vai direto para o <body> (Portal): dentro da coluna do meio a coluna da direita ficava por cima.
-  if (full)
-    return (
-      <Portal>
-      <Animated.View
-        style={[
-          style,
-          Platform.OS === 'web'
-            ? { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh' }
-            : { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: undefined, height: undefined },
-          { borderRadius: 0, borderWidth: 0, margin: 0, zIndex: 9999, elevation: 99 },
-        ]}
-      >
-        {children}
-      </Animated.View>
-      </Portal>
-    );
   // Computador (site): arrastar com o mouse. Clicou e soltou sem mexer: vale o clique nos botões;
   // segurou e mexeu: a janela vai junto (para qualquer lado da tela, por cima dos menus).
   const noWeb = useRef(null);
@@ -142,6 +123,27 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
       window.removeEventListener('mouseup', soltar);
     };
   }, [full]);
+  // Todos os ganchos (hooks) ficam ANTES desta volta: a mesma janela passa de normal para tela cheia
+  // e volta; se a tela cheia saísse antes deles, o React quebrava e o app fechava.
+  // Tela cheia: presa nas quatro bordas (não pela medida da janela, que no giro do celular chega
+  // atrasada e deixava uma faixa vazia de um lado). No site, ocupa a janela inteira do navegador.
+  // No site vai direto para o <body> (Portal): dentro da coluna do meio a coluna da direita ficava por cima.
+  if (full)
+    return (
+      <Portal>
+      <Animated.View
+        style={[
+          style,
+          Platform.OS === 'web'
+            ? { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh' }
+            : { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: undefined, height: undefined },
+          { borderRadius: 0, borderWidth: 0, margin: 0, zIndex: 9999, elevation: 99 },
+        ]}
+      >
+        {children}
+      </Animated.View>
+      </Portal>
+    );
   return (
     <Animated.View
       ref={noWeb}
