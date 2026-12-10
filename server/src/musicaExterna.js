@@ -135,7 +135,9 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
       try {
         valor = await fazer();
       } catch (e) {
-        // Falhou (a Apple limita pedidos seguidos, o site demorou): tenta mais uma vez logo depois.
+        // Cota do YouTube acabou ou acesso negado (403/429): repetir não adianta, só atrasa.
+        if (/HTTP (403|429)/.test(e.message || '')) throw e;
+        // Falhou (o site demorou, caiu a conexão): tenta mais uma vez logo depois.
         await new Promise((ok) => setTimeout(ok, 900));
         valor = await fazer();
       }
@@ -159,20 +161,36 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
       const r = await buscar(url, { timeoutMs: ESPERA_MAX });
       return ((r && r.results) || []).map(daApple).filter(Boolean);
     });
+  // Cota diária do YouTube (10 mil unidades; cada busca gasta 100). Acabou (403): para de pedir até ela
+  // voltar (meia-noite no horário do Pacífico ≈ 5h em Brasília) e avisa no log uma vez.
+  let ytParadoAte = 0;
+  const proximaCota = () => {
+    const d = new Date(agora());
+    const v = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 8, 5);
+    return v > agora() ? v : v + 24 * HORA;
+  };
   const youtube = (termo, limite = 10) =>
-    !chaveYt
+    !chaveYt || agora() < ytParadoAte
       ? Promise.resolve([])
       : guardado(`y|${termo}|${limite}`, 24 * HORA, async () => {
           // Categoria 10 = Música; só vídeos que o dono deixa tocar fora do YouTube.
           const url =
             'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&videoSyndicated=true' +
             `&regionCode=BR&relevanceLanguage=pt&safeSearch=moderate&maxResults=${limite}&q=${encodeURIComponent(termo)}&key=${encodeURIComponent(chaveYt)}`;
-          const r = await buscar(url, { timeoutMs: ESPERA_MAX });
-          return ((r && r.items) || []).map(doYoutube).filter(Boolean);
+          try {
+            const r = await buscar(url, { timeoutMs: ESPERA_MAX });
+            return ((r && r.items) || []).map(doYoutube).filter(Boolean);
+          } catch (e) {
+            if (/HTTP 403/.test(e.message || '')) {
+              ytParadoAte = proximaCota();
+              console.warn(`[musica-externa] YouTube: cota do dia acabou (ou a chave foi recusada). Volta ${new Date(ytParadoAte).toISOString()}.`);
+            }
+            throw e;
+          }
         });
   // Parada das mais tocadas (6 h guardada): a lista da Apple não traz a prévia, então busca as
   // músicas pelo id (lookup) para vir com prévia, capa e gênero. Falhou: fica sem (usa as listas fixas).
-  const parada = () =>
+  const paradaBuscar = () =>
     guardado('parada|br', 6 * HORA, async () => {
       let feed = null;
       let erro = null;
@@ -196,6 +214,26 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
         })
         .filter(Boolean);
     });
+
+  // A parada nunca segura as sugestões: devolve na hora a última que veio (ou nada) e atualiza por trás.
+  // Falhou: só tenta de novo depois de 1 h (o endereço da Apple pode não responder do servidor).
+  let paradaUltima = [];
+  let paradaTentarDepois = 0;
+  const parada = async () => {
+    if (agora() >= paradaTentarDepois) {
+      paradaTentarDepois = agora() + HORA;
+      paradaBuscar()
+        .then((x) => {
+          paradaUltima = x;
+          paradaTentarDepois = agora() + 6 * HORA;
+        })
+        .catch((e) => console.warn(`[musica-externa] parada: ${e.message} (tenta de novo em 1 h)`));
+    }
+    return paradaUltima;
+  };
+  // Cada parte das sugestões tem prazo: o que demorar fica de fora desta vez (e entra na próxima,
+  // quando já estiver guardado). Assim o app nunca fica esperando.
+  const comPrazo = (p, ms, padrao) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(padrao), ms).unref?.())]);
 
   // Uma fonte fora do ar não derruba a outra.
   // Quem falhou vai na resposta (falhou: ['apple']): o app tenta de novo sozinho em vez de desistir.
@@ -222,7 +260,8 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     const usar = lista.length ? lista : ['Funk', 'Sertanejo', 'Pop'];
     const topo = await seguro(parada(), 'parada'); // a parada é uma só para todos os estilos
     // Indicações: a música certa (mesmo artista e nome) e o clipe dela.
-    const indicadas = await Promise.all(
+    // Indicações e estilos ao mesmo tempo (antes um esperava o outro).
+    const indicadasP = comPrazo(Promise.all(
       INDICACOES.map(async (m) => {
         const termo = `${m.artist} ${m.title}`;
         const [a, y] = await Promise.all([seguro(apple(termo, 10), 'apple'), seguro(youtube(m.clipe || termo, 5), 'youtube')]);
@@ -232,9 +271,9 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
         const marca = (t) => ({ ...t, indicada: true, estilo: m.estilo || t.estilo || null });
         return { apple: certa ? [marca(certa)] : [], youtube: clipe ? [marca(clipe)] : [] };
       }),
-    );
-    const porEstilo = await Promise.all(
-      usar.map(async (e) => {
+    ), 7000, []);
+    const porEstilo = (await Promise.all(
+      usar.map((e) => comPrazo((async () => {
         // Rodízio: a cada 2 h, outro artista em destaque e outro termo de busca do estilo.
         const vez = Math.floor(agora() / RODIZIO);
         const termos = BUSCA_POR_ESTILO[e];
@@ -277,8 +316,9 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
           .map(comEstilo);
         const videos = [...d.flatMap((x) => x.youtube), ...y].slice(0, 3).map(comEstilo);
         return { estilo: e, apple: apples, youtube: videos };
-      }),
-    );
+      })(), 8000, null)),
+    )).filter(Boolean); // estilo que demorou fica de fora desta vez
+    const indicadas = await indicadasP;
     // Intercala os estilos (um de cada vez) para a lista não ficar só de um.
     const mistura = (k) => {
       const out = [];
