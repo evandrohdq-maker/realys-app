@@ -532,8 +532,8 @@ export function RadioHeaderSlot() {
   const pp = usePagePlayer();
   // Música com o player da página de Músicas aberto: ela fica lá; aqui só aparece ao minimizar.
   const naPagina = !!(n.radio && n.radio.track && pp.on && !pp.min);
-  // Música agora tem a janelinha que se arrasta (MusicFloat): no cabeçalho fica só a rádio.
-  const playing = !!(n.radio && n.status !== 'parado') && !naPagina && !n.radio.track;
+  // Música e rádio agora ficam na barrinha dourada de baixo (MusicFloat): o cabeçalho fica livre.
+  const playing = false && !!(n.radio && n.status !== 'parado') && !naPagina;
   const track = playing && !!n.radio.track;
   const t = track ? trackById(n.radio.id) : null;
   const open = () => (track ? n.radio.artist && openArtist(n.radio.artist) : openStation('radio', n.radio.id));

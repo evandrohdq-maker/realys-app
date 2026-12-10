@@ -256,7 +256,8 @@ export function LiveFloat({ bottom = 150 }) {
 }
 
 const st = StyleSheet.create({
-  barra: { position: 'absolute', zIndex: 50, height: 58, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(11,13,26,0.96)', borderRadius: 16, paddingHorizontal: 7, borderWidth: 1, borderColor: 'rgba(245,197,66,0.5)', elevation: 9, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  barra: { position: 'absolute', zIndex: 50, height: 60, flexDirection: 'row', alignItems: 'center', backgroundColor: '#0B0D1A', borderRadius: 16, paddingHorizontal: 7, borderWidth: 2, borderColor: '#F5C542', elevation: 10, shadowColor: '#F5C542', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  barraMarca: { color: '#F5C542', fontWeight: '900', fontSize: 8.5, letterSpacing: 1.5 },
   barraPlay: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center', marginHorizontal: 2 },
   bolinha: { position: 'absolute', zIndex: 50, width: 48, height: 48, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B0D1A', borderWidth: 2, borderColor: '#F5C542', alignItems: 'center', justifyContent: 'center', elevation: 9 },
   bolinhaSel: { position: 'absolute', right: 2, bottom: 2, width: 16, height: 16, borderRadius: 8, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center' },
@@ -306,11 +307,11 @@ function useBarraEscondida() {
 function useMusicaAtiva() {
   const [n, setN] = useState(() => require('../radio').radioNow());
   useEffect(() => onRadioNow(setN), []);
-  const ativa = !!(n.radio && (n.radio.track || n.radio.anuncio) && n.status !== 'parado');
+  const ativa = !!(n.radio && n.status !== 'parado'); // música, propaganda ou rádio
   return { n, ativa };
 }
 // App.js: a barrinha aberta ocupa espaço (a flor da Lotus sobe para não ficar por cima).
-export const MUSIC_BAR_H = 62;
+export const MUSIC_BAR_H = 64;
 export function useMusicBarAberta() {
   const { ativa } = useMusicaAtiva();
   const esc = useBarraEscondida();
@@ -321,14 +322,18 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
   const { n, ativa } = useMusicaAtiva();
   const esc = useBarraEscondida();
   const ultima = useRef(null);
-  if (!ativa || oculto) return null;
+  if (!ativa || oculto || desk) return null; // no computador o player fica no menu da esquerda
   const { trackById, nextTrack, openArtist } = require('../music');
-  const { pauseRadio, resumeRadio } = require('./RadioKit');
+  const { pauseRadio, resumeRadio, StationLogo } = require('./RadioKit');
+  const { openStation } = require('../streamCats');
+  const radio = !n.radio.track && !n.radio.anuncio; // rádio ao vivo: sem "próxima"
   const { stopRadio } = require('../radio');
   const { abrirBluetooth, passarNaTv } = require('./ClipesPlayer');
   const anuncio = !!n.radio.anuncio;
   const t = anuncio
     ? { title: 'Propaganda', artist: 'A música volta já', cover: null }
+    : radio
+    ? { title: n.radio.name, artist: 'Rádio ao vivo', cover: null }
     : trackById(n.radio.id) || { id: n.radio.id, title: n.radio.name, artist: n.radio.artist, cover: typeof n.radio.logo === 'string' ? n.radio.logo : null };
   if (!anuncio) ultima.current = t;
   const tocando = n.status === 'tocando' || n.status === 'carregando';
@@ -345,7 +350,7 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
         style={[st.bolinha, desk ? { left: undefined, right: 16, bottom: 16 } : { left: 12, bottom: bottom + 10 }]}
         accessibilityLabel={`Mostrar a música: ${t.title}. Segure para ${tocando ? 'pausar' : 'tocar'}`}
       >
-        {t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name="musical-notes" size={20} color="#F5C542" />}
+        {radio ? <StationLogo s={n.radio} size={44} radius={22} /> : t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name="musical-notes" size={20} color="#F5C542" />}
         <View style={st.bolinhaSel}>
           <Ionicons name={tocando ? 'musical-note' : 'pause'} size={10} color="#0B0D1A" />
         </View>
@@ -354,26 +359,29 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
   }
   return (
     <View style={[st.barra, lugar]}>
-      <TouchableOpacity onPress={() => !anuncio && t.artist && openArtist(t.artist, t.artistId)} style={st.musicCapa} accessibilityLabel={`Ver ${t.artist || 'o artista'}`}>
-        {t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name={anuncio ? 'megaphone' : 'musical-notes'} size={20} color="#F5C542" />}
+      <TouchableOpacity onPress={() => (radio ? openStation('radio', n.radio.id) : !anuncio && t.artist && openArtist(t.artist, t.artistId))} style={st.musicCapa} accessibilityLabel={radio ? `Abrir ${n.radio.name}` : `Ver ${t.artist || 'o artista'}`}>
+        {radio ? <StationLogo s={n.radio} size={44} radius={10} /> : t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name={anuncio ? 'megaphone' : 'musical-notes'} size={20} color="#F5C542" />}
       </TouchableOpacity>
       <View style={{ flex: 1, minWidth: 0, marginLeft: 8 }}>
+        <Text style={st.barraMarca}>REALYZ</Text>
         <Text style={st.musicNome} numberOfLines={1}>{t.title}</Text>
         <Text style={st.musicArt} numberOfLines={1}>{n.status === 'carregando' ? 'Carregando…' : t.artist}</Text>
       </View>
       <TouchableOpacity onPress={tocarPausar} disabled={anuncio} style={[st.barraPlay, anuncio && { opacity: 0.4 }]} accessibilityLabel={tocando ? 'Pausar' : 'Tocar'}>
         <Ionicons name={tocando ? 'pause' : 'play'} size={18} color="#0B0D1A" style={tocando ? null : { marginLeft: 2 }} />
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => !anuncio && nextTrack(n.radio)} disabled={anuncio} style={[st.musicBtn, anuncio && { opacity: 0.35 }]} accessibilityLabel="Próxima música">
-        <Ionicons name="play-skip-forward" size={17} color="#fff" />
-      </TouchableOpacity>
+      {radio ? null : (
+        <TouchableOpacity onPress={() => !anuncio && nextTrack(n.radio)} disabled={anuncio} style={[st.musicBtn, anuncio && { opacity: 0.35 }]} accessibilityLabel="Próxima música">
+          <Ionicons name="play-skip-forward" size={17} color="#fff" />
+        </TouchableOpacity>
+      )}
       <TouchableOpacity onPress={abrirBluetooth} style={st.musicBtn} accessibilityLabel="Ligar no Bluetooth (caixa de som, fone ou carro)">
         <Ionicons name="bluetooth" size={16} color="#F5C542" />
       </TouchableOpacity>
       <TouchableOpacity onPress={passarNaTv} style={st.musicBtn} accessibilityLabel="Passar na TV">
         <Ionicons name="tv-outline" size={16} color="#F5C542" />
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => setBarraEscondida(true)} onLongPress={stopRadio} delayLongPress={500} style={st.musicBtn} accessibilityLabel="Esconder o player (a música continua). Segure para parar a música">
+      <TouchableOpacity onPress={() => setBarraEscondida(true)} onLongPress={stopRadio} delayLongPress={500} style={st.musicBtn} accessibilityLabel="Minimizar o player (o som continua). Segure para parar">
         <Ionicons name="chevron-down" size={18} color="#fff" />
       </TouchableOpacity>
     </View>
