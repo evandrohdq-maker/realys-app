@@ -171,7 +171,18 @@ export function useVideoFullState() {
 }
 
 // active: o vídeo está aberto. Devolve { full, enter, exit, toggle }.
-export function useVideoRotate(active) {
+// Site aberto no navegador de um celular (tela de toque pequena): girar o celular deita a página.
+export function celularNoSite() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const toque = 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0;
+  const sw = (window.screen && window.screen.width) || window.innerWidth;
+  const sh = (window.screen && window.screen.height) || window.innerHeight;
+  return toque && Math.min(sw, sh) < 700;
+}
+
+// opts.celularNoSite: no site aberto no celular, deitar o celular também abre a tela cheia
+// (o navegador gira a página, mas ela fica escondida atrás do player); levantou, volta à janelinha.
+export function useVideoRotate(active, opts = {}) {
   const win = useWindowDimensions();
   const inPipNow = usePipState();
   const [forced, setForced] = useState(false);
@@ -188,8 +199,13 @@ export function useVideoRotate(active) {
   }, [active]);
   // No celular: deitou, tela cheia. No computador (site) a tela já é 'deitada': o player começa
   // normal e só vai para a tela cheia quando a pessoa clica em expandir.
-  const land = Platform.OS !== 'web' && win.width > win.height;
-  const full = !!active && !inPipNow && (land || forced);
+  const land = (Platform.OS !== 'web' || (!!opts.celularNoSite && celularNoSite())) && win.width > win.height;
+  // Saiu pelo botão com o celular deitado: fica na janelinha até levantar o celular.
+  const [saiuDeitado, setSaiuDeitado] = useState(false);
+  useEffect(() => {
+    if (!land) setSaiuDeitado(false);
+  }, [land]);
+  const full = !!active && !inPipNow && ((land && !saiuDeitado) || forced);
   useEffect(() => {
     if (!active) return undefined;
     setImmersive(full);
@@ -201,6 +217,7 @@ export function useVideoRotate(active) {
   }, [full, active]);
   const enter = () => {
     clearTimeout(backToAuto);
+    setSaiuDeitado(false);
     forcedLand = true;
     setForced(true);
     applyOrientation();
@@ -209,6 +226,7 @@ export function useVideoRotate(active) {
     clearTimeout(backToAuto);
     forcedLand = false;
     setForced(false);
+    if (land) setSaiuDeitado(true);
     // Volta em pé na hora; depois de um instante, volta a girar com o celular.
     setOrientation('portrait');
     backToAuto = setTimeout(applyOrientation, 2500);
@@ -243,9 +261,9 @@ export function useVideoRotate(active) {
 }
 
 // ---------- Clipe em tela cheia: gira SÓ o player, nunca a página ----------
-// O app fica sempre em pé. Virar o celular sozinho não faz nada: a tela cheia abre só pelo nosso
-// botão. Com a tela cheia aberta, o player deitado acompanha o lado para onde o celular virar
-// (sentido pelo sensor do celular); a página atrás não se mexe. Sai pelo botão de sair.
+// O app fica sempre em pé. Deitou o celular com o clipe aberto: só o player abre em tela cheia,
+// girado para o lado certo (sentido pelo sensor do celular); a página fica em pé, escondida atrás.
+// Levantou o celular: volta para a janelinha. O nosso botão de tela cheia também deita o clipe na hora.
 // Devolve { full, angulo (90 ou -90), enter, exit }.
 let Sensor = null;
 if (Platform.OS !== 'web') {
@@ -257,12 +275,15 @@ if (Platform.OS !== 'web') {
 }
 export function useGiroSoDoClipe(active) {
   const inPipNow = usePipState();
+  const [lado, setLado] = useState(0); // 0 em pé; 90 ou -90 deitado
   const [forced, setForced] = useState(false);
-  const [angulo, setAngulo] = useState(90);
-  const full = !!active && !inPipNow && forced;
-  // Sensor ligado só com a tela cheia aberta: escolhe para que lado o vídeo fica deitado.
+  const [saiu, setSaiu] = useState(false); // saiu da tela cheia deitado: só volta depois de levantar
+  const ultimoLado = useRef(90);
+  const forcedRef = useRef(false);
+  forcedRef.current = forced;
+  const deitouForcado = useRef(false); // tela cheia pelo botão e o celular já deitou
   useEffect(() => {
-    if (!full || !Sensor) return undefined;
+    if (!active || !Sensor) return undefined;
     let sub = null;
     let candidato = null;
     let desde = 0;
@@ -271,16 +292,20 @@ export function useGiroSoDoClipe(active) {
       sub = Sensor.addListener((m) => {
         const x = (m && m.x) || 0;
         const y = (m && m.y) || 0;
-        // Android: lado direito para baixo, x ≈ -1; lado esquerdo para baixo, x ≈ +1.
-        if (!(Math.abs(x) > 0.7 && Math.abs(x) > Math.abs(y) + 0.25)) return;
-        const novo = x < 0 ? -90 : 90;
+        const z = (m && m.z) || 0;
+        // Android: em pé, y ≈ +1; lado direito para baixo, x ≈ -1; lado esquerdo para baixo, x ≈ +1.
+        if (Math.abs(z) > 0.85) return; // deitado na mesa: não decide nada
+        let novo = null;
+        if (Math.abs(x) > 0.7 && Math.abs(x) > Math.abs(y) + 0.25) novo = x < 0 ? -90 : 90;
+        else if (y > 0.7 && y > Math.abs(x) + 0.25) novo = 0;
+        if (novo == null) return;
         const agora = Date.now();
         if (novo !== candidato) {
           candidato = novo;
           desde = agora;
           return;
         }
-        if (agora - desde >= 350) setAngulo((v) => (v === novo ? v : novo));
+        if (agora - desde >= 350) setLado((v) => (v === novo ? v : novo));
       });
     } catch (e) {}
     return () => {
@@ -288,10 +313,20 @@ export function useGiroSoDoClipe(active) {
         sub && sub.remove();
       } catch (e) {}
     };
-  }, [full]);
-  useEffect(() => {
-    if (!active) setForced(false);
   }, [active]);
+  useEffect(() => {
+    if (lado) ultimoLado.current = lado;
+    if (lado === 0) {
+      setSaiu(false);
+      // Entrou pelo botão e o celular já tinha deitado: levantou, volta para a janelinha.
+      if (forcedRef.current && deitouForcado.current) setForced(false);
+      deitouForcado.current = false;
+    } else if (forcedRef.current) deitouForcado.current = true;
+  }, [lado]);
+  useEffect(() => {
+    if (!active) (setForced(false), setSaiu(false));
+  }, [active]);
+  const full = !!active && !inPipNow && (forced || (lado !== 0 && !saiu));
   useEffect(() => {
     if (!active) return undefined;
     setImmersive(full);
@@ -301,5 +336,14 @@ export function useGiroSoDoClipe(active) {
       setVideoFull(false);
     };
   }, [full, active]);
-  return { full, angulo, enter: () => setForced(true), exit: () => setForced(false) };
+  const enter = () => {
+    deitouForcado.current = lado !== 0;
+    setSaiu(false);
+    setForced(true);
+  };
+  const exit = () => {
+    setForced(false);
+    if (lado !== 0) setSaiu(true);
+  };
+  return { full, angulo: lado || ultimoLado.current, enter, exit };
 }
