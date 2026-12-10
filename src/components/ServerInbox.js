@@ -35,7 +35,7 @@ function Avatar({ u, size = 46 }) {
   );
 }
 
-export default function ServerInbox() {
+export default function ServerInbox({ vazia = false, onContatos } = {}) {
   const { state, dispatch } = useStore();
   const on = conectado(state);
   const { friends } = useServerFriends(on);
@@ -76,7 +76,22 @@ export default function ServerInbox() {
   const novos = friends.filter((u) => !has.has(u.id) && match(u) && naEtiqueta(u.id));
   const pessoas = [...convs.filter((c) => c.with).map((c) => c.with), ...friends.filter((u) => !has.has(u.id))];
   const vendo = soGrupos ? { id: '__grupos', name: 'Grupos', color: colors.primaryDark } : filtro ? listas.find((l) => l.id === filtro) : null;
-  if (!convs.length && !friends.length && !grupos.length) return null;
+  if (!convs.length && !friends.length && !grupos.length) {
+    // Nenhuma conversa ainda: a caixa abre mesmo assim, com o caminho para achar pessoas.
+    if (!vazia) return null;
+    return (
+      <View style={{ alignItems: 'center', paddingVertical: 36, paddingHorizontal: 24 }}>
+        <Ionicons name="chatbubbles-outline" size={40} color={colors.primary} />
+        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 10 }}>Nenhuma conversa ainda</Text>
+        <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 4 }}>Adicione amigos em Contatos e comece a conversar por aqui.</Text>
+        {onContatos ? (
+          <TouchableOpacity onPress={onContatos} style={{ marginTop: 14, backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 }} accessibilityLabel="Abrir os contatos">
+            <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>Ver contatos</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View style={{ marginBottom: 10 }}>
       <View style={st.search}>
