@@ -220,9 +220,10 @@ function ComercialRealyz({ onFim, grande }) {
           <Text style={st.comBtnT}>{c.botao}</Text>
         </TouchableOpacity>
       ) : null}
-      <TouchableOpacity onPress={() => falta <= COMERCIAL_S - 3 && onFim()} style={st.comPular} accessibilityLabel="Pular o comercial">
-        <Text style={st.comPularT}>{falta <= COMERCIAL_S - 3 ? 'Pular ›' : `O clipe começa em ${falta}`}</Text>
-      </TouchableOpacity>
+      {/* Sem pular: quem não é Premium assiste o comercial inteiro. */}
+      <View style={st.comPular} accessibilityLabel={`O clipe começa em ${falta} segundos`}>
+        <Text style={st.comPularT}>{`O clipe começa em ${falta}`}</Text>
+      </View>
     </View>
   );
 }
