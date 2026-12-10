@@ -257,6 +257,9 @@ export function LiveFloat({ bottom = 150 }) {
 
 const st = StyleSheet.create({
   barra: { position: 'absolute', zIndex: 50, height: 60, flexDirection: 'row', alignItems: 'center', backgroundColor: '#0B0D1A', borderRadius: 16, paddingHorizontal: 7, borderWidth: 2, borderColor: '#F5C542', elevation: 10, shadowColor: '#F5C542', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  letra: { backgroundColor: '#0B0D1A', borderTopLeftRadius: 22, borderTopRightRadius: 22, borderTopWidth: 2, borderColor: '#F5C542', padding: 16, maxHeight: '82%' },
+  letraDesc: { color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 19, marginBottom: 14 },
+  letraTxt: { color: '#fff', fontSize: 17, lineHeight: 27, fontWeight: '600' },
   barraMarca: { color: '#F5C542', fontWeight: '900', fontSize: 8.5, letterSpacing: 1.5 },
   barraPlay: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center', marginHorizontal: 2 },
   bolinha: { position: 'absolute', zIndex: 60, width: 46, height: 46, borderRadius: 23, overflow: 'hidden', backgroundColor: '#0B0D1A', borderWidth: 2, borderColor: '#F5C542', alignItems: 'center', justifyContent: 'center', elevation: 12, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 6, shadowOffset: { width: -2, height: 2 } },
@@ -330,11 +333,40 @@ export function useMusicBarAberta() {
   return ativa && !esc;
 }
 
+// Ver letra: capa, nome, a descrição e a letra que o artista publicou com a música.
+function LetraModal({ t, onClose }) {
+  const { Modal, ScrollView } = require('react-native');
+  if (!t) return null;
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}>
+        <View style={st.letra}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={[st.musicCapa, { width: 52, height: 52 }]}>{t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name="musical-notes" size={20} color="#F5C542" />}</View>
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <Text style={[st.musicNome, { fontSize: 16 }]} numberOfLines={2}>{t.title}</Text>
+              <Text style={st.musicArt} numberOfLines={1}>{t.artist}</Text>
+            </View>
+            <TouchableOpacity onPress={onClose} style={st.musicBtn} accessibilityLabel="Fechar a letra">
+              <Ionicons name="close" size={22} color="#fff" />
+            </TouchableOpacity>
+          </View>
+          <ScrollView style={{ marginTop: 12 }} contentContainerStyle={{ paddingBottom: 30 }}>
+            {t.descricao ? <Text style={st.letraDesc}>{t.descricao}</Text> : null}
+            {t.letra ? <Text style={st.letraTxt}>{t.letra}</Text> : null}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
   const { n, ativa } = useMusicaAtiva();
   const esc = useBarraEscondida();
   const ultima = useRef(null);
   const ins = useSafeAreaInsets();
+  const [letraAberta, setLetraAberta] = useState(false);
   // Música ou rádio do Realyz tocando: o "abrir Lotus" também desliga (o microfone pausaria o som).
   require('../somAberto').useSomAberto(ativa && (n.status === 'tocando' || n.status === 'carregando'));
   if (!ativa || oculto || desk) return null; // no computador o player fica no menu da esquerda
@@ -373,6 +405,8 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
     );
   }
   return (
+    <>
+    <LetraModal t={letraAberta ? t : null} onClose={() => setLetraAberta(false)} />
     <View style={[st.barra, lugar]}>
       <TouchableOpacity onPress={() => (radio ? openStation('radio', n.radio.id) : !anuncio && t.artist && openArtist(t.artist, t.artistId))} style={st.musicCapa} accessibilityLabel={radio ? `Abrir ${n.radio.name}` : `Ver ${t.artist || 'o artista'}`}>
         {radio ? <StationLogo s={n.radio} size={44} radius={10} /> : t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback="🎵" /> : <Ionicons name={anuncio ? 'megaphone' : 'musical-notes'} size={20} color="#F5C542" />}
@@ -390,6 +424,12 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
           <Ionicons name="play-skip-forward" size={17} color="#fff" />
         </TouchableOpacity>
       )}
+      {/* Ver letra: só quando o artista publicou a letra ou a descrição. */}
+      {!radio && !anuncio && (t.letra || t.descricao) ? (
+        <TouchableOpacity onPress={() => setLetraAberta(true)} style={st.musicBtn} accessibilityLabel="Ver letra">
+          <Ionicons name="document-text-outline" size={16} color="#F5C542" />
+        </TouchableOpacity>
+      ) : null}
       <TouchableOpacity onPress={abrirBluetooth} style={st.musicBtn} accessibilityLabel="Ligar no Bluetooth (caixa de som, fone ou carro)">
         <Ionicons name="bluetooth" size={16} color="#F5C542" />
       </TouchableOpacity>
@@ -400,6 +440,7 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
         <Ionicons name="chevron-down" size={18} color="#fff" />
       </TouchableOpacity>
     </View>
+    </>
   );
 }
 

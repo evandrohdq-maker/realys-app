@@ -2045,6 +2045,11 @@ const MIGRATIONS = [
   );
   CREATE INDEX avaliacoes_extra_para ON avaliacoes_extra(para_id);
   `,
+  // Música publicada pelo artista: descrição (sobre a música, créditos) e a letra ("Ver letra" no player).
+  `
+  ALTER TABLE tracks ADD COLUMN descricao TEXT;
+  ALTER TABLE tracks ADD COLUMN letra TEXT;
+  `,
 ];
 
 export function openDb(file) {

@@ -100,13 +100,13 @@ export async function loadServerTracks() {
   if (!serverOn()) return;
   loadAcervo().catch(() => {});
   const list = await api('GET', '/tracks');
-  data = { ...data, server: list.map((t) => ({ id: 'srv_' + t.id, serverId: t.id, title: t.title, artist: t.artist, artistId: t.artistId, genre: t.genre, emoji: '🎵', cover: full(t.cover), price: t.price, plays: t.plays, url: full(t.url), real: true, album: t.album || null, albumCover: full(t.albumCover), albumYear: t.albumYear || null })) };
+  data = { ...data, server: list.map((t) => ({ id: 'srv_' + t.id, serverId: t.id, title: t.title, artist: t.artist, artistId: t.artistId, genre: t.genre, emoji: '🎵', cover: full(t.cover), price: t.price, plays: t.plays, url: full(t.url), real: true, album: t.album || null, albumCover: full(t.albumCover), albumYear: t.albumYear || null, descricao: t.descricao || null, letra: t.letra || null })) };
   emit();
 }
 // Artista com a conta ligada: publica no servidor (o valor é o que ele quer receber).
 const rel = (u) => (u && u.startsWith(API_URL) ? u.slice(API_URL.length) : u || undefined);
-export async function publishServerTrack({ paginaId, title, genre, artistValue, url, cover, album, albumCover, albumYear }) {
-  const t = await api('POST', '/tracks', { paginaId, title, genre, artistValue, url: rel(url), cover: rel(cover), album: album || undefined, albumCover: rel(albumCover), albumYear: albumYear || undefined });
+export async function publishServerTrack({ paginaId, title, genre, artistValue, url, cover, album, albumCover, albumYear, descricao, letra }) {
+  const t = await api('POST', '/tracks', { paginaId, title, genre, artistValue, url: rel(url), cover: rel(cover), album: album || undefined, albumCover: rel(albumCover), albumYear: albumYear || undefined, descricao: descricao || undefined, letra: letra || undefined });
   await loadServerTracks().catch(() => {});
   return t;
 }
@@ -115,7 +115,7 @@ export const serverArtistArea = () => api('GET', '/tracks/artista');
 // ---------- Galeria dos artistas (servidor) ----------
 // Lista dos artistas (para a faixa "Artistas" da Galeria) e a página de um artista:
 // capa, foto, história, fotos, álbuns com as músicas, as mais tocadas e os números.
-const faixaServidor = (t) => ({ id: 'srv_' + t.id, serverId: t.id, title: t.title, artist: t.artist, artistId: t.artistId, genre: t.genre, emoji: '🎵', cover: full(t.cover), price: t.price, plays: t.plays, url: full(t.url), real: true, album: t.album || null, albumCover: full(t.albumCover), albumYear: t.albumYear || null });
+const faixaServidor = (t) => ({ id: 'srv_' + t.id, serverId: t.id, title: t.title, artist: t.artist, artistId: t.artistId, genre: t.genre, emoji: '🎵', cover: full(t.cover), price: t.price, plays: t.plays, url: full(t.url), real: true, album: t.album || null, albumCover: full(t.albumCover), albumYear: t.albumYear || null, descricao: t.descricao || null, letra: t.letra || null });
 const pagina = (a) => ({ ...a, foto: full(a.foto), capa: full(a.capa), capaAlbum: full(a.capaAlbum), fotos: (a.fotos || []).map(full) });
 const doAcervo = (id) => (data.acervoArtistas || []).some((a) => a.id === id);
 export const artistasDaGaleria = () =>

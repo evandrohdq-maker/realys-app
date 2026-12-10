@@ -18,6 +18,7 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
     id: t.id, artistId: t.artist_id, artist: t.artist_name, title: t.title, genre: t.genre, url: t.url, cover: t.cover,
     artistValue: toReais(t.price), price: toReais(t.price + FEE()), plays: t.plays, sales: t.sales, createdAt: t.created_at,
     album: t.album || null, albumCover: t.album_capa || null, albumYear: t.album_ano || null,
+    descricao: t.descricao || null, letra: t.letra || null,
     pagina: t.pagina_id2 ? { id: t.pagina_id2, nome: t.artist_name, handle: t.pagina_handle } : null,
   });
   const MIDIA = /^\/media\/[\w.-]+$/;
@@ -59,10 +60,28 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
       money(body.artistValue ?? body.price, 'valor da música', { min: cfg.musicArtistMin ?? 0.5, max: 500 }), url, str(body.cover, 'a capa', { optional: true, max: 400 }) || null, now(),
       album, albumCapa, albumAno, pag.id
     );
+    // Descrição (sobre a música, créditos) e letra: o "Ver letra" do player mostra as duas.
+    const descricao = texto(body.descricao, 'a descrição', 1000);
+    const letra = texto(body.letra, 'a letra', 8000);
+    if (descricao || letra) db.prepare('UPDATE tracks SET descricao = ?, letra = ? WHERE id = ?').run(descricao, letra, id);
     // Mesmo álbum: a capa e o ano novos valem para todas as músicas dele.
     if (album && (albumCapa || albumAno)) db.prepare('UPDATE tracks SET album_capa = COALESCE(?, album_capa), album_ano = COALESCE(?, album_ano) WHERE artist_id = ? AND album = ?').run(albumCapa, albumAno, user.id, album);
     return view(db.prepare(`${SQL} WHERE t.id = ?`).get(id));
   }, { status: 201 });
+
+  // O artista edita a descrição, a letra e a capa de uma música dele (já publicada).
+  r.put('/tracks/:id', ({ params, body, user }) => {
+    const t = db.prepare('SELECT * FROM tracks WHERE id = ?').get(String(params.id));
+    if (!t || t.artist_id !== user.id) fail(404, 'Música não encontrada.');
+    const b = body || {};
+    const sets = [];
+    const vals = [];
+    if ('descricao' in b) (sets.push('descricao = ?'), vals.push(texto(b.descricao, 'a descrição', 1000)));
+    if ('letra' in b) (sets.push('letra = ?'), vals.push(texto(b.letra, 'a letra', 8000)));
+    if ('cover' in b) (sets.push('cover = ?'), vals.push(foto(b.cover, 'a capa')));
+    if (sets.length) db.prepare(`UPDATE tracks SET ${sets.join(', ')} WHERE id = ?`).run(...vals, t.id);
+    return view(db.prepare(`${SQL} WHERE t.id = ?`).get(t.id));
+  });
 
   r.get('/tracks', ({ query }) => {
     const g = query.genre ? String(query.genre) : null;

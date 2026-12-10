@@ -111,6 +111,13 @@ test('músicas: artista recebe 100% do valor dele, Realyz soma R$ 0,99 e ningué
   assert.equal(t.artist, 'Duda Cantora Som'); // aparece com o nome da página
   assert.equal(t.price, 2.99);
   assert.ok((await call('GET', '/tracks')).some((x) => x.id === t.id));
+  // Descrição e letra: na publicação e depois, pela edição (só o dono).
+  const comLetra = await call('POST', '/tracks', art.accessToken, { title: 'Cantiga', genre: 'Sertanejo', artistValue: 2, url: '/media/abd', paginaId: pag.id, descricao: 'Gravada em Passo Fundo', letra: 'Primeiro verso\nSegundo verso' });
+  assert.equal(comLetra.letra, 'Primeiro verso\nSegundo verso');
+  assert.equal(comLetra.descricao, 'Gravada em Passo Fundo');
+  const ed = await call('PUT', `/tracks/${t.id}`, art.accessToken, { letra: 'Letra nova' });
+  assert.equal(ed.letra, 'Letra nova');
+  await assert.rejects(call('PUT', `/tracks/${t.id}`, fa.accessToken, { letra: 'invasão' }), /404/);
   await call('POST', '/wallet/deposit', fa.accessToken, { amount: 10 });
   const r = await call('POST', '/tracks/comprar', fa.accessToken, { ids: [t.id] });
   assert.deepEqual(r.bought, [t.id]);
@@ -138,9 +145,9 @@ test('músicas: artista recebe 100% do valor dele, Realyz soma R$ 0,99 e ningué
   assert.equal(raiz.capa, '/media/capa1');
   assert.equal(raiz.ano, '2025');
   assert.ok(g.albuns.some((a) => a.single && a.musicas[0].title === 'Estrada de Chão'));
-  assert.equal(g.numeros.musicas, 3);
+  assert.equal(g.numeros.musicas, 4); // 3 + a "Cantiga" (com letra)
   assert.equal(g.numeros.vendas, 1);
-  assert.ok((await call('GET', '/artistas')).some((a) => a.id === art.user.id && a.musicas === 3));
+  assert.ok((await call('GET', '/artistas')).some((a) => a.id === art.user.id && a.musicas === 4));
   // Comediante sem música também aparece na galeria dos artistas.
   const com = await signup('Zé Risada', '39814657255', 'zerisada');
   await call('PUT', '/artistas/eu', com.accessToken, { tipos: ['Comediante'], historia: 'Stand-up em Passo Fundo.' });
