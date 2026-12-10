@@ -332,6 +332,9 @@ function useTelaCheiaWeb(ref) {
 }
 
 function TvStage({ on, first, onWatch }) {
+  // Janelinha do Android (saiu do app ou tocou em minimizar): o vídeo passa para a janelinha
+  // (TvFloat, com tela cheia, mover e fechar). Aqui o player da página sai, para não tocar dois.
+  const inPip = require('../../../pip').usePipState();
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const ctl = useRef(null);
@@ -357,7 +360,9 @@ function TvStage({ on, first, onWatch }) {
   return (
     <View style={st.stage}>
       <View style={[st.screen, tc.cheia && st.screenCheia]} ref={tela}>
-        {on && tvVideoOk ? (
+        {on && tvVideoOk && inPip ? (
+          <View style={st.screenMsg} />
+        ) : on && tvVideoOk ? (
           <TvVideo key={on.id} channel={on} viewRef={view} ctl={ctl} onPlaying={setPlaying} onFail={() => setFailed(true)} />
         ) : on ? (
           <View style={st.screenMsg}>
@@ -389,6 +394,11 @@ function TvStage({ on, first, onWatch }) {
             <TouchableOpacity onPress={next} style={st.stageBtn} hitSlop={6} accessibilityLabel="Próximo canal">
               <Ionicons name="play-skip-forward" size={15} color="#fff" />
             </TouchableOpacity>
+            {WEB ? null : (
+              <TouchableOpacity onPress={() => require('../../../pip').minimizeApp('tv')} style={st.stageBtn} hitSlop={6} accessibilityLabel="Minimizar: o canal vira a janelinha por cima dos outros apps">
+                <Ionicons name="remove" size={17} color="#fff" />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity onPress={WEB ? tc.alternar : askTvFull} style={st.stageBtn} hitSlop={6} accessibilityLabel={tc.cheia ? 'Sair da tela cheia' : 'Tela cheia'}>
               <Ionicons name={tc.cheia ? 'contract' : 'expand'} size={15} color="#fff" />
             </TouchableOpacity>
