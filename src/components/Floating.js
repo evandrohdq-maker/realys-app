@@ -1,7 +1,7 @@
 // Janela flutuante: fica por cima do app e pode ser levada para qualquer canto.
 // Para arrastar: segure o dedo em cima dela (um instante) e arraste. Um toque rápido continua
 // valendo para os botões de dentro. Ao soltar, ela para dentro da tela.
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, useWindowDimensions, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Portal from './portal';
@@ -84,8 +84,67 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
       </Animated.View>
       </Portal>
     );
+  // Computador (site): arrastar com o mouse. Clicou e soltou sem mexer: vale o clique nos botões;
+  // segurou e mexeu: a janela vai junto (para qualquer lado da tela, por cima dos menus).
+  const noWeb = useRef(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || full) return undefined;
+    const el = noWeb.current;
+    if (!el || !el.addEventListener) return undefined;
+    let ini = null;
+    let arrastou = false;
+    const limites = (dx, dy) => {
+      const b = ini.rect;
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      return {
+        x: Math.max(EDGE - b.left, Math.min(W - EDGE - b.right, dx)),
+        y: Math.max(EDGE - b.top, Math.min(H - EDGE - b.bottom, dy)),
+      };
+    };
+    const mover = (e) => {
+      if (!ini) return;
+      const dx = e.clientX - ini.x;
+      const dy = e.clientY - ini.y;
+      if (!arrastou && Math.abs(dx) + Math.abs(dy) < 5) return;
+      arrastou = true;
+      const d = limites(dx, dy);
+      pos.setValue({ x: ini.at.x + d.x, y: ini.at.y + d.y });
+      e.preventDefault();
+    };
+    const soltar = (e) => {
+      if (!ini) return;
+      if (arrastou) {
+        const d = limites(e.clientX - ini.x, e.clientY - ini.y);
+        at.current = { x: ini.at.x + d.x, y: ini.at.y + d.y };
+        // O clique que vem logo depois de arrastar não aperta o botão embaixo do mouse.
+        const engole = (c) => (c.stopPropagation(), c.preventDefault());
+        window.addEventListener('click', engole, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', engole, { capture: true }), 50);
+      }
+      ini = null;
+      setLifted(false);
+      window.removeEventListener('mousemove', mover);
+      window.removeEventListener('mouseup', soltar);
+    };
+    const descer = (e) => {
+      if (e.button !== 0) return;
+      ini = { x: e.clientX, y: e.clientY, at: { ...at.current }, rect: el.getBoundingClientRect() };
+      arrastou = false;
+      window.addEventListener('mousemove', mover);
+      window.addEventListener('mouseup', soltar);
+    };
+    el.addEventListener('mousedown', descer);
+    el.style.cursor = 'grab';
+    return () => {
+      el.removeEventListener('mousedown', descer);
+      window.removeEventListener('mousemove', mover);
+      window.removeEventListener('mouseup', soltar);
+    };
+  }, [full]);
   return (
     <Animated.View
+      ref={noWeb}
       {...pan.panHandlers}
       onLayout={(e) => {
         home.current = e.nativeEvent.layout;

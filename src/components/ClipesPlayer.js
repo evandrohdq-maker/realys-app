@@ -305,6 +305,8 @@ export function ClipesFloat({ bottom = 150 }) {
     const { AppState } = require('react-native');
     // Só quando o app sai da frente de verdade ('background'). O 'inactive' (aviso do sistema, a
     // tela quase apagando, a cortina de notificações) não para mais o clipe.
+    // No computador (site) não para: trocar de aba ou de site deixa o clipe tocando em segundo plano.
+    if (Platform.OS === 'web') return undefined;
     const sub = AppState.addEventListener('change', (s) => s === 'background' && setParado(true));
     return () => sub.remove();
   }, []);
@@ -446,11 +448,13 @@ export function ClipesFloat({ bottom = 150 }) {
   }
 
   if (!grande) {
+    // Computador: a janelinha acompanha o site (dá para navegar) e se arrasta com o mouse.
     const w = Math.round(Math.min(320, win.width * 0.8));
+    const lugar = { right: 10, bottom };
     // O YouTube pede o player com pelo menos 200 x 200: abaixo disso, a janelinha ganha faixas pretas.
     const h = Math.max(200, Math.round((w * 9) / 16));
     return (
-      <Floating place={{ right: 10, bottom }} style={[st.jan, { width: w + 6 }]}>
+      <Floating place={lugar} style={[st.jan, { width: w + 6 }]}>
         <View style={st.janTopo}>
           <Ionicons name="move" size={12} color="rgba(255,255,255,0.6)" />
           <Text style={st.janMarca}>Realyz</Text>
