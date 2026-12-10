@@ -1120,6 +1120,25 @@ const MIGRATIONS = [
   `
   -- Rádios e TVs (Stream) cadastradas pelas pessoas/empresas: ficam no servidor (logo e capa inclusive),
   -- aparecem para todos e quem segue recebe o aviso quando a estação entra ao vivo.
+  -- Realyz Premium (Músicas sem propaganda e offline). Dois jeitos:
+  --   pix: paga R$ 23,90 (saldo da carteira, que entra por Pix) e vale 30 dias; renova pagando de novo.
+  --   cartao: 3 meses grátis com o cartão cadastrado; depois cobra sozinho todo mês (recorrência GetNet).
+  -- O teste grátis é um só por pessoa (CPF do titular).
+  CREATE TABLE IF NOT EXISTS musica_premium (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    modo TEXT NOT NULL CHECK (modo IN ('pix','cartao')),
+    status TEXT NOT NULL DEFAULT 'ativo',
+    gratis_ate INTEGER,
+    pago_ate INTEGER,
+    cancelado_em INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS musica_premium_teste (
+    cpf TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS estacoes (
     id TEXT PRIMARY KEY,
     owner_id TEXT NOT NULL REFERENCES users(id),

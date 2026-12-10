@@ -29,6 +29,8 @@ export const ROTAS_DE_COMPRA = [
   ['POST', '/entregas/pedido/:orderId'],
   ['POST', '/ofertas-fornecedor/:id/pedir'],
   ['POST', '/hospedagem/reservas'], // reservar hospedagem (o valor fica retido)
+  ['POST', '/musica/premium/pix'], // Realyz Premium pago por Pix/carteira
+  ['POST', '/musica/premium/cartao'], // Realyz Premium no cartão (3 meses grátis)
 ];
 const chave = (method, path) => `${method} ${path}`;
 const TRAVADAS = new Set(ROTAS_DE_COMPRA.map(([m, p]) => chave(m, p)));
