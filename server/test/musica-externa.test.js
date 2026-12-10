@@ -77,6 +77,21 @@ test('sugestões: pelos estilos do cliente, misturadas, sem repetir; sem gosto a
   assert.deepEqual((await ext.sugestoes([])).estilos, ['Funk', 'Sertanejo', 'Pop']);
 });
 
+test('sugestões de Eletrônica: Jan Blomqvist entra primeiro, só músicas dele', async () => {
+  const buscar = async (u) => {
+    if (u.includes('googleapis')) return { items: [videoYt(u.includes('Jan') ? 'janBlom1234' : 'outro123456')] };
+    const termo = decodeURIComponent(/term=([^&]+)/.exec(u)[1]);
+    if (termo === 'Jan Blomqvist') return { results: [{ ...songApple(901, 'Time Again'), artistName: 'Jan Blomqvist' }, { ...songApple(902, 'Cover'), artistName: 'Outro' }] };
+    return { results: [1, 2, 3].map((i) => songApple(`e${i}`)) };
+  };
+  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar });
+  const s = await ext.sugestoes(['Eletrônica']);
+  assert.equal(s.apple[0].artist, 'Jan Blomqvist');
+  assert.ok(!s.apple.some((t) => t.artist === 'Outro'));
+  assert.equal(s.youtube[0].videoId, 'janBlom1234');
+  assert.equal(s.apple[0].estilo, 'Eletrônica');
+});
+
 test('rotas: precisam de login', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'realys-ext-'));
   const app = createApp(loadConfig({ dataDir: dir, jwtSecret: 'segredo-de-teste', acervoBaixar: false }));
