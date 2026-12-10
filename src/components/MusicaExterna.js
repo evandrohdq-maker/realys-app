@@ -143,12 +143,20 @@ function PlayerPrevia() {
 
 // ---------- Peças ----------
 // Música da Apple: capa (toca a prévia), nome, artista e o botão da loja logo embaixo.
-// Selo no canto da capa: artista em destaque (revezam a cada 2 h) ou lançamento recente.
+// Selo no canto da capa: artista em destaque (revezam a cada 2 h), lançamento recente ou em alta (parada).
 function SeloTopo({ t }) {
-  if (!t.destaque && !t.novo) return null;
+  if (t.indicada) {
+    return (
+      <View style={[st.seloTopo, { backgroundColor: '#0B0D1A', borderWidth: 1, borderColor: '#F5C542' }]}>
+        <Text style={[st.seloTopoT, { color: '#F5C542' }]}>REALYZ INDICA</Text>
+      </View>
+    );
+  }
+  if (!t.destaque && !t.novo && !t.emAlta) return null;
+  const cor = t.destaque ? '#F5C542' : t.novo ? '#1E9E5A' : '#E5484D';
   return (
-    <View style={[st.seloTopo, t.novo && !t.destaque && { backgroundColor: '#1E9E5A' }]}>
-      <Text style={st.seloTopoT}>{t.destaque ? 'DESTAQUE' : 'NOVIDADE'}</Text>
+    <View style={[st.seloTopo, { backgroundColor: cor }]}>
+      <Text style={[st.seloTopoT, !t.destaque && { color: '#fff' }]}>{t.destaque ? 'DESTAQUE' : t.novo ? 'NOVIDADE' : 'EM ALTA'}</Text>
     </View>
   );
 }

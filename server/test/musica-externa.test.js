@@ -88,7 +88,7 @@ test('sugestões de Eletrônica: Jan Blomqvist entra primeiro, só músicas dele
   const s = await ext.sugestoes(['Eletrônica']);
   assert.equal(s.apple[0].artist, 'Jan Blomqvist');
   assert.ok(!s.apple.some((t) => t.artist === 'Outro'));
-  assert.equal(s.youtube[0].videoId, 'janBlom1234');
+  assert.equal(s.youtube.filter((t) => !t.indicada)[0].videoId, 'janBlom1234');
   assert.equal(s.apple[0].estilo, 'Eletrônica');
 });
 
@@ -120,6 +120,43 @@ test('destaques revezam a cada 2 h; novidades (lançadas há pouco) vêm logo de
   assert.ok(s.apple[0].destaque);
   assert.equal(s.apple[1].title, 'Nova');
   assert.ok(s.apple[1].novo);
+});
+
+test('parada das mais tocadas: artista em alta vira destaque do estilo e a música entra com selo', async () => {
+  const hoje = new Date(Date.UTC(2026, 11, 10)).getTime();
+  const buscar = async (u) => {
+    if (u.includes('googleapis')) return { items: [] };
+    if (u.includes('most-played')) return { feed: { results: [{ id: '501' }, { id: '502' }] } };
+    if (u.includes('/lookup')) return { results: [
+      { ...songApple(501, 'Hit do Momento'), artistName: 'DJ Em Alta', primaryGenreName: 'Dance', releaseDate: '2026-12-01T00:00:00Z' },
+      { ...songApple(502, 'Modão'), artistName: 'Dupla Nova', primaryGenreName: 'Sertanejo', releaseDate: '2025-01-01T00:00:00Z' },
+    ] };
+    const termo = decodeURIComponent(/term=([^&]+)/.exec(u)[1]);
+    if (termo === 'DJ Em Alta') return { results: [{ ...songApple(601, 'Outra dele'), artistName: 'DJ Em Alta' }] };
+    return { results: [songApple(1)] };
+  };
+  // vez par: o 1º da lista do estilo (o artista da parada vem antes dos fixos).
+  const ext = makeMusicaExterna({ cfg: {}, buscar, agora: () => hoje - (hoje % (2 * RODIZIO)) + 1 });
+  const s = await ext.sugestoes(['Eletrônica']);
+  assert.equal(s.apple[0].artist, 'DJ Em Alta');
+  assert.ok(s.apple[0].destaque);
+  const hit = s.apple.find((t) => t.title === 'Hit do Momento');
+  assert.ok(hit && hit.novo);
+  assert.ok(!s.apple.some((t) => t.title === 'Modão'), 'música de outro estilo não entra');
+});
+
+test('indicação do Realyz (Monolink - Father Ocean) vem primeiro para todos, música e clipe', async () => {
+  const buscar = async (u) => {
+    if (u.includes('googleapis')) return { items: [videoYt(u.includes('Monolink') ? 'monoFather1' : 'outro123456')] };
+    const termo = decodeURIComponent(/term=([^&]+)/.exec(u)[1]);
+    if (termo === 'Monolink Father Ocean') return { results: [{ ...songApple(801, 'Father Ocean (Ben Böhmer Remix)'), artistName: 'Monolink & Ben Böhmer' }, { ...songApple(802, 'Outra'), artistName: 'Fulano' }] };
+    return { results: [songApple(1)] };
+  };
+  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar });
+  const s = await ext.sugestoes(['Funk']);
+  assert.equal(s.apple[0].id, 'apple:801');
+  assert.ok(s.apple[0].indicada);
+  assert.equal(s.youtube[0].videoId, 'monoFather1');
 });
 
 test('rotas: precisam de login', async () => {

@@ -50,6 +50,32 @@ export const ARTISTAS_DESTAQUE = {
   Country: ['Morgan Wallen', 'Luke Combs', 'Zach Bryan'],
   'Black music': ['Bruno Mars', 'SZA', 'Beyoncé'],
 };
+// Gênero da Apple → estilo do Realyz (para separar a parada das mais tocadas por estilo).
+export const GENERO_ESTILO = [
+  ['Funk', /funk/i],
+  ['Sertanejo', /sertanej/i],
+  ['Pagode', /pagode|samba/i],
+  ['Forró', /forr[oó]|ax[eé]|arrocha|piseiro/i],
+  ['Gospel', /gospel|crist[aã]|christian|worship/i],
+  ['MPB', /mpb|bossa/i],
+  ['Eletrônica', /electr|eletr|dance|house|techno|trance/i],
+  ['Trap', /trap/i],
+  ['Rap', /hip.?hop|rap/i],
+  ['Black music', /r&b|soul/i],
+  ['Country', /country/i],
+  ['Rock', /rock|metal|alternativ/i],
+  ['Pop', /pop/i],
+];
+export const estiloDoGenero = (g) => (GENERO_ESTILO.find(([, re]) => re.test(String(g || ''))) || [null])[0];
+// A parada das mais tocadas do Brasil na Apple (muda todo dia). Dois endereços: se um sair do ar, usa o outro.
+const PARADA_URLS = [
+  'https://rss.marketingtools.apple.com/api/v2/br/music/most-played/100/songs.json',
+  'https://rss.applemarketingtools.com/api/v2/br/music/most-played/100/songs.json',
+];
+// Indicações do Realyz: músicas escolhidas a dedo que aparecem primeiro para todo mundo (a música e o
+// clipe), seja qual for o gosto da pessoa. Para trocar, é só mexer nesta lista.
+// clipe: o que buscar no YouTube (ex.: a versão ao vivo); sem ele, busca artista + música.
+export const INDICACOES = [{ artist: 'Monolink', title: 'Father Ocean', estilo: 'Eletrônica', clipe: 'Monolink Father Ocean Live Video', clipeTitulo: /live video/i }];
 export const RODIZIO = 2 * 3600000; // troca o destaque e o termo de busca do estilo a cada 2 h
 // Nome sem acento, "&" vira "e" (a loja escreve "Henrique & Juliano").
 const normaliza = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' e ').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -139,6 +165,33 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
           const r = await buscar(url, { timeoutMs: ESPERA_MAX });
           return ((r && r.items) || []).map(doYoutube).filter(Boolean);
         });
+  // Parada das mais tocadas (6 h guardada): a lista da Apple não traz a prévia, então busca as
+  // músicas pelo id (lookup) para vir com prévia, capa e gênero. Falhou: fica sem (usa as listas fixas).
+  const parada = () =>
+    guardado('parada|br', 6 * HORA, async () => {
+      let feed = null;
+      let erro = null;
+      for (const u of PARADA_URLS) {
+        try {
+          feed = await buscar(u, { timeoutMs: ESPERA_MAX });
+          if (feed && feed.feed && (feed.feed.results || []).length) break;
+        } catch (e) {
+          erro = e;
+        }
+      }
+      const ids = ((feed && feed.feed && feed.feed.results) || []).map((x) => String(x.id)).filter((x) => /^\d+$/.test(x)).slice(0, 100);
+      if (!ids.length) throw erro || new Error('parada vazia');
+      const r = await buscar(`https://itunes.apple.com/lookup?id=${ids.join(',')}&country=BR&entity=song`, { timeoutMs: ESPERA_MAX });
+      const porId = new Map(((r && r.results) || []).map((x) => [String(x.trackId), x]));
+      // Na ordem da parada (a 1ª é a mais tocada), com a posição.
+      return ids
+        .map((id, i) => {
+          const t = daApple(porId.get(id));
+          return t ? { ...t, posicao: i + 1, estilo: estiloDoGenero(t.genre) } : null;
+        })
+        .filter(Boolean);
+    });
+
   // Uma fonte fora do ar não derruba a outra.
   // Quem falhou vai na resposta (falhou: ['apple']): o app tenta de novo sozinho em vez de desistir.
   const seguro = (p, nome, falhas) =>
@@ -162,13 +215,28 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
   const sugestoes = async (estilos) => {
     const lista = (estilos || []).filter((e) => BUSCA_POR_ESTILO[e]).slice(0, 3);
     const usar = lista.length ? lista : ['Funk', 'Sertanejo', 'Pop'];
+    const topo = await seguro(parada(), 'parada'); // a parada é uma só para todos os estilos
+    // Indicações: a música certa (mesmo artista e nome) e o clipe dela.
+    const indicadas = await Promise.all(
+      INDICACOES.map(async (m) => {
+        const termo = `${m.artist} ${m.title}`;
+        const [a, y] = await Promise.all([seguro(apple(termo, 10), 'apple'), seguro(youtube(m.clipe || termo, 5), 'youtube')]);
+        // Clipe: o que tem o nome pedido (ex.: "Live Video"); se nenhum tiver, o primeiro.
+        const clipe = (m.clipeTitulo && y.find((v) => m.clipeTitulo.test(v.title))) || y[0];
+        const certa = a.find((t) => normaliza(t.artist).includes(normaliza(m.artist)) && normaliza(t.title).includes(normaliza(m.title)));
+        const marca = (t) => ({ ...t, indicada: true, estilo: m.estilo || t.estilo || null });
+        return { apple: certa ? [marca(certa)] : [], youtube: clipe ? [marca(clipe)] : [] };
+      }),
+    );
     const porEstilo = await Promise.all(
       usar.map(async (e) => {
         // Rodízio: a cada 2 h, outro artista em destaque e outro termo de busca do estilo.
         const vez = Math.floor(agora() / RODIZIO);
         const termos = BUSCA_POR_ESTILO[e];
         const termo = termos[vez % termos.length];
-        const lista = ARTISTAS_DESTAQUE[e] || [];
+        // Destaque: primeiro quem está tocando agora (parada do estilo); depois a lista fixa.
+        const emAlta = topo.filter((t) => t.estilo === e);
+        const lista = [...new Set([...emAlta.map((t) => t.artist).slice(0, 8), ...(ARTISTAS_DESTAQUE[e] || [])])];
         const destaques = lista.length ? [lista[vez % lista.length]] : [];
         const [a, y, ...d] = await Promise.all([
           seguro(apple(termo, 25), 'apple'),
@@ -183,12 +251,25 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
         const comEstilo = (t) => ({ ...t, estilo: e });
         // Novidades: as lançadas mais recentemente (últimos 6 meses) entre as do estilo, logo depois do destaque.
         const seisMeses = new Date(agora() - 183 * 86400000).toISOString().slice(0, 10);
-        const novas = a.filter((t) => t.lancado && t.lancado >= seisMeses).sort((p, q) => (q.lancado > p.lancado ? 1 : -1)).slice(0, 2).map((t) => ({ ...t, novo: true }));
+        // Vale também o que está na parada do estilo (as lançadas há pouco e que estão tocando).
+        const novas = [...emAlta, ...a]
+          .filter((t) => t.lancado && t.lancado >= seisMeses)
+          .sort((p, q) => (q.lancado > p.lancado ? 1 : -1))
+          .filter((t, k, l) => l.findIndex((x) => x.id === t.id) === k)
+          .slice(0, 2)
+          .map((t) => ({ ...t, novo: true }));
         const idsNovas = new Set(novas.map((t) => t.id));
+        // Em alta: até 2 das mais tocadas do estilo agora (girando entre as 6 primeiras).
+        const altaResto = emAlta.filter((t) => !idsNovas.has(t.id)).slice(0, 6);
+        const alta = altaResto.length ? [0, 1].map((k) => altaResto[(vez + k) % altaResto.length]).filter((t, k, l) => l.indexOf(t) === k).map((t) => ({ ...t, emAlta: true })) : [];
+        const usados = new Set([...idsNovas, ...alta.map((t) => t.id)]);
         // O resto do estilo começa num ponto diferente a cada rodízio (a lista não fica sempre igual).
-        const resto = a.filter((t) => !idsNovas.has(t.id));
+        const resto = a.filter((t) => !usados.has(t.id));
         const giro = resto.length ? (vez * 5) % resto.length : 0;
-        const apples = [...d.flatMap((x) => x.apple), ...novas, ...resto.slice(giro), ...resto.slice(0, giro)].slice(0, 8).map(comEstilo);
+        const apples = [...d.flatMap((x) => x.apple), ...novas, ...alta, ...resto.slice(giro), ...resto.slice(0, giro)]
+          .filter((t, k, l) => l.findIndex((x) => x.id === t.id) === k)
+          .slice(0, 8)
+          .map(comEstilo);
         const videos = [...d.flatMap((x) => x.youtube), ...y].slice(0, 3).map(comEstilo);
         return { estilo: e, apple: apples, youtube: videos };
       }),
@@ -200,7 +281,12 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
       for (let i = 0; i < 10; i++) for (const p of porEstilo) if (p[k][i] && !vistos.has(p[k][i].id)) (vistos.add(p[k][i].id), out.push(p[k][i]));
       return out;
     };
-    return { estilos: usar, apple: mistura('apple').slice(0, 15), youtube: mistura('youtube').slice(0, 6), youtubeLigado: !!chaveYt };
+    const primeiro = (k) => {
+      const ind = indicadas.flatMap((x) => x[k]);
+      const ids = new Set(ind.map((t) => t.id));
+      return [...ind, ...mistura(k).filter((t) => !ids.has(t.id))];
+    };
+    return { estilos: usar, apple: primeiro('apple').slice(0, 15), youtube: primeiro('youtube').slice(0, 6), youtubeLigado: !!chaveYt };
   };
 
   return { buscar: buscarTudo, sugestoes, limparCache: () => cache.clear() };
