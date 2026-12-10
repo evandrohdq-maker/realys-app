@@ -50,6 +50,7 @@ import { userFromServer, usarConta } from './src/serverAuth';
 import { AdminSystem, NoteModal, SYSTEM_MAP } from './src/screens/admin/AdminSystem';
 import { WakeWordListener } from './src/wakeWord';
 import { useTemSomAberto } from './src/somAberto';
+import { useLotusPeloFone } from './src/vozFone';
 import { loadVoicePrint } from './src/voicePrint';
 import { loadPanic, panicConfig } from './src/panic';
 import { RideWatcher } from './src/rideRules';
@@ -603,6 +604,8 @@ function Shell({ inviteTick }) {
     .filter((t) => t && canOpenTab(state, t.key))
     .map((t) => ({ key: t.key, Comp: t.Comp }));
   const abrirVoz = useCallback(() => setVoice(true), []);
+  // Segurar o botão do fone (com fio ou Bluetooth) também chama a Lotus (src/vozFone.js).
+  useLotusPeloFone(abrirVoz);
   const telas = [...guardadas, { key: current.key, Comp }];
   // Cada aba guardada fica com o último "explore" que recebeu (pedido de navegação novo vai só para
   // a aba da frente; as escondidas não reagem a ele).

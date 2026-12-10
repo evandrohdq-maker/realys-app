@@ -10,6 +10,29 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
   <application>
+    <!-- Segurar o botão do fone chama a Lotus: o Realyz atende o pedido de assistente de voz do Android.
+         Tela invisível: marca o pedido, traz o Realyz para a frente e fecha (VozFoneActivity.kt). -->
+    <activity
+      android:name="expo.modules.realysupdater.VozFoneActivity"
+      android:exported="true"
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:label="Lotus (Realyz)"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar">
+      <intent-filter>
+        <action android:name="android.intent.action.VOICE_COMMAND" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.speech.action.WEB_SEARCH" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </activity>
     <!-- Fechar o app (arrastar para fora dos apps abertos) encerra o som; minimizar não. -->
     <service
       android:name="expo.modules.realysupdater.TaskWatcherService"
