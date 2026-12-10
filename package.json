@@ -26,6 +26,7 @@
     "expo-document-picker": "*",
     "expo-font": "*",
     "expo-file-system": "*",
+    "expo-network": "~56.0.5",
     "expo-image-manipulator": "*",
     "expo-image-picker": "*",
     "expo-intent-launcher": "*",
