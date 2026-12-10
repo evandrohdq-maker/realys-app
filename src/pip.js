@@ -242,11 +242,10 @@ export function useVideoRotate(active) {
   return { full, enter, exit, toggle: () => (full ? exit() : enter()) };
 }
 
-// ---------- Clipe deitado: gira SÓ o player, nunca a página ----------
-// O app fica sempre em pé. Com o clipe aberto, o Realyz sente pelo sensor do celular quando ele
-// deita: só o player abre em tela cheia, já girado para o lado certo (a página atrás não se mexe).
-// Antes o app inteiro girava junto e, no meio do giro, o Android fechava o Realyz.
-// O nosso botão de tela cheia deita o clipe na hora, mesmo com o celular em pé.
+// ---------- Clipe em tela cheia: gira SÓ o player, nunca a página ----------
+// O app fica sempre em pé. Virar o celular sozinho não faz nada: a tela cheia abre só pelo nosso
+// botão. Com a tela cheia aberta, o player deitado acompanha o lado para onde o celular virar
+// (sentido pelo sensor do celular); a página atrás não se mexe. Sai pelo botão de sair.
 // Devolve { full, angulo (90 ou -90), enter, exit }.
 let Sensor = null;
 if (Platform.OS !== 'web') {
@@ -258,35 +257,30 @@ if (Platform.OS !== 'web') {
 }
 export function useGiroSoDoClipe(active) {
   const inPipNow = usePipState();
-  const [lado, setLado] = useState(0); // 0 em pé; 90 ou -90 deitado
   const [forced, setForced] = useState(false);
-  const [saiu, setSaiu] = useState(false); // saiu da tela cheia deitado: só volta depois de levantar
-  const ultimoLado = useRef(90);
-  const forcedRef = useRef(false);
-  forcedRef.current = forced;
-  const deitouForcado = useRef(false); // tela cheia pelo botão e o celular já deitou
+  const [angulo, setAngulo] = useState(90);
+  const full = !!active && !inPipNow && forced;
+  // Sensor ligado só com a tela cheia aberta: escolhe para que lado o vídeo fica deitado.
   useEffect(() => {
-    if (!active || !Sensor) return undefined;
+    if (!full || !Sensor) return undefined;
     let sub = null;
     let candidato = null;
     let desde = 0;
     try {
-      Sensor.setUpdateInterval(200);
-      sub = Sensor.addListener(({ x = 0, y = 0, z = 0 }) => {
-        // Android: em pé, y ≈ +1; lado direito para baixo, x ≈ -1; lado esquerdo para baixo, x ≈ +1.
-        let novo = null;
-        if (Math.abs(z) > 0.85) return; // deitado na mesa: não decide nada
-        if (Math.abs(x) > 0.7 && Math.abs(x) > Math.abs(y) + 0.25) novo = x < 0 ? -90 : 90;
-        else if (y > 0.7 && y > Math.abs(x) + 0.25) novo = 0;
-        if (novo == null) return;
+      Sensor.setUpdateInterval(250);
+      sub = Sensor.addListener((m) => {
+        const x = (m && m.x) || 0;
+        const y = (m && m.y) || 0;
+        // Android: lado direito para baixo, x ≈ -1; lado esquerdo para baixo, x ≈ +1.
+        if (!(Math.abs(x) > 0.7 && Math.abs(x) > Math.abs(y) + 0.25)) return;
+        const novo = x < 0 ? -90 : 90;
         const agora = Date.now();
         if (novo !== candidato) {
           candidato = novo;
           desde = agora;
           return;
         }
-        if (agora - desde < 350) return; // segurou na posição um instante: vale
-        setLado((v) => (v === novo ? v : novo));
+        if (agora - desde >= 350) setAngulo((v) => (v === novo ? v : novo));
       });
     } catch (e) {}
     return () => {
@@ -294,20 +288,10 @@ export function useGiroSoDoClipe(active) {
         sub && sub.remove();
       } catch (e) {}
     };
-  }, [active]);
+  }, [full]);
   useEffect(() => {
-    if (lado) ultimoLado.current = lado;
-    if (lado === 0) {
-      setSaiu(false);
-      // Entrou pelo botão e já tinha deitado o celular: levantou, sai da tela cheia.
-      if (forcedRef.current && deitouForcado.current) setForced(false);
-      deitouForcado.current = false;
-    } else if (forcedRef.current) deitouForcado.current = true;
-  }, [lado]);
-  useEffect(() => {
-    if (!active) (setForced(false), setSaiu(false));
+    if (!active) setForced(false);
   }, [active]);
-  const full = !!active && !inPipNow && (forced || (lado !== 0 && !saiu));
   useEffect(() => {
     if (!active) return undefined;
     setImmersive(full);
@@ -317,14 +301,5 @@ export function useGiroSoDoClipe(active) {
       setVideoFull(false);
     };
   }, [full, active]);
-  const enter = () => {
-    deitouForcado.current = lado !== 0;
-    setSaiu(false);
-    setForced(true);
-  };
-  const exit = () => {
-    setForced(false);
-    if (lado !== 0) setSaiu(true);
-  };
-  return { full, angulo: lado || ultimoLado.current, enter, exit };
+  return { full, angulo, enter: () => setForced(true), exit: () => setForced(false) };
 }
