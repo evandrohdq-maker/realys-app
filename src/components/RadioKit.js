@@ -121,6 +121,23 @@ export function holdRadio(on) {
   } catch (e) {}
 }
 
+// Microfone ocupado (ditado, assistente, ligação): a rádio/música pausa e volta quando liberar.
+let heldByMic = false;
+export function micHoldRadio(on) {
+  try {
+    if (!livePlayer) return;
+    if (on) {
+      if (livePlayer.playing) {
+        livePlayer.pause();
+        heldByMic = true;
+      }
+    } else if (heldByMic) {
+      heldByMic = false;
+      if (radioNow().status !== 'parado') livePlayer.play();
+    }
+  } catch (e) {}
+}
+
 function Host() {
   const n = useRadioNow();
   const player = EV.useVideoPlayer(null, (p) => {

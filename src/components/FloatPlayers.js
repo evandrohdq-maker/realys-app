@@ -54,6 +54,23 @@ export function hardStopTv() {
   } catch (e) {}
 }
 
+// Microfone ocupado (ditado, assistente, ligação): o canal pausa e volta quando liberar.
+let tvHeldByMic = false;
+export function micHoldTv(on) {
+  try {
+    if (!tvPlayer) return;
+    if (on) {
+      if (tvPlayer.playing) {
+        tvPlayer.pause();
+        tvHeldByMic = true;
+      }
+    } else if (tvHeldByMic) {
+      tvHeldByMic = false;
+      if (tvNow().channel) tvPlayer.play();
+    }
+  } catch (e) {}
+}
+
 // O vídeo do canal. Trocar de canal remonta o player (key = id do canal).
 export function TvVideo({ channel, viewRef, ctl, onPlaying, onFail }) {
   const player = EV.useVideoPlayer({ uri: channel.url, metadata: { title: channel.name, artist: channel.kind === 'clipe' ? 'Clipe no Realyz' : 'TV no Realyz' } }, (p) => {

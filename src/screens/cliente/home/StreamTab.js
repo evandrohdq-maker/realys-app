@@ -16,7 +16,7 @@ import { allRadios, loadRadios, onRadios, stopRadio, playRadio } from '../../../
 import { allTvs, loadTvs, onTvs, saveTv, removeTv, checkTvUrl, playTv, stopTv, setTvDock, askTvFull } from '../../../tv';
 import { conectado } from '../../../serverShop';
 import { syncStations, publishStation, isServerStation, unpublishStation } from '../../../serverStations';
-import { useTvNow, TvVideo, tvVideoOk } from '../../../components/FloatPlayers';
+import { useTvNow, TvVideo, tvVideoOk, useTvDocked } from '../../../components/FloatPlayers';
 import { useTelaAtiva } from '../../../ritmo';
 import { moderateText } from '../../../moderation';
 import { MY_COMPANY_ID } from '../../../data';
@@ -341,6 +341,9 @@ function TvStage({ on, first, onWatch }) {
   const view = useRef(null);
   const tela = useRef(null);
   const tc = useTelaCheiaWeb(tela);
+  // Marca para o Android onde está o vídeo: ao sair do app, só ele encolhe para a janelinha.
+  const docked = useTvDocked(); // a página da TV está à vista (não escondida atrás de outra)
+  const marcarPip = require('../../../pip').usePipRect(tela, !!on && tvVideoOk && !WEB && docked && !inPip);
   useEffect(() => {
     setFailed(false);
     setPlaying(false);
@@ -359,7 +362,7 @@ function TvStage({ on, first, onWatch }) {
   const cover = !on ? logoSource(ch.cover) : null;
   return (
     <View style={st.stage}>
-      <View style={[st.screen, tc.cheia && st.screenCheia]} ref={tela}>
+      <View style={[st.screen, tc.cheia && st.screenCheia]} ref={tela} onLayout={marcarPip} collapsable={false}>
         {on && tvVideoOk && inPip ? (
           <View style={st.screenMsg} />
         ) : on && tvVideoOk ? (

@@ -29,8 +29,9 @@ import { SugestoesExternas, BuscaExterna, ClipeSugerido } from '../../../compone
 import { MinhasColecoesClipes } from '../../../components/ClipesPlayer';
 import { Asset } from 'expo-asset';
 
-// Comercial do próprio Realyz ("Som sem corte", 30 s, voz do Evandro): entra num intervalo sim, outro
-// não, e sempre que não houver artista com pacote. Convida a assinar o Realyz Premium.
+// Comercial do próprio Realyz (30 s: 3 s de abertura + voz do Evandro, com fundo musical): entra num
+// intervalo sim, outro não, e sempre que não houver artista com pacote. Convida a assinar o Realyz
+// Premium. É obrigatório: quem ouve grátis não pode pular, ouve até o fim.
 const COMERCIAL_PREMIUM = require('../../../../assets/comercial-premium.mp3');
 const COMERCIAL_SEG = 30;
 let intervalos = 0;
@@ -549,14 +550,8 @@ export default function MusicTab() {
               <TouchableOpacity style={{ marginTop: 16, backgroundColor: '#F5C542', borderRadius: 14, paddingVertical: 12, alignSelf: 'stretch', alignItems: 'center' }} onPress={() => { subscribePlan(); fimDoAnuncio(); }}>
                 <Text numberOfLines={1} style={{ color: '#0B0D1A', fontWeight: '900', fontSize: 14 }}>Quero o Premium</Text>
               </TouchableOpacity>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
-                <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12.5 }}>Sua música começa em {left} s</Text>
-                {adPassou >= 5 ? (
-                  <TouchableOpacity onPress={fimDoAnuncio} style={{ marginLeft: 12 }}>
-                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12.5 }}>Pular ›</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
+              {/* Sem botão de pular: o comercial do Premium é obrigatório para quem ouve grátis. */}
+              <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12.5, marginTop: 12 }}>Sua música começa em {left} s</Text>
             </View>
           ) : (
           <View style={{ backgroundColor: colors.card, borderRadius: 22, padding: 20, alignItems: 'center' }}>

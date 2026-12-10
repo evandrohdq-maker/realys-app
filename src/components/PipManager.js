@@ -6,14 +6,14 @@
 // (a live volta em tela cheia); fechar no X para o que estava tocando.
 import React, { useEffect, useRef } from 'react';
 import { AppState, useWindowDimensions } from 'react-native';
-import { setAutoPip, usePipState, setPipState, pipState, onNativePip, isInPipNow, liveOpenNow, setPlayingKind, watchTask, smallWindow } from '../pip';
+import { setAutoPip, usePipState, setPipState, pipState, onNativePip, isInPipNow, liveOpenNow, setPlayingKind, watchTask, smallWindow, watchMic, onMicBusy } from '../pip';
 import { useRadioNow, RadioPipView } from './RadioKit';
 import { useTvNow } from './FloatPlayers';
 import { useStore } from '../store';
 import { stopRadio } from '../radio';
 import { stopTv } from '../tv';
-import { hardStopRadio } from './RadioKit';
-import { hardStopTv } from './FloatPlayers';
+import { hardStopRadio, micHoldRadio } from './RadioKit';
+import { hardStopTv, micHoldTv } from './FloatPlayers';
 
 export default function PipManager() {
   const { state, dispatch } = useStore();
@@ -35,6 +35,34 @@ export default function PipManager() {
     setPlayingKind(kind);
     if (kind) watchTask(true);
   }, [kind]);
+
+  // Microfone ou ligação em uso (ditado do teclado, assistente, chamada): pausa a TV e a rádio
+  // e, quando o microfone é liberado, volta a tocar o que estava tocando.
+  const somOn = kind === 'tv' || kind === 'radio';
+  useEffect(() => {
+    if (!somOn) return undefined;
+    watchMic(true);
+    let volta = null;
+    const off = onMicBusy((busy) => {
+      clearTimeout(volta);
+      if (busy) {
+        micHoldTv(true);
+        micHoldRadio(true);
+      } else {
+        volta = setTimeout(() => {
+          micHoldTv(false);
+          micHoldRadio(false);
+        }, 500);
+      }
+    });
+    return () => {
+      clearTimeout(volta);
+      off();
+      watchMic(false);
+      micHoldTv(false);
+      micHoldRadio(false);
+    };
+  }, [somOn]);
 
   useEffect(() => {
     const leave = (closed) => {

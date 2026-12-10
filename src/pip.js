@@ -4,8 +4,8 @@
 // A janelinha abre sozinha ao sair do Realyz (Android 12+) ou pelo botão de janela do player.
 // O próprio Android põe nela os botões de abrir em tela cheia e de fechar, e deixa arrastar.
 // Precisa do APK novo (módulo nativo RealysUpdater); sem ele, nada muda.
-import { useEffect, useState } from 'react';
-import { useWindowDimensions, Platform } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { useWindowDimensions, Platform, PixelRatio } from 'react-native';
 
 let N = null;
 try {
@@ -27,6 +27,60 @@ export const pipOk = () => !!call('canPip');
 export const setAutoPip = (on, kind = 'radio') => call('setAutoPip', !!on, ...(PIP_SHAPE[kind] || PIP_SHAPE.radio));
 export const enterPip = (kind = 'radio') => call('enterPip', ...(PIP_SHAPE[kind] || PIP_SHAPE.radio));
 export const isInPipNow = () => !!call('isInPip');
+
+// Lugar do player na tela: ao sair do app, o Android encolhe só esse pedaço para a janelinha
+// (sem o app inteiro aparecer por um instante). Use: const marcar = usePipRect(ref, ativo);
+// <View ref={ref} onLayout={marcar}>. Sai da tela ou desativa: o lugar é apagado.
+let rectDono = null;
+export function usePipRect(ref, active) {
+  const dono = useRef({ ultimo: '' }).current;
+  const marcar = () => {
+    if (!active || !ref.current || !ref.current.measureInWindow) return;
+    ref.current.measureInWindow((x, y, w, h) => {
+      if (!w || !h) return;
+      const k = PixelRatio.get();
+      const r = [Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)];
+      // Só avisa o Android quando mudou (a página rolou, girou etc.).
+      if (rectDono === dono && dono.ultimo === r.join()) return;
+      rectDono = dono;
+      dono.ultimo = r.join();
+      call('setPipRect', ...r);
+    });
+  };
+  useEffect(() => {
+    if (!active) return undefined;
+    // Confere de novo a cada segundo: a página pode rolar sem o player mudar de tamanho.
+    const t = setTimeout(marcar, 300);
+    const i = setInterval(marcar, 1000);
+    return () => (clearTimeout(t), clearInterval(i));
+  }, [active]);
+  useEffect(
+    () => () => {
+      if (rectDono === dono) {
+        rectDono = null;
+        dono.ultimo = '';
+        call('setPipRect', 0, 0, 0, 0);
+      }
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!active && rectDono === dono) {
+      rectDono = null;
+      dono.ultimo = '';
+      call('setPipRect', 0, 0, 0, 0);
+    }
+  }, [active]);
+  return marcar;
+}
+
+// Microfone ou ligação ocupados (ditado, assistente, chamada): o Android avisa e o app pausa o som.
+export const watchMic = (on) => call('watchMic', !!on);
+export function onMicBusy(fn) {
+  if (!N || !N.addListener) return () => {};
+  const sub = N.addListener('onMicBusy', (e) => fn(!!(e && e.busy)));
+  return () => sub && sub.remove && sub.remove();
+}
 
 // ---------- Estado único "estou na janelinha" ----------
 let inPip = false;

@@ -9,6 +9,7 @@ import android.view.WindowManager
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.util.Rational
+import android.graphics.Rect
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -39,6 +40,51 @@ class RealysUpdaterModule : Module() {
         sendEvent("onBgTick", mapOf("t" to System.currentTimeMillis()))
       } catch (e: Throwable) {}
       tickHandler.postDelayed(this, 1000)
+    }
+  }
+
+  // Onde o player está na tela (px). O Android anima a janelinha a partir daqui: assim, ao sair do
+  // app, só o player encolhe para a janelinha, sem o app inteiro aparecer antes.
+  @Volatile private var pipRect: Rect? = null
+  private var autoOn = false
+  private var autoW = 16
+  private var autoH = 9
+  private fun pipParams(w: Int, h: Int, auto: Boolean?): PictureInPictureParams {
+    val b = PictureInPictureParams.Builder().setAspectRatio(Rational(w, h))
+    pipRect?.let { b.setSourceRectHint(it) }
+    if (auto != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      b.setAutoEnterEnabled(auto)
+      b.setSeamlessResizeEnabled(false)
+    }
+    return b.build()
+  }
+
+  // Microfone ou ligação em uso (ditado do teclado, assistente, outro app gravando, chamada):
+  // avisa o app para pausar a TV/rádio e voltar quando o microfone for liberado.
+  private val micHandler = Handler(Looper.getMainLooper())
+  @Volatile private var micOn = false
+  private var micBusy = false
+  private fun micBusyNow(): Boolean {
+    val am = appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+    val rec = try {
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && am.activeRecordingConfigurations.isNotEmpty()
+    } catch (e: Throwable) {
+      false
+    }
+    val m = am.mode
+    return rec || m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION || m == AudioManager.MODE_RINGTONE
+  }
+  private val micTick: Runnable = object : Runnable {
+    override fun run() {
+      if (!micOn) return
+      val b = micBusyNow()
+      if (b != micBusy) {
+        micBusy = b
+        try {
+          sendEvent("onMicBusy", mapOf("busy" to b))
+        } catch (e: Throwable) {}
+      }
+      micHandler.postDelayed(this, 400)
     }
   }
 
@@ -103,7 +149,7 @@ class RealysUpdaterModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RealysUpdater")
-    Events("onInstallStatus", "onPipChange", "onLiveOverlay", "onRadioNotif", "onBgTick", "onVozFone")
+    Events("onInstallStatus", "onPipChange", "onMicBusy", "onLiveOverlay", "onRadioNotif", "onBgTick", "onVozFone")
 
     OnCreate {
       // Diagnóstico: se o app cair por erro, guarda o motivo num arquivo para mandar ao servidor
@@ -139,6 +185,8 @@ class RealysUpdaterModule : Module() {
     OnDestroy {
       tickOn = false
       tickHandler.removeCallbacks(tick)
+      micOn = false
+      micHandler.removeCallbacks(micTick)
       InstallResultReceiver.listener = null
       VozFoneActivity.listener = null
       LiveOverlay.onAction = null
@@ -184,16 +232,14 @@ class RealysUpdaterModule : Module() {
     // Android 12+: sair do app (botão início) já abre a janelinha sozinho enquanto estiver ligado.
     Function("setAutoPip") { enabled: Boolean, w: Int, h: Int ->
       hookPip()
+      autoOn = enabled
+      autoW = w
+      autoH = h
       val act = appContext.currentActivity
       if (act != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         act.runOnUiThread {
           try {
-            val b = PictureInPictureParams.Builder().setAspectRatio(Rational(w, h))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-              b.setAutoEnterEnabled(enabled)
-              b.setSeamlessResizeEnabled(false)
-            }
-            act.setPictureInPictureParams(b.build())
+            act.setPictureInPictureParams(pipParams(w, h, enabled))
           } catch (e: Throwable) {
             // celular sem suporte: a rádio continua tocando com o controle na barra de notificações
           }
@@ -204,6 +250,31 @@ class RealysUpdaterModule : Module() {
       }
     }
 
+    // Onde está o player na tela (px; largura 0 = sem lugar marcado). Atualiza a janelinha automática.
+    Function("setPipRect") { x: Int, y: Int, w: Int, h: Int ->
+      pipRect = if (w > 0 && h > 0) Rect(x, y, x + w, y + h) else null
+      val act = appContext.currentActivity
+      if (act != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        act.runOnUiThread {
+          try {
+            act.setPictureInPictureParams(pipParams(autoW, autoH, autoOn))
+          } catch (e: Throwable) {}
+        }
+      }
+      true
+    }
+
+    // Liga/desliga o vigia do microfone (só enquanto algo toca).
+    Function("watchMic") { on: Boolean ->
+      micHandler.removeCallbacks(micTick)
+      micOn = on
+      if (on) {
+        micBusy = false
+        micHandler.post(micTick)
+      }
+      true
+    }
+
     // Abre a janelinha agora (botão do player).
     Function("enterPip") { w: Int, h: Int ->
       hookPip()
@@ -211,7 +282,7 @@ class RealysUpdaterModule : Module() {
       if (act != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         act.runOnUiThread {
           try {
-            act.enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(w, h)).build())
+            act.enterPictureInPictureMode(pipParams(w, h, null))
           } catch (e: Throwable) {}
         }
         true
@@ -234,7 +305,7 @@ class RealysUpdaterModule : Module() {
           if (pip && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             act.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
             done = try {
-              act.enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(w, h)).build())
+              act.enterPictureInPictureMode(pipParams(w, h, null))
             } catch (e: Throwable) {
               false
             }
