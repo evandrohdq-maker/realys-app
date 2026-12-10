@@ -3,7 +3,7 @@
 // cadastrou (cor com a bolinha da cor, metragem, tamanho, voltagem…) e a ficha do produto.
 // Com opções, o cliente escolhe antes de pôr no carrinho; a escolha vai junto no pedido.
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, ActivityIndicator, useWindowDimensions, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
@@ -132,20 +132,25 @@ function Sheet({ p }) {
     if (comFrete && String(cep || '').replace(/\D/g, '').length === 8) calcular();
   }, [qty]);
   const lojaFrete = frete && (frete.lojas || [])[0];
-  const w = win.width;
+  // Largura das fotos (o carrossel passa uma por vez). Altura limitada a ~metade da tela: a foto
+  // não toma a tela toda e o nome, o preço e o botão aparecem logo. No computador, a foto fica no
+  // meio, com no máximo 440 px (antes ocupava a janela inteira).
+  const noPc = Platform.OS === 'web' && require('../webFrame').realWidth() >= 900;
+  const w = noPc ? Math.min(win.width, 760) : win.width;
+  const h = Math.round(Math.min(w, win.height * (noPc ? 0.5 : 0.55), noPc ? 440 : 9999));
   return (
     <Modal visible animationType="slide" onRequestClose={closeProduct}>
       <View style={{ flex: 1, backgroundColor: '#fff' }}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 110 + insets.bottom }}>
+        <ScrollView contentContainerStyle={[{ paddingBottom: 110 + insets.bottom }, noPc && { width: '100%', maxWidth: 760, alignSelf: 'center' }]}>
           {/* Vídeo e fotos: arrasta para o lado */}
-          <View style={{ width: w, height: w, backgroundColor: C.soft }}>
+          <View style={{ width: w, height: h, backgroundColor: C.soft, alignSelf: 'center' }}>
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / w))}>
               {slides.length ? slides.map((sl, i) => (
-                <View key={i} style={{ width: w, height: w }}>
-                  {sl.video && EV ? <ProductVideo uri={sl.video} /> : sl.photo ? <Photo uri={sl.photo} style={{ width: w, height: w }} fallback={p.emoji || '📦'} /> : <View style={st.center}><Text style={{ fontSize: 80 }}>{p.emoji || '📦'}</Text></View>}
+                <View key={i} style={{ width: w, height: h }}>
+                  {sl.video && EV ? <ProductVideo uri={sl.video} /> : sl.photo ? <Photo uri={sl.photo} style={{ width: w, height: h }} fit="contain" fallback={p.emoji || '📦'} /> : <View style={st.center}><Text style={{ fontSize: 80 }}>{p.emoji || '📦'}</Text></View>}
                   {sl.video ? <View style={st.vTag}><Ionicons name="videocam" size={12} color="#fff" /><Text style={st.vTagText}>VÍDEO</Text></View> : null}
                 </View>
-              )) : <View style={[st.center, { width: w, height: w }]}><Text style={{ fontSize: 80 }}>{p.emoji || '📦'}</Text></View>}
+              )) : <View style={[st.center, { width: w, height: h }]}><Text style={{ fontSize: 80 }}>{p.emoji || '📦'}</Text></View>}
             </ScrollView>
             <TouchableOpacity onPress={closeProduct} style={[st.back, { top: insets.top + 10 }]} accessibilityLabel="Voltar">
               <Ionicons name="arrow-back" size={20} color="#fff" />
