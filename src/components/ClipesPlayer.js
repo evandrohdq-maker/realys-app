@@ -305,6 +305,8 @@ export function ClipesFloat({ bottom = 150 }) {
     const { AppState } = require('react-native');
     // Só quando o app sai da frente de verdade ('background'). O 'inactive' (aviso do sistema, a
     // tela quase apagando, a cortina de notificações) não para mais o clipe.
+    // No computador (site) não para: trocar de aba ou de site deixa o clipe tocando em segundo plano.
+    if (Platform.OS === 'web') return undefined;
     const sub = AppState.addEventListener('change', (s) => s === 'background' && setParado(true));
     return () => sub.remove();
   }, []);
@@ -446,11 +448,19 @@ export function ClipesFloat({ bottom = 150 }) {
   }
 
   if (!grande) {
-    const w = Math.round(Math.min(320, win.width * 0.8));
+    // Computador: player grande no centro da página (na coluna do meio), e não a janelinha pequena.
+    // Fica na raiz do app: trocar de página no Realyz não para o clipe.
+    let w = Math.round(Math.min(320, win.width * 0.8));
+    let lugar = { right: 10, bottom };
+    // No site o app fica dentro da coluna do meio (a medida da tela já é a da coluna).
+    if (Platform.OS === 'web' && require('../webFrame').realWidth() >= 900) {
+      w = Math.round(Math.min(720, win.width - 40));
+      lugar = { left: Math.round((win.width - w) / 2) - 3, top: 72 };
+    }
     // O YouTube pede o player com pelo menos 200 x 200: abaixo disso, a janelinha ganha faixas pretas.
     const h = Math.max(200, Math.round((w * 9) / 16));
     return (
-      <Floating place={{ right: 10, bottom }} style={[st.jan, { width: w + 6 }]}>
+      <Floating place={lugar} style={[st.jan, { width: w + 6 }]}>
         <View style={st.janTopo}>
           <Ionicons name="move" size={12} color="rgba(255,255,255,0.6)" />
           <Text style={st.janMarca}>Realyz</Text>
