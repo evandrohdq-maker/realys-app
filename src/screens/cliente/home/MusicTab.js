@@ -26,6 +26,22 @@ import { useServerReels, publicarReel } from '../../../serverReels';
 import { useFavs, favList } from '../../../favorites';
 import { SugestoesExternas, BuscaExterna } from '../../../components/MusicaExterna';
 import { MinhasColecoesClipes } from '../../../components/ClipesPlayer';
+import { Asset } from 'expo-asset';
+
+// Comercial do próprio Realyz ("Som sem corte", 30 s, voz do Evandro): entra num intervalo sim, outro
+// não, e sempre que não houver artista com pacote. Convida a assinar o Realyz Premium.
+const COMERCIAL_PREMIUM = require('../../../../assets/comercial-premium.mp3');
+const COMERCIAL_SEG = 30;
+let intervalos = 0;
+async function urlDoComercial() {
+  try {
+    const a = Asset.fromModule(COMERCIAL_PREMIUM);
+    if (!a.localUri && a.downloadAsync) await a.downloadAsync();
+    return a.localUri || a.uri;
+  } catch (e) {
+    return null;
+  }
+}
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
   subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
@@ -71,6 +87,7 @@ export default function MusicTab() {
   // Anúncio de artista (pacote do artista): trecho de até 30 s da música dele, com "Comprar" e "Ver página".
   const [adArt, setAdArt] = useState(null);
   const [adPassou, setAdPassou] = useState(0); // segundos já tocados (pular libera depois de 5 s)
+  const [adCasa, setAdCasa] = useState(false); // comercial do Realyz Premium tocando
   const [pickFor, setPickFor] = useState(null); // faixa para escolher a playlist
   const [openPl, setOpenPl] = useState(null);
   const [newPl, setNewPl] = useState('');
@@ -92,6 +109,7 @@ export default function MusicTab() {
     const t = ad;
     setAd(null);
     setAdArt(null);
+    setAdCasa(false);
     setAdPassou(0);
     if (t) start(t);
   };
@@ -122,16 +140,25 @@ export default function MusicTab() {
       setLeft(AD_SECS);
       setAdPassou(0);
       setAd(t);
+      // Comercial do Realyz Premium: um intervalo sim, outro não (e quando não há artista).
+      const casa = () =>
+        urlDoComercial().then((url) => {
+          if (!url) return;
+          setAdCasa(true);
+          setLeft(COMERCIAL_SEG);
+          playRadio({ id: 'anuncio-realyz-premium', name: 'Realyz Premium', url, logo: null, artist: 'Realyz', anuncio: true, emoji: '⭐' });
+        });
+      if (intervalos++ % 2 === 0) return casa();
       // Tem artista com pacote? O intervalo vira o anúncio dele: toca o trecho da música (até 30 s).
       api('GET', `/artistas/anuncio${state.user && state.user.serverId ? `?eu=${state.user.serverId}` : ''}`)
         .then((r) => {
           const an = r && r.anuncio;
-          if (!an || !an.faixa || !an.faixa.url) return;
+          if (!an || !an.faixa || !an.faixa.url) return casa();
           setAdArt(an);
           setLeft(Math.min(30, an.duracao || 30));
           playRadio({ id: 'anuncio-' + an.faixa.id, name: an.faixa.title, url: cheio(an.faixa.url), logo: cheio(an.faixa.albumCover || an.faixa.cover) || null, artist: an.artista, start: an.inicio || 0, anuncio: true, emoji: '🎵' });
         })
-        .catch(() => {});
+        .catch(() => casa());
     });
     return () => setAdHook(null);
   }, []);
@@ -505,6 +532,24 @@ export default function MusicTab() {
                 {adPassou >= 5 ? (
                   <TouchableOpacity onPress={fimDoAnuncio} style={{ marginLeft: 12 }}>
                     <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12.5 }}>Pular ›</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+          ) : adCasa ? (
+            <View style={{ backgroundColor: '#0B0D1A', borderRadius: 22, padding: 22, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(245,197,66,0.45)' }}>
+              <Text style={{ color: 'rgba(255,255,255,0.6)', fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>REALYZ</Text>
+              <Ionicons name="star" size={46} color="#F5C542" style={{ marginVertical: 10 }} />
+              <Text style={{ color: '#F5C542', fontWeight: '900', fontSize: 22, textAlign: 'center' }}>Realyz Premium</Text>
+              <Text style={{ color: '#fff', fontSize: 14, textAlign: 'center', marginTop: 6 }}>Som sem corte. Offline, no carro, no paredão e na TV.</Text>
+              <TouchableOpacity style={{ marginTop: 16, backgroundColor: '#F5C542', borderRadius: 14, paddingVertical: 12, alignSelf: 'stretch', alignItems: 'center' }} onPress={() => { subscribePlan(); fimDoAnuncio(); }}>
+                <Text numberOfLines={1} style={{ color: '#0B0D1A', fontWeight: '900', fontSize: 14 }}>Quero o Premium</Text>
+              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+                <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12.5 }}>Sua música começa em {left} s</Text>
+                {adPassou >= 5 ? (
+                  <TouchableOpacity onPress={fimDoAnuncio} style={{ marginLeft: 12 }}>
+                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12.5 }}>Pular ›</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
