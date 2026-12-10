@@ -33,7 +33,31 @@ export const closeProduct = () => openProduct(null);
 // O produto precisa da tela antes do carrinho? Sim quando tem opções para escolher, e sempre que é
 // produto de loja de verdade que não é comida: o cliente vê o frete e o prazo antes de pôr no carrinho.
 let estado = null; // o ProductSheetHost guarda o estado do app aqui (para saber se a loja é de comida)
-export const temFrete = (p, st = estado) => !!(p && isServerId(p.id) && !isFoodStore(storeOf(st || { stores: [] }, p.storeId)));
+// Produto de exemplo (lojas de demonstração, fora de comida) também mostra o frete, com valores de
+// exemplo, para dar para ver como funciona antes de ter lojas reais cadastradas.
+export const temFrete = (p, st = estado) => !!(p && !isFoodStore(storeOf(st || { stores: [] }, p.storeId)) && (isServerId(p.id) || !p.food));
+const freteExemplo = (p) => !!(p && !isServerId(p.id));
+// Cotação de exemplo: preço e prazo crescem com a distância (pelo 1º dígito do CEP; a loja de exemplo
+// despacha de Passo Fundo/RS, CEP 99…). Só para demonstração: nada disso é cobrado.
+function cotacaoExemplo(p, qty, cep) {
+  const regiao = Number(String(cep)[0]);
+  const dist = Math.abs(9 - regiao); // 0 = RS/SC, 9 = SP capital
+  const peso = Math.max(1, qty);
+  const r = (x) => +x.toFixed(2);
+  return {
+    ligado: true,
+    exemplo: true,
+    lojas: [{
+      companyId: 'exemplo',
+      company: 'Loja de exemplo',
+      opcoes: [
+        { id: 'ex-pac', nome: 'Correios PAC', preco: r(18.9 + dist * 2.4 + (peso - 1) * 3.5), prazoDias: 4 + Math.ceil(dist * 0.9) },
+        { id: 'ex-jadlog', nome: 'Jadlog .Package', preco: r(16.5 + dist * 2.9 + (peso - 1) * 3), prazoDias: 5 + Math.ceil(dist * 0.8) },
+        { id: 'ex-sedex', nome: 'Correios SEDEX', preco: r(29.9 + dist * 4.1 + (peso - 1) * 5), prazoDias: 1 + Math.ceil(dist * 0.4) },
+      ].sort((a, b) => a.preco - b.preco),
+    }],
+  };
+}
 export const needsChoice = (p) => !!(p && ((p.options && p.options.length) || temFrete(p)));
 
 function ProductVideo({ uri }) {
@@ -74,7 +98,7 @@ function Sheet({ p }) {
     if (left <= 0) return;
     if (missing.length) return Alert.alert('Falta escolher', `Escolha ${missing.map((g) => g.name.toLowerCase()).join(' e ')} antes de pôr no carrinho.`);
     dispatch({ type: 'ADD_TO_CART', productId: p.id, qty, options: p.options && p.options.length ? picked : undefined });
-    if (frete && opcao && frete.lojas && frete.lojas[0]) preferirFrete(frete.lojas[0].companyId, opcao.nome);
+    if (frete && !frete.exemplo && opcao && frete.lojas && frete.lojas[0]) preferirFrete(frete.lojas[0].companyId, opcao.nome);
     closeProduct();
     Alert.alert('No carrinho 🛒', `${qty} × ${p.name}${Object.keys(picked).length ? `\n${Object.entries(picked).map(([k, v]) => `${k}: ${v}`).join(' · ')}` : ''}`);
   };
@@ -92,7 +116,7 @@ function Sheet({ p }) {
     setCalculando(true);
     guardarCep(d);
     try {
-      const r = await cotarFreteProduto(p.id, qty, d);
+      const r = freteExemplo(p) ? cotacaoExemplo(p, qty, d) : await cotarFreteProduto(p.id, qty, d);
       setFrete(r);
       const l = (r.lojas || [])[0];
       setOpcao(l && l.opcoes && l.opcoes.length ? l.opcoes[0] : null);
@@ -243,6 +267,7 @@ function Sheet({ p }) {
                   </View>
                 ) : null}
                 {lojaFrete && lojaFrete.estimado ? <Text style={st.freteNota}>Calculado com uma caixa padrão (a loja não informou as medidas).</Text> : null}
+                {frete && frete.exemplo ? <Text style={[st.freteNota, { color: '#8A5A0B' }]}>Exemplo: produto de demonstração, valores ilustrativos. Nas lojas reais o frete vem das transportadoras.</Text> : null}
                 <Text style={st.freteNota}>No carrinho você confirma a entrega e o endereço. O valor final é conferido de novo na hora do pedido.</Text>
               </View>
             ) : null}

@@ -119,12 +119,16 @@ function FormEndereco({ inicial, onSalvar, onCancelar }) {
 }
 
 // Perfil › Endereços de entrega.
-export function MeusEnderecos({ visible, onClose }) {
+export function MeusEnderecos({ visible, onClose, novoDireto }) {
   const { state, dispatch } = useStore();
   const insets = useSafeAreaInsets();
   const [editando, setEditando] = useState(null); // null | 'novo' | endereço
   const lista = state.enderecos || [];
   const fechar = () => (setEditando(null), onClose());
+  // Aberto pelo carrinho sem nenhum endereço: já começa no formulário de endereço novo.
+  React.useEffect(() => {
+    if (visible && novoDireto && !lista.length) setEditando('novo');
+  }, [visible]);
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={() => (editando ? setEditando(null) : fechar())}>
       <KeyboardLift style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -141,6 +145,7 @@ export function MeusEnderecos({ visible, onClose }) {
             onSalvar={(e) => {
               dispatch({ type: 'ENDERECO_SALVAR', endereco: editando === 'novo' ? e : { ...e, id: editando.id } });
               setEditando(null);
+              if (novoDireto) onClose(); // veio do carrinho: volta direto para a compra
             }}
           />
         ) : (
