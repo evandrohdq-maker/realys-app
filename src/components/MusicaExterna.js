@@ -11,7 +11,7 @@ import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { Photo } from './ui';
-import ClipesPlayer from './ClipesPlayer';
+import { abrirClipes } from './ClipesPlayer';
 import { radioNow, onRadioNow } from '../radio';
 import { pauseRadio } from './RadioKit';
 import { sugestoesExternas, buscarExterna } from '../music';
@@ -177,7 +177,6 @@ function CartaoYoutube({ t, onAbrir }) {
 }
 function Faixas({ titulo, sub, apple = [], youtube = [] }) {
   const tocandoId = usePreviaAtual();
-  const [clipe, setClipe] = useState(null); // índice do clipe aberto (a fila é a lista toda)
   if (!apple.length && !youtube.length) return null;
   return (
     <View style={{ marginTop: 6, marginBottom: 4 }}>
@@ -195,13 +194,47 @@ function Faixas({ titulo, sub, apple = [], youtube = [] }) {
       {youtube.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 6 }}>
           {youtube.map((t) => (
-            <CartaoYoutube key={t.id} t={t} onAbrir={() => setClipe(youtube.indexOf(t))} />
+            <CartaoYoutube key={t.id} t={t} onAbrir={() => abrirClipes(youtube, youtube.indexOf(t))} />
           ))}
         </ScrollView>
       ) : null}
-      {/* Player de clipes do Realyz: um atrás do outro, coleções, Bluetooth e Passar na TV. */}
-      <ClipesPlayer fila={youtube} indice={clipe} onFechar={() => setClipe(null)} />
     </View>
+  );
+}
+
+// Topo das Músicas: um clipe que o Realyz indica (pelo gosto da pessoa). Um toque abre o player de
+// clipes e os outros sugeridos vêm em seguida, um atrás do outro.
+export function ClipeSugerido() {
+  const [r, setR] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    sugestoesExternas().then((x) => vivo && setR(x)).catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const yt = (r && r.youtube) || [];
+  if (!yt.length) return null;
+  const c = yt[0];
+  return (
+    <TouchableOpacity onPress={() => abrirClipes(yt, 0)} activeOpacity={0.88} style={st.sug} accessibilityLabel={`Assistir o clipe indicado: ${c.title}`}>
+      <View style={st.sugCapa}>
+        {c.cover ? <Photo uri={c.cover} style={StyleSheet.absoluteFill} /> : null}
+        <View style={st.sugPlay}>
+          <Ionicons name="play" size={22} color="#0B0D1A" style={{ marginLeft: 3 }} />
+        </View>
+        <View style={st.sugSelo}>
+          <Text style={st.sugSeloT}>REALYZ INDICA</Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={st.sugT} numberOfLines={1}>{c.title}</Text>
+          <Text style={st.sugS} numberOfLines={1}>{c.artist}{yt.length > 1 ? ` · e mais ${yt.length - 1} clipes em seguida` : ''}</Text>
+        </View>
+        <Ionicons name="logo-youtube" size={20} color="#FF0000" />
+      </View>
+    </TouchableOpacity>
   );
 }
 
@@ -297,6 +330,13 @@ const st = StyleSheet.create({
   selo: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: '#000', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, marginTop: 6 },
   seloT: { color: '#fff', fontSize: 11, fontWeight: '700', marginLeft: 4 },
   cardYt: { width: 200, marginRight: 10 },
+  sug: { marginBottom: 12, borderRadius: 16, borderWidth: 2, borderColor: '#F5C542', backgroundColor: '#0B0D1A', overflow: 'hidden', elevation: 4, shadowColor: '#A8843A', shadowOpacity: 0.3, shadowRadius: 8 },
+  sugCapa: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#14120E', alignItems: 'center', justifyContent: 'center' },
+  sugPlay: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#F5C542', alignItems: 'center', justifyContent: 'center' },
+  sugSelo: { position: 'absolute', left: 10, top: 10, backgroundColor: 'rgba(11,13,26,0.85)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: '#F5C542' },
+  sugSeloT: { color: '#F5C542', fontWeight: '900', fontSize: 10.5, letterSpacing: 1 },
+  sugT: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  sugS: { color: 'rgba(255,255,255,0.65)', fontSize: 11.5, marginTop: 2 },
   capaYt: { width: 200, height: 112, borderRadius: 12, overflow: 'hidden', backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' },
   ytPlay: { width: 52, height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
   pp: { backgroundColor: colors.card, borderRadius: 14, padding: 12, marginTop: 8, borderWidth: 1, borderColor: colors.border },

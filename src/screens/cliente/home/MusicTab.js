@@ -24,8 +24,8 @@ import { usePublicarComo } from '../../../serverPaginas';
 import ReelsStrip from '../../../components/ReelsStrip';
 import { useServerReels, publicarReel } from '../../../serverReels';
 import { useFavs, favList } from '../../../favorites';
-import { SugestoesExternas, BuscaExterna } from '../../../components/MusicaExterna';
-import { MinhasColecoesClipes, abrirBluetooth, passarNaTv } from '../../../components/ClipesPlayer';
+import { SugestoesExternas, BuscaExterna, ClipeSugerido } from '../../../components/MusicaExterna';
+import { MinhasColecoesClipes } from '../../../components/ClipesPlayer';
 import { Asset } from 'expo-asset';
 
 // Comercial do próprio Realyz ("Som sem corte", 30 s, voz do Evandro): entra num intervalo sim, outro
@@ -257,8 +257,8 @@ export default function MusicTab() {
 
   return (
     <View>
-      {/* Player da página: a música escolhida fica aqui (troca junto quando passa para a próxima). */}
-      <MusicPagePlayer fila={gallery} onPlaylist={setPickFor} />
+      {/* Topo: um clipe que o Realyz indica. A música tocando fica na barrinha de baixo (todas as telas). */}
+      <ClipeSugerido />
       {/* Plano: ouvir é grátis com propaganda; o Premium tira a propaganda (3 meses grátis). */}
       <View style={st.plan}>
         <Ionicons name={plan.on ? 'sparkles' : 'megaphone-outline'} size={18} color={colors.text} />
@@ -979,84 +979,6 @@ function ArtistArea() {
 
 // Player fixo no topo das Músicas, como o da rádio: a música que a pessoa escolhe sobe para cá e troca
 // junto quando passa para a próxima. Minimizar: ele sai daqui e vira o playerzinho do cabeçalho.
-function MusicPagePlayer({ fila, onPlaylist }) {
-  const n = useRadioNow();
-  const pp = usePagePlayer();
-  const ativa = useTelaAtiva();
-  // Avisa o cabeçalho só enquanto as Músicas estão na frente (a aba guardada atrás não conta).
-  useEffect(() => {
-    setPagePlayerOn(ativa !== false);
-    return () => setPagePlayerOn(false);
-  }, [ativa]);
-  useEffect(() => setPagePlayerMin(false), []); // abriu as Músicas: o player aparece aberto
-  const ehMusica = !!(n.radio && n.radio.track && n.status !== 'parado');
-  const anuncio = !!(n.radio && n.radio.anuncio && n.status !== 'parado');
-  const t = ehMusica ? trackById(n.radio.id) || { id: n.radio.id, title: n.radio.name, artist: n.radio.artist, cover: typeof n.radio.logo === 'string' ? n.radio.logo : null, emoji: '🎵' } : lastTrack() || fila[0];
-  if (!t) return null;
-  if (pp.min) {
-    return (
-      <TouchableOpacity style={st.ppVolta} onPress={() => setPagePlayerMin(false)} accessibilityLabel="Abrir o player aqui na página">
-        <Ionicons name="chevron-down" size={16} color={colors.text} />
-        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12.5, marginLeft: 6 }} numberOfLines={1}>Abrir o player aqui</Text>
-      </TouchableOpacity>
-    );
-  }
-  const tocando = ehMusica && n.status === 'tocando';
-  const pausada = ehMusica && n.status === 'pausado';
-  const carregando = ehMusica && n.status === 'carregando';
-  const tag = anuncio ? 'PROPAGANDA' : !ehMusica ? 'ESCOLHA E OUÇA' : carregando ? 'CONECTANDO…' : pausada ? 'PAUSADA' : n.status === 'erro' ? 'NÃO FOI POSSÍVEL TOCAR' : 'TOCANDO AGORA';
-  const tocarPausar = () => {
-    if (!ehMusica) return playTrack(t, fila.some((x) => x.id === t.id) ? fila : [t]);
-    if (n.status === 'erro') return startTrack(t);
-    return pausada ? resumeRadio() : pauseRadio();
-  };
-  const cur = ehMusica ? n.radio : null;
-  return (
-    <View style={st.pp}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <TouchableOpacity onPress={() => t.artist && openArtist(t.artist, t.artistId)} activeOpacity={0.85} style={st.ppCapa} accessibilityLabel={`Abrir o perfil de ${t.artist || 'artista'}`}>
-          {t.cover ? <Photo uri={t.cover} style={StyleSheet.absoluteFill} fallback={t.emoji} /> : <Text style={{ fontSize: 30 }}>{t.emoji || '🎵'}</Text>}
-        </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 12, minWidth: 0 }}>
-          <Text style={st.ppTag} numberOfLines={1}>{tag}</Text>
-          <Text style={st.ppNome} numberOfLines={1}>{t.title}</Text>
-          <Text onPress={() => t.artist && openArtist(t.artist, t.artistId)} style={st.ppArtista} numberOfLines={1}>{[t.artist, t.genre].filter(Boolean).join(' · ')}</Text>
-        </View>
-        {/* Minimizar: a música continua e vai para o playerzinho do cabeçalho. */}
-        <TouchableOpacity onPress={() => setPagePlayerMin(true)} style={st.ppMin} hitSlop={8} accessibilityLabel="Minimizar o player">
-          <Ionicons name="chevron-up" size={18} color={colors.text} />
-        </TouchableOpacity>
-      </View>
-      <View style={st.ppCtrl}>
-        <FavHeart kind="music" item={t} size={20} style={st.ppBtn} />
-        <TouchableOpacity onPress={() => cur && prevTrack(cur)} disabled={!cur || anuncio} style={[st.ppBtn, (!cur || anuncio) && { opacity: 0.35 }]} accessibilityLabel="Música anterior">
-          <Ionicons name="play-skip-back" size={22} color={colors.text} />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={tocarPausar} disabled={anuncio} style={[st.ppPlay, anuncio && { opacity: 0.4 }]} accessibilityLabel={tocando || carregando ? `Pausar ${t.title}` : `Tocar ${t.title}`}>
-          <Ionicons name={tocando || carregando ? 'pause' : 'play'} size={26} color="#fff" style={tocando || carregando ? null : { marginLeft: 3 }} />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => cur && nextTrack(cur)} disabled={!cur || anuncio} style={[st.ppBtn, (!cur || anuncio) && { opacity: 0.35 }]} accessibilityLabel="Próxima música">
-          <Ionicons name="play-skip-forward" size={22} color={colors.text} />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => onPlaylist(t)} style={st.ppBtn} accessibilityLabel="Adicionar a uma playlist">
-          <Ionicons name="add-circle-outline" size={22} color={colors.text} />
-        </TouchableOpacity>
-      </View>
-      {/* Som na caixa, no fone ou no carro (Bluetooth) e na TV (espelhar a tela). */}
-      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 8 }}>
-        <TouchableOpacity onPress={abrirBluetooth} style={st.ppExtra} accessibilityLabel="Ligar no Bluetooth (caixa de som, fone ou carro)">
-          <Ionicons name="bluetooth" size={16} color="#A8843A" />
-          <Text style={st.ppExtraT}>Bluetooth</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={passarNaTv} style={st.ppExtra} accessibilityLabel="Passar na TV">
-          <Ionicons name="tv-outline" size={16} color="#A8843A" />
-          <Text style={st.ppExtraT}>Passar na TV</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-}
-
 const st = StyleSheet.create({
   pp: { backgroundColor: '#FFF8E4', borderRadius: 20, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#EAD7A4' },
   ppCapa: { width: 72, height: 72, borderRadius: 14, overflow: 'hidden', backgroundColor: '#F6EBCB', alignItems: 'center', justifyContent: 'center' },
