@@ -248,6 +248,12 @@ export function ClipesFloat({ bottom = 150 }) {
   const [i, setI] = useState(null);
   const [grande, setGrande] = useState(false);
   const [mini, setMini] = useState(false); // minimizado: bolinha dourada (o clipe pausa e volta do mesmo ponto)
+  const [parado, setParado] = useState(false); // saiu do app: o clipe para; o play continua de onde estava
+  useEffect(() => {
+    const { AppState } = require('react-native');
+    const sub = AppState.addEventListener('change', (s) => s !== 'active' && setParado(true));
+    return () => sub.remove();
+  }, []);
   const [comercial, setComercial] = useState(false);
   const [, mexeu] = useState(0);
   const [porNaColecao, setPorNaColecao] = useState(null);
@@ -257,6 +263,7 @@ export function ClipesFloat({ bottom = 150 }) {
     setI(ab.indice);
     setGrande(false);
     setMini(false);
+    setParado(false);
   }, [ab.n]);
   // Um som de cada vez: abriu um clipe, para a prévia, pausa a música e fecha a TV ao vivo.
   useEffect(() => {
@@ -283,6 +290,7 @@ export function ClipesFloat({ bottom = 150 }) {
       setComercial(true);
     } else setComercial(false);
   }, [i]);
+  useEffect(() => setParado(false), [i]);
   const c = i != null ? fila[i] : null;
   if (!c) return null;
   const temAnterior = i > 0;
@@ -303,7 +311,18 @@ export function ClipesFloat({ bottom = 150 }) {
     ]);
   };
   const naColecao = (state.clipesColecoes || []).some((k) => k.itens.some((x) => x.id === c.id));
-  const video = comercial ? <ComercialRealyz key={`c${i}-${ab.n}`} grande={grande} onFim={() => setComercial(false)} /> : <VideoYoutube videoId={c.videoId} onFim={proximo} />;
+  const video = comercial ? (
+    <ComercialRealyz key={`c${i}-${ab.n}`} grande={grande} onFim={() => setComercial(false)} />
+  ) : parado ? (
+    <TouchableOpacity onPress={() => setParado(false)} activeOpacity={0.9} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' }} accessibilityLabel={`Tocar ${c.title}`}>
+      {c.cover ? <Photo uri={c.cover} style={[StyleSheet.absoluteFill, { opacity: 0.7 }]} /> : null}
+      <View style={st.bolaPlay2}>
+        <Ionicons name="play" size={26} color="#0B0D1A" style={{ marginLeft: 3 }} />
+      </View>
+    </TouchableOpacity>
+  ) : (
+    <VideoYoutube videoId={c.videoId} onFim={proximo} />
+  );
 
   if (mini) {
     // O YouTube não deixa o clipe tocar escondido: minimizado, ele pausa; tocar na bolinha volta do mesmo ponto.
@@ -463,6 +482,7 @@ const st = StyleSheet.create({
   icone: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   video: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
   moldura: { marginHorizontal: 8, borderWidth: 2, borderColor: OURO, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000', shadowColor: OURO, shadowOpacity: 0.5, shadowRadius: 12, elevation: 6 },
+  bolaPlay2: { width: 56, height: 56, borderRadius: 28, backgroundColor: OURO, alignItems: 'center', justifyContent: 'center' },
   bola: { width: 64, height: 64, borderRadius: 32, overflow: 'hidden', borderWidth: 2, borderColor: OURO, backgroundColor: '#0B0D1A', elevation: 10, shadowColor: OURO, shadowOpacity: 0.5, shadowRadius: 8 },
   bolaPlay: { position: 'absolute', left: 18, top: 18, width: 26, height: 26, borderRadius: 13, backgroundColor: OURO, alignItems: 'center', justifyContent: 'center' },
   bolaX: { position: 'absolute', right: 2, top: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
