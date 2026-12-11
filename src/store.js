@@ -2501,9 +2501,22 @@ export function StoreProvider({ children }) {
         // Aparelho com perfil salvo antes desta versão (sem data): vale o lado mais preenchido.
         const serverWins = srv && srv.data && (localAt ? srv.updatedAt > localAt : richness(srv.data) >= richness(localData));
         if (srv && srv.updatedAt) srvAt.current = srv.updatedAt;
-        if (serverWins) dispatch({ type: 'LOAD_PROFILE', data: srv.data });
+        // Coleções (de clipes e de salvos) feitas neste aparelho que ainda não chegaram na conta não se
+        // perdem: juntam com as da conta (pelo id).
+        const juntar = (dosrv, daqui) => {
+          const l = Array.isArray(dosrv) ? dosrv : [];
+          const extra = (Array.isArray(daqui) ? daqui : []).filter((x) => x && x.id && !l.some((y) => y && y.id === x.id));
+          return extra.length ? [...l, ...extra] : dosrv;
+        };
+        let juntou = false;
+        if (serverWins) {
+          const dados = localData ? { ...srv.data, clipesColecoes: juntar(srv.data.clipesColecoes, localData.clipesColecoes), colecoes: juntar(srv.data.colecoes, localData.colecoes) } : srv.data;
+          juntou = dados.clipesColecoes !== srv.data.clipesColecoes || dados.colecoes !== srv.data.colecoes;
+          dispatch({ type: 'LOAD_PROFILE', data: dados });
+        }
         // Servidor sem nada ainda: o que já está neste aparelho sobe na primeira vez.
-        syncBase.current = !canSync(state.user) ? null : !(srv && srv.data) ? 'vazio' : serverWins ? 'servidor' : 'subir';
+        // Juntou coleções deste aparelho: elas sobem para a conta (o resto já é igual ao servidor).
+        syncBase.current = !canSync(state.user) ? null : !(srv && srv.data) ? 'vazio' : serverWins ? (juntou ? JSON.stringify({ ...srv.data, clipesColecoes: srv.data.clipesColecoes || [], colecoes: srv.data.colecoes || [] }) : 'servidor') : 'subir';
       })
       .finally(() => {
         if (!alive) return;
@@ -2549,9 +2562,33 @@ export function StoreProvider({ children }) {
         if (mural) dispatch({ type: 'MURAL_SET', mural });
         return;
       }
-      pushProfile(data)
+      // Antes de subir, confere se outro aparelho mudou a conta nesse meio tempo. Se mudou, junta:
+      // fica o que ESTE aparelho mudou (comparando com a última versão igual ao servidor) e o resto
+      // vem do outro aparelho. Antes o perfil inteiro deste aparelho apagava o que o outro tinha feito
+      // (ex.: a coleção de clipes criada no celular sumia porque o site subiu a versão dele).
+      let subir = data;
+      let jsonSubir = json;
+      try {
+        const srv = await pullProfile(srvAt.current);
+        if (srv && !srv.igual && srv.data && srv.updatedAt > srvAt.current) {
+          let base = {};
+          try {
+            base = syncBase.current && syncBase.current[0] === '{' ? JSON.parse(syncBase.current) : {};
+          } catch (e) {}
+          subir = { ...srv.data };
+          Object.keys(data).forEach((k) => {
+            if (JSON.stringify(data[k]) !== JSON.stringify(base[k])) subir[k] = data[k];
+          });
+          jsonSubir = JSON.stringify(subir);
+          srvAt.current = srv.updatedAt;
+          // Este aparelho passa a ter também o que veio do outro.
+          syncBase.current = 'servidor';
+          dispatch({ type: 'LOAD_PROFILE', data: subir });
+        }
+      } catch (e) {}
+      pushProfile(subir)
         .then((r) => {
-          syncBase.current = json;
+          syncBase.current = jsonSubir;
           if (r && r.updatedAt) srvAt.current = r.updatedAt;
         })
         .catch(() => {})
