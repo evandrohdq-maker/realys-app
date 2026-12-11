@@ -9,7 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert, useWindowDimensions, Platform } from 'react-native';
 import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
-import Floating from './Floating';
+import Floating, { AlcaMover } from './Floating';
 import { Photo } from './ui';
 import EstiloIcone from './EstiloIcone';
 import { useStore } from '../store';
@@ -193,7 +193,11 @@ export function TvFloat({ bottom = 150 }) {
       {full && !inPip ? <TouchableOpacity activeOpacity={1} style={StyleSheet.absoluteFill} onPress={() => setUi((v) => !v)} accessibilityLabel="Mostrar os controles" /> : null}
       {/* Em cima: nome do canal e os botões da janela (na janelinha do Android, os botões são dele) */}
       {!showUi ? null : <View style={[st.top, full && st.topFull, side]}>
-        {full ? null : <Ionicons name="move" size={13} color="rgba(255,255,255,0.75)" />}
+        {full ? null : (
+          <AlcaMover style={{ padding: 4 }}>
+            <Ionicons name="move" size={14} color="rgba(255,255,255,0.75)" />
+          </AlcaMover>
+        )}
         <Text style={[st.name, full && st.nameFull]} numberOfLines={1}>{ch.name}</Text>
         <FavHeart kind="tv" item={ch} size={15} color="#fff" style={st.btn} hitSlop={6} />
         {/* Próximo canal (do mesmo tipo, se houver; senão o próximo da lista). */}

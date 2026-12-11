@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../responsive';
 import { useStore } from '../store';
 import { Photo } from './ui';
-import Floating from './Floating';
+import Floating, { AlcaMover } from './Floating';
 
 let WebView = null;
 if (Platform.OS !== 'web') {
@@ -538,7 +538,9 @@ export function ClipesFloat({ bottom = 150 }) {
     return (
       <Floating place={lugar} style={[st.jan, { width: w + 6 }]}>
         <View style={st.janTopo}>
-          <Ionicons name="move" size={12} color="rgba(255,255,255,0.6)" />
+          <AlcaMover style={{ padding: 4 }}>
+            <Ionicons name="move" size={14} color="rgba(255,255,255,0.75)" />
+          </AlcaMover>
           <Text style={st.janMarca}>Realyz</Text>
           <Text style={st.janNome} numberOfLines={1}>{comercial ? 'Comercial' : c.title}</Text>
           <TouchableOpacity onPress={() => setMini(true)} style={st.janBtn} hitSlop={6} accessibilityLabel="Minimizar o clipe (pausa e volta do mesmo ponto)">
