@@ -56,8 +56,62 @@ const SEGS = [
   ['playlists', 'Playlists'],
   ['compradas', 'Compradas'],
   ['offline', 'Offline'],
-  ['artista', 'Sou artista'],
 ];
+// "Sou artista" saiu da fileira de abas: os músicos entram pelo convite "Palco aberto" (galeria).
+
+// Artista em destaque: quem marcou destaque (pacote) vem primeiro; sem isso, roda um por dia.
+function ArtistaDestaque({ artistas, onAbrir }) {
+  const reais = (artistas || []).filter((a) => a && a.id);
+  if (!reais.length) return null;
+  const pagos = reais.filter((a) => a.destaque);
+  const lista = pagos.length ? pagos : reais;
+  const a = lista[Math.floor(Date.now() / 86400000) % lista.length];
+  const info = [(a.tipos || [])[0], a.musicas ? `${a.musicas} música${a.musicas === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
+  return (
+    <TouchableOpacity activeOpacity={0.9} onPress={() => onAbrir(a)} style={st.destaque} accessibilityLabel={`Artista em destaque: ${a.nome}. Ouvir agora`}>
+      <View style={st.destaqueFoto}>
+        {a.foto || a.capaAlbum ? <Photo uri={a.foto || a.capaAlbum} style={StyleSheet.absoluteFill} /> : <Ionicons name="mic" size={40} color="#F5C331" />}
+      </View>
+      <View style={{ flex: 1, minWidth: 0, marginLeft: 14 }}>
+        <Text style={st.destaqueSelo}>★ ARTISTA EM DESTAQUE</Text>
+        <Text style={st.destaqueNome} numberOfLines={1}>{a.nome}</Text>
+        {info ? <Text style={st.destaqueInfo} numberOfLines={1}>{info}</Text> : null}
+        <View style={st.destaqueBtn}>
+          <Ionicons name="play" size={14} color="#0B1124" />
+          <Text style={st.destaqueBtnT}>Ouvir agora</Text>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+// Convite para os músicos: no lugar da aba "Sou artista". Leva para a área do artista (publicar,
+// preço, Reels, shows) e dá para chamar outro músico pelo WhatsApp.
+function PalcoAberto({ onPublicar }) {
+  const convidar = () => {
+    const { SHARE_BASE } = require('../../../compartilhar');
+    require('react-native')
+      .Share.share({ message: `🎤 Bora pro palco? No Realyz você publica suas músicas, define o preço de cada uma, posta Reels com o seu som e é contratado para shows. Cria a sua conta: ${SHARE_BASE}` })
+      .catch(() => {});
+  };
+  return (
+    <View style={st.palco}>
+      <Text style={st.palcoSelo}>PALCO ABERTO</Text>
+      <Text style={st.palcoT}>Seu som merece ser ouvido.</Text>
+      <Text style={st.palcoS}>Publique suas músicas e venda direto para quem ouve: você define o preço, posta Reels com o seu som e é encontrado para shows.</Text>
+      <View style={{ flexDirection: 'row', marginTop: 12 }}>
+        <TouchableOpacity onPress={onPublicar} style={st.palcoBtn} accessibilityLabel="Sou músico: publicar minha música">
+          <Ionicons name="mic" size={15} color="#0B1124" />
+          <Text style={st.palcoBtnT}>Publicar minha música</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={convidar} style={st.palcoBtn2} accessibilityLabel="Convidar um músico pelo WhatsApp">
+          <Ionicons name="person-add-outline" size={15} color="#F5C331" />
+          <Text style={st.palcoBtn2T}>Convidar</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
 const short = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace('.0', '').replace('.', ',')} mil` : String(n));
 const AD_SECS = 5;
 const POR_VEZ = 30;
@@ -327,6 +381,7 @@ export default function MusicTab() {
           <EtiquetaChips kind="music" value={etq} onChange={setEtq} />
           {!term && !genre && !etq ? (
             <>
+              <ArtistaDestaque artistas={artistas} onAbrir={(a) => openArtist(a.nome, a.id)} />
               <Text style={st.h}>Artistas</Text>
               {/* Filtro pelo tipo de artista: só aparecem os tipos que os artistas escreveram. */}
               {[...new Set(artistas.flatMap((a) => a.tipos || []))].length > 1 ? (
@@ -349,6 +404,8 @@ export default function MusicTab() {
                   </TouchableOpacity>
                 ))}
               </ScrollView>
+              {/* Convite para os músicos (no lugar da aba "Sou artista"). */}
+              <PalcoAberto onPublicar={() => (setSeg('artista'), setOpenPl(null))} />
               {/* Poucas músicas de fora, pelos estilos que a pessoa mais ouve (o resto, só pela busca). */}
               <SugestoesExternas />
               <Text style={st.h}>Músicas</Text>
@@ -997,6 +1054,21 @@ const st = StyleSheet.create({
   ppVolta: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: '#FFF8E4', borderWidth: 1, borderColor: '#EAD7A4', marginBottom: 10 },
   estilo: { color: '#A8843A', fontWeight: '800', fontSize: 13, letterSpacing: 0.4, marginTop: 12, marginBottom: 4, textTransform: 'uppercase' },
   artista: { width: 92, marginRight: 12, alignItems: 'center' },
+  destaque: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0B1124', borderRadius: 18, borderWidth: 2, borderColor: '#F5C331', padding: 14, marginTop: 10, marginBottom: 4 },
+  destaqueFoto: { width: 96, height: 96, borderRadius: 48, overflow: 'hidden', borderWidth: 3, borderColor: '#F5C331', backgroundColor: '#1B2340', alignItems: 'center', justifyContent: 'center' },
+  destaqueSelo: { color: '#F5C331', fontWeight: '900', fontSize: 10.5, letterSpacing: 1.5 },
+  destaqueNome: { color: '#fff', fontWeight: '900', fontSize: 21, marginTop: 2 },
+  destaqueInfo: { color: '#C9C2B0', fontSize: 12.5, marginTop: 1 },
+  destaqueBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: '#F5C331', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, marginTop: 8 },
+  destaqueBtnT: { color: '#0B1124', fontWeight: '800', fontSize: 13, marginLeft: 5 },
+  palco: { backgroundColor: '#14120E', borderRadius: 18, padding: 16, marginTop: 14, marginBottom: 4, borderWidth: 1, borderColor: '#5A4A1E' },
+  palcoSelo: { color: '#F5C331', fontWeight: '900', fontSize: 10.5, letterSpacing: 2 },
+  palcoT: { color: '#fff', fontWeight: '900', fontSize: 19, marginTop: 4 },
+  palcoS: { color: '#D9D2C0', fontSize: 13, lineHeight: 18, marginTop: 4 },
+  palcoBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F5C331', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 },
+  palcoBtnT: { color: '#0B1124', fontWeight: '800', fontSize: 13.5, marginLeft: 6 },
+  palcoBtn2: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: '#F5C331', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginLeft: 8 },
+  palcoBtn2T: { color: '#F5C331', fontWeight: '800', fontSize: 13.5, marginLeft: 6 },
   artistaFoto: { width: 84, height: 84, borderRadius: 42, overflow: 'hidden', backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.gold },
   artistaNome: { color: colors.text, fontWeight: '800', fontSize: 12.5, marginTop: 6, textAlign: 'center' },
   origemAbas: { flexDirection: 'row', marginTop: 6, marginBottom: 8 },
