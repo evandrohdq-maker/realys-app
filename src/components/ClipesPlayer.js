@@ -44,8 +44,10 @@ function VideoYoutube({ videoId, onFim }) {
   const devoVoltar = () => {
     const agora = Date.now();
     if (agora - ultimoToque.current < 2500) return false; // foi a pessoa que pausou
+    // No celular, app escondido não volta (lá o clipe para de propósito). No site, aba escondida ou
+    // outra janela na frente VOLTA: o navegador/YouTube pausa sozinho ao trocar de aba.
     try {
-      if (require('react-native').AppState.currentState !== 'active') return false;
+      if (Platform.OS !== 'web' && require('react-native').AppState.currentState !== 'active') return false;
     } catch (e) {}
     voltas.current = voltas.current.filter((t) => agora - t < 60000);
     if (voltas.current.length >= 4) return false;
@@ -71,23 +73,51 @@ function VideoYoutube({ videoId, onFim }) {
       } catch (e) {}
     };
     // Clique dentro do iframe não chega na página; o foco indo para o iframe avisa que a pessoa mexeu.
+    // Trocar de aba ou de janela (Alt+Tab) também tira o foco da página: aí não foi a pessoa mexendo
+    // no vídeo, então não conta como toque (senão a pausa automática que vem logo depois não voltava).
     const foco = () =>
       setTimeout(() => {
+        if (document.visibilityState === 'hidden' || (typeof document.hasFocus === 'function' && !document.hasFocus())) return;
         if (frame.current && document.activeElement === frame.current) ultimoToque.current = Date.now();
       }, 0);
+    // Voltou para a aba/janela e o clipe ficou pausado sem a pessoa pausar: toca de novo.
+    let pausadoSozinho = false;
+    const ouvirPausa = (ev) => {
+      try {
+        const d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+        const estado = d && (d.event === 'onStateChange' ? d.info : d.info && d.info.playerState);
+        if (estado === 2) pausadoSozinho = Date.now() - ultimoToque.current >= 2500;
+        else if (estado === 1) pausadoSozinho = false;
+      } catch (e) {}
+    };
+    const voltou = () => {
+      if (document.visibilityState !== 'visible' || !pausadoSozinho) return;
+      try {
+        frame.current.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+      } catch (e) {}
+    };
     window.addEventListener('message', ouvir);
+    window.addEventListener('message', ouvirPausa);
     window.addEventListener('blur', foco);
-    return () => (window.removeEventListener('message', ouvir), window.removeEventListener('blur', foco));
+    document.addEventListener('visibilitychange', voltou);
+    window.addEventListener('focus', voltou);
+    return () => (
+      window.removeEventListener('message', ouvir),
+      window.removeEventListener('message', ouvirPausa),
+      window.removeEventListener('blur', foco),
+      document.removeEventListener('visibilitychange', voltou),
+      window.removeEventListener('focus', voltou)
+    );
   }, [videoId]);
   if (Platform.OS === 'web') {
     const origem = typeof window !== 'undefined' ? window.location.origin : `https://${SITE}`;
-    const src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${inicio ? `&start=${inicio}` : ''}&origin=${encodeURIComponent(origem)}`;
+    const src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&fs=0&enablejsapi=1${inicio ? `&start=${inicio}` : ''}&origin=${encodeURIComponent(origem)}`;
     return React.createElement('iframe', {
       key: videoId,
       ref: frame,
       src,
-      allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture',
-      allowFullScreen: true,
+      // Sem a tela cheia do próprio YouTube (o botão dele confundia com o nosso): a tela cheia é a do Realyz.
+      allow: 'autoplay; encrypted-media; picture-in-picture',
       title: 'Clipe no YouTube',
       style: { border: 0, width: '100%', height: '100%' },
       onLoad: () => {
@@ -468,8 +498,9 @@ export function ClipesFloat({ bottom = 150 }) {
           <TouchableOpacity onPress={proximo} disabled={!temProximo} style={[st.janBtn, !temProximo && { opacity: 0.35 }]} accessibilityLabel="Próximo clipe">
             <Ionicons name="play-skip-forward" size={18} color="#fff" />
           </TouchableOpacity>
-          <TouchableOpacity onPress={rot.exit} style={st.janBtn} hitSlop={8} accessibilityLabel="Sair da tela cheia">
+          <TouchableOpacity onPress={rot.exit} style={[st.janBtn, st.voltarJan]} hitSlop={8} accessibilityLabel="Sair da tela cheia e voltar à janelinha">
             <Ionicons name="contract" size={18} color="#fff" />
+            <Text style={st.voltarJanT}>Janelinha</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={fecharClipes} style={st.janBtn} hitSlop={8} accessibilityLabel="Fechar os clipes">
             <Ionicons name="close" size={20} color="#fff" />
@@ -644,6 +675,8 @@ export function ClipesFloat({ bottom = 150 }) {
 }
 
 const st = StyleSheet.create({
+  voltarJan: { flexDirection: 'row', width: 'auto', paddingHorizontal: 10, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.14)' },
+  voltarJanT: { color: '#fff', fontWeight: '800', fontSize: 12.5, marginLeft: 5 },
   cheiaTopo: { position: 'absolute', top: 8, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   tela: { flex: 1, backgroundColor: '#0B0D1A' },
   topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 8 },
