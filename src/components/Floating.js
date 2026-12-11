@@ -2,7 +2,7 @@
 // Para arrastar: segure o dedo em cima dela (um instante) e arraste. Um toque rápido continua
 // valendo para os botões de dentro. Ao soltar, ela para dentro da tela.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, useWindowDimensions, Platform } from 'react-native';
+import { Animated, PanResponder, useWindowDimensions, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Portal from './portal';
 
@@ -11,6 +11,17 @@ const EDGE = 8; // distância mínima das bordas da tela
 
 // place: posição inicial ({ left | right, top | bottom }). O resto do estilo vem em `style`.
 // full: ocupa a tela inteira (dentro da janelinha por cima dos outros apps), sem arrastar.
+// Alça de mover (o ícone ✥): segurar nela já pega a janela na hora, sem esperar.
+const AlcaCtx = React.createContext(null);
+export function AlcaMover({ children, style }) {
+  const pegar = React.useContext(AlcaCtx);
+  return (
+    <View style={style} onTouchStart={() => pegar && pegar()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Segure e arraste para mover o player">
+      {children}
+    </View>
+  );
+}
+
 export default function Floating({ place, style, children, bottomGap = 0, full = false }) {
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -144,7 +155,13 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
       </Animated.View>
       </Portal>
     );
+  const pegarNaHora = () => {
+    clearTimeout(timer.current);
+    armed.current = true;
+    setLifted(true);
+  };
   return (
+    <AlcaCtx.Provider value={pegarNaHora}>
     <Animated.View
       ref={noWeb}
       {...pan.panHandlers}
@@ -176,5 +193,6 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
     >
       {children}
     </Animated.View>
+    </AlcaCtx.Provider>
   );
 }
