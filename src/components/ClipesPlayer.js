@@ -264,6 +264,9 @@ export function abrirClipes(fila, indice = 0) {
   avisar();
 }
 export function fecharClipes() {
+  try {
+    require('../web/janelaPorCima').fecharDestaque('clipe');
+  } catch (e) {}
   if (!aberto.fila.length && aberto.indice == null) return; // nada aberto: não mexe
   aberto = { fila: [], indice: null, n: aberto.n + 1 };
   avisar();
@@ -426,6 +429,71 @@ export function ClipesFloat({ bottom = 150 }) {
   const temAnterior = i > 0;
   const temProximo = i < fila.length - 1;
   const proximo = () => (temProximo ? setI(i + 1) : null);
+  // Computador: o clipe vai para a janelinha por cima de tudo (outras abas, outros programas).
+  // Aqui no site ele vira a bolinha; fechou a janelinha, volta para cá do mesmo ponto.
+  const destacarClipe = () => {
+    const J = require('../web/janelaPorCima');
+    const lista = fila;
+    let k = i;
+    J.destacar({
+      tipo: 'clipe',
+      largura: 480,
+      altura: 304,
+      montar: (doc, w) => {
+        const topo = J.el(doc, 'div', 'topo');
+        const nome = J.el(doc, 'span', 'nome');
+        const prox = J.el(doc, 'button', 'b', '⏭');
+        const voltar = J.el(doc, 'button', 'b ouro', '⤓');
+        prox.title = 'Próximo clipe';
+        voltar.title = 'Voltar para o site';
+        topo.append(J.el(doc, 'span', 'marca', 'Realyz'), nome, prox, voltar);
+        const caixa = J.el(doc, 'div', 'video');
+        const fr = doc.createElement('iframe');
+        fr.allow = 'autoplay; encrypted-media';
+        caixa.append(fr);
+        doc.body.append(topo, caixa);
+        const origem = window.location.origin;
+        const carregar = () => {
+          const c = lista[k];
+          nome.textContent = `${c.title}${c.artist ? ` · ${c.artist}` : ''}`;
+          prox.style.visibility = k < lista.length - 1 ? 'visible' : 'hidden';
+          const ini = Math.max(0, Math.floor(parouEm.get(c.videoId) || 0));
+          fr.src = `https://www.youtube.com/embed/${encodeURIComponent(c.videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&fs=0&enablejsapi=1${ini ? `&start=${ini}` : ''}&origin=${encodeURIComponent(origem)}`;
+        };
+        const seguir = () => {
+          if (k >= lista.length - 1) return;
+          k += 1;
+          setI(k);
+          carregar();
+        };
+        fr.onload = () => {
+          try {
+            fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+          } catch (e) {}
+        };
+        const ouvir = (ev) => {
+          if (!/youtube(-nocookie)?\.com$/.test(String(ev.origin || '').replace(/^https?:\/\/(www\.)?/, ''))) return;
+          try {
+            const d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+            const c = lista[k];
+            if (d && d.info && typeof d.info.currentTime === 'number') parouEm.set(c.videoId, d.info.currentTime);
+            const estado = d && (d.event === 'onStateChange' ? d.info : d.info && d.info.playerState);
+            if (estado === 0) (parouEm.delete(c.videoId), seguir());
+          } catch (e) {}
+        };
+        w.addEventListener('message', ouvir);
+        prox.onclick = seguir;
+        voltar.onclick = () => J.fecharDestaque('clipe');
+        carregar();
+        return () => w.removeEventListener('message', ouvir);
+      },
+      aoFechar: () => {
+        setI(k);
+        setMini(false);
+      },
+    }).then((ok) => ok && setMini(true));
+  };
+  const podeDestacar = require('../web/janelaPorCima').podeDestacar();
   // Favorito fica salvo na conta (coleção "Favoritos": link, capa, nome e artista; o vídeo não).
   const favs = (state.clipesColecoes || []).find((k) => k.id === 'fav');
   const curtido = !!favs && favs.itens.some((x) => x.id === c.id);
@@ -524,7 +592,7 @@ export function ClipesFloat({ bottom = 150 }) {
     // O YouTube não deixa o clipe tocar escondido: minimizado, ele pausa; tocar na bolinha volta do mesmo ponto.
     return (
       <View style={[st.bola, { position: 'absolute', zIndex: 60 }, FP.lugarBolinha(insets, desk, musicaNaBolinha ? 1 : 0)]}>
-        <TouchableOpacity onPress={() => setMini(false)} style={StyleSheet.absoluteFill} accessibilityLabel={`Voltar ao clipe: ${c.title}`}>
+        <TouchableOpacity onPress={() => (require('../web/janelaPorCima').destacada('clipe') ? require('../web/janelaPorCima').fecharDestaque('clipe') : setMini(false))} style={StyleSheet.absoluteFill} accessibilityLabel={`Voltar ao clipe: ${c.title}`}>
           {c.cover ? <Photo uri={c.cover} style={StyleSheet.absoluteFill} /> : null}
           <View style={st.bolaPlay}>
             <Ionicons name="play" size={13} color="#0B0D1A" style={{ marginLeft: 2 }} />
@@ -557,6 +625,11 @@ export function ClipesFloat({ bottom = 150 }) {
           <TouchableOpacity onPress={() => setGrande(true)} style={st.janBtn} hitSlop={6} accessibilityLabel="Abrir o player grande (fila e coleções)">
             <Ionicons name="list" size={16} color="#fff" />
           </TouchableOpacity>
+          {podeDestacar ? (
+            <TouchableOpacity onPress={destacarClipe} style={st.janBtn} hitSlop={6} accessibilityLabel="Destacar: o clipe flutua por cima de outras abas e programas">
+              <Ionicons name="open-outline" size={15} color="#fff" />
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity onPress={rot.enter} style={st.janBtn} hitSlop={6} accessibilityLabel="Tela cheia">
             <Ionicons name="expand" size={15} color="#fff" />
           </TouchableOpacity>
