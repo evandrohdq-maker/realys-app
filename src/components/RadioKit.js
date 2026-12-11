@@ -309,6 +309,27 @@ function WebHost() {
     el.addEventListener('waiting', onWaiting);
     el.addEventListener('error', onError);
     el.addEventListener('ended', onEnded);
+    // Botão de mídia no topo do navegador (Chrome/Edge: o ícone de nota perto da barra de endereço;
+    // também as teclas de mídia do teclado): tocar, pausar, próxima e anterior em qualquer aba.
+    const ms = typeof navigator !== 'undefined' && navigator.mediaSession;
+    const acao = (nome, fn) => {
+      try {
+        ms && ms.setActionHandler(nome, fn);
+      } catch (e) {}
+    };
+    if (ms) {
+      acao('play', () => resumeRadio());
+      acao('pause', () => pauseRadio());
+      acao('stop', () => stopRadio());
+      acao('nexttrack', () => {
+        const r = radioNow().radio;
+        if (r && r.track) require('../music').nextTrack(r);
+      });
+      acao('previoustrack', () => {
+        const r = radioNow().radio;
+        if (r && r.track) require('../music').prevTrack(r);
+      });
+    }
     return () => {
       el.removeEventListener('playing', onPlaying);
       el.removeEventListener('waiting', onWaiting);
@@ -318,6 +339,15 @@ function WebHost() {
       livePlayer = null;
     };
   }, []);
+  // Aba do navegador e botão de mídia do topo acompanham o que está tocando.
+  useEffect(() => {
+    const r = n.radio;
+    const tocando = r && n.status !== 'parado' && n.status !== 'erro';
+    require('../tituloAba').tocandoNaAba('musica', tocando ? `${r.name}${r.track && r.artist ? ` · ${r.artist}` : ''}` : null);
+    try {
+      if (navigator.mediaSession) navigator.mediaSession.playbackState = !tocando ? 'none' : n.status === 'pausado' ? 'paused' : 'playing';
+    } catch (e) {}
+  }, [n.status, n.radio && n.radio.id]);
   useEffect(() => {
     const el = audio.current;
     if (!el || !n.req || n.req === last.current) return;

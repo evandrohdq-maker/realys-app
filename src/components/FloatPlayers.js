@@ -401,6 +401,60 @@ function LetraModal({ t, onClose }) {
   );
 }
 
+
+// Computador: a música vai para a janelinha por cima de tudo (outras abas, outros programas). O som
+// continua no site; a janelinha só mostra e controla (tocar/pausar, próxima, anterior, fechar).
+function destacarMusica() {
+  const J = require('../web/janelaPorCima');
+  const R = require('../radio');
+  const M = require('../music');
+  J.destacar({
+    tipo: 'musica',
+    largura: 380,
+    altura: 170,
+    montar: (doc) => {
+      const topo = J.el(doc, 'div', 'topo');
+      topo.append(J.el(doc, 'span', 'marca', 'Realyz'), J.el(doc, 'span', 'nome', 'Música'));
+      const corpo = J.el(doc, 'div', 'musica');
+      const capa = J.el(doc, 'img', 'capa');
+      const info = J.el(doc, 'div', 'info');
+      const t = J.el(doc, 'div', 't');
+      const a = J.el(doc, 'div', 'a');
+      const ctrl = J.el(doc, 'div', 'ctrl');
+      const ant = J.el(doc, 'button', 'b', '⏮');
+      const play = J.el(doc, 'button', 'b play', '⏸');
+      const prox = J.el(doc, 'button', 'b', '⏭');
+      const fechar = J.el(doc, 'button', 'b', '✕');
+      ant.title = 'Anterior';
+      prox.title = 'Próxima';
+      fechar.title = 'Parar e fechar';
+      ctrl.append(ant, play, prox, fechar);
+      info.append(t, a, ctrl);
+      corpo.append(capa, info);
+      doc.body.append(topo, corpo);
+      const atual = () => R.radioNow();
+      ant.onclick = () => atual().radio && atual().radio.track && M.prevTrack(atual().radio);
+      prox.onclick = () => atual().radio && atual().radio.track && M.nextTrack(atual().radio);
+      const RK = require('./RadioKit');
+      play.onclick = () => (atual().status === 'pausado' ? RK.resumeRadio() : RK.pauseRadio());
+      fechar.onclick = () => (R.stopRadio(), J.fecharDestaque('musica'));
+      const desenhar = (n) => {
+        if (!n.radio || n.status === 'parado') return J.fecharDestaque('musica');
+        const tr = n.radio.track ? M.trackById(n.radio.id) || {} : {};
+        t.textContent = n.radio.name || '';
+        a.textContent = n.status === 'carregando' ? 'Carregando…' : n.radio.track ? n.radio.artist || '' : 'Rádio ao vivo';
+        const img = tr.cover || tr.albumCover || n.radio.logo;
+        if (img && typeof img === 'string') capa.src = img;
+        else capa.removeAttribute('src');
+        play.textContent = n.status === 'pausado' ? '▶' : '⏸';
+        ant.style.visibility = prox.style.visibility = n.radio.track ? 'visible' : 'hidden';
+      };
+      desenhar(atual());
+      return R.onRadioNow(desenhar);
+    },
+  });
+}
+
 export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
   const { n, ativa } = useMusicaAtiva();
   const esc = useBarraEscondida();
@@ -474,6 +528,11 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
       {!radio && !anuncio && t.url ? (
         <TouchableOpacity onPress={() => require('./MusicaCartao').compartilharMusica(t, { dispatch, state })} style={st.musicBtn} accessibilityLabel="Compartilhar a música (Registros, Início ou WhatsApp)">
           <Ionicons name="share-social-outline" size={16} color="#F5C542" />
+        </TouchableOpacity>
+      ) : null}
+      {require('../web/janelaPorCima').podeDestacar() ? (
+        <TouchableOpacity onPress={destacarMusica} style={st.musicBtn} accessibilityLabel="Destacar: o player flutua por cima de outras abas e programas">
+          <Ionicons name="open-outline" size={16} color="#F5C542" />
         </TouchableOpacity>
       ) : null}
       <TouchableOpacity onPress={abrirBluetooth} style={st.musicBtn} accessibilityLabel="Ligar no Bluetooth (caixa de som, fone ou carro)">
