@@ -415,6 +415,12 @@ export function ClipesFloat({ bottom = 150 }) {
       } catch (e) {}
     };
   }, [telaAcesa]);
+  // Aba do navegador: "▶ nome do clipe" enquanto ele está aberto tocando.
+  const tituloClipe = i != null && fila[i] && !mini && !parado ? `${fila[i].title}${fila[i].artist ? ` · ${fila[i].artist}` : ''}` : null;
+  useEffect(() => {
+    require('../tituloAba').tocandoNaAba('clipe', tituloClipe);
+    return () => require('../tituloAba').tocandoNaAba('clipe', null);
+  }, [tituloClipe]);
   const c = i != null ? fila[i] : null;
   if (!c) return null;
   const temAnterior = i > 0;
