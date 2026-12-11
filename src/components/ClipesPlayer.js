@@ -482,8 +482,7 @@ export function ClipesFloat({ bottom = 150 }) {
           }}
         >
         <View style={caixa}>
-        <View style={{ flex: 1, backgroundColor: '#000' }}>{video}</View>
-        <View style={[st.cheiaTopo, girado ? { paddingLeft: lado, paddingRight: lado } : { paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right) }]} pointerEvents="box-none">
+        <View style={[st.cheiaBarra, girado ? { paddingLeft: lado, paddingRight: lado } : { paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right) }]}>
           <Text style={st.janMarca}>Realyz</Text>
           <Text style={[st.janNome, { fontSize: 14 }]} numberOfLines={1}>{comercial ? 'Comercial' : c.title}</Text>
           {/* Favoritar também na tela cheia (o mesmo coração do player grande). */}
@@ -506,6 +505,9 @@ export function ClipesFloat({ bottom = 150 }) {
             <Ionicons name="close" size={20} color="#fff" />
           </TouchableOpacity>
         </View>
+        {/* O vídeo fica embaixo da barra (não por baixo dela): os botões do YouTube (configurações,
+            volume) não ficam mais embaixo dos nossos. */}
+        <View style={{ flex: 1, backgroundColor: '#000' }}>{video}</View>
         </View>
         </View>
       </Floating>
@@ -679,6 +681,7 @@ export function ClipesFloat({ bottom = 150 }) {
 const st = StyleSheet.create({
   voltarJan: { flexDirection: 'row', width: 'auto', paddingHorizontal: 10, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.14)' },
   voltarJanT: { color: '#fff', fontWeight: '800', fontSize: 12.5, marginLeft: 5 },
+  cheiaBarra: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 46, backgroundColor: '#000' },
   cheiaTopo: { position: 'absolute', top: 8, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   tela: { flex: 1, backgroundColor: '#0B0D1A' },
   topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 8 },
