@@ -27,6 +27,14 @@ function Vizinha({ info, lado }) {
   );
 }
 
+const comMouse = () => {
+  try {
+    return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+  } catch (e) {
+    return false;
+  }
+};
+
 export default function SwipePages({ onLeft, onRight, leftInfo, rightInfo, style, children }) {
   const x = useRef(new Animated.Value(0)).current;
   // Guarda os callbacks atuais sem recriar o PanResponder a cada render.
@@ -37,6 +45,9 @@ export default function SwipePages({ onLeft, onRight, leftInfo, rightInfo, style
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => {
+          // Computador (mouse): arrastar não troca de página (Reels, Trends). Isso é gesto do dedo; com
+          // o mouse ele pegava o arrasto do player ou de uma seleção e abria os Reels sem querer.
+          if (comMouse()) return false;
           const { onLeft: l, onRight: r } = cb.current;
           if (Math.abs(g.dx) < 16 || Math.abs(g.dx) < Math.abs(g.dy) * 2.2) return false;
           return g.dx < 0 ? !!l : !!r;

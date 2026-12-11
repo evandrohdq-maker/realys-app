@@ -16,7 +16,7 @@ const AlcaCtx = React.createContext(null);
 export function AlcaMover({ children, style }) {
   const pegar = React.useContext(AlcaCtx);
   return (
-    <View style={style} onTouchStart={() => pegar && pegar()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Segure e arraste para mover o player">
+    <View style={[style, Platform.OS === 'web' && { cursor: 'grab' }]} dataSet={{ alca: '1' }} onTouchStart={() => pegar && pegar()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Segure e arraste para mover o player">
       {children}
     </View>
   );
@@ -104,9 +104,14 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
       pos.setValue({ x: ini.at.x + d.x, y: ini.at.y + d.y });
       e.preventDefault();
     };
+    // Durante o arrasto o vídeo (iframe do YouTube) não engole o mouse: sem isso, passar o mouse por
+    // cima dele perdia o "soltar" e a janela ficava grudada no mouse.
+    const iframes = (on) => document.querySelectorAll('iframe').forEach((f) => (f.style.pointerEvents = on ? '' : 'none'));
     const soltar = (e) => {
       if (!ini) return;
-      if (arrastou) {
+      iframes(true);
+      document.body.style.cursor = '';
+      if (arrastou && typeof e.clientX === 'number') {
         const d = limites(e.clientX - ini.x, e.clientY - ini.y);
         at.current = { x: ini.at.x + d.x, y: ini.at.y + d.y };
         // O clique que vem logo depois de arrastar não aperta o botão embaixo do mouse.
@@ -118,16 +123,22 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
       setLifted(false);
       window.removeEventListener('mousemove', mover);
       window.removeEventListener('mouseup', soltar);
+      window.removeEventListener('blur', soltar);
     };
     const descer = (e) => {
       if (e.button !== 0) return;
+      // Só pela alça (✥): o resto da janela é para clicar nos botões e no vídeo.
+      if (!(e.target && e.target.closest && e.target.closest('[data-alca]'))) return;
+      e.preventDefault();
+      iframes(false);
+      document.body.style.cursor = 'grabbing';
       ini = { x: e.clientX, y: e.clientY, at: { ...at.current }, rect: el.getBoundingClientRect() };
       arrastou = false;
       window.addEventListener('mousemove', mover);
       window.addEventListener('mouseup', soltar);
+      window.addEventListener('blur', soltar);
     };
     el.addEventListener('mousedown', descer);
-    el.style.cursor = 'grab';
     return () => {
       el.removeEventListener('mousedown', descer);
       window.removeEventListener('mousemove', mover);
@@ -160,7 +171,7 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
     armed.current = true;
     setLifted(true);
   };
-  return (
+  const janela = (
     <AlcaCtx.Provider value={pegarNaHora}>
     <Animated.View
       ref={noWeb}
@@ -189,10 +200,13 @@ export default function Floating({ place, style, children, bottomGap = 0, full =
       }}
       onTouchEnd={disarm}
       onTouchCancel={disarm}
-      style={[{ position: 'absolute' }, place, style, { transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale: lifted ? 1.04 : 1 }], opacity: lifted ? 0.94 : 1 }]}
+      style={[{ position: Platform.OS === 'web' ? 'fixed' : 'absolute' }, place, style, Platform.OS === 'web' && { zIndex: 9000, userSelect: 'none' }, { transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale: lifted ? 1.04 : 1 }], opacity: lifted ? 0.94 : 1 }]}
     >
       {children}
     </Animated.View>
     </AlcaCtx.Provider>
   );
+  // No site a janelinha vai direto para o <body> (Portal), por cima de tudo (menus, coluna da direita):
+  // dentro da coluna do meio, ao arrastar, ela passava por baixo de outros itens.
+  return Platform.OS === 'web' ? <Portal>{janela}</Portal> : janela;
 }
