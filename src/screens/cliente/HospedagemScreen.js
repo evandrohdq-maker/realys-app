@@ -129,32 +129,7 @@ export default function HospedagemScreen({ navigate, explore }) {
     <Screen scrollRef={rolagem}>
       <Title sub="Destinos, aventuras, hospedagem e passeios. Todo hóspede é verificado por rosto">Viagens</Title>
 
-      {inspiracao}
-
-      {ativas.length ? (
-        <View style={{ marginBottom: 14 }}>
-          <Text style={st.h}>Minhas reservas</Text>
-          {ativas.map((r) => (
-            <MinhaReserva key={r.id} r={r} onMudou={carregarReservas} />
-          ))}
-        </View>
-      ) : null}
-
-      {/* Passeios: guias e passeios são contratados como serviço (visita, GPS e avaliação). */}
-      {PASSEIOS.length ? (
-        <View style={{ marginBottom: 14 }}>
-          <Text style={st.h}>Passeios</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {PASSEIOS.map((t) => (
-              <TouchableOpacity key={t.key} onPress={() => navigate && navigate({ tab: 'servicos', service: t.key })} style={[st.passeio, soft]} accessibilityLabel={t.label}>
-                <Ionicons name={t.ion || 'map-outline'} size={20} color={colors.primary} />
-                <Text style={st.passeioT} numberOfLines={2}>{t.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
-
+      {/* A busca de hospedagem fica no topo, com os filtros; o Inspire-se vem depois. */}
       <Text style={st.h} onLayout={(e) => (ondeFicarY.current = e.nativeEvent.layout.y)}>Onde ficar</Text>
       <View style={[st.busca, soft]}>
         <View style={st.linha}>
@@ -194,6 +169,32 @@ export default function HospedagemScreen({ navigate, explore }) {
       {erro ? <Text style={st.meta}>{erro}</Text> : null}
       {lista && lista.map((a) => <CartaoAnuncio key={a.id} a={a} noites={Math.max(1, diasEntre(entrada, saida))} onPress={() => setAberto(a.id)} />)}
       {lista && !lista.length && !erro ? <SuaMarcaAqui cidade={cidade} /> : null}
+
+      {ativas.length ? (
+        <View style={{ marginBottom: 14 }}>
+          <Text style={st.h}>Minhas reservas</Text>
+          {ativas.map((r) => (
+            <MinhaReserva key={r.id} r={r} onMudou={carregarReservas} />
+          ))}
+        </View>
+      ) : null}
+
+      {/* Passeios: guias e passeios são contratados como serviço (visita, GPS e avaliação). */}
+      {PASSEIOS.length ? (
+        <View style={{ marginBottom: 14 }}>
+          <Text style={st.h}>Passeios</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {PASSEIOS.map((t) => (
+              <TouchableOpacity key={t.key} onPress={() => navigate && navigate({ tab: 'servicos', service: t.key })} style={[st.passeio, soft]} accessibilityLabel={t.label}>
+                <Ionicons name={t.ion || 'map-outline'} size={20} color={colors.primary} />
+                <Text style={st.passeioT} numberOfLines={2}>{t.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {inspiracao}
     </Screen>
   );
 }
