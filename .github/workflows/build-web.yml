@@ -74,11 +74,21 @@ jobs:
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm install playwright@1 > /dev/null && npx playwright install --with-deps chromium > /dev/null
           cd "$GITHUB_WORKSPACE"
           cp tools/site/smoke.mjs /tmp/pw/smoke.mjs
-          node /tmp/pw/smoke.mjs "$GITHUB_WORKSPACE/dist" "$WEB_BASE" /tmp/check
+          node /tmp/pw/smoke.mjs "$GITHUB_WORKSPACE/dist" "$WEB_BASE" /tmp/check || touch /tmp/site-quebrado
           cd /tmp/check
           git init -q && git checkout -q -b site-check
           git -c user.name=ci -c user.email=ci@realys add -A && git -c user.name=ci -c user.email=ci@realys commit -qm "site-check ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site-check
+
+      # O teste acima achou erro de JavaScript (ex.: site em branco ao abrir): para aqui e NÃO publica.
+      # O servidor continua com a versão anterior, que funciona. (Falha ao instalar o navegador de teste
+      # não barra: só um erro de verdade na página.)
+      - name: Barrar site com defeito
+        run: |
+          if [ -f /tmp/site-quebrado ]; then
+            echo "::error::O site novo quebra no navegador (veja o passo de teste acima). Não foi publicado."
+            exit 1
+          fi
 
       # Site também como pacote na release "site": o servidor do Realyz baixa e serve realyz.com.br
       # (deploy/publicar-site.sh). Funciona com o repositório privado, sem depender do GitHub Pages.
