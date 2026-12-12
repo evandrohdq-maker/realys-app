@@ -195,3 +195,42 @@ test('rotas: precisam de login', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('cota do YouTube: sugestões param na metade, a busca continua; aviso quando acaba', async () => {
+  let yt = 0;
+  const buscar = async (u) => {
+    if (u.includes('googleapis')) return (yt++, { items: [videoYt('vid' + String(yt).padStart(8, '0'))] });
+    return { results: [songApple(1)] };
+  };
+  // Cota pequena (4 buscas): as sugestões só podem gastar 2.
+  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k', youtubeCotaDia: 400 }, buscar, agora: () => 1000 });
+  await ext.sugestoes(['Funk', 'Pop', 'Rock']);
+  assert.ok(yt <= 2, `sugestões gastaram ${yt} buscas`);
+  const a = await ext.buscar('termo um');
+  assert.equal(a.youtube.length, 1, 'a busca da pessoa ainda acha clipe');
+  await ext.buscar('termo dois');
+  const c = await ext.buscar('termo tres');
+  assert.equal(c.youtube.length, 0);
+  assert.equal(c.youtubeSemCota, true, 'o app fica sabendo que a cota acabou');
+  // O que já foi buscado continua aparecendo, mesmo sem cota.
+  assert.equal((await ext.buscar('termo um')).youtube.length, 1);
+});
+
+test('cache do YouTube fica no arquivo: reiniciar o servidor não gasta a cota de novo', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ytcache-'));
+  try {
+    let yt = 0;
+    const buscar = async (u) => (u.includes('googleapis') ? (yt++, { items: [videoYt('vid1234567a')] }) : { results: [] });
+    const um = makeMusicaExterna({ cfg: { youtubeApiKey: 'k', dataDir: dir }, buscar });
+    await um.buscar('mc teste');
+    assert.equal(yt, 1);
+    await new Promise((ok) => setTimeout(ok, 3300)); // salva no arquivo uns segundos depois
+    const dois = makeMusicaExterna({ cfg: { youtubeApiKey: 'k', dataDir: dir }, buscar });
+    const r = await dois.buscar('mc teste');
+    assert.equal(r.youtube.length, 1);
+    assert.equal(yt, 1, 'veio do arquivo, sem pedir ao YouTube');
+    assert.equal(dois.cotaYoutube().usados, 100, 'o gasto do dia também foi lembrado');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

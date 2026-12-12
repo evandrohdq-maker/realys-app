@@ -30,7 +30,20 @@ const parouEm = new Map();
 function VideoYoutube({ videoId, onFim }) {
   const fim = useRef(onFim);
   fim.current = onFim;
-  const [inicio] = useState(() => Math.max(0, Math.floor(parouEm.get(videoId) || 0)));
+  const [inicio, setInicio] = useState(() => Math.max(0, Math.floor(parouEm.get(videoId) || 0)));
+  // Celular: travou (imagem parada, carregando sem fim, erro do player, o Android matou o navegador
+  // de dentro do app para liberar memória): recarrega o clipe do ponto onde parou. No máximo 3 vezes
+  // em 2 min, para não ficar num vai e volta se a internet caiu de vez.
+  const [geracao, setGeracao] = useState(0);
+  const recargas = useRef([]);
+  const recarregar = () => {
+    const agora = Date.now();
+    recargas.current = recargas.current.filter((t) => agora - t < 120000);
+    if (recargas.current.length >= 3) return;
+    recargas.current.push(agora);
+    setInicio(Math.max(0, Math.floor(parouEm.get(videoId) || 0)));
+    setGeracao((g) => g + 1);
+  };
   // Clipe tocando: o "abrir Lotus" (microfone sempre ouvindo) desliga. Sem isso ele ouvia o próprio
   // clipe, achava que chamaram a Lotus (abria a caixa com o teclado) e o microfone pausava o vídeo.
   require('../somAberto').useSomAberto(true);
@@ -128,18 +141,27 @@ function VideoYoutube({ videoId, onFim }) {
     });
   }
   if (!WebView) return null;
+  // Vigia (a cada 2 s): manda o ponto do clipe; tocando com a imagem parada por 24 s (depois do
+  // começo, onde pode estar a propaganda do YouTube) ou carregando por 20 s, avisa "travou".
   const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}#p{width:100%;height:100%}</style></head><body><div id="p"></div>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
+function rn(m){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(m);}catch(x){}}
 function onYouTubeIframeAPIReady(){window.__p=new YT.Player('p',{videoId:${JSON.stringify(videoId)},width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1,fs:0,start:${inicio}},
-events:{onReady:function(e){setInterval(function(){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('t:'+e.target.getCurrentTime());}catch(x){}},2000);},
-onStateChange:function(e){if(!window.ReactNativeWebView)return;if(e.data===0)window.ReactNativeWebView.postMessage('fim');if(e.data===2)window.ReactNativeWebView.postMessage('pausa');}}});}
+events:{onReady:function(e){var ult=-1,preso=0,carregando=0;setInterval(function(){try{var p=e.target,t=p.getCurrentTime(),s=p.getPlayerState();rn('t:'+t);
+if(s===1&&t>1){preso=Math.abs(t-ult)<0.3?preso+2:0;}else preso=0;ult=t;
+carregando=s===3?carregando+2:0;
+if(preso>=24||carregando>=20){preso=0;carregando=0;rn('travou');}}catch(x){}},2000);},
+onError:function(e){rn('erro:'+e.data);},
+onStateChange:function(e){if(e.data===0)rn('fim');if(e.data===2)rn('pausa');}}});}
 </script></body></html>`;
   return (
     <View style={{ flex: 1 }} onTouchStart={() => (ultimoToque.current = Date.now())}>
     <WebView
       ref={web}
-      key={videoId}
+      key={`${videoId}-${geracao}`}
+      onRenderProcessGone={recarregar}
+      onContentProcessDidTerminate={recarregar}
       source={{ html, baseUrl: `https://${SITE}` }}
       style={{ flex: 1, backgroundColor: '#000' }}
       allowsInlineMediaPlayback
@@ -150,6 +172,14 @@ onStateChange:function(e){if(!window.ReactNativeWebView)return;if(e.data===0)win
         const m = String(e.nativeEvent.data || '');
         if (m.startsWith('t:')) return void parouEm.set(videoId, parseFloat(m.slice(2)) || 0);
         if (m === 'fim') (parouEm.delete(videoId), fim.current && fim.current());
+        if (m === 'travou') return void recarregar();
+        if (m.startsWith('erro:')) {
+          // 100/101/150: o vídeo saiu do ar ou o dono não deixa tocar fora do YouTube: passa para o próximo.
+          // Outros (5 = falha do player): recarrega do mesmo ponto.
+          const cod = Number(m.slice(5));
+          if (cod === 100 || cod === 101 || cod === 150) return void (fim.current && fim.current());
+          return void setTimeout(recarregar, 1500);
+        }
         if (m === 'pausa' && devoVoltar())
           setTimeout(() => {
             try {

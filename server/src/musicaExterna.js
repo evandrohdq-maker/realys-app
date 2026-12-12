@@ -10,6 +10,8 @@
 // Nada carrega quando o app abre: a busca só roda quando a pessoa aperta "buscar", e as sugestões
 // são poucas (por estilo). As respostas ficam um tempo só na memória do servidor (o Apple pede
 // cache das buscas; o YouTube tem cota diária: cada busca gasta 100 dos 10 mil pontos do dia).
+import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { join } from 'node:path';
 import { buscarJson as buscarJsonPadrao } from './acervoFontes.js';
 
 const HORA = 3600000;
@@ -154,6 +156,50 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     }
   };
   const chaveYt = cfg.youtubeApiKey || '';
+  // ---------- Cota do YouTube ----------
+  // 10 mil pontos por dia; cada busca gasta 100 (≈ 100 buscas por dia para o app inteiro). Antes as
+  // sugestões (que trocam de artista e de termo a cada 2 h) gastavam a cota sozinhas e, quando ela
+  // acabava, os clipes sumiam de TODA busca até umas 5 h da manhã. Agora:
+  //   - o que o YouTube respondeu fica guardado 7 dias e num arquivo (reiniciar o servidor não perde);
+  //   - as sugestões só usam até metade da cota do dia: o resto fica para quem busca;
+  //   - a busca diz ao app quando a cota acabou (youtubeSemCota), para ele avisar em vez de sumir.
+  const COTA_DIA = Number(cfg.youtubeCotaDia) || 10000;
+  const CUSTO_BUSCA = 100;
+  const YT_VALIDADE = 7 * 24 * HORA;
+  const arquivoYt = cfg.dataDir ? join(cfg.dataDir, 'musica-externa-youtube.json') : null;
+  const ytGuardado = new Map(); // chave → { ate, valor } (só os resultados do YouTube)
+  let gasto = { dia: '', pontos: 0 };
+  // O dia da cota do YouTube vira à meia-noite do Pacífico (≈ 8 h UTC).
+  const diaCota = () => new Date(agora() - 8 * HORA).toISOString().slice(0, 10);
+  const pontosHoje = () => (gasto.dia === diaCota() ? gasto.pontos : 0);
+  if (arquivoYt) {
+    try {
+      const j = JSON.parse(readFileSync(arquivoYt, 'utf8'));
+      for (const [k, v] of j.cache || []) if (v && v.ate > agora()) ytGuardado.set(k, v);
+      if (j.gasto) gasto = j.gasto;
+    } catch (e) {}
+  }
+  let salvarDepois = null;
+  const salvarYt = () => {
+    if (!arquivoYt || salvarDepois) return;
+    salvarDepois = setTimeout(() => {
+      salvarDepois = null;
+      try {
+        mkdirSync(cfg.dataDir, { recursive: true });
+        const vivos = [...ytGuardado].filter(([, v]) => v.ate > agora()).slice(-3000);
+        writeFileSync(arquivoYt + '.tmp', JSON.stringify({ cache: vivos, gasto }));
+        renameSync(arquivoYt + '.tmp', arquivoYt);
+      } catch (e) {
+        console.warn(`[musica-externa] não salvou o cache do YouTube: ${e.message}`);
+      }
+    }, 3000);
+    salvarDepois.unref?.();
+  };
+  const gastar = () => {
+    const d = diaCota();
+    gasto = { dia: d, pontos: (gasto.dia === d ? gasto.pontos : 0) + CUSTO_BUSCA };
+    salvarYt();
+  };
 
   const apple = (termo, limite = 25) =>
     guardado(`a|${termo}|${limite}`, 12 * HORA, async () => {
@@ -169,25 +215,40 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     const v = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 8, 5);
     return v > agora() ? v : v + 24 * HORA;
   };
-  const youtube = (termo, limite = 10) =>
-    !chaveYt || agora() < ytParadoAte
-      ? Promise.resolve([])
-      : guardado(`y|${termo}|${limite}`, 24 * HORA, async () => {
-          // Categoria 10 = Música; só vídeos que o dono deixa tocar fora do YouTube.
-          const url =
-            'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&videoSyndicated=true' +
-            `&regionCode=BR&relevanceLanguage=pt&safeSearch=moderate&maxResults=${limite}&q=${encodeURIComponent(termo)}&key=${encodeURIComponent(chaveYt)}`;
-          try {
-            const r = await buscar(url, { timeoutMs: ESPERA_MAX });
-            return ((r && r.items) || []).map(doYoutube).filter(Boolean);
-          } catch (e) {
-            if (/HTTP 403/.test(e.message || '')) {
-              ytParadoAte = proximaCota();
-              console.warn(`[musica-externa] YouTube: cota do dia acabou (ou a chave foi recusada). Volta ${new Date(ytParadoAte).toISOString()}.`);
-            }
-            throw e;
-          }
-        });
+  // reserva: a busca só sai se o gasto do dia ainda deixar essa parte da cota livre (as sugestões
+  // deixam metade para as buscas das pessoas).
+  const youtube = (termo, limite = 10, { reserva = 0 } = {}) => {
+    if (!chaveYt) return Promise.resolve([]);
+    const chave = `y|${termo}|${limite}`;
+    const c = ytGuardado.get(chave);
+    if (c && c.ate > agora()) return Promise.resolve(c.valor);
+    if (agora() < ytParadoAte || pontosHoje() + CUSTO_BUSCA > COTA_DIA - reserva) return Promise.resolve([]);
+    return guardado(chave, YT_VALIDADE, async () => {
+      // Categoria 10 = Música; só vídeos que o dono deixa tocar fora do YouTube.
+      const url =
+        'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&videoSyndicated=true' +
+        `&regionCode=BR&relevanceLanguage=pt&safeSearch=moderate&maxResults=${limite}&q=${encodeURIComponent(termo)}&key=${encodeURIComponent(chaveYt)}`;
+      try {
+        gastar();
+        const r = await buscar(url, { timeoutMs: ESPERA_MAX });
+        const valor = ((r && r.items) || []).map(doYoutube).filter(Boolean);
+        if (valor.length) (ytGuardado.set(chave, { ate: agora() + YT_VALIDADE, valor }), salvarYt());
+        return valor;
+      } catch (e) {
+        if (/HTTP 403/.test(e.message || '')) {
+          ytParadoAte = proximaCota();
+          gasto = { dia: diaCota(), pontos: COTA_DIA };
+          salvarYt();
+          console.warn(`[musica-externa] YouTube: cota do dia acabou (ou a chave foi recusada). Volta ${new Date(ytParadoAte).toISOString()}.`);
+        }
+        throw e;
+      }
+    });
+  };
+  const ytSemCota = () => !!chaveYt && (agora() < ytParadoAte || pontosHoje() + CUSTO_BUSCA > COTA_DIA);
+  // Nas sugestões: só com a cota sobrando mais da metade.
+  const youtubeSug = (termo, limite) => youtube(termo, limite, { reserva: COTA_DIA / 2 });
+
   // Parada das mais tocadas (6 h guardada): a lista da Apple não traz a prévia, então busca as
   // músicas pelo id (lookup) para vir com prévia, capa e gênero. Falhou: fica sem (usa as listas fixas).
   const paradaBuscar = () =>
@@ -251,7 +312,7 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     if (termo.length < 2) return { apple: [], youtube: [], youtubeLigado: !!chaveYt };
     const falhou = [];
     const [a, y] = await Promise.all([seguro(apple(termo), 'apple', falhou), comYoutube ? seguro(youtube(termo), 'youtube', falhou) : Promise.resolve([])]);
-    return { apple: a, youtube: y, youtubeLigado: !!chaveYt, falhou };
+    return { apple: a, youtube: y, youtubeLigado: !!chaveYt, youtubeSemCota: comYoutube && !y.length && ytSemCota(), falhou };
   };
 
   // Sugestões pelo gosto do cliente: poucos itens de cada estilo que ele mais ouve, misturados.
@@ -264,7 +325,7 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     const indicadasP = comPrazo(Promise.all(
       INDICACOES.map(async (m) => {
         const termo = `${m.artist} ${m.title}`;
-        const [a, y] = await Promise.all([seguro(apple(termo, 10), 'apple'), seguro(youtube(m.clipe || termo, 5), 'youtube')]);
+        const [a, y] = await Promise.all([seguro(apple(termo, 10), 'apple'), seguro(youtubeSug(m.clipe || termo, 5), 'youtube')]);
         // Clipe: o que tem o nome pedido (ex.: "Live Video"); se nenhum tiver, o primeiro.
         const clipe = (m.clipeTitulo && y.find((v) => m.clipeTitulo.test(v.title))) || y[0];
         const certa = a.find((t) => normaliza(t.artist).includes(normaliza(m.artist)) && normaliza(t.title).includes(normaliza(m.title)));
@@ -284,9 +345,9 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
         const destaques = lista.length ? [lista[vez % lista.length]] : [];
         const [a, y, ...d] = await Promise.all([
           seguro(apple(termo, 25), 'apple'),
-          seguro(youtube(termo, 5), 'youtube'),
+          seguro(youtubeSug(termo, 5), 'youtube'),
           ...destaques.map(async (nome) => {
-            const [da, dy] = await Promise.all([seguro(apple(nome, 10), 'apple'), seguro(youtube(nome, 2), 'youtube')]);
+            const [da, dy] = await Promise.all([seguro(apple(nome, 10), 'apple'), seguro(youtubeSug(nome, 2), 'youtube')]);
             // Só as músicas do próprio artista (a busca da loja às vezes traz outros).
             const dele = (t) => normaliza(t.artist).includes(normaliza(nome));
             return { apple: da.filter(dele).slice(0, 3).map((t) => ({ ...t, destaque: true })), youtube: dy.slice(0, 1).map((t) => ({ ...t, destaque: true })) };
@@ -334,5 +395,5 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     return { estilos: usar, apple: primeiro('apple').slice(0, 15), youtube: primeiro('youtube').slice(0, 6), youtubeLigado: !!chaveYt };
   };
 
-  return { buscar: buscarTudo, sugestoes, limparCache: () => cache.clear() };
+  return { buscar: buscarTudo, sugestoes, limparCache: () => (cache.clear(), ytGuardado.clear()), cotaYoutube: () => ({ usados: pontosHoje(), dia: COTA_DIA }) };
 }

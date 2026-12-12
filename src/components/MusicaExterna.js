@@ -391,6 +391,7 @@ export function BuscaExterna({ termo, youtube = false }) {
       {carregando ? procurando : null}
       <Faixas titulo="Fora do Realyz" sub="Ouça a prévia aqui; a completa fica na loja. Não são vendidas no Realyz." apple={r.apple} youtube={r.youtube} />
       {!youtube && r.youtubeLigado ? <Text style={st.credito}>Aperte buscar no teclado para ver também os clipes do YouTube.</Text> : null}
+      {youtube && r.youtubeSemCota ? <Text style={st.credito}>Os clipes do YouTube atingiram o limite de hoje: voltam a aparecer depois das 5 h. As prévias continuam.</Text> : null}
     </View>
   );
 }

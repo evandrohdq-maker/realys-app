@@ -55,6 +55,8 @@ export function loadConfig(overrides = {}) {
     acervoMaxFaixas: num(env.ACERVO_MAX_FAIXAS, 400),
     // Clipes do YouTube na busca de músicas de fora (YouTube Data API v3). Sem a chave, só o Apple Music.
     youtubeApiKey: env.YOUTUBE_API_KEY || '',
+    // Cota diária da chave do YouTube (padrão 10 mil; se o Google aumentar, pôr o novo valor no .env).
+    youtubeCotaDia: num(env.YOUTUBE_COTA_DIA, 10000),
     // Frete nacional pelo Melhor Envio (Correios, Jadlog, Loggi, J&T...). Token gerado no painel do
     // Melhor Envio (Integrações › Permissões de acesso). Sandbox = ambiente de testes deles.
     // Sem token, a cotação fica desligada e o app mostra só a entrega local (motoboy).
