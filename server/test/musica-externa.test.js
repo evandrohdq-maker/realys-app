@@ -234,3 +234,20 @@ test('cache do YouTube fica no arquivo: reiniciar o servidor não gasta a cota d
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('mais clipes: mesmo artista e mesmo estilo intercalados, sem os que já tocaram', async () => {
+  const buscar = async (u) => {
+    if (!u.includes('googleapis')) return { results: [] };
+    const q = decodeURIComponent(u.match(/[?&]q=([^&]+)/)[1]);
+    const base = q === 'dj teste' ? 'art' : 'est';
+    return { items: [1, 2, 3, 4].map((n) => videoYt(`${base}${n}5678901`.slice(0, 11))) };
+  };
+  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar });
+  const r = await ext.maisClipes({ artista: 'DJ Teste', estilo: 'Pop', excluir: ['art15678901'] });
+  const ids = r.youtube.map((t) => t.videoId);
+  assert.ok(!ids.includes('art15678901'), 'o que já tocou não volta');
+  // O 1º do artista já tocou: começa pelo estilo e depois vai alternando.
+  assert.deepEqual(ids.slice(0, 4).map((x) => x.slice(0, 3)), ['est', 'art', 'est', 'art'], 'intercala artista e estilo');
+  assert.equal(new Set(ids).size, ids.length, 'sem repetidos');
+  assert.ok(r.youtube.every((t) => t.estilo === 'Pop'));
+});

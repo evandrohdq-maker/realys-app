@@ -9,6 +9,13 @@ export default function musicaExternaRoutes(r, deps) {
   const aquecer = setTimeout(() => ext.sugestoes([]).catch(() => {}), 5000);
   if (aquecer && aquecer.unref) aquecer.unref();
   r.get('/musica-externa/buscar', ({ query }) => ext.buscar(String(query.q || ''), { comYoutube: query.yt !== '0' }));
+  r.get('/musica-externa/mais-clipes', ({ query }) =>
+    ext.maisClipes({
+      artista: String(query.artista || ''),
+      estilo: ESTILOS_EXTERNOS.includes(query.estilo) ? query.estilo : '',
+      excluir: String(query.excluir || '').split(',').filter((x) => /^[\w-]{6,20}$/.test(x)).slice(0, 300),
+    }),
+  );
   r.get('/musica-externa/sugestoes', ({ query }) =>
     ext.sugestoes(String(query.estilos || '').split(',').map((s) => s.trim()).filter((s) => ESTILOS_EXTERNOS.includes(s))),
   );
