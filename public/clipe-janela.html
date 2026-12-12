@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Realyz · Clipe</title>
+<!--
+  Player do clipe para a janelinha "Destacar" do site (Document Picture-in-Picture do Chrome/Edge).
+  A janelinha é uma página em branco sem endereço: o YouTube embutido direto nela não sabia de qual
+  site vinha o vídeo e mostrava "Erro 153". Aqui o player do YouTube roda numa página do realyz.com.br,
+  que se identifica normalmente. Avisa a janelinha quando o clipe acaba e onde ele está (para voltar
+  do mesmo ponto).
+-->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{width:100%;height:100%}</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var v = q.get('v') || '';
+  var t = Math.max(0, Math.floor(Number(q.get('t')) || 0));
+  if (!/^[A-Za-z0-9_-]{11}$/.test(v)) return;
+  function avisar(ev, x) {
+    try { parent.postMessage({ realyz: 'clipe', ev: ev, t: x }, location.origin); } catch (e) {}
+  }
+  window.onYouTubeIframeAPIReady = function () {
+    new YT.Player('p', {
+      videoId: v,
+      width: '100%',
+      height: '100%',
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, start: t, origin: location.origin },
+      events: {
+        onReady: function (e) {
+          setInterval(function () {
+            try { avisar('tempo', e.target.getCurrentTime()); } catch (x) {}
+          }, 2000);
+        },
+        onStateChange: function (e) {
+          if (e.data === 0) avisar('fim');
+        },
+      },
+    });
+  };
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

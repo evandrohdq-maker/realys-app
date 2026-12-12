@@ -511,7 +511,9 @@ export function ClipesFloat({ bottom = 150 }) {
           nome.textContent = `${c.title}${c.artist ? ` · ${c.artist}` : ''}`;
           prox.style.visibility = k < lista.length - 1 ? 'visible' : 'hidden';
           const ini = Math.max(0, Math.floor(parouEm.get(c.videoId) || 0));
-          fr.src = `https://www.youtube.com/embed/${encodeURIComponent(c.videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&fs=0&enablejsapi=1${ini ? `&start=${ini}` : ''}&origin=${encodeURIComponent(origem)}`;
+          // A janelinha é uma página sem endereço: o YouTube direto nela dava "Erro 153" (não sabia de
+          // qual site vinha). O clipe toca na nossa página /clipe-janela.html, que se identifica.
+          fr.src = `${origem}/clipe-janela.html?v=${encodeURIComponent(c.videoId)}${ini ? `&t=${ini}` : ''}`;
         };
         const seguir = () => {
           if (k >= lista.length - 1) return;
@@ -519,20 +521,13 @@ export function ClipesFloat({ bottom = 150 }) {
           setI(k);
           carregar();
         };
-        fr.onload = () => {
-          try {
-            fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
-          } catch (e) {}
-        };
         const ouvir = (ev) => {
-          if (!/youtube(-nocookie)?\.com$/.test(String(ev.origin || '').replace(/^https?:\/\/(www\.)?/, ''))) return;
-          try {
-            const d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
-            const c = lista[k];
-            if (d && d.info && typeof d.info.currentTime === 'number') parouEm.set(c.videoId, d.info.currentTime);
-            const estado = d && (d.event === 'onStateChange' ? d.info : d.info && d.info.playerState);
-            if (estado === 0) (parouEm.delete(c.videoId), seguir());
-          } catch (e) {}
+          if (ev.origin !== origem || ev.source !== fr.contentWindow) return;
+          const d = ev.data;
+          if (!d || d.realyz !== 'clipe') return;
+          const c = lista[k];
+          if (d.ev === 'tempo' && typeof d.t === 'number') parouEm.set(c.videoId, d.t);
+          if (d.ev === 'fim') (parouEm.delete(c.videoId), seguir());
         };
         w.addEventListener('message', ouvir);
         prox.onclick = seguir;
