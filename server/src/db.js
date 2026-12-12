@@ -2050,6 +2050,35 @@ const MIGRATIONS = [
   ALTER TABLE tracks ADD COLUMN descricao TEXT;
   ALTER TABLE tracks ADD COLUMN letra TEXT;
   `,
+  // Sympla: a casa noturna/produtora liga a conta Sympla dela (chave cifrada) e as festas publicadas
+  // lá entram sozinhas nos Eventos do Realyz, como vitrine (o ingresso é comprado na Sympla).
+  `
+  CREATE TABLE sympla_contas (
+    company_id TEXT PRIMARY KEY REFERENCES companies(id),
+    token TEXT NOT NULL,
+    ligada_em INTEGER NOT NULL,
+    ultima_leitura INTEGER,
+    erro TEXT,
+    eventos INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE sympla_eventos (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL REFERENCES companies(id),
+    titulo TEXT NOT NULL,
+    detalhe TEXT DEFAULT '',
+    inicio INTEGER NOT NULL,
+    fim INTEGER,
+    local TEXT DEFAULT '',
+    cidade TEXT DEFAULT '',
+    uf TEXT DEFAULT '',
+    capa TEXT,
+    url TEXT NOT NULL,
+    categoria TEXT,
+    atualizado_em INTEGER NOT NULL
+  );
+  CREATE INDEX sympla_eventos_inicio ON sympla_eventos(inicio);
+  CREATE INDEX sympla_eventos_empresa ON sympla_eventos(company_id);
+  `,
 ];
 
 export function openDb(file) {

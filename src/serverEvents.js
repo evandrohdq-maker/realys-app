@@ -25,15 +25,47 @@ export const eventFromServer = (e) => ({
   real: true,
 });
 
+// Festa que veio da Sympla (a casa ligou a conta dela no painel): vitrine, o ingresso é comprado lá.
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const quando = (ms) => {
+  const d = new Date(ms);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${DIAS[d.getDay()]} ${p(d.getDate())}/${p(d.getMonth() + 1)} · ${p(d.getHours())}h${d.getMinutes() ? p(d.getMinutes()) : ''}`;
+};
+export const eventFromSympla = (e) => ({
+  id: e.id,
+  sympla: e.url,
+  group: 'festa-promo',
+  title: e.titulo,
+  detail: e.detalhe || e.local,
+  when: quando(e.inicio),
+  startsAt: e.inicio,
+  price: 'Na Sympla',
+  deal: 'Sympla',
+  cta: 'Ingresso na Sympla',
+  place: [e.local, e.cidade && e.uf ? `${e.cidade} - ${e.uf}` : e.cidade].filter(Boolean).join(', '),
+  who: e.empresa,
+  photo: e.capa || null,
+  real: true,
+});
+
 let eventosMostrados = false;
+let ultimosReais = [];
+let ultimosSympla = [];
+const juntar = (dispatch) => dispatch({ type: 'SERVER_EVENTS', events: [...ultimosReais, ...ultimosSympla] });
 export async function carregarEventos(dispatch) {
   if (!eventosMostrados) {
     eventosMostrados = true;
     const g = await respostaGuardada('/events').catch(() => null);
-    if (Array.isArray(g) && g.length) dispatch({ type: 'SERVER_EVENTS', events: g.map(eventFromServer) });
+    if (Array.isArray(g) && g.length) (ultimosReais = g.map(eventFromServer)), juntar(dispatch);
   }
+  // As festas da Sympla vêm à parte: se o servidor ainda não tiver essa parte, não atrapalha.
+  api('GET', '/events/sympla')
+    .then((l) => Array.isArray(l) && ((ultimosSympla = l.map(eventFromSympla)), juntar(dispatch)))
+    .catch(() => {});
   const list = await api('GET', '/events');
-  dispatch({ type: 'SERVER_EVENTS', events: list.map(eventFromServer) });
+  ultimosReais = list.map(eventFromServer);
+  juntar(dispatch);
 }
 
 // Comprar ingressos de um evento do servidor. Devolve { ok, message, codes }.
