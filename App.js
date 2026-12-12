@@ -540,9 +540,19 @@ function Shell({ inviteTick }) {
   // "de reserva" no histórico do navegador; só sai do site com dois toques seguidos na tela inicial.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.history) return undefined;
-    const guard = () => window.history.pushState({ rz: Date.now() }, '');
-    guard();
+    // O Chrome PULA passos de histórico criados sem a pessoa ter clicado na página (proteção contra
+    // sites que prendem o voltar). A reserva criada só ao abrir o site (ou logo depois de ele se
+    // atualizar sozinho) era pulada, e o primeiro voltar saía do Realyz para o site anterior.
+    // Agora: a reserva é refeita a cada clique/toque/tecla, se estiver faltando; aí o Chrome respeita.
     let leaving = false;
+    const temReserva = () => !!(window.history.state && window.history.state.rz);
+    const guard = () => window.history.pushState({ rz: Date.now() }, '');
+    if (!temReserva()) guard();
+    const armar = () => {
+      if (!leaving && !temReserva()) guard();
+    };
+    window.addEventListener('pointerdown', armar, true);
+    window.addEventListener('keydown', armar, true);
     const toast = (msg) => {
       try {
         const el = document.createElement('div');
@@ -567,7 +577,11 @@ function Shell({ inviteTick }) {
       guard();
     };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('pointerdown', armar, true);
+      window.removeEventListener('keydown', armar, true);
+    };
   }, []);
 
   // A voz da Lotus já fica escolhida desde a abertura do app (resposta sem atraso).
