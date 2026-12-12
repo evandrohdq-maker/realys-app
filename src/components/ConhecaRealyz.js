@@ -63,6 +63,7 @@ export const CONSTRUCAO = [
 ];
 
 const OURO = '#E3C26F';
+const OURO_ESCURO = '#A87E22';
 
 export default function ConhecaRealyz() {
   const [mostrar, setMostrar] = useState(false);
@@ -101,7 +102,7 @@ export default function ConhecaRealyz() {
 
   if (!mostrar)
     return (
-      <TouchableOpacity style={st.mini} onPress={() => setMostrar(true)} activeOpacity={0.85} accessibilityLabel="Abrir a apresentação do Realyz">
+      <TouchableOpacity style={[st.mini, soft]} onPress={() => setMostrar(true)} activeOpacity={0.85} accessibilityLabel="Abrir a apresentação do Realyz">
         <View style={st.miniAstro}>
           <View style={st.miniNucleo} />
         </View>
@@ -129,8 +130,8 @@ export default function ConhecaRealyz() {
         {boxW ? <Galaxia indice={i} width={boxW} height={heroH} /> : null}
         {/* Escurece embaixo, atrás do texto (degradê feito com faixas). */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
-          {[0.08, 0.16, 0.26, 0.38, 0.5, 0.6].map((o, n) => (
-            <View key={n} style={{ height: heroH * 0.09, backgroundColor: `rgba(3,4,10,${o})` }} />
+          {[0.1, 0.2, 0.32, 0.45, 0.58, 0.68].map((o, n) => (
+            <View key={n} style={{ height: heroH * 0.09, backgroundColor: `rgba(251,248,241,${o})` }} />
           ))}
         </View>
         <ScrollView
@@ -154,13 +155,13 @@ export default function ConhecaRealyz() {
         <View style={st.topo} pointerEvents="box-none">
           <Text style={st.marca}>REALYZ</Text>
           <TouchableOpacity onPress={fechar} hitSlop={10} style={st.fechar} accessibilityLabel="Fechar a apresentação">
-            <Ionicons name="close" size={20} color="rgba(255,255,255,0.75)" />
+            <Ionicons name="close" size={20} color={colors.muted} />
           </TouchableOpacity>
         </View>
 
         <View style={st.controles} pointerEvents="box-none">
           <TouchableOpacity onPress={() => ir(i - 1)} disabled={i === 0} style={[st.seta, i === 0 && { opacity: 0.3 }]} accessibilityLabel="Slide anterior">
-            <Ionicons name="chevron-back" size={18} color="#fff" />
+            <Ionicons name="chevron-back" size={18} color={colors.text} />
           </TouchableOpacity>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             {SLIDES.map((s, n) => (
@@ -171,7 +172,7 @@ export default function ConhecaRealyz() {
           </View>
           {i < SLIDES.length - 1 ? (
             <TouchableOpacity onPress={() => ir(i + 1)} style={st.seta} accessibilityLabel="Próximo slide">
-              <Ionicons name="chevron-forward" size={18} color="#fff" />
+              <Ionicons name="chevron-forward" size={18} color={colors.text} />
             </TouchableOpacity>
           ) : (
             <TouchableOpacity onPress={fechar} style={st.entrar} accessibilityLabel="Começar a usar o Realyz">
@@ -185,14 +186,14 @@ export default function ConhecaRealyz() {
       <View style={st.base}>
         <View style={{ flexDirection: 'row' }}>
           <TouchableOpacity style={[st.video, { marginRight: 8 }]} onPress={assistir} accessibilityLabel="Assistir o vídeo de apresentação do Realyz">
-            <Ionicons name="play-circle" size={22} color={OURO} />
+            <Ionicons name="play-circle" size={22} color={OURO_ESCURO} />
             <View style={{ marginLeft: 8, flex: 1 }}>
               <Text style={st.videoT} numberOfLines={1}>Apresentação</Text>
               <Text style={st.videoS} numberOfLines={1}>Vídeo · 2 min</Text>
             </View>
           </TouchableOpacity>
           <TouchableOpacity style={st.video} onPress={assistirLotus} accessibilityLabel="Assistir o vídeo da Lotus">
-            <Ionicons name="mic-circle" size={22} color={OURO} />
+            <Ionicons name="mic-circle" size={22} color={OURO_ESCURO} />
             <View style={{ marginLeft: 8, flex: 1 }}>
               <Text style={st.videoT} numberOfLines={1}>Lotus</Text>
               <Text style={st.videoS} numberOfLines={1}>Vídeo · 1 min</Text>
@@ -201,7 +202,7 @@ export default function ConhecaRealyz() {
         </View>
         <TouchableOpacity onPress={() => setDetalhes((v) => !v)} style={st.detalhesBotao} accessibilityLabel="Ver funcionamento e atualizações">
           <Text style={st.detalhesT}>{detalhes ? 'Ocultar detalhes' : 'Funcionamento e atualizações'}</Text>
-          <Ionicons name={detalhes ? 'chevron-up' : 'chevron-down'} size={16} color={OURO} />
+          <Ionicons name={detalhes ? 'chevron-up' : 'chevron-down'} size={16} color={OURO_ESCURO} />
         </TouchableOpacity>
         {detalhes ? (
           <View style={st.detalhes}>
@@ -225,33 +226,33 @@ export default function ConhecaRealyz() {
 }
 
 const st = StyleSheet.create({
-  mini: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0A0B16', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, marginBottom: 6 },
-  miniAstro: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#1D1640', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(227,194,111,0.5)' },
-  miniNucleo: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFF4D6' },
+  mini: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, marginBottom: 6 },
+  miniAstro: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3E9FF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(227,194,111,0.5)' },
+  miniNucleo: { width: 10, height: 10, borderRadius: 5, backgroundColor: OURO },
   miniPlay: { width: 34, height: 34, borderRadius: 17, backgroundColor: OURO, alignItems: 'center', justifyContent: 'center' },
-  miniT: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
-  miniS: { color: 'rgba(255,255,255,0.6)', fontSize: 12, marginTop: 1 },
-  box: { backgroundColor: '#05060F', borderRadius: 22, overflow: 'hidden', marginTop: 10, marginBottom: 6 },
+  miniT: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  miniS: { color: colors.muted, fontSize: 12, marginTop: 1 },
+  box: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', marginTop: 10, marginBottom: 6 },
   topo: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 14 },
-  marca: { color: OURO, fontWeight: '900', fontSize: 13, letterSpacing: 4 },
+  marca: { color: OURO_ESCURO, fontWeight: '900', fontSize: 13, letterSpacing: 4 },
   fechar: { padding: 2 },
   pagina: { justifyContent: 'flex-end', paddingHorizontal: 22, paddingBottom: 66 },
-  kicker: { color: OURO, fontWeight: '800', fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' },
-  titulo: { color: '#FFFFFF', fontWeight: '900', fontSize: 26, lineHeight: 31, marginTop: 6 },
-  texto: { color: 'rgba(255,255,255,0.82)', fontSize: 14.5, lineHeight: 21, marginTop: 10 },
+  kicker: { color: OURO_ESCURO, fontWeight: '800', fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' },
+  titulo: { color: colors.text, fontWeight: '900', fontSize: 26, lineHeight: 31, marginTop: 6 },
+  texto: { color: colors.text, fontSize: 14.5, lineHeight: 21, marginTop: 10 },
   controles: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingBottom: 16 },
-  seta: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' },
-  ponto: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.35)', marginHorizontal: 4 },
+  seta: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
+  ponto: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(20,18,14,0.2)', marginHorizontal: 4 },
   pontoOn: { width: 22, backgroundColor: OURO },
   entrar: { backgroundColor: OURO, borderRadius: 18, paddingHorizontal: 16, height: 36, alignItems: 'center', justifyContent: 'center' },
   entrarT: { color: '#14120E', fontWeight: '900', fontSize: 13.5 },
-  base: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, backgroundColor: '#0A0B16' },
-  video: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: 'rgba(227,194,111,0.25)' },
-  videoT: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
-  videoS: { color: 'rgba(255,255,255,0.55)', fontSize: 12 },
+  base: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.card },
+  video: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardAlt || '#F5EFE2', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
+  videoT: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  videoS: { color: colors.muted, fontSize: 12 },
   detalhesBotao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingTop: 12, paddingBottom: 2 },
-  detalhesT: { color: OURO, fontWeight: '800', fontSize: 13, marginRight: 4 },
-  detalhes: { backgroundColor: colors.card, borderRadius: 16, padding: 12, marginTop: 10 },
+  detalhesT: { color: OURO_ESCURO, fontWeight: '800', fontSize: 13, marginRight: 4 },
+  detalhes: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 8, marginTop: 10 },
   secao: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 6, marginBottom: 8 },
   noticia: { flexDirection: 'row', paddingVertical: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   quando: { width: 64, color: colors.primaryDark, fontSize: 11.5, fontWeight: '800', marginTop: 2 },

@@ -7,11 +7,12 @@ import { View, Animated, Easing, Platform, StyleSheet } from 'react-native';
 
 const NATIVO = Platform.OS !== 'web';
 
+// Tema claro (nada de fundo preto): fundo creme, nebulosa pastel, galáxia e estrelas coloridas.
 export const PALETAS = [
-  { braco: '#E3C26F', nucleo: '#FFF4D6', nebulosa: '#5B3A9E', fundo: '#05060F' },
-  { braco: '#39D0C8', nucleo: '#E9FFFD', nebulosa: '#173E7A', fundo: '#03080F' },
-  { braco: '#B072FF', nucleo: '#F7E9FF', nebulosa: '#7A1F5C', fundo: '#07040F' },
-  { braco: '#FF6FA8', nucleo: '#FFE6F0', nebulosa: '#2E4BA8', fundo: '#08040B' },
+  { braco: '#C99A2E', nucleo: '#FFFFFF', nebulosa: '#E3D2FF', fundo: '#FBF6EA', estrela: '#B8862B' },
+  { braco: '#1C9A93', nucleo: '#FFFFFF', nebulosa: '#C6ECEF', fundo: '#F1F8F7', estrela: '#1C7F86' },
+  { braco: '#7B4BD1', nucleo: '#FFFFFF', nebulosa: '#F4D6EA', fundo: '#F7F2FC', estrela: '#6A3FB8' },
+  { braco: '#D9467F', nucleo: '#FFFFFF', nebulosa: '#D6E0FF', fundo: '#FCF2F5', estrela: '#B83A6C' },
 ];
 
 // Números "aleatórios" fixos (as estrelas ficam no mesmo lugar a cada abertura).
@@ -28,7 +29,7 @@ function Brilho({ cx, cy, r, cor, op = 0.5, passos = 8 }) {
   });
 }
 
-function Estrela({ ang, dist, dur, atraso, tam, w, h }) {
+function Estrela({ ang, dist, dur, atraso, tam, w, h, cor }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     let loop;
@@ -49,8 +50,8 @@ function Estrela({ ang, dist, dur, atraso, tam, w, h }) {
         width: tam,
         height: tam,
         borderRadius: tam,
-        backgroundColor: '#FFFFFF',
-        opacity: v.interpolate({ inputRange: [0, 0.12, 0.8, 1], outputRange: [0, 0.95, 0.95, 0] }),
+        backgroundColor: cor,
+        opacity: v.interpolate({ inputRange: [0, 0.12, 0.8, 1], outputRange: [0, 0.8, 0.8, 0] }),
         transform: [
           { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [Math.cos(ang) * 8, Math.cos(ang) * R] }) },
           { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [Math.sin(ang) * 8, Math.sin(ang) * R] }) },
@@ -137,22 +138,23 @@ export default function Galaxia({ indice = 0, width, height, estrelas = 42 }) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: pal.fundo, overflow: 'hidden' }]}>
       {/* Nebulosas ao fundo, em degradê */}
-      <Brilho cx={w * 0.12} cy={h * 0.12} r={Math.max(w, h) * 0.55} cor={pal.nebulosa} op={0.5} passos={10} />
-      <Brilho cx={w * 0.95} cy={h * 0.95} r={Math.max(w, h) * 0.5} cor={pal.braco} op={0.16} passos={10} />
+      <Brilho cx={w * 0.12} cy={h * 0.12} r={Math.max(w, h) * 0.55} cor={pal.nebulosa} op={0.9} passos={10} />
+      <Brilho cx={w * 0.95} cy={h * 0.95} r={Math.max(w, h) * 0.5} cor={pal.braco} op={0.12} passos={10} />
       {lista.map((s) => (
-        <Estrela key={s.k} {...s} w={w} h={h} />
+        <Estrela key={s.k} {...s} w={w} h={h} cor={pal.estrela} />
       ))}
 
       {/* Galáxia: disco inclinado girando */}
       <Animated.View style={{ position: 'absolute', width: G, height: G, left: w / 2 - G / 2, top: cy - G / 2, opacity: alfa, transform: [{ scale: zoom }] }}>
         <View style={{ width: G, height: G, transform: [{ scaleY: 0.5 }, { rotate: '-18deg' }] }}>
           <Animated.View style={{ width: G, height: G, transform: [{ rotate: rot }] }}>
-            <Brilho cx={G / 2} cy={G / 2} r={G * 0.5} cor={pal.nebulosa} op={0.55} />
-            <Brilho cx={G / 2} cy={G / 2} r={G * 0.34} cor={pal.braco} op={0.32} />
+            <Brilho cx={G / 2} cy={G / 2} r={G * 0.5} cor={pal.nebulosa} op={0.9} />
+            <Brilho cx={G / 2} cy={G / 2} r={G * 0.34} cor={pal.braco} op={0.18} />
             {bracos.map((p) => (
               <View key={p.k} style={{ position: 'absolute', left: p.x, top: p.y, width: p.s, height: p.s, borderRadius: p.s, backgroundColor: pal.braco, opacity: p.o }} />
             ))}
-            <Brilho cx={G / 2} cy={G / 2} r={G * 0.13} cor={pal.nucleo} op={1.6} passos={7} />
+            <Brilho cx={G / 2} cy={G / 2} r={G * 0.16} cor={pal.braco} op={0.9} passos={7} />
+            <Brilho cx={G / 2} cy={G / 2} r={G * 0.07} cor={pal.nucleo} op={2.4} passos={6} />
           </Animated.View>
         </View>
       </Animated.View>
@@ -167,7 +169,7 @@ export default function Galaxia({ indice = 0, width, height, estrelas = 42 }) {
               width: 2,
               height: 70,
               borderRadius: 1,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: pal.braco,
               opacity: salto.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 0.9, 0.4, 0] }),
               transform: [{ translateY: salto.interpolate({ inputRange: [0, 1], outputRange: [-30, -Math.max(w, h)] }) }, { scaleY: salto.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.2, 2.2, 0.6] }) }],
             }}
