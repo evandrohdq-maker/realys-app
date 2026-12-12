@@ -17,7 +17,7 @@ import { CampanhaCard, OngPage } from '../OngsScreen';
 import { campanhaDoFeed, pedeDoacao } from '../../../ongs';
 import { useServerFriends, addFriend, removeFriend } from '../../../serverFriends';
 import { conectado } from '../../../serverShop';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Platform, ToastAndroid, Dimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Platform, ToastAndroid, Dimensions, Linking } from 'react-native';
 import { Text, TextInput } from '../../../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore, storeOf, Guardada } from '../../../store';
@@ -395,6 +395,13 @@ function EventsTab({ group, setGroup, onContact, navigate }) {
   const ticketOf = (e) => (state.tickets || []).find((t) => t.eventId === e.id);
   // Comprar ingresso (com ou sem mesa reservada). Com ingresso, no local: abre a comanda para pedir.
   const act = (e) => {
+    // Festa da Sympla (vitrine): o ingresso é comprado no site da Sympla.
+    if (e.sympla) {
+      return Alert.alert(e.title, `${e.who} · ${e.when}\n${e.place}\n\nO ingresso dessa festa é vendido pela Sympla. Você vai para a página da festa lá.`, [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Ver ingresso na Sympla', onPress: () => Linking.openURL(e.sympla).catch(() => {}) },
+      ]);
+    }
     // Evento de verdade: compra pelo servidor e o ingresso chega com o código para a portaria.
     if (e.serverId) {
       if (e.status === 'esgotado') return Alert.alert('Esgotado', 'Os ingressos desse evento acabaram.');

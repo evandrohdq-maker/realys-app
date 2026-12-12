@@ -106,6 +106,93 @@ export default function ServerEventsPanel() {
           </Text>
         </View>
       ))}
+
+      <LigarSympla onMudou={() => carregarEventos(dispatch).catch(() => {})} />
     </Card>
+  );
+}
+
+// Sympla: a casa cola a chave da conta Sympla dela e as festas publicadas lá aparecem sozinhas nos
+// Eventos do Realyz (vitrine; o ingresso é comprado na Sympla). A chave fica cifrada no servidor e só
+// serve para ler as festas: nem o Realyz nem a equipe veem quem comprou.
+const dataHora = (ms) => (ms ? new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
+function LigarSympla({ onMudou }) {
+  const [st, setSt] = useState(null);
+  const [aberto, setAberto] = useState(false);
+  const [chave, setChave] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api('GET', '/empresa/sympla').then(setSt).catch(() => setSt(null));
+  }, []);
+  if (!st) return null;
+  const ligar = async () => {
+    if (chave.trim().length < 20) return Alert.alert('Chave da Sympla', 'Cole a chave inteira, copiada da Sympla (Minha Conta › Integrações).');
+    setBusy(true);
+    try {
+      const r = await api('POST', '/empresa/sympla', { token: chave.trim() });
+      setSt(r);
+      setChave('');
+      setAberto(false);
+      onMudou();
+      Alert.alert('Sympla ligada ✅', r.eventos ? `${r.eventos} festa${r.eventos > 1 ? 's' : ''} da sua conta já aparece${r.eventos > 1 ? 'm' : ''} em Eventos.` : 'Quando você publicar festas na Sympla, elas aparecem sozinhas em Eventos.');
+    } catch (e) {
+      Alert.alert('Não ligou', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const atualizar = () =>
+    api('POST', '/empresa/sympla/atualizar')
+      .then((r) => (setSt(r), onMudou()))
+      .catch((e) => Alert.alert('Sympla', e.message));
+  const desligar = () =>
+    Alert.alert('Desligar a Sympla?', 'As festas da Sympla saem dos Eventos do Realyz e a chave é apagada daqui.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Desligar', style: 'destructive', onPress: () => api('DELETE', '/empresa/sympla').then((r) => (setSt(r), onMudou())).catch((e) => Alert.alert('Sympla', e.message)) },
+    ]);
+  const passo = (n, t) => (
+    <Row style={{ alignItems: 'flex-start', marginTop: 6 }}>
+      <Text style={{ width: 20, color: colors.primaryDark, fontWeight: '800' }}>{n}.</Text>
+      <Text style={{ flex: 1, color: colors.text, fontSize: 13.5, lineHeight: 19 }}>{t}</Text>
+    </Row>
+  );
+  return (
+    <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
+      <Text style={{ fontWeight: '800', color: colors.text, fontSize: 15 }}>Já vende na Sympla?</Text>
+      {st.ligada ? (
+        <>
+          <Text style={{ color: colors.success, fontWeight: '700', marginTop: 4 }}>✓ Conta Sympla ligada · {st.eventos} festa{st.eventos === 1 ? '' : 's'} em Eventos</Text>
+          {st.ultimaLeitura ? <Text style={{ color: colors.muted, fontSize: 12 }}>Última leitura: {dataHora(st.ultimaLeitura)} (lemos de novo a cada 30 min)</Text> : null}
+          {st.erro ? <Text style={{ color: colors.danger || '#C0392B', fontSize: 12.5, marginTop: 4 }}>{st.erro}</Text> : null}
+          <Row style={{ marginTop: 8 }}>
+            <Button small title="Ler agora" onPress={atualizar} style={{ marginRight: 8 }} />
+            <Button small title="Trocar chave" onPress={() => setAberto(!aberto)} style={{ marginRight: 8 }} />
+            <Button small title="Desligar" onPress={desligar} />
+          </Row>
+        </>
+      ) : (
+        <>
+          <Text style={{ color: colors.muted, fontSize: 13, marginTop: 4, lineHeight: 18 }}>
+            Ligue a sua conta e as festas que você publica na Sympla aparecem sozinhas nos Eventos do Realyz, com o botão para comprar o ingresso na Sympla.
+          </Text>
+          {!aberto ? <Button small title="Ligar minha conta Sympla" onPress={() => setAberto(true)} style={{ marginTop: 8, alignSelf: 'flex-start' }} /> : null}
+        </>
+      )}
+      {aberto ? (
+        <View style={{ marginTop: 8 }}>
+          {passo(1, 'Entre na sua conta da Sympla pelo computador.')}
+          {passo(2, 'Vá em Minha Conta › Integrações e gere a chave (token) de acesso.')}
+          {passo(3, 'Copie a chave e cole aqui embaixo.')}
+          <Input placeholder="Cole aqui a chave da Sympla" value={chave} onChangeText={setChave} autoCapitalize="none" autoCorrect={false} secureTextEntry style={{ marginTop: 8 }} />
+          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 6, lineHeight: 17 }}>
+            A chave fica guardada com criptografia no servidor do Realyz e só é usada para ler as suas festas publicadas. Ninguém do Realyz vê quem comprou. Para cortar a ligação, toque em Desligar ou gere outra chave na Sympla.
+          </Text>
+          <Button title={busy ? 'Conferindo na Sympla…' : 'Ligar'} onPress={ligar} disabled={busy} style={{ marginTop: 8 }} />
+        </View>
+      ) : null}
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 10, lineHeight: 17 }}>
+        Dica: vendendo pelo Realyz, a entrada é só de cliente verificado por rosto, o ingresso não pode ser falsificado e a festa ganha destaque no app.
+      </Text>
+    </View>
   );
 }
