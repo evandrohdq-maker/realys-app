@@ -281,6 +281,11 @@ export async function sugestoesExternas() {
 }
 // As últimas sugestões que vieram (para mostrar na hora, enquanto uma busca nova procura).
 export const sugestoesGuardadas = () => (sugestoesCache ? sugestoesCache.valor : null);
+// Mais clipes para a fila não acabar: do mesmo artista e estilo, sem os que já tocaram.
+export const maisClipesExternos = ({ artista = '', estilo = '', excluir = [] } = {}) =>
+  serverOn()
+    ? api('GET', `/musica-externa/mais-clipes?artista=${encodeURIComponent(artista)}&estilo=${encodeURIComponent(estilo || '')}&excluir=${encodeURIComponent(excluir.slice(-300).join(','))}`, undefined, {})
+    : Promise.resolve(null);
 export const buscarExterna = (q, comYoutube = true) =>
   serverOn() ? api('GET', `/musica-externa/buscar?q=${encodeURIComponent(q)}${comYoutube ? '' : '&yt=0'}`, undefined, {}) : Promise.resolve(null);
 

@@ -395,5 +395,31 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     return { estilos: usar, apple: primeiro('apple').slice(0, 15), youtube: primeiro('youtube').slice(0, 6), youtubeLigado: !!chaveYt };
   };
 
-  return { buscar: buscarTudo, sugestoes, limparCache: () => (cache.clear(), ytGuardado.clear()), cotaYoutube: () => ({ usados: pontosHoje(), dia: COTA_DIA }) };
+  // Fila de clipes que não acaba: chegou no último, o app pede mais. Vêm clipes do mesmo artista e do
+  // mesmo estilo, intercalados, sem os que já tocaram. Usa a parte da cota das sugestões (a busca da
+  // pessoa nunca fica sem) e, se ela acabou, o que já está guardado de outras buscas e sugestões.
+  const maisClipes = async ({ artista = '', estilo = '', excluir = [] } = {}) => {
+    const fora = new Set((excluir || []).map((x) => String(x)));
+    const termos = [];
+    const a = limpa(artista, 60).toLowerCase();
+    if (a.length >= 2) termos.push(a);
+    for (const t of BUSCA_POR_ESTILO[estilo] || []) termos.push(t);
+    const listas = await Promise.all(termos.map((t) => seguro(youtubeSug(t, 10), 'youtube')));
+    const vistos = new Set();
+    const novo = (t) => t && t.videoId && !fora.has(t.videoId) && !vistos.has(t.videoId) && vistos.add(t.videoId);
+    const out = [];
+    for (let i = 0; i < 10; i++) for (const l of listas) if (l[i] && novo(l[i])) out.push(estilo ? { ...l[i], estilo } : l[i]);
+    if (out.length < 5) {
+      const guardados = [];
+      for (const [, v] of ytGuardado) if (v.ate > agora()) for (const t of v.valor || []) guardados.push(t);
+      for (let k = guardados.length - 1; k > 0; k--) {
+        const j = Math.floor(Math.random() * (k + 1));
+        [guardados[k], guardados[j]] = [guardados[j], guardados[k]];
+      }
+      for (const t of guardados) if (out.length < 10 && novo(t)) out.push(t);
+    }
+    return { youtube: out.slice(0, 10) };
+  };
+
+  return { buscar: buscarTudo, sugestoes, maisClipes, limparCache: () => (cache.clear(), ytGuardado.clear()), cotaYoutube: () => ({ usados: pontosHoje(), dia: COTA_DIA }) };
 }

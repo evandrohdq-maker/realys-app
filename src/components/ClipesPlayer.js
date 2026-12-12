@@ -316,6 +316,15 @@ export function abrirClipes(fila, indice = 0) {
   aberto = { fila, indice, n: aberto.n + 1 };
   avisar();
 }
+// Põe mais clipes no fim da fila aberta, sem mexer no que está tocando (a fila que não acaba).
+function acrescentarClipes(novos) {
+  if (!novos || !novos.length || aberto.indice == null) return;
+  const ja = new Set(aberto.fila.map((c) => c.videoId));
+  const add = novos.filter((c) => c && c.videoId && !ja.has(c.videoId));
+  if (!add.length) return;
+  aberto = { ...aberto, fila: [...aberto.fila, ...add] };
+  avisar();
+}
 export function fecharClipes() {
   try {
     require('../web/janelaPorCima').fecharDestaque('clipe');
@@ -477,16 +486,60 @@ export function ClipesFloat({ bottom = 150 }) {
     require('../tituloAba').tocandoNaAba('clipe', tituloClipe);
     return () => require('../tituloAba').tocandoNaAba('clipe', null);
   }, [tituloClipe]);
+  // Fila que não acaba: começou a tocar o ÚLTIMO clipe, já busca os próximos (mesmo artista e estilo,
+  // sem repetir), para quando ele acabar o seguinte já estar na fila e o player nunca parar.
+  // O comercial do Realyz continua contando a cada 3 clipes, também nos que entram assim.
+  // Sem internet ou sem resposta: usa as sugestões que já estão no aparelho.
+  const buscandoMais = useRef(null);
+  const [esperandoMais, setEsperandoMais] = useState(false);
+  useEffect(() => {
+    if (esperandoMais && i != null && i < fila.length - 1) (setEsperandoMais(false), setI(i + 1));
+  }, [esperandoMais, fila.length]);
+  useEffect(() => setEsperandoMais(false), [ab.n]);
+  const tocados = useRef(new Set());
+  useEffect(() => {
+    if (i == null || !fila[i]) return;
+    tocados.current.add(fila[i].videoId);
+    if (i < fila.length - 1 || buscandoMais.current === fila.length) return;
+    buscandoMais.current = fila.length;
+    const atual = fila[i];
+    const excluir = [...new Set([...tocados.current, ...fila.map((x) => x.videoId)])];
+    const reserva = () => {
+      try {
+        const s = require('../music').sugestoesGuardadas();
+        return ((s && s.youtube) || []).filter((x) => !excluir.includes(x.videoId));
+      } catch (e) {
+        return [];
+      }
+    };
+    require('../music')
+      .maisClipesExternos({ artista: atual.artist || '', estilo: atual.estilo || '', excluir })
+      .then((r) => {
+        const novos = ((r && r.youtube) || []).filter((x) => !excluir.includes(x.videoId));
+        acrescentarClipes(novos.length ? novos : reserva());
+      })
+      .catch(() => acrescentarClipes(reserva()))
+      .finally(() => {
+        // Nada veio: deixa tentar de novo no próximo clipe que tocar.
+        if (aberto.fila.length === fila.length) buscandoMais.current = null;
+      });
+  }, [i, fila.length]);
+  useEffect(() => {
+    tocados.current = new Set();
+    buscandoMais.current = null;
+  }, [ab.n]);
   const c = i != null ? fila[i] : null;
   if (!c) return null;
   const temAnterior = i > 0;
   const temProximo = i < fila.length - 1;
-  const proximo = () => (temProximo ? setI(i + 1) : null);
+  // Último clipe acabou e os próximos ainda estão chegando: espera e segue sozinho quando chegarem.
+  const proximo = () => (temProximo ? setI(i + 1) : setEsperandoMais(true));
   // Computador: o clipe vai para a janelinha por cima de tudo (outras abas, outros programas).
   // Aqui no site ele vira a bolinha; fechou a janelinha, volta para cá do mesmo ponto.
   const destacarClipe = () => {
     const J = require('../web/janelaPorCima');
-    const lista = fila;
+    // A fila ao vivo: os clipes que entram no fim (fila sem fim) também tocam na janelinha.
+    const lista = () => aberto.fila;
     let k = i;
     J.destacar({
       tipo: 'clipe',
@@ -507,16 +560,29 @@ export function ClipesFloat({ bottom = 150 }) {
         doc.body.append(topo, caixa);
         const origem = window.location.origin;
         const carregar = () => {
-          const c = lista[k];
+          const c = lista()[k];
           nome.textContent = `${c.title}${c.artist ? ` · ${c.artist}` : ''}`;
-          prox.style.visibility = k < lista.length - 1 ? 'visible' : 'hidden';
+          prox.style.visibility = k < lista().length - 1 ? 'visible' : 'hidden';
           const ini = Math.max(0, Math.floor(parouEm.get(c.videoId) || 0));
           // A janelinha é uma página sem endereço: o YouTube direto nela dava "Erro 153" (não sabia de
           // qual site vinha). O clipe toca na nossa página /clipe-janela.html, que se identifica.
           fr.src = `${origem}/clipe-janela.html?v=${encodeURIComponent(c.videoId)}${ini ? `&t=${ini}` : ''}`;
         };
+        let esperando = null;
         const seguir = () => {
-          if (k >= lista.length - 1) return;
+          if (k >= lista().length - 1) {
+            // Último acabou e os próximos ainda estão chegando: espera (até 1 min) e segue sozinho.
+            if (esperando) return;
+            let n = 0;
+            esperando = w.setInterval(() => {
+              if (k < lista().length - 1 || ++n > 30) {
+                w.clearInterval(esperando);
+                esperando = null;
+                if (k < lista().length - 1) seguir();
+              }
+            }, 2000);
+            return;
+          }
           k += 1;
           setI(k);
           carregar();
@@ -525,7 +591,7 @@ export function ClipesFloat({ bottom = 150 }) {
           if (ev.origin !== origem || ev.source !== fr.contentWindow) return;
           const d = ev.data;
           if (!d || d.realyz !== 'clipe') return;
-          const c = lista[k];
+          const c = lista()[k];
           if (d.ev === 'tempo' && typeof d.t === 'number') parouEm.set(c.videoId, d.t);
           if (d.ev === 'fim') (parouEm.delete(c.videoId), seguir());
         };
