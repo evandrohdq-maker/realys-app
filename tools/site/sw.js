@@ -23,6 +23,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Player do clipe da janelinha Destacar: vai direto ao site (não pode ser guardado no lugar da página inicial).
+  if (url.pathname === '/clipe-janela.html') return;
 
   if (FIXO.test(url.pathname)) {
     e.respondWith(

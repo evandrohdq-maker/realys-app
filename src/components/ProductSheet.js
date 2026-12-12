@@ -141,6 +141,14 @@ function Sheet({ p }) {
   return (
     <Modal visible animationType="slide" onRequestClose={closeProduct}>
       <View style={{ flex: 1, backgroundColor: '#fff' }}>
+        {/* Barra do topo com a seta de voltar (abaixo do relógio e da bateria): a foto começa logo
+            abaixo, sem ficar grudada no alto da tela e sem a seta por cima dela. */}
+        <View style={[st.topo, { paddingTop: insets.top + 8 }]}>
+          <TouchableOpacity onPress={closeProduct} style={st.back} accessibilityLabel="Voltar">
+            <Ionicons name="arrow-back" size={20} color="#222" />
+          </TouchableOpacity>
+          <Text style={st.topoT} numberOfLines={1}>{store.name || 'Loja'}</Text>
+        </View>
         <ScrollView contentContainerStyle={[{ paddingBottom: 110 + insets.bottom }, noPc && { width: '100%', maxWidth: 760, alignSelf: 'center' }]}>
           {/* Vídeo e fotos: arrasta para o lado */}
           <View style={{ width: w, height: h, backgroundColor: C.soft, alignSelf: 'center' }}>
@@ -152,9 +160,6 @@ function Sheet({ p }) {
                 </View>
               )) : <View style={[st.center, { width: w, height: h }]}><Text style={{ fontSize: 80 }}>{p.emoji || '📦'}</Text></View>}
             </ScrollView>
-            <TouchableOpacity onPress={closeProduct} style={[st.back, { top: insets.top + 10 }]} accessibilityLabel="Voltar">
-              <Ionicons name="arrow-back" size={20} color="#fff" />
-            </TouchableOpacity>
             {slides.length > 1 ? (
               <View style={st.dots}>{slides.map((_, i) => <View key={i} style={[st.dot, i === page && st.dotOn]} />)}</View>
             ) : null}
@@ -305,7 +310,9 @@ function Sheet({ p }) {
 
 const st = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  back: { position: 'absolute', left: 12, width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
+  topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8, backgroundColor: '#fff', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(0,0,0,0.08)' },
+  topoT: { flex: 1, marginLeft: 10, color: '#222', fontWeight: '800', fontSize: 16 },
+  back: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.06)', alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', bottom: 10, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)', marginHorizontal: 3 },
   dotOn: { backgroundColor: C.gold, width: 18 },

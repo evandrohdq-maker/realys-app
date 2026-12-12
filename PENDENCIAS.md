@@ -81,7 +81,10 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
       Nunca vendidas, baixadas, nem postas em playlist/offline. Deezer e Spotify ficaram de fora pelos termos deles.
 - [ ] **Chave do YouTube**: no Google Cloud (projeto do Firebase realyz-70ae7), ligar a "YouTube Data API v3",
       criar uma chave de API e pôr `YOUTUBE_API_KEY=` no .env do servidor. Sem ela, só aparece o Apple Music.
-      Cota grátis: 10 mil pontos por dia (cada busca nova gasta 100; buscas repetidas vêm do cache por 24 h).
+      Cota grátis: 10 mil pontos por dia (cada busca nova gasta 100; buscas repetidas vêm do cache por 7 dias,
+      salvo em data/musica-externa-youtube.json). As sugestões só usam metade da cota; a outra metade é das buscas.
+- [ ] **Pedir mais cota do YouTube** (grátis): no Google Cloud › YouTube Data API v3 › Cotas, formulário
+      "YouTube API Services - Audit and Quota Extension". Quando aprovar, pôr `YOUTUBE_COTA_DIA=` no .env.
 - [ ] Trocar o botão "Ouvir no Apple Music" pelo selo oficial da Apple (Apple Music Identity Guidelines).
 - [ ] Testar no próximo APK: busca, prévia (para a rádio e volta), clipe do YouTube abrindo e fechando.
 

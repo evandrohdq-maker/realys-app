@@ -298,6 +298,7 @@ export default function ChatServidor() {
       { text: 'Foto ou vídeo da galeria', onPress: anexar },
       { text: 'Cancelar', style: 'cancel' },
     ]);
+  const fotoDoOutro = mediaUrl((perfil && (perfil.photo || perfil.avatar)) || open.photo || null);
   const verPerfil = () => {
     const id = open.userId;
     close();
@@ -379,10 +380,12 @@ export default function ChatServidor() {
             <Ionicons name="chevron-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <TouchableOpacity onPress={verPerfil} style={st.headFoto} accessibilityLabel={`Ver o perfil de ${open.name}`}>
-            {perfil && perfil.photo ? <Photo uri={perfil.photo} style={st.headFotoImg} fallback="🙂" /> : <Text style={st.inicial}>{String(open.name || '?').charAt(0).toUpperCase()}</Text>}
+            {/* A foto vem do servidor como /media/...: sem o endereço completo ela não carregava e aparecia o 🙂. */}
+            {fotoDoOutro ? <Photo uri={fotoDoOutro} style={st.headFotoImg} fallback={String(open.name || '?').charAt(0).toUpperCase()} /> : <Text style={st.inicial}>{String(open.name || '?').charAt(0).toUpperCase()}</Text>}
             {perfil && perfil.online ? <View style={st.onlineDot} /> : null}
           </TouchableOpacity>
-          <View style={{ flex: 1, marginLeft: 8 }}>
+          {/* Tocar no nome (ou na foto) abre o perfil da pessoa. */}
+          <TouchableOpacity onPress={verPerfil} activeOpacity={0.7} style={{ flex: 1, marginLeft: 8 }} accessibilityLabel={`Ver o perfil de ${open.name}`}>
             <Text style={st.title} numberOfLines={1}>{open.name}</Text>
             {/* Classificação pequenininha e colorida embaixo do nome; sem classificação, o aviso de sempre. */}
             {perfil && perfil.online ? (
@@ -392,7 +395,7 @@ export default function ChatServidor() {
             ) : (
               <Text style={st.sub} numberOfLines={1}>{amigos ? 'Conversa entre amigos · só pessoas verificadas' : 'Conversa protegida pelo Realyz: contato e pagamento sempre por aqui'}</Text>
             )}
-          </View>
+          </TouchableOpacity>
           {amigos ? (
             <>
               <TouchableOpacity onPress={() => ligar('audio')} style={st.headBtn} accessibilityLabel={`Ligar para ${open.name}`}>
@@ -728,11 +731,80 @@ function VideoNativo({ url, grande }) {
   });
   return <EV.VideoView player={player} style={grande ? { width: '100%', height: '80%' } : { width: 230, height: 300, borderRadius: 14 }} nativeControls contentFit={grande ? 'contain' : 'cover'} />;
 }
-// Áudio: no site, o player do navegador; no celular, tocar/pausar com o expo-audio.
+// Áudio: o mesmo visual no site e no celular (tocar/pausar, barrinha e tempo, nas cores do Realyz).
+// No site antes era o player branco do navegador, com o menu de baixar: destoava da conversa.
 function AudioMsg({ url, mine }) {
-  if (Platform.OS === 'web') return React.createElement('audio', { src: url, controls: true, style: { width: 230, height: 40 } });
+  if (Platform.OS === 'web') return <AudioWeb url={url} mine={mine} />;
   if (!EA) return <Text style={[st.text, mine && { color: '#FBF8F1' }]}>🎤 Áudio</Text>;
   return <AudioNativo url={url} mine={mine} />;
+}
+// Um áudio de cada vez no site: tocar outro pausa o que estava tocando.
+let audioWebAtual = null;
+function AudioWeb({ url, mine }) {
+  const el = React.useRef(null);
+  const [tocando, setTocando] = useState(false);
+  const [pos, setPos] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [largura, setLargura] = useState(1);
+  useEffect(() => {
+    if (typeof Audio === 'undefined') return undefined;
+    const a = new Audio();
+    a.preload = 'metadata';
+    a.src = url;
+    el.current = a;
+    const tempo = () => setPos(a.currentTime || 0);
+    // Áudio gravado no navegador às vezes vem sem duração (Infinity) até tocar inteiro.
+    const duracao = () => isFinite(a.duration) && setDur(a.duration);
+    const fim = () => (setTocando(false), setPos(0));
+    const play = () => setTocando(true);
+    const pause = () => setTocando(false);
+    a.addEventListener('timeupdate', tempo);
+    a.addEventListener('loadedmetadata', duracao);
+    a.addEventListener('durationchange', duracao);
+    a.addEventListener('ended', fim);
+    a.addEventListener('play', play);
+    a.addEventListener('pause', pause);
+    return () => {
+      a.pause();
+      if (audioWebAtual === a) audioWebAtual = null;
+      a.removeEventListener('timeupdate', tempo);
+      a.removeEventListener('loadedmetadata', duracao);
+      a.removeEventListener('durationchange', duracao);
+      a.removeEventListener('ended', fim);
+      a.removeEventListener('play', play);
+      a.removeEventListener('pause', pause);
+      a.src = '';
+    };
+  }, [url]);
+  const cor = mine ? '#FBF8F1' : colors.text;
+  const toggle = () => {
+    const a = el.current;
+    if (!a) return;
+    if (!a.paused) return a.pause();
+    if (audioWebAtual && audioWebAtual !== a) audioWebAtual.pause();
+    audioWebAtual = a;
+    a.play().catch(() => {});
+  };
+  const pular = (e) => {
+    const a = el.current;
+    const x = e && e.nativeEvent && e.nativeEvent.locationX;
+    if (!a || !dur || typeof x !== 'number') return;
+    a.currentTime = Math.max(0, Math.min(dur, (x / largura) * dur));
+    setPos(a.currentTime);
+  };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 190 }}>
+      <TouchableOpacity onPress={toggle} accessibilityLabel={tocando ? 'Pausar o áudio' : 'Ouvir o áudio'}>
+        <Ionicons name={tocando ? 'pause-circle' : 'play-circle'} size={34} color={cor} />
+      </TouchableOpacity>
+      <TouchableOpacity activeOpacity={1} onPress={pular} onLayout={(e) => setLargura(e.nativeEvent.layout.width || 1)} style={{ flex: 1, height: 20, justifyContent: 'center', marginHorizontal: 8 }} accessibilityLabel="Pular para um ponto do áudio">
+        <View style={{ height: 3, borderRadius: 2, backgroundColor: mine ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.12)' }}>
+          <View style={{ width: `${dur ? Math.min(100, (pos / dur) * 100) : 0}%`, height: 3, borderRadius: 2, backgroundColor: cor }} />
+        </View>
+      </TouchableOpacity>
+      <Text style={{ color: cor, fontSize: 12 }}>{mmss(Math.round(tocando || pos ? pos : dur))}</Text>
+    </View>
+  );
 }
 function AudioNativo({ url, mine }) {
   const player = EA.useAudioPlayer({ uri: url });

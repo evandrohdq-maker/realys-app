@@ -93,11 +93,17 @@ function ItemModal({ x, me, onClose, onBuy, onRemove }) {
   const own = x.seller === me;
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}><KeyboardLift style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 30 + insets.bottom }}>
-        <Photo uri={x.photo} style={{ width: '100%', height: 300 }} fallback="📦" />
-        <TouchableOpacity onPress={onClose} style={[st.close, { top: insets.top + 10 }]} accessibilityLabel="Fechar">
-          <Ionicons name="close" size={22} color="#fff" />
+      {/* Barra do topo com o fechar: a foto não fica grudada no alto da tela nem com o botão por cima. */}
+      <View style={[st.topo, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity onPress={onClose} style={st.close} accessibilityLabel="Fechar">
+          <Ionicons name="close" size={22} color={colors.text} />
         </TouchableOpacity>
+        <Text style={st.topoT} numberOfLines={1}>Desapego</Text>
+      </View>
+      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 30 + insets.bottom, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+        <View style={{ marginHorizontal: 12, marginTop: 4, borderRadius: 14, overflow: 'hidden' }}>
+          <Photo uri={x.photo} style={{ width: '100%', height: 300 }} fit="contain" fallback="📦" />
+        </View>
         <View style={{ padding: 16 }}>
           <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }}>{brl(x.price)}</Text>
           <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text, marginTop: 4 }}>{x.title}</Text>
@@ -211,7 +217,9 @@ const st = StyleSheet.create({
   price: { color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 8, marginHorizontal: 10 },
   itemTitle: { color: colors.text, marginHorizontal: 10, marginTop: 2 },
   itemSub: { color: colors.muted, fontSize: 12, marginHorizontal: 10, marginTop: 2, marginBottom: 8 },
-  close: { position: 'absolute', right: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
+  topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8, backgroundColor: colors.bg },
+  topoT: { flex: 1, marginLeft: 10, color: colors.text, fontWeight: '800', fontSize: 16 },
+  close: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' },
   buy: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 18 },
   buyText: { color: colors.onPrimary, fontWeight: '800' },
   photoBox: { height: 180, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },

@@ -11,6 +11,7 @@ import { useStore } from '../../../store';
 import { conectado } from '../../../serverShop';
 import { colors, soft } from '../../../theme';
 import { Screen, Photo } from '../../../components/ui';
+import EnviarSheet from '../../../components/EnviarSheet';
 import { NEWS, NEWS_CATS, ALERTS, ALERT_LEVELS, REPORTS, TRANSPORT_ALERTS, RISK } from '../../../newsData';
 import { allLives } from '../../../components/LiveBits';
 import { confirmCall } from '../../../phone';
@@ -434,14 +435,26 @@ function ReportSheet({ visible, onClose }) {
 
 function Article({ n, onClose }) {
   const insets = useSafeAreaInsets();
+  // Compartilhar: a central do Realyz (mandar por mensagem para amigos e conversas) e, nela, "fora do
+  // Realyz" (WhatsApp e outros; no computador, o menu do Realyz, não a janela do Windows).
+  const [enviar, setEnviar] = useState(false);
   if (!n) return null;
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}><KeyboardLift style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}>
-        {n.photo ? <Photo uri={n.photo} style={{ width: '100%', height: 240 }} fallback="📰" /> : <View style={{ height: 70 }} />}
-        <TouchableOpacity onPress={onClose} style={[styles.close, { top: insets.top + 10 }]} accessibilityLabel="Voltar">
+      {/* Barra do topo (abaixo do relógio e da bateria do celular) com a seta de voltar: a foto não fica
+          mais grudada no alto da tela nem com a seta por cima dela. */}
+      <View style={[styles.topo, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity onPress={onClose} style={styles.close} accessibilityLabel="Voltar">
           <Ionicons name="arrow-back" size={20} color={colors.text} />
         </TouchableOpacity>
+        <Text style={styles.topoT} numberOfLines={1}>{n.source || 'Notícias'}</Text>
+      </View>
+      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 40 + insets.bottom, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+        {n.photo ? (
+          <View style={styles.fotoCaixa}>
+            <Photo uri={n.photo} style={{ width: '100%', aspectRatio: 16 / 9 }} fallback="📰" />
+          </View>
+        ) : null}
         <View style={{ padding: 16 }}>
           <Source n={n} />
           <Text style={[styles.bigTitle, { fontSize: 22 }]}>{n.title}</Text>
@@ -456,11 +469,12 @@ function Article({ n, onClose }) {
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.text, fontWeight: '800' }}>Ler completa na {n.source}</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity style={[styles.send, { backgroundColor: colors.primary }]} onPress={() => Share.share({ message: `${n.title} (${n.source}, via Realyz)${n.link ? `\n${n.link}` : ''}` }).catch(() => {})}>
+          <TouchableOpacity style={[styles.send, { backgroundColor: colors.primary }]} onPress={() => setEnviar(true)} accessibilityLabel="Compartilhar a notícia: enviar para amigos no Realyz ou para outros apps">
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800' }}>Compartilhar</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
+    <EnviarSheet visible={enviar} onClose={() => setEnviar(false)} titulo="Compartilhar notícia" texto={`📰 ${n.title} (${n.source})${n.link ? `\n${n.link}` : ''}`} />
     </KeyboardLift></Modal>
   );
 }
@@ -523,7 +537,10 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 16 },
   input: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 11, color: colors.text, marginTop: 10, textAlignVertical: 'top' },
   send: { backgroundColor: colors.success, borderRadius: 14, paddingVertical: 13, alignItems: 'center', marginTop: 14 },
-  close: { position: 'absolute', left: 14, width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' },
+  topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8, backgroundColor: colors.bg },
+  topoT: { flex: 1, marginLeft: 10, color: colors.text, fontWeight: '800', fontSize: 16 },
+  close: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt || 'rgba(0,0,0,0.06)', alignItems: 'center', justifyContent: 'center' },
+  fotoCaixa: { marginHorizontal: 12, marginTop: 4, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.cardAlt || '#eee' },
   checked: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#EEF7F1', borderRadius: 10, padding: 8, marginTop: 10 },
   body: { color: colors.text, fontSize: 15, lineHeight: 23, marginTop: 12 },
 });
