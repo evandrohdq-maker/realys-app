@@ -67,6 +67,33 @@ function VideoYoutube({ videoId, onFim }) {
     voltas.current.push(agora);
     return true;
   };
+  // Celular: pausou sem a pessoa tocar -> tenta dar play de novo com calma, por até ~2 min
+  // (0,7 s, 2 s, 4 s, 8 s, 15 s e depois a cada 30 s). Antes eram 4 tentativas seguidas: se a
+  // notificação ou o outro app ainda estava com o som, as 4 acabavam em segundos e o clipe ficava parado.
+  // Para quando o clipe volta a tocar, quando a pessoa toca na tela ou quando o app sai da frente.
+  const retomada = useRef(null);
+  const pararRetomada = () => {
+    if (retomada.current) clearTimeout(retomada.current);
+    retomada.current = null;
+  };
+  const retomar = () => {
+    if (retomada.current || Date.now() - ultimoToque.current < 2500) return;
+    const esperas = [700, 2000, 4000, 8000, 15000, 30000, 30000, 30000];
+    let k = 0;
+    const passo = () => {
+      retomada.current = null;
+      try {
+        if (require('react-native').AppState.currentState !== 'active') return;
+      } catch (e) {}
+      try {
+        web.current && web.current.injectJavaScript('try{window.__p&&window.__p.playVideo()}catch(e){};true;');
+      } catch (e) {}
+      k += 1;
+      if (k < esperas.length) retomada.current = setTimeout(passo, esperas[k]);
+    };
+    retomada.current = setTimeout(passo, esperas[0]);
+  };
+  useEffect(() => pararRetomada, []);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     // No site: o iframe do YouTube manda o estado do player por mensagem (0 = acabou).
@@ -153,10 +180,10 @@ if(s===1&&t>1){preso=Math.abs(t-ult)<0.3?preso+2:0;}else preso=0;ult=t;
 carregando=s===3?carregando+2:0;
 if(preso>=24||carregando>=20){preso=0;carregando=0;rn('travou');}}catch(x){}},2000);},
 onError:function(e){rn('erro:'+e.data);},
-onStateChange:function(e){if(e.data===0)rn('fim');if(e.data===2)rn('pausa');}}});}
+onStateChange:function(e){if(e.data===0)rn('fim');if(e.data===1)rn('tocando');if(e.data===2)rn('pausa');}}});}
 </script></body></html>`;
   return (
-    <View style={{ flex: 1 }} onTouchStart={() => (ultimoToque.current = Date.now())}>
+    <View style={{ flex: 1 }} onTouchStart={() => ((ultimoToque.current = Date.now()), pararRetomada())}>
     <WebView
       ref={web}
       key={`${videoId}-${geracao}`}
@@ -180,12 +207,8 @@ onStateChange:function(e){if(e.data===0)rn('fim');if(e.data===2)rn('pausa');}}})
           if (cod === 100 || cod === 101 || cod === 150) return void (fim.current && fim.current());
           return void setTimeout(recarregar, 1500);
         }
-        if (m === 'pausa' && devoVoltar())
-          setTimeout(() => {
-            try {
-              web.current && web.current.injectJavaScript('try{window.__p&&window.__p.playVideo()}catch(e){};true;');
-            } catch (e) {}
-          }, 700);
+        if (m === 'tocando') return void pararRetomada();
+        if (m === 'pausa') return void retomar();
       }}
     />
     </View>
