@@ -5,7 +5,7 @@
 // Reserva: o titular é a própria conta verificada por rosto. Em hotel e pousada, a lei pede a ficha
 // de todos os hóspedes (FNRH): o app pede os dados de cada um e o hotel recebe tudo pronto.
 // Em temporada, o titular responde pelo grupo e informa o nome dos acompanhantes.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Image } from 'react-native';
 import { Text, TextInput } from '../../responsive';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +16,7 @@ import { useStore } from '../../store';
 import { mediaUrl } from '../../api';
 import { serviceTypes } from '../../data';
 import { passeiosTypes } from '../../professionsData';
+import ViagensInspiracao from '../../components/ViagensInspiracao';
 
 const PASSEIOS = passeiosTypes(serviceTypes);
 import {
@@ -61,10 +62,10 @@ export default function HospedagemScreen({ navigate, explore }) {
   const [aberto, setAberto] = useState(null); // anúncio em detalhe
   const [reservas, setReservas] = useState([]);
 
-  const buscar = (tipoBusca = tipo) => {
+  const buscar = (tipoBusca = tipo, cidadeBusca = cidade) => {
     setLista(null);
     setErro(null);
-    buscarHospedagem({ cidade: cidade.trim(), tipo: tipoBusca, entrada, saida, pessoas })
+    buscarHospedagem({ cidade: cidadeBusca.trim(), tipo: tipoBusca, entrada, saida, pessoas })
       .then((d) => setLista(d.anuncios || []))
       .catch((e) => (setErro(e.message || 'Não deu para buscar agora.'), setLista([])));
   };
@@ -82,11 +83,30 @@ export default function HospedagemScreen({ navigate, explore }) {
     buscar(t);
   }, [explore]);
 
+  // Inspire-se: "Onde ficar em <cidade>" preenche a busca de hospedagem e desce até ela.
+  const rolagem = useRef(null);
+  const ondeFicarY = useRef(0);
+  const guiaPasseio = (PASSEIOS.find((t) => /guia/i.test(t.label)) || PASSEIOS[0] || {}).key;
+  const inspiracao = (
+    <ViagensInspiracao
+      onOndeFicar={(c) => {
+        setCidade(c);
+        setAberto(null);
+        if (hospedagemOn()) buscar(tipo, c);
+        setTimeout(() => rolagem.current && rolagem.current.scrollTo && rolagem.current.scrollTo({ y: Math.max(0, ondeFicarY.current - 10), animated: true }), 350);
+      }}
+      onPasseios={() => navigate && navigate(guiaPasseio ? { tab: 'servicos', service: guiaPasseio } : { tab: 'servicos' })}
+    />
+  );
+
   if (!hospedagemOn()) {
     return (
-      <Screen>
-        <Title sub="Hotéis, pousadas e temporada com hóspede verificado">Hospedagem</Title>
-        <SuaMarcaAqui />
+      <Screen scrollRef={rolagem}>
+        <Title sub="Destinos, aventuras e onde ficar">Viagens</Title>
+        {inspiracao}
+        <View onLayout={(e) => (ondeFicarY.current = e.nativeEvent.layout.y)}>
+          <SuaMarcaAqui />
+        </View>
       </Screen>
     );
   }
@@ -106,8 +126,10 @@ export default function HospedagemScreen({ navigate, explore }) {
 
   const ativas = reservas.filter((r) => ['confirmada', 'hospedado'].includes(r.status));
   return (
-    <Screen>
-      <Title sub="Hotéis, pousadas, temporada e passeios. Todo hóspede é verificado por rosto">Viagens</Title>
+    <Screen scrollRef={rolagem}>
+      <Title sub="Destinos, aventuras, hospedagem e passeios. Todo hóspede é verificado por rosto">Viagens</Title>
+
+      {inspiracao}
 
       {ativas.length ? (
         <View style={{ marginBottom: 14 }}>
@@ -133,7 +155,7 @@ export default function HospedagemScreen({ navigate, explore }) {
         </View>
       ) : null}
 
-      <Text style={st.h}>Onde ficar</Text>
+      <Text style={st.h} onLayout={(e) => (ondeFicarY.current = e.nativeEvent.layout.y)}>Onde ficar</Text>
       <View style={[st.busca, soft]}>
         <View style={st.linha}>
           <Ionicons name="location-outline" size={16} color={colors.primary} />
