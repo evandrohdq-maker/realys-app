@@ -26,7 +26,9 @@ import { soft, colors, brl } from '../../../theme';
 import { Screen, Photo, PostPhoto, ProductThumb, Badge } from '../../../components/ui';
 import { venueOfEvent, freeTable, ticketPrice } from '../../../venueData';
 import { promos, listings, LISTING_KINDS, LISTING_CTA, communityPosts, contacts, lives, events, EVENT_GROUPS } from '../../../homeData';
-import { comprarIngresso } from '../../../serverEvents';
+import { comprarIngresso, vouEventoUsuario, cancelarEventoUsuario } from '../../../serverEvents';
+import CriarEventoModal from '../../../components/CriarEventoModal';
+import { MeiGuia } from '../../../components/ProfissaoBusca';
 import { bate } from '../../../textMatch';
 import { SearchBar as PageSearchBar, GlobalResults as PageGlobalResults } from '../../../components/Search';
 import { ChatModal, VideoCallModal, LiveModal } from './Social';
@@ -390,11 +392,38 @@ function EventsTab({ group, setGroup, onContact, navigate }) {
   const festas = [...reais, ...sortEv(events.filter((e) => e.group === 'festa-promo'))];
   const anuncios = sortEv(events.filter((e) => e.group === 'promo-anuncio'));
   const outros = events.filter((e) => !['festa-promo', 'promo-anuncio'].includes(e.group));
-  const list = group === 'festa-promo' ? festas : sortEv(events.filter((e) => e.group === group));
+  // Grátis: os eventos criados pelas pessoas (com "Eu vou") vêm antes dos de exemplo.
+  const list = group === 'festa-promo' ? festas : [...reais.filter((e) => e.group === group), ...sortEv(events.filter((e) => e.group === group))];
   const { state, dispatch } = useStore();
+  const [criar, setCriar] = useState(false);
+  const [mei, setMei] = useState(false);
   const ticketOf = (e) => (state.tickets || []).find((t) => t.eventId === e.id);
   // Comprar ingresso (com ou sem mesa reservada). Com ingresso, no local: abre a comanda para pedir.
   const act = (e) => {
+    // Evento grátis de uma pessoa: "Eu vou" (ou desistir); o criador pode cancelar.
+    if (e.usuarioEvento) {
+      const erro = (x) => Alert.alert('Não deu certo', x.message);
+      if (e.meu) {
+        return Alert.alert(e.title, `${e.when}\n${e.place}\n\n${e.vao} pessoa${e.vao === 1 ? '' : 's'} confirmada${e.vao === 1 ? '' : 's'}.`, [
+          { text: 'Fechar', style: 'cancel' },
+          {
+            text: 'Cancelar evento',
+            style: 'destructive',
+            onPress: () =>
+              Alert.alert('Cancelar o evento?', 'Ele sai de Eventos para todo mundo.', [
+                { text: 'Não', style: 'cancel' },
+                { text: 'Cancelar evento', style: 'destructive', onPress: () => cancelarEventoUsuario(dispatch, e.usuarioEvento).catch(erro) },
+              ]),
+          },
+        ]);
+      }
+      return Alert.alert(e.title, `Criado por ${e.who} · ${e.when}\n${e.place}${e.detail && e.detail !== e.place ? `\n\n${e.detail}` : ''}\n\nEvento grátis · ${e.vao} pessoa${e.vao === 1 ? '' : 's'} vão.`, [
+        { text: 'Fechar', style: 'cancel' },
+        e.euVou
+          ? { text: 'Não vou mais', onPress: () => vouEventoUsuario(dispatch, e.usuarioEvento, false).catch(erro) }
+          : { text: 'Eu vou', onPress: () => vouEventoUsuario(dispatch, e.usuarioEvento, true).catch(erro) },
+      ]);
+    }
     // Festa da Sympla (vitrine): o ingresso é comprado no site da Sympla.
     if (e.sympla) {
       return Alert.alert(e.title, `${e.who} · ${e.when}\n${e.place}\n\nO ingresso dessa festa é vendido pela Sympla. Você vai para a página da festa lá.`, [
@@ -445,6 +474,19 @@ function EventsTab({ group, setGroup, onContact, navigate }) {
       {/* Pesquisa nos eventos: nome da festa, casa, cidade, atração… (e no resto do Realyz). */}
       <PageSearchBar value={q} onChangeText={(t) => (setQ(t), !t && setBuscou(''))} onSubmit={setBuscou} placeholder="Buscar evento, festa, casa ou cidade" voicePrompt="Qual evento você procura?" />
       {q.trim() ? null : <PillTabs items={EVENT_SHORTCUTS} value={group} onPress={setGroup} />}
+      {/* Qualquer pessoa cria evento grátis (aniversário, encontro, rolê) com o "Eu vou". */}
+      {q.trim() ? null : (
+        <TouchableOpacity style={[styles.announce, { marginTop: 0, marginBottom: 12 }]} onPress={() => setCriar(true)} accessibilityLabel="Criar evento">
+          <Ionicons name="add-circle" size={22} color={colors.primary} />
+          <View style={{ flex: 1, marginLeft: 8 }}>
+            <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>Criar evento</Text>
+            <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>Aniversário, encontro, rolê: grátis, com o "Eu vou"</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </TouchableOpacity>
+      )}
+      <CriarEventoModal visible={criar} onClose={() => setCriar(false)} onMei={() => setMei(true)} />
+      <MeiGuia visible={mei} onClose={() => setMei(false)} profKey={null} />
 
       {q.trim() ? (
         (() => {

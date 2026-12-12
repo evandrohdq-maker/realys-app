@@ -49,16 +49,57 @@ export const eventFromSympla = (e) => ({
   real: true,
 });
 
+// Evento grátis criado por uma pessoa (aniversário, encontro, rolê): "Eu vou" no lugar do ingresso.
+export const eventFromUsuario = (e) => ({
+  id: e.id,
+  usuarioEvento: e.id,
+  group: 'gratis',
+  title: e.titulo,
+  detail: e.detalhe || e.local,
+  when: quando(e.inicio),
+  startsAt: e.inicio,
+  price: 'Grátis',
+  deal: e.vao > 1 ? `${e.vao} vão` : 'Da galera',
+  cta: e.meu ? 'Meu evento' : e.euVou ? '✓ Eu vou' : 'Eu vou',
+  place: [e.local, e.cidade].filter(Boolean).join(', '),
+  who: e.criador,
+  photo: null,
+  vao: e.vao,
+  euVou: e.euVou,
+  meu: e.meu,
+  real: true,
+});
+
 let eventosMostrados = false;
 let ultimosReais = [];
 let ultimosSympla = [];
-const juntar = (dispatch) => dispatch({ type: 'SERVER_EVENTS', events: [...ultimosReais, ...ultimosSympla] });
+let ultimosUsuario = [];
+const juntar = (dispatch) => dispatch({ type: 'SERVER_EVENTS', events: [...ultimosReais, ...ultimosSympla, ...ultimosUsuario] });
+export const carregarEventosUsuario = (dispatch) =>
+  api('GET', '/eventos-usuario')
+    .then((l) => Array.isArray(l) && ((ultimosUsuario = l.map(eventFromUsuario)), juntar(dispatch)))
+    .catch(() => {});
+export const criarEventoUsuario = async (dispatch, dados) => {
+  const r = await api('POST', '/eventos-usuario', dados);
+  await carregarEventosUsuario(dispatch);
+  return r;
+};
+export const vouEventoUsuario = async (dispatch, id, vou) => {
+  const r = await api('POST', `/eventos-usuario/${encodeURIComponent(id)}/vou`, { vou });
+  await carregarEventosUsuario(dispatch);
+  return r;
+};
+export const cancelarEventoUsuario = async (dispatch, id) => {
+  await api('DELETE', `/eventos-usuario/${encodeURIComponent(id)}`);
+  await carregarEventosUsuario(dispatch);
+};
 export async function carregarEventos(dispatch) {
   if (!eventosMostrados) {
     eventosMostrados = true;
     const g = await respostaGuardada('/events').catch(() => null);
     if (Array.isArray(g) && g.length) (ultimosReais = g.map(eventFromServer)), juntar(dispatch);
   }
+  carregarEventosUsuario(dispatch);
   // As festas da Sympla vêm à parte: se o servidor ainda não tiver essa parte, não atrapalha.
   api('GET', '/events/sympla')
     .then((l) => Array.isArray(l) && ((ultimosSympla = l.map(eventFromSympla)), juntar(dispatch)))
