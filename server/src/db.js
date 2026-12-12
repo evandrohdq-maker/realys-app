@@ -2079,6 +2079,28 @@ const MIGRATIONS = [
   CREATE INDEX sympla_eventos_inicio ON sympla_eventos(inicio);
   CREATE INDEX sympla_eventos_empresa ON sympla_eventos(company_id);
   `,
+  // Evento grátis criado por qualquer pessoa (aniversário, encontro, rolê): aparece em Eventos com o
+  // "Eu vou". Venda de ingresso continua só para empresa (MEI/CNPJ).
+  `
+  CREATE TABLE eventos_usuario (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    titulo TEXT NOT NULL,
+    detalhe TEXT DEFAULT '',
+    inicio INTEGER NOT NULL,
+    local TEXT NOT NULL,
+    cidade TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'aberto' CHECK (status IN ('aberto','cancelado')),
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX eventos_usuario_inicio ON eventos_usuario(status, inicio);
+  CREATE TABLE eventos_usuario_vou (
+    evento_id TEXT NOT NULL REFERENCES eventos_usuario(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (evento_id, user_id)
+  );
+  `,
 ];
 
 export function openDb(file) {
