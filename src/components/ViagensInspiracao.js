@@ -1,0 +1,278 @@
+// Viagens › Inspire-se: destinos com fotos grandes, aventuras (trilha, bungee jump, rafting...),
+// motivos para viajar e dicas. Tocar num cartão abre a página dele, com "Onde ficar" (a busca de
+// hospedagem da cidade), "Guias e passeios" e "Compartilhar". Fotos com o crédito do autor.
+import React, { useEffect, useMemo, useState } from 'react';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Modal, Image, Linking, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from '../responsive';
+import { colors, soft } from '../theme';
+import EnviarSheet from './EnviarSheet';
+import { DESTINOS, AVENTURAS, MOTIVOS, DICAS, fotosViagens } from '../viagensConteudo';
+
+const OURO = '#F5C542';
+const FILTROS = ['Todos', 'Sul', 'Serra', 'Praias', 'Trilhas', 'Cachoeiras', 'Aventura', 'Família'];
+
+function Foto({ f, icone, style, children }) {
+  const [erro, setErro] = useState(false);
+  return (
+    <View style={[style, { backgroundColor: '#2A2418', overflow: 'hidden' }]}>
+      {f && f.foto && !erro ? (
+        <Image source={{ uri: f.foto }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setErro(true)} />
+      ) : (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <Ionicons name={icone || 'image-outline'} size={44} color="rgba(245,197,66,0.55)" />
+        </View>
+      )}
+      {children}
+    </View>
+  );
+}
+
+const Credito = ({ f, claro }) =>
+  f && f.foto ? (
+    <TouchableOpacity onPress={() => f.fonte && Linking.openURL(f.fonte).catch(() => {})} accessibilityLabel="Ver a foto e a licença no Wikimedia Commons">
+      <Text style={[st.credito, claro && { color: 'rgba(255,255,255,0.8)' }]} numberOfLines={1}>
+        Foto: {f.autor} · {f.licenca} · Wikimedia Commons
+      </Text>
+    </TouchableOpacity>
+  ) : null;
+
+export default function ViagensInspiracao({ onOndeFicar, onPasseios }) {
+  const [fotos, setFotos] = useState({});
+  const [filtro, setFiltro] = useState('Todos');
+  const [aberto, setAberto] = useState(null); // { tipo: 'destino' | 'aventura', item }
+  const win = useWindowDimensions();
+  useEffect(() => {
+    let vivo = true;
+    fotosViagens().then((r) => vivo && setFotos(r || {}));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const destinos = useMemo(
+    () => (filtro === 'Todos' ? DESTINOS : DESTINOS.filter((d) => d.regiao === filtro || d.tags.includes(filtro))),
+    [filtro],
+  );
+  const largo = Math.min(300, Math.round(win.width * 0.72));
+
+  return (
+    <View style={{ marginBottom: 6 }}>
+      <View style={st.capa}>
+        <Text style={st.capaT}>Inspire-se</Text>
+        <Text style={st.capaS}>Lugares lindos, aventuras e boas razões para fazer a mala. Escolha o destino, veja onde ficar e contrate guias de verdade, verificados pelo Realyz.</Text>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+        {FILTROS.map((x) => (
+          <TouchableOpacity key={x} onPress={() => setFiltro(x)} style={[st.chip, filtro === x && st.chipOn]} accessibilityState={{ selected: filtro === x }}>
+            <Text style={[st.chipT, filtro === x && st.chipTOn]}>{x}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      <Text style={st.h}>Destinos para conhecer</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={largo + 12}>
+        {destinos.map((d) => (
+          <TouchableOpacity key={d.id} activeOpacity={0.9} onPress={() => setAberto({ tipo: 'destino', item: d })} accessibilityLabel={`${d.nome}, ${d.lugar}`}>
+            <Foto f={fotos[d.id]} icone={d.icone} style={[st.destino, { width: largo }]}>
+              <View style={st.sombra}>
+                <Text style={st.destinoLugar}>{d.lugar}</Text>
+                <Text style={st.destinoNome}>{d.nome}</Text>
+                <Text style={st.destinoChamada} numberOfLines={2}>{d.chamada}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+                  {d.tags.slice(0, 3).map((t) => (
+                    <Text key={t} style={st.tag}>{t}</Text>
+                  ))}
+                </View>
+              </View>
+            </Foto>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      <Text style={st.h}>Aventura</Text>
+      <Text style={st.sub}>Trilha, bungee jump, rafting, parapente e mais: por que fazer, onde fazer e como fazer com segurança.</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {AVENTURAS.map((a) => (
+          <TouchableOpacity key={a.id} activeOpacity={0.9} onPress={() => setAberto({ tipo: 'aventura', item: a })} accessibilityLabel={a.nome}>
+            <Foto f={fotos[a.id]} icone={a.icone} style={st.aventura}>
+              <View style={st.sombraMini}>
+                <Ionicons name={a.icone} size={16} color={OURO} />
+                <Text style={st.aventuraNome} numberOfLines={1}>{a.nome}</Text>
+              </View>
+            </Foto>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      <Text style={st.h}>Por que viajar?</Text>
+      <View style={st.motivos}>
+        {MOTIVOS.map((m) => (
+          <View key={m.titulo} style={[st.motivo, soft, win.width >= 700 && { width: '48.5%' }]}>
+            <View style={st.motivoIcone}>
+              <Ionicons name={m.icone} size={20} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={st.motivoT}>{m.titulo}</Text>
+              <Text style={st.motivoS}>{m.texto}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={[st.dicas, soft]}>
+        <Text style={[st.h, { marginTop: 0 }]}>Para viajar bem</Text>
+        {DICAS.map((d) => (
+          <View key={d} style={st.item}>
+            <Ionicons name="checkmark-circle" size={16} color={colors.success || '#1F9D55'} style={{ marginTop: 1 }} />
+            <Text style={st.itemT}>{d}</Text>
+          </View>
+        ))}
+      </View>
+
+      <Pagina aberto={aberto} fotos={fotos} onFechar={() => setAberto(null)} onOndeFicar={onOndeFicar} onPasseios={onPasseios} />
+    </View>
+  );
+}
+
+function Lista({ titulo, itens, icone = 'ellipse', cor = colors.primary }) {
+  if (!itens || !itens.length) return null;
+  return (
+    <View style={{ marginTop: 14 }}>
+      <Text style={st.pH}>{titulo}</Text>
+      {itens.map((x) => (
+        <View key={x} style={st.item}>
+          <Ionicons name={icone} size={icone === 'ellipse' ? 7 : 16} color={cor} style={{ marginTop: icone === 'ellipse' ? 7 : 1 }} />
+          <Text style={st.itemT}>{x}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// Página do destino ou da aventura (barra com voltar no topo; a foto vem logo abaixo).
+function Pagina({ aberto, fotos, onFechar, onOndeFicar, onPasseios }) {
+  const insets = useSafeAreaInsets();
+  const [enviar, setEnviar] = useState(false);
+  if (!aberto) return null;
+  const { tipo, item } = aberto;
+  const f = fotos[item.id];
+  const destino = tipo === 'destino';
+  const texto = destino
+    ? `🧭 ${item.nome} (${item.lugar}): ${item.chamada}\nVeja no Realyz: o que fazer, melhor época e onde ficar.`
+    : `🧗 ${item.nome}: ${item.chamada}\nVeja no Realyz por que fazer, onde e como fazer com segurança.`;
+  return (
+    <Modal visible animationType="slide" onRequestClose={onFechar}>
+      <View style={[st.topo, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity onPress={onFechar} style={st.voltar} accessibilityLabel="Voltar">
+          <Ionicons name="arrow-back" size={20} color={colors.text} />
+        </TouchableOpacity>
+        <Text style={st.topoT} numberOfLines={1}>{item.nome}</Text>
+        <TouchableOpacity onPress={() => setEnviar(true)} style={st.voltar} accessibilityLabel="Compartilhar">
+          <Ionicons name="paper-plane-outline" size={18} color={colors.text} />
+        </TouchableOpacity>
+      </View>
+      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 40 + insets.bottom, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+        <View style={{ marginHorizontal: 12, marginTop: 4 }}>
+          <Foto f={f} icone={item.icone} style={{ width: '100%', aspectRatio: 16 / 10, borderRadius: 16 }} />
+          <Credito f={f} />
+        </View>
+        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+          {destino ? <Text style={st.pLugar}>{item.lugar}</Text> : null}
+          <Text style={st.pNome}>{item.nome}</Text>
+          <Text style={st.pChamada}>{item.chamada}</Text>
+          {destino ? (
+            <>
+              <Text style={st.pTexto}>{item.resumo}</Text>
+              <Lista titulo="O que fazer" itens={item.fazer} icone="star" cor={OURO} />
+              <View style={[st.caixa, soft]}>
+                <Ionicons name="calendar-outline" size={18} color={colors.primary} />
+                <View style={{ flex: 1, marginLeft: 8 }}>
+                  <Text style={st.caixaT}>Melhor época</Text>
+                  <Text style={st.caixaS}>{item.epoca}</Text>
+                </View>
+              </View>
+              <View style={[st.caixa, soft]}>
+                <Ionicons name="bulb-outline" size={18} color={colors.primary} />
+                <View style={{ flex: 1, marginLeft: 8 }}>
+                  <Text style={st.caixaT}>Dica</Text>
+                  <Text style={st.caixaS}>{item.dica}</Text>
+                </View>
+              </View>
+              <TouchableOpacity style={st.botao} onPress={() => (onFechar(), onOndeFicar && onOndeFicar(item.cidade))} accessibilityLabel={`Onde ficar em ${item.cidade}`}>
+                <Ionicons name="bed-outline" size={17} color="#fff" />
+                <Text style={st.botaoT}>Onde ficar em {item.cidade}</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <Lista titulo="Por que praticar" itens={item.porque} icone="heart" cor="#E0475B" />
+              <Lista titulo="Onde praticar" itens={item.onde} icone="location" cor={colors.primary} />
+              <View style={[st.seguro, soft]}>
+                <Text style={st.seguroT}>Segurança em primeiro lugar</Text>
+                {item.seguranca.map((x) => (
+                  <View key={x} style={st.item}>
+                    <Ionicons name="shield-checkmark" size={16} color="#1F9D55" style={{ marginTop: 1 }} />
+                    <Text style={st.itemT}>{x}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
+          <TouchableOpacity style={[st.botao, st.botao2]} onPress={() => (onFechar(), onPasseios && onPasseios())} accessibilityLabel="Ver guias e passeios no Realyz">
+            <Ionicons name="map-outline" size={17} color={colors.text} />
+            <Text style={[st.botaoT, { color: colors.text }]}>Guias e passeios no Realyz</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+      <EnviarSheet visible={enviar} onClose={() => setEnviar(false)} titulo={item.nome} texto={texto} />
+    </Modal>
+  );
+}
+
+const st = StyleSheet.create({
+  capa: { backgroundColor: '#1B1710', borderRadius: 18, padding: 16, marginBottom: 12 },
+  capaT: { color: OURO, fontWeight: '900', fontSize: 22 },
+  capaS: { color: 'rgba(255,255,255,0.85)', fontSize: 13.5, lineHeight: 19, marginTop: 4 },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6, marginRight: 6, backgroundColor: colors.card },
+  chipOn: { backgroundColor: colors.text, borderColor: colors.text },
+  chipT: { color: colors.text, fontWeight: '700', fontSize: 12.5 },
+  chipTOn: { color: '#fff' },
+  h: { color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 14, marginBottom: 8 },
+  sub: { color: colors.muted, fontSize: 12.5, marginTop: -4, marginBottom: 8 },
+  destino: { height: 340, borderRadius: 20, marginRight: 12, justifyContent: 'flex-end' },
+  sombra: { backgroundColor: 'rgba(10,8,4,0.62)', padding: 14 },
+  destinoLugar: { color: OURO, fontSize: 11.5, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
+  destinoNome: { color: '#fff', fontWeight: '900', fontSize: 20, marginTop: 2 },
+  destinoChamada: { color: 'rgba(255,255,255,0.9)', fontSize: 13, lineHeight: 18, marginTop: 4 },
+  tag: { color: '#fff', fontSize: 11, fontWeight: '700', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginRight: 5, marginTop: 4 },
+  aventura: { width: 150, height: 170, borderRadius: 16, marginRight: 10, justifyContent: 'flex-end' },
+  sombraMini: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(10,8,4,0.62)', paddingHorizontal: 10, paddingVertical: 8 },
+  aventuraNome: { color: '#fff', fontWeight: '800', fontSize: 13.5, marginLeft: 6, flex: 1 },
+  motivos: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  motivo: { width: '100%', flexDirection: 'row', backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 8 },
+  motivoIcone: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt || '#F5EFE2', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  motivoT: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  motivoS: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 2 },
+  dicas: { backgroundColor: colors.card, borderRadius: 16, padding: 14, marginTop: 6 },
+  item: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 6 },
+  itemT: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20, marginLeft: 8 },
+  credito: { color: colors.muted, fontSize: 10.5, marginTop: 4 },
+  topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8, backgroundColor: colors.bg },
+  topoT: { flex: 1, marginHorizontal: 10, color: colors.text, fontWeight: '800', fontSize: 16 },
+  voltar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt || '#F5EFE2', alignItems: 'center', justifyContent: 'center' },
+  pLugar: { color: colors.primary, fontWeight: '800', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 6 },
+  pNome: { color: colors.text, fontWeight: '900', fontSize: 24, marginTop: 2 },
+  pChamada: { color: colors.text, fontSize: 15.5, lineHeight: 22, marginTop: 6, fontStyle: 'italic' },
+  pTexto: { color: colors.text, fontSize: 15, lineHeight: 23, marginTop: 10 },
+  pH: { color: colors.text, fontWeight: '800', fontSize: 16 },
+  caixa: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: colors.card, borderRadius: 14, padding: 12, marginTop: 12 },
+  caixaT: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  caixaS: { color: colors.text, fontSize: 14, lineHeight: 20, marginTop: 2 },
+  seguro: { backgroundColor: '#EEF7F1', borderRadius: 14, padding: 12, marginTop: 14 },
+  seguroT: { color: '#1F6B3E', fontWeight: '800', fontSize: 15 },
+  botao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 13, marginTop: 16 },
+  botao2: { backgroundColor: colors.cardAlt || '#F5EFE2', marginTop: 10 },
+  botaoT: { color: '#fff', fontWeight: '800', fontSize: 14.5, marginLeft: 8 },
+});
