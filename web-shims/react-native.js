@@ -204,3 +204,5 @@ const WebShare = {
 };
 
 module.exports = { ...RN, Modal: DeskModal, Alert: WebAlert, Share: WebShare };
+// web-shims/modal.js usa este (sem ele, o site inteiro ficava em branco ao abrir).
+module.exports.DeskModal = DeskModal;

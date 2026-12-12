@@ -93,3 +93,10 @@ await writeFile(join(out, 'texto.txt'), await page.evaluate(() => document.body.
 console.log(logs.filter((l) => !/useNativeDriver|status of 401/.test(l)).slice(0, 60).join('\n'));
 await browser.close();
 server.close();
+// Erro de JavaScript na página (ex.: o app quebra ao abrir e fica tudo em branco): falha o passo,
+// e o site com defeito não é publicado (o servidor continua com a versão anterior).
+const quebras = logs.filter((l) => l.startsWith('[pageerror]'));
+if (quebras.length) {
+  console.error(`\n❌ O site deu ${quebras.length} erro(s) de JavaScript. Não publicar:\n` + quebras.join('\n'));
+  process.exit(1);
+}
