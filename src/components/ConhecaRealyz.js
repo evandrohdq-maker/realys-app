@@ -1,14 +1,9 @@
-// "Conheça o Realyz": no topo da Community, nas primeiras vezes que a pessoa entra.
-// - O vídeo de apresentação (quase 2 min, com música), que abre em tela cheia. É responsivo: em pé no
-//   celular (apresentacao.mp4) e deitado no computador ou tablet deitado (apresentacao-horizontal.mp4).
-// - O significado do app em slides (arrasta para o lado).
-// - "Como funciona": Shop, Food, Serviços e Corridas em abas (src/components/ComoFunciona.js).
-// - As notícias da construção do Realyz.
-// Depois de fechada no X, fica uma faixa pequena com o vídeo, sempre à vista:
-// tocar em "Assistir" abre o vídeo e tocar no resto abre a apresentação completa de novo.
-// - Ao lado, o vídeo da Lotus (quase 1 min, com música), também em pé e deitado (lotus.mp4 / lotus-horizontal.mp4).
+// "Conheça o Realyz": no topo do Início. Apresentação futurista: 4 slides grandes com texto técnico,
+// cada um numa galáxia animada (src/components/Galaxia.js), com salto entre elas na troca de slide.
+// Embaixo: os vídeos (apresentação e Lotus, em pé no celular e deitados no computador) e, recolhidos,
+// "Funcionamento e atualizações". Fechada no X, vira uma faixa pequena que abre de novo.
 // Os vídeos e as capas ficam no site (tools/site/paginas → realyz.com.br/apresentacao.mp4 e lotus.mp4).
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Image, Platform, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +12,7 @@ import { colors, soft } from '../theme';
 import { openMedia } from './MediaViewer';
 import { realWidth } from '../webFrame';
 import { ComoFuncionaAbas } from './ComoFunciona';
+import Galaxia from './Galaxia';
 
 const SITE = 'https://realyz.com.br';
 const VIDEO = SITE + '/apresentacao.mp4';
@@ -27,50 +23,66 @@ const LOTUS = SITE + '/lotus.mp4';
 const LOTUS_H = SITE + '/lotus-horizontal.mp4';
 const LOTUS_CAPA = SITE + '/lotus.jpg';
 const LOTUS_CAPA_H = SITE + '/lotus-horizontal.jpg';
-const KEY = 'realys.conheca.v1';
+// v2: a apresentação nova aparece de novo para todos (mesmo quem fechou a antiga).
+const KEY = 'realys.conheca.v2';
 
+// Apresentação em 4 slides grandes, cada um numa galáxia (src/components/Galaxia.js).
 export const SLIDES = [
-  { icon: 'person-circle-outline', t: 'Pessoas reais', x: 'Todo mundo confirma o rosto e o documento no cadastro. Aqui não entra perfil falso.' },
-  { icon: 'briefcase-outline', t: 'Negócios reais', x: 'Lojas, restaurantes e prestadores verificados. O pagamento fica protegido até você receber.' },
-  { icon: 'git-network-outline', t: 'Todo mundo conectado', x: 'Comida, mercado, lojas, serviços, corridas, imóveis, eventos e cursos num app só.' },
-  { icon: 'sync-outline', t: 'Um ciclo de prosperidade', x: 'A loja vende, o motoboy entrega, o fornecedor fornece, o prestador é contratado. Todo mundo cresce junto.' },
-  { icon: 'people-outline', t: 'Parcerias mais perto', x: 'Empresas, fornecedores e profissionais se encontram e fecham negócio, com contato protegido pelo Realyz.' },
-  { icon: 'school-outline', t: 'Conhecimento que abre portas', x: 'Cursos e aulas de quem faz na prática. Aprender aqui vira trabalho aqui.' },
-  { icon: 'phone-portrait-outline', t: 'Trabalho pelo celular', x: 'Você sabe fazer, alguém precisa. Como MEI ou numa vaga, seu talento é encontrado e contratado pelo celular.' },
+  {
+    k: '01 · Identidade',
+    t: 'Identidade verificada por biometria',
+    x: 'Cada conta passa por prova de vida e comparação facial com o documento oficial. Empresas ficam vinculadas ao CNPJ e a um titular verificado. Uma pessoa, uma conta, zero perfil falso.',
+  },
+  {
+    k: '02 · Transações',
+    t: 'Pagamento em custódia',
+    x: 'Pix e carteira digital integrados. O valor fica retido até a entrega ou a conclusão do serviço e só então é liberado ao vendedor. Negociação e contato acontecem dentro da plataforma, com registro e garantia.',
+  },
+  {
+    k: '03 · Plataforma',
+    t: 'Um ecossistema, uma conta',
+    x: 'Rede social, marketplace, delivery, serviços, mobilidade, eventos e mídia sobre a mesma identidade e a mesma carteira. Servidor próprio, sincronização em tempo real e funcionamento offline.',
+  },
+  {
+    k: '04 · Inteligência',
+    t: 'Lotus: comando por voz',
+    x: 'Assistente de IA que entende pedidos em linguagem natural, busca em todo o ecossistema e prepara a ação. A execução só acontece com a sua confirmação.',
+  },
 ];
 
-// Notícias da construção do Realyz (as mais novas primeiro).
+// Registro de atualizações (as mais novas primeiro).
 export const CONSTRUCAO = [
-  { quando: 'Novembro de 2026', t: 'Pioneiros em Passo Fundo', x: '150 vagas para as primeiras empresas, prestadores, motoboys e motoristas. O Realyz abre ao público quando todas estiverem preenchidas.' },
-  { quando: 'Novembro de 2026', t: 'Conversas com as pétalas da Lotus', x: 'Agora você sabe se a mensagem foi enviada, entregue e lida, mesmo com o app do seu amigo fechado.' },
-  { quando: 'Novembro de 2026', t: 'O app funciona sem internet', x: 'O que você já viu fica guardado no celular. Curtidas e mensagens vão sozinhas quando a internet volta.' },
-  { quando: 'Novembro de 2026', t: 'Servidor próprio no ar', x: 'Contas, publicações e conversas guardadas no servidor do Realyz, para o celular e para o site.' },
-  { quando: 'Novembro de 2026', t: 'Biometria no cadastro', x: 'Confirmação do rosto com o documento: a base de tudo para não ter perfil falso nem golpe.' },
-  { quando: 'Novembro de 2026', t: 'Lotus, a assistente', x: 'Diga "Lotus" e peça o que precisa: ela mostra as opções e só confirma quando você mandar.' },
+  { quando: 'Dez 2026', t: 'Integração com a Sympla', x: 'Eventos de produtores importados pela API oficial, com credenciais cifradas e leitura somente dos eventos publicados.' },
+  { quando: 'Dez 2026', t: 'Eventos criados por usuários', x: 'Eventos gratuitos com confirmação de presença e moderação automática de texto.' },
+  { quando: 'Nov 2026', t: 'Programa Pioneiros', x: 'Piloto em Passo Fundo: 150 vagas para empresas, prestadores, motoboys e motoristas. Abertura ao público ao completar a base.' },
+  { quando: 'Nov 2026', t: 'Status de entrega nas conversas', x: 'Confirmação de envio, entrega e leitura em tempo real, inclusive com o app do destinatário fechado.' },
+  { quando: 'Nov 2026', t: 'Arquitetura offline-first', x: 'Cache local e fila de sincronização: ações feitas sem internet são enviadas quando a conexão volta.' },
+  { quando: 'Nov 2026', t: 'Infraestrutura própria', x: 'Contas, mídia e mensagens em servidor dedicado, o mesmo para o app e para o site.' },
+  { quando: 'Nov 2026', t: 'Biometria no cadastro', x: 'Prova de vida e comparação facial com o documento: a base antifraude da plataforma.' },
+  { quando: 'Nov 2026', t: 'Lotus', x: 'Assistente de voz com confirmação explícita antes de executar qualquer ação.' },
 ];
+
+const OURO = '#E3C26F';
+const OURO_ESCURO = '#A87E22';
 
 export default function ConhecaRealyz() {
   const [mostrar, setMostrar] = useState(false);
-  const [tudo, setTudo] = useState(false);
+  const [detalhes, setDetalhes] = useState(false);
+  const [i, setI] = useState(0);
+  const [boxW, setBoxW] = useState(0);
+  const pager = useRef(null);
   const { width, height } = useWindowDimensions();
   // Tela deitada e larga (computador, tablet deitado): vídeo deitado. Celular em pé: vídeo em pé.
-  // No site a largura fica presa na coluna do meio (760); para saber se a tela é deitada, mede a janela.
   const largTela = Platform.OS === 'web' ? realWidth() : width;
   const deitado = largTela > height && largTela >= 700;
-  const slideW = Math.min(300, Math.round(width * 0.72));
-  // Computador: as capas ficam deitadas (16:9) e grandes, dividindo a largura da caixa entre os dois
-  // vídeos. Celular: as capas em pé, como antes.
-  const [caixaW, setCaixaW] = useState(0);
-  const capaW = deitado && caixaW ? Math.min(560, Math.floor((caixaW - 16) / 2)) : 132;
-  const capaSt = deitado && caixaW ? { width: capaW, height: Math.round((capaW * 9) / 16) } : null;
+  const heroH = deitado ? 380 : Math.min(460, Math.max(380, Math.round(height * 0.55)));
 
   useEffect(() => {
     let vivo = true;
     AsyncStorage.getItem(KEY)
       .then((t) => {
         const s = JSON.parse(t || '{}') || {};
-        // Piloto: aparece completa para todos até a meta de 150 cadastros (sem limite de aberturas).
-        // Só a pessoa que tocar no X vê a faixa pequena no lugar.
+        // Piloto: aparece para todos até a pessoa tocar no X; depois fica a faixa pequena.
         if (s.fechado) return;
         if (vivo) setMostrar(true);
         AsyncStorage.setItem(KEY, JSON.stringify({ ...s, vezes: (s.vezes || 0) + 1 })).catch(() => {});
@@ -82,22 +94,25 @@ export default function ConhecaRealyz() {
   }, []);
   const assistir = () => openMedia([{ video: deitado ? VIDEO_H : VIDEO, poster: deitado ? CAPA_H : CAPA, title: 'Realyz: estamos chegando em Passo Fundo', sub: 'Pessoas reais. Negócios reais.' }]);
   const assistirLotus = () => openMedia([{ video: deitado ? LOTUS_H : LOTUS, poster: deitado ? LOTUS_CAPA_H : LOTUS_CAPA, title: 'Conheça a Lotus', sub: 'A assistente do Realyz. É só dizer “Lotus”.' }]);
-  // Os dois vídeos lado a lado: apresentação do Realyz e a Lotus.
-  const VIDEOS = [
-    { capa: CAPA, capaH: CAPA_H, play: assistir, t: 'Entenda o Realyz', x: 'Em 2 minutos', a11y: 'Assistir o vídeo de apresentação do Realyz' },
-    { capa: LOTUS_CAPA, capaH: LOTUS_CAPA_H, play: assistirLotus, t: 'Conheça a Lotus', x: 'A assistente de voz', a11y: 'Assistir o vídeo da Lotus' },
-  ];
+  const ir = (n) => {
+    const alvo = Math.max(0, Math.min(SLIDES.length - 1, n));
+    setI(alvo);
+    if (pager.current && boxW) pager.current.scrollTo({ x: alvo * boxW, animated: true });
+  };
+
   if (!mostrar)
     return (
       <TouchableOpacity style={[st.mini, soft]} onPress={() => setMostrar(true)} activeOpacity={0.85} accessibilityLabel="Abrir a apresentação do Realyz">
-        <TouchableOpacity onPress={assistir} style={st.miniPlay} accessibilityLabel="Assistir o vídeo de apresentação do Realyz">
-          <Ionicons name="play" size={16} color={colors.onPrimary} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text numberOfLines={1} style={st.miniT}>Entenda o Realyz em 2 minutos</Text>
-          <Text numberOfLines={1} style={st.miniS}>Vídeos do Realyz e da Lotus</Text>
+        <View style={st.miniAstro}>
+          <View style={st.miniNucleo} />
         </View>
-        <Ionicons name="chevron-down" size={18} color={colors.muted} />
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text numberOfLines={1} style={st.miniT}>Apresentação do Realyz</Text>
+          <Text numberOfLines={1} style={st.miniS}>Identidade, custódia, ecossistema e Lotus</Text>
+        </View>
+        <TouchableOpacity onPress={assistir} style={st.miniPlay} accessibilityLabel="Assistir o vídeo de apresentação do Realyz">
+          <Ionicons name="play" size={15} color={colors.onPrimary} />
+        </TouchableOpacity>
       </TouchableOpacity>
     );
 
@@ -107,81 +122,104 @@ export default function ConhecaRealyz() {
       .then((t) => AsyncStorage.setItem(KEY, JSON.stringify({ ...(JSON.parse(t || '{}') || {}), fechado: true })))
       .catch(() => {});
   };
-  const noticias = tudo ? CONSTRUCAO : CONSTRUCAO.slice(0, 3);
 
   return (
-    <View style={[st.box, soft]}>
-      {/* Bem-vindo centralizado; o X fica no canto. */}
-      <View style={st.topo}>
-        <Text style={st.kicker}>Bem-vindo ao Realyz</Text>
-        <TouchableOpacity onPress={fechar} hitSlop={10} style={st.fechar} accessibilityLabel="Fechar a apresentação">
-          <Ionicons name="close" size={20} color={colors.muted} />
-        </TouchableOpacity>
+    <View style={st.box} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
+      {/* Slides grandes sobre a galáxia; arrasta para o lado ou usa as setas. */}
+      <View style={{ height: heroH }}>
+        {boxW ? <Galaxia indice={i} width={boxW} height={heroH} /> : null}
+        {/* Escurece embaixo, atrás do texto (degradê feito com faixas). */}
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
+          {[0.1, 0.2, 0.32, 0.45, 0.58, 0.68].map((o, n) => (
+            <View key={n} style={{ height: heroH * 0.09, backgroundColor: `rgba(251,248,241,${o})` }} />
+          ))}
+        </View>
+        <ScrollView
+          ref={pager}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => boxW && setI(Math.round(e.nativeEvent.contentOffset.x / boxW))}
+          scrollEventThrottle={16}
+          style={StyleSheet.absoluteFill}
+        >
+          {SLIDES.map((s) => (
+            <View key={s.k} style={[st.pagina, { width: boxW || width, height: heroH }]}>
+              <Text style={st.kicker}>{s.k}</Text>
+              <Text style={[st.titulo, deitado && { fontSize: 30, lineHeight: 36 }]}>{s.t}</Text>
+              <Text style={[st.texto, deitado && { fontSize: 15.5, lineHeight: 23, maxWidth: 620 }]}>{s.x}</Text>
+            </View>
+          ))}
+        </ScrollView>
+
+        <View style={st.topo} pointerEvents="box-none">
+          <Text style={st.marca}>REALYZ</Text>
+          <TouchableOpacity onPress={fechar} hitSlop={10} style={st.fechar} accessibilityLabel="Fechar a apresentação">
+            <Ionicons name="close" size={20} color={colors.muted} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={st.controles} pointerEvents="box-none">
+          <TouchableOpacity onPress={() => ir(i - 1)} disabled={i === 0} style={[st.seta, i === 0 && { opacity: 0.3 }]} accessibilityLabel="Slide anterior">
+            <Ionicons name="chevron-back" size={18} color={colors.text} />
+          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {SLIDES.map((s, n) => (
+              <TouchableOpacity key={s.k} onPress={() => ir(n)} hitSlop={6} accessibilityLabel={`Ir para ${s.t}`}>
+                <View style={[st.ponto, n === i && st.pontoOn]} />
+              </TouchableOpacity>
+            ))}
+          </View>
+          {i < SLIDES.length - 1 ? (
+            <TouchableOpacity onPress={() => ir(i + 1)} style={st.seta} accessibilityLabel="Próximo slide">
+              <Ionicons name="chevron-forward" size={18} color={colors.text} />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity onPress={fechar} style={st.entrar} accessibilityLabel="Começar a usar o Realyz">
+              <Text style={st.entrarT}>Começar</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
-      {/* Vídeos: apresentação do Realyz e, ao lado, a Lotus */}
-      <View style={st.videos} onLayout={(e) => setCaixaW(e.nativeEvent.layout.width)}>
-        {VIDEOS.map((v, i) => (
-          <TouchableOpacity key={v.t} style={[st.videoItem, capaSt && { width: capaW, marginHorizontal: 0, marginLeft: i ? 16 : 0 }]} onPress={v.play} activeOpacity={0.9} accessibilityLabel={v.a11y}>
-            {/* O botão Assistir fica em cima do vídeo. */}
-            <View>
-              <Image source={{ uri: capaSt ? v.capaH : v.capa }} style={[st.capa, capaSt]} resizeMode="cover" />
-              <View style={st.capaVeu} pointerEvents="none">
-                <View style={[st.play, capaSt && st.playDesk]}>
-                  <Ionicons name="play" size={capaSt ? 20 : 16} color={colors.onPrimary} />
-                  <Text style={[st.playT, capaSt && { fontSize: 15 }]}>Assistir</Text>
+      {/* Vídeos e detalhes técnicos */}
+      <View style={st.base}>
+        <View style={{ flexDirection: 'row' }}>
+          <TouchableOpacity style={[st.video, { marginRight: 8 }]} onPress={assistir} accessibilityLabel="Assistir o vídeo de apresentação do Realyz">
+            <Ionicons name="play-circle" size={22} color={OURO_ESCURO} />
+            <View style={{ marginLeft: 8, flex: 1 }}>
+              <Text style={st.videoT} numberOfLines={1}>Apresentação</Text>
+              <Text style={st.videoS} numberOfLines={1}>Vídeo · 2 min</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity style={st.video} onPress={assistirLotus} accessibilityLabel="Assistir o vídeo da Lotus">
+            <Ionicons name="mic-circle" size={22} color={OURO_ESCURO} />
+            <View style={{ marginLeft: 8, flex: 1 }}>
+              <Text style={st.videoT} numberOfLines={1}>Lotus</Text>
+              <Text style={st.videoS} numberOfLines={1}>Vídeo · 1 min</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+        <TouchableOpacity onPress={() => setDetalhes((v) => !v)} style={st.detalhesBotao} accessibilityLabel="Ver funcionamento e atualizações">
+          <Text style={st.detalhesT}>{detalhes ? 'Ocultar detalhes' : 'Funcionamento e atualizações'}</Text>
+          <Ionicons name={detalhes ? 'chevron-up' : 'chevron-down'} size={16} color={OURO_ESCURO} />
+        </TouchableOpacity>
+        {detalhes ? (
+          <View style={st.detalhes}>
+            <Text style={st.secao}>Funcionamento por módulo</Text>
+            <ComoFuncionaAbas />
+            <Text style={st.secao}>Atualizações</Text>
+            {CONSTRUCAO.map((n) => (
+              <View key={n.t} style={st.noticia}>
+                <Text style={st.quando}>{n.quando}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={st.nT}>{n.t}</Text>
+                  <Text style={st.nX}>{n.x}</Text>
                 </View>
               </View>
-            </View>
-            <Text numberOfLines={1} style={[st.videoT, capaSt && { fontSize: 16.5 }]}>{v.t}</Text>
-            <Text numberOfLines={1} style={st.videoX}>{v.x}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Significado do app em slides */}
-      <Text style={st.secao}>O que é o Realyz</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideW + 10} decelerationRate="fast" style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14 }}>
-        {SLIDES.map((s, i) => (
-          <View key={s.t} style={[st.slide, { width: slideW }, i === SLIDES.length - 1 && { marginRight: 0 }]}>
-            <View style={st.slideTopo}>
-              <View style={st.icone}>
-                <Ionicons name={s.icon} size={20} color={colors.gold} />
-              </View>
-              <Text style={st.slideN}>{i + 1}/{SLIDES.length}</Text>
-            </View>
-            <Text style={st.slideT}>{s.t}</Text>
-            <Text style={st.slideX}>{s.x}</Text>
+            ))}
           </View>
-        ))}
-      </ScrollView>
-
-      {/* Como funciona: informações úteis de cada parte do app */}
-      <Text style={st.secao}>Como funciona</Text>
-      <ComoFuncionaAbas />
-
-      {/* Notícias da construção */}
-      <Text style={st.secao}>A construção do Realyz</Text>
-      {noticias.map((n, i) => (
-        <View key={n.t} style={st.noticia}>
-          <View style={st.linhaTempo}>
-            <View style={st.bolinha} />
-            {i < noticias.length - 1 ? <View style={st.traco} /> : null}
-          </View>
-          <View style={{ flex: 1, paddingBottom: 12 }}>
-            <Text style={st.quando}>{n.quando}</Text>
-            <Text style={st.nT}>{n.t}</Text>
-            <Text style={st.texto}>{n.x}</Text>
-          </View>
-        </View>
-      ))}
-      <View style={st.rodape}>
-        <TouchableOpacity onPress={() => setTudo((v) => !v)} hitSlop={8}>
-          <Text style={st.link}>{tudo ? 'Ver menos' : `Ver todas (${CONSTRUCAO.length})`}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={fechar} hitSlop={8}>
-          <Text style={[st.link, { color: colors.muted }]}>Já conheço o Realyz</Text>
-        </TouchableOpacity>
+        ) : null}
       </View>
     </View>
   );
@@ -189,36 +227,35 @@ export default function ConhecaRealyz() {
 
 const st = StyleSheet.create({
   mini: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, marginBottom: 6 },
-  miniPlay: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  miniT: { color: colors.text, fontWeight: '700', fontSize: 14 },
+  miniAstro: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3E9FF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(227,194,111,0.5)' },
+  miniNucleo: { width: 10, height: 10, borderRadius: 5, backgroundColor: OURO },
+  miniPlay: { width: 34, height: 34, borderRadius: 17, backgroundColor: OURO, alignItems: 'center', justifyContent: 'center' },
+  miniT: { color: colors.text, fontWeight: '800', fontSize: 14 },
   miniS: { color: colors.muted, fontSize: 12, marginTop: 1 },
-  box: { backgroundColor: colors.card, borderRadius: 20, padding: 14, marginTop: 10, marginBottom: 6 },
-  topo: { alignItems: 'center', justifyContent: 'center', marginBottom: 10, minHeight: 22 },
-  fechar: { position: 'absolute', right: 0, top: 0 },
-  kicker: { color: colors.primaryDark, fontWeight: '800', fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase', textAlign: 'center' },
-  videos: { flexDirection: 'row', justifyContent: 'center' },
-  videoItem: { width: 132, marginHorizontal: 10, alignItems: 'center' },
-  capa: { width: 132, height: 235, borderRadius: 14, backgroundColor: colors.dark },
-  videoT: { color: colors.text, fontWeight: '800', fontSize: 14.5, marginTop: 8, textAlign: 'center' },
-  videoX: { color: colors.muted, fontSize: 12.5, marginTop: 1, textAlign: 'center' },
-  texto: { color: colors.muted, fontSize: 13.5, lineHeight: 19, marginTop: 3 },
-  capaVeu: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.18)' },
-  play: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
-  playDesk: { borderRadius: 22, paddingHorizontal: 16, paddingVertical: 9 },
-  playT: { color: colors.onPrimary, fontWeight: '800', marginLeft: 4, fontSize: 13 },
-  secao: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 16, marginBottom: 8, textAlign: 'center' },
-  slide: { backgroundColor: colors.dark, borderRadius: 16, padding: 16, marginRight: 10, minHeight: 150 },
-  slideTopo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  icone: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
-  slideN: { color: 'rgba(251,248,241,0.5)', fontSize: 11.5, fontWeight: '700' },
-  slideT: { color: colors.gold, fontWeight: '800', fontSize: 17 },
-  slideX: { color: '#E9E2D3', fontSize: 13.5, lineHeight: 19, marginTop: 4 },
-  noticia: { flexDirection: 'row' },
-  linhaTempo: { width: 18, alignItems: 'center' },
-  bolinha: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold, marginTop: 4 },
-  traco: { flex: 1, width: 2, backgroundColor: colors.border, marginTop: 2 },
-  quando: { color: colors.primaryDark, fontSize: 11.5, fontWeight: '700' },
-  nT: { color: colors.text, fontWeight: '800', fontSize: 14.5, marginTop: 1 },
-  rodape: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 },
-  link: { color: colors.primaryDark, fontWeight: '800', fontSize: 13 },
+  box: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', marginTop: 10, marginBottom: 6 },
+  topo: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 14 },
+  marca: { color: OURO_ESCURO, fontWeight: '900', fontSize: 13, letterSpacing: 4 },
+  fechar: { padding: 2 },
+  pagina: { justifyContent: 'flex-end', paddingHorizontal: 22, paddingBottom: 66 },
+  kicker: { color: OURO_ESCURO, fontWeight: '800', fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' },
+  titulo: { color: colors.text, fontWeight: '900', fontSize: 26, lineHeight: 31, marginTop: 6 },
+  texto: { color: colors.text, fontSize: 14.5, lineHeight: 21, marginTop: 10 },
+  controles: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingBottom: 16 },
+  seta: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
+  ponto: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(20,18,14,0.2)', marginHorizontal: 4 },
+  pontoOn: { width: 22, backgroundColor: OURO },
+  entrar: { backgroundColor: OURO, borderRadius: 18, paddingHorizontal: 16, height: 36, alignItems: 'center', justifyContent: 'center' },
+  entrarT: { color: '#14120E', fontWeight: '900', fontSize: 13.5 },
+  base: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.card },
+  video: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardAlt || '#F5EFE2', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
+  videoT: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  videoS: { color: colors.muted, fontSize: 12 },
+  detalhesBotao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingTop: 12, paddingBottom: 2 },
+  detalhesT: { color: OURO_ESCURO, fontWeight: '800', fontSize: 13, marginRight: 4 },
+  detalhes: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 8, marginTop: 10 },
+  secao: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 6, marginBottom: 8 },
+  noticia: { flexDirection: 'row', paddingVertical: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  quando: { width: 64, color: colors.primaryDark, fontSize: 11.5, fontWeight: '800', marginTop: 2 },
+  nT: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  nX: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 2 },
 });
