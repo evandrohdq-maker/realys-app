@@ -785,6 +785,33 @@ function Shell({ inviteTick }) {
     };
   }, []);
 
+  // Produto indicado (realyz.com.br/?produto=ID&ref=QUEM): guarda a indicação (quem indicou ganha
+  // pontos se o pedido for entregue) e abre o produto quando o catálogo chegar.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
+    const q = new URLSearchParams(window.location.search);
+    const prod = (q.get('produto') || '').replace(/[^\w-]/g, '');
+    const ref = (q.get('ref') || '').replace(/[^\w-]/g, '');
+    if (!prod) return undefined;
+    if (ref) dispatch({ type: 'SET_INDICACAO', ref });
+    let vivo = true;
+    let tentativas = 0;
+    const tentar = () => {
+      if (!vivo) return;
+      const st = stateRef.current;
+      const achou = st && (st.products || []).some((x) => x.id === 'srv_' + prod);
+      if (achou || ++tentativas >= 30) {
+        if (achou) require('./src/components/ProductSheet').openProduct({ id: 'srv_' + prod });
+        return;
+      }
+      setTimeout(tentar, 500);
+    };
+    tentar();
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
   // Teste automático do site (?teste=1): deixa o robô navegar por todas as áreas e perfis.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined' || !/teste=1/.test(window.location.search)) return;

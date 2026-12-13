@@ -78,6 +78,9 @@ export function loadConfig(overrides = {}) {
     verificacaoAcoes: bool(env.VERIFICACAO_FACIAL_ACOES, true),
     // Regras de dinheiro (mesmas do app). Valores em reais.
     giftFeePct: num(env.GIFT_FEE_PCT, 10), // 10%, descontado do presente (igual ao app)
+    // Impostos descontados no pagamento dos pontos de saque (presentes de live e indicações), sobre o
+    // valor que o criador recebe. O contador define (SAQUE_IMPOSTO_PCT).
+    saqueImpostoPct: num(env.SAQUE_IMPOSTO_PCT, 0),
     giftFeeMin: num(env.GIFT_FEE_MIN, 0),
     giftMin: num(env.GIFT_MIN, 5),
     giftMax: num(env.GIFT_MAX, 2000),

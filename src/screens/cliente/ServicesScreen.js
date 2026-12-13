@@ -1,3 +1,4 @@
+import AnuncioLugar from '../../components/AnuncioLugar';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { Text, TextInput } from '../../responsive';
@@ -410,6 +411,7 @@ export default function ServicesScreen({ explore, navigate }) {
     <Screen scrollRef={scrollRef}>
       {menu}
       {demoVisivel(state, 'servicos') ? <AvisoIlustrativas /> : null}
+      <AnuncioLugar lugar="servicos" />
 
       <SearchBar
         value={q}

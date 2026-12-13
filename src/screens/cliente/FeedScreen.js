@@ -1,3 +1,4 @@
+import AnuncioLugar from '../../components/AnuncioLugar';
 import PostActions from '../../components/PostActions';
 import FollowedStores from '../../components/FollowedStores';
 import { addOrChoose, openProduct } from '../../components/ProductSheet';
@@ -20,7 +21,7 @@ export default function FeedScreen({ goTo, navigate }) {
   // De vez em quando, no meio dos posts: sugestões de amizade e uma faixa de Reels (como no Instagram).
   const reels = [...COMMUNITY_CLIPS, ...SHOP_CLIPS, ...FOOD_CLIPS];
   const extra = (i) =>
-    i === 0 ? <PeopleSuggestions onSeeAll={() => setPeople(true)} /> : i === 2 ? <ReelsStrip reels={reels} /> : i === 5 ? <PeopleSuggestions offset={10} onSeeAll={() => setPeople(true)} /> : null;
+    i === 0 ? <PeopleSuggestions onSeeAll={() => setPeople(true)} /> : i === 1 ? <AnuncioLugar lugar="inicio" /> : i === 2 ? <ReelsStrip reels={reels} /> : i === 5 ? <PeopleSuggestions offset={10} onSeeAll={() => setPeople(true)} /> : null;
   const n = state.posts.length;
 
   return (

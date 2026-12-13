@@ -25,6 +25,7 @@ import { SalvarEmColecao } from './Colecoes';
 import TurbinarSheet from './Turbinar';
 import { isServerUserId } from '../openPerson';
 import { api } from '../api';
+import { eventoAnuncio } from '../serverReels';
 
 // expo-video só existe no APK novo: sem ele, os Reels mostram a capa (não fecham o app).
 let EV = null;
@@ -108,8 +109,13 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
   const cta = reel.cta || null;
   const p = state.products.find((x) => x.id === (reel.productId || (cta && cta.tipo === 'comprar' && cta.produtoId)));
   // Botão escolhido por quem publicou: "Compre agora" (produto), "Ver loja" ou "Ver página".
+  // Anúncio (turbinado): conta a visualização quando aparece na tela.
+  useEffect(() => {
+    if (active && reel.turbinadoId) eventoAnuncio(reel.turbinadoId, 'view');
+  }, [active, reel.turbinadoId]);
   const abrirCta = () => {
     if (!cta) return;
+    if (reel.turbinadoId) eventoAnuncio(reel.turbinadoId, 'clique');
     onClose && onClose();
     // Reel de artista: "Comprar a música" vai para o carrinho (a compra é confirmada lá).
     if (cta.tipo === 'musica') {

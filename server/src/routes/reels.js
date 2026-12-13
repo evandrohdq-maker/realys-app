@@ -30,7 +30,9 @@ const lerCta = (s) => {
   }
 };
 
+import { makeAnuncios } from '../anuncios.js';
 export default function reelsRoutes(r, { db, userById, protecao, edicao }) {
+  const anuncios = makeAnuncios(db);
   const view = (x) => {
     const a = userById(x.author_id) || {};
     return { id: x.id, area: x.area, titulo: x.titulo, video: x.video, poster: x.poster, anuncio: !!x.anuncio, views: x.views, criadoEm: x.created_at, cta: lerCta(x.cta), autor: { id: a.id, nome: a.name, foto: a.photo || null, empresa: a.kind === 'empresa' } };
@@ -67,7 +69,7 @@ export default function reelsRoutes(r, { db, userById, protecao, edicao }) {
   r.post('/reels/fotos', ({ body, user }) => edicao.fotosReel(user, body));
 
   // Lista de uma área (ou de todas). Turbinados ativos primeiro, depois os mais novos.
-  r.get('/reels', ({ query }) => {
+  r.get('/reels', ({ query, user }) => {
     const area = AREAS.includes(query.area) ? query.area : null;
     const autor = query.autor ? String(query.autor) : null;
     const lim = Math.min(60, Math.max(1, Number(query.limite) || 30));
@@ -76,9 +78,18 @@ export default function reelsRoutes(r, { db, userById, protecao, edicao }) {
     if (area) where.push('area = ?'), args.push(area);
     if (autor) where.push('author_id = ?'), args.push(autor);
     const lista = db.prepare(`SELECT * FROM reels WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT ?`).all(...args, lim);
-    let turbo = new Set();
+    // Turbinados que valem para esta pessoa aqui (classe, área, idade, interesses e ainda não visto).
+    // turbo: id do reel → id do turbinar (o app avisa a visualização para cobrar o anunciante).
+    let turbo = new Map();
     try {
-      turbo = new Set(db.prepare("SELECT alvo FROM turbinar WHERE alvo_tipo = 'reel' AND status = 'ativo' AND ends_at > ?").all(now()).map((x) => x.alvo));
+      const lat = Number(query.lat);
+      const lng = Number(query.lng);
+      const ponto = query.lat && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+      const viewer = db.prepare('SELECT id, nascimento FROM users WHERE id = ?').get(user.id);
+      turbo = new Map(anuncios.para(viewer, { lugar: area === 'musica' ? 'musicas' : 'reels', tipo: 'reel', ponto, cidade: query.cidade, limite: 5 }).map((b) => [b.alvo, b.id]));
+      // O turbinado entra na lista mesmo que seja antigo.
+      const faltam = [...turbo.keys()].filter((id) => !lista.some((x) => x.id === id));
+      if (faltam.length) lista.push(...db.prepare(`SELECT * FROM reels WHERE removed = 0 AND id IN (${faltam.map(() => '?').join(',')})${area ? ' AND area = ?' : ''}`).all(...faltam, ...(area ? [area] : [])));
     } catch (e) {}
     // Músicas: quem tem o pacote do artista aparece mais (Turnê antes do Destaque), e a ordem roda
     // a cada abertura dentro de cada grupo, para todos os artistas circularem.
@@ -91,9 +102,9 @@ export default function reelsRoutes(r, { db, userById, protecao, edicao }) {
       return lista
         .map((x) => [x, Math.random()])
         .sort((a, b) => peso(b[0]) - peso(a[0]) || a[1] - b[1])
-        .map(([x]) => ({ ...view(x), turbinado: turbo.has(x.id), destaque: nivel.has(x.author_id) }));
+        .map(([x]) => ({ ...view(x), turbinado: turbo.has(x.id), turbinadoId: turbo.get(x.id) || null, destaque: nivel.has(x.author_id) }));
     }
-    return lista.sort((a, b) => (turbo.has(b.id) ? 1 : 0) - (turbo.has(a.id) ? 1 : 0)).map((x) => ({ ...view(x), turbinado: turbo.has(x.id) }));
+    return lista.sort((a, b) => (turbo.has(b.id) ? 1 : 0) - (turbo.has(a.id) ? 1 : 0)).map((x) => ({ ...view(x), turbinado: turbo.has(x.id), turbinadoId: turbo.get(x.id) || null }));
   });
 
   // Alguém assistiu (conta uma visualização).

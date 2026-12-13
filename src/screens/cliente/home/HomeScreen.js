@@ -1,3 +1,4 @@
+import AnuncioLugar from '../../../components/AnuncioLugar';
 import { openProduct, addOrChoose } from '../../../components/ProductSheet';
 import { ComoFuncionaCard } from '../../../components/ComoFunciona';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -274,6 +275,7 @@ function ShopTab({ goTo, explore, navigate }) {
         voicePrompt="O que você procura na Loja?"
         style={{ marginBottom: 12 }}
       />
+      {q.trim() ? null : <AnuncioLugar lugar="loja" />}
       {q.trim() ? (
         <ShopSearchResults q={q} notFood={notFood} goTo={goTo} navigate={navigate} onAdd={add} />
       ) : (
@@ -474,6 +476,7 @@ function EventsTab({ group, setGroup, onContact, navigate }) {
       {/* Pesquisa nos eventos: nome da festa, casa, cidade, atração… (e no resto do Realyz). */}
       <PageSearchBar value={q} onChangeText={(t) => (setQ(t), !t && setBuscou(''))} onSubmit={setBuscou} placeholder="Buscar evento, festa, casa ou cidade" voicePrompt="Qual evento você procura?" />
       {q.trim() ? null : <PillTabs items={EVENT_SHORTCUTS} value={group} onPress={setGroup} />}
+      {q.trim() ? null : <AnuncioLugar lugar="eventos" />}
       {/* Qualquer pessoa cria evento grátis (aniversário, encontro, rolê) com o "Eu vou". */}
       {q.trim() ? null : (
         <TouchableOpacity style={[styles.announce, { marginTop: 0, marginBottom: 12 }]} onPress={() => setCriar(true)} accessibilityLabel="Criar evento">

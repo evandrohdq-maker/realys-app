@@ -28,6 +28,7 @@ async function call(method, path, token, body) {
 }
 const pessoa = (name, doc, username) => call('POST', '/auth/signup', null, { kind: 'pessoa', name, doc, username, email: `${username}@t.com`, password: 'senha1234', nascimento: '10/05/1990', aceiteTermos: TERMO_ADESAO_VERSAO });
 const saldo = async (t) => (await call('GET', '/wallet', t)).balance;
+const pontos = async (t) => (await call('GET', '/wallet', t)).liveCredits; // indicação paga em pontos de saque
 const marcaVenda = (uid, oid) => app.db.prepare("INSERT INTO biometria_checks (id, user_id, purpose, call_id, created_at) VALUES (?, ?, 'venda', ?, ?)").run('ck' + Math.random(), uid, oid, Date.now());
 
 test('indicação: 2% do Realyz + 5% opcional da loja, só quando entrega', async () => {
@@ -39,11 +40,11 @@ test('indicação: 2% do Realyz + 5% opcional da loja, só quando entrega', asyn
 
   // 1) Sem bônus da loja: 2% de R$ 100 = R$ 2, quando entrega.
   const o1 = (await call('POST', '/orders', cli.accessToken, { items: [{ productId: p.id, qty: 1 }], ref: ind.user.id })).orders[0];
-  assert.equal(await saldo(ind.accessToken), 0); // ainda não entregou
+  assert.equal(await pontos(ind.accessToken), 0); // ainda não entregou
   marcaVenda(loja.user.id, o1.id);
   await call('POST', '/companies/me/plano', loja.accessToken, { plan: 'mensal' }); // plano da loja (1º mês grátis)
   await call('PATCH', `/orders/${o1.id}`, loja.accessToken, { status: 'Entregue' });
-  assert.equal(await saldo(ind.accessToken), 2);
+  assert.equal(await pontos(ind.accessToken), 2);
   assert.equal(await saldo(loja.accessToken), 90); // loja recebe 90% (Realyz 10%, e desses 2% foram pra quem indicou)
 
   // 2) Loja liga o bônus: +5% (R$ 5) pago pela loja.
@@ -52,14 +53,14 @@ test('indicação: 2% do Realyz + 5% opcional da loja, só quando entrega', asyn
   const lojaAntes = await saldo(loja.accessToken);
   marcaVenda(loja.user.id, o2.id);
   await call('PATCH', `/orders/${o2.id}`, loja.accessToken, { status: 'Entregue' });
-  assert.equal(await saldo(ind.accessToken), 9); // 2 + 2 + 5
+  assert.equal(await pontos(ind.accessToken), 9); // 2 + 2 + 5
   assert.equal(await saldo(loja.accessToken), lojaAntes - 5);
 
   // 3) Cancelado não paga; indicar a si mesmo não vale.
   const o3 = (await call('POST', '/orders', cli.accessToken, { items: [{ productId: p.id, qty: 1 }], ref: ind.user.id })).orders[0];
   marcaVenda(loja.user.id, o3.id);
   await call('PATCH', `/orders/${o3.id}`, loja.accessToken, { status: 'Cancelado' });
-  assert.equal(await saldo(ind.accessToken), 9);
+  assert.equal(await pontos(ind.accessToken), 9);
   const o4 = (await call('POST', '/orders', cli.accessToken, { items: [{ productId: p.id, qty: 1 }], ref: cli.user.id })).orders[0];
   assert.equal(app.db.prepare('SELECT ref_id FROM orders WHERE id = ?').get(o4.id).ref_id, null);
 });

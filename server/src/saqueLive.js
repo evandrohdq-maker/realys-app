@@ -49,15 +49,19 @@ export function makeSaqueLive({ db, cfg, wallet, hub }) {
     return Math.max(0, Math.min(saldo, entrou - saiu));
   };
   const pagar = (userId, creditos, { kind, mes = null, antecipado = false, chave }) => {
-    const net = liquido(creditos, { giftFeePct: feePct, antecipado });
+    const bruto = liquido(creditos, { giftFeePct: feePct, antecipado });
+    // Impostos (SAQUE_IMPOSTO_PCT, definido pelo contador) saem do que o criador recebe.
+    const imposto = Math.round((bruto * (cfg.saqueImpostoPct || 0)) / 100);
+    const net = bruto - imposto;
     const id = newId('wd');
     tx(db, () => {
       wallet.move(userId, 'live', -creditos, 'Saque', kind === 'live_mensal' ? `Pagamento dos presentes de ${mes}` : 'Saque antecipado dos presentes', id);
-      if (creditos - net > 0) wallet.move('realys', 'saldo', creditos - net, 'Saque de presentes', `Parte do Realyz no saque ${id}`, id);
+      if (creditos - bruto > 0) wallet.move('realys', 'saldo', creditos - bruto, 'Saque de presentes', `Parte do Realyz no saque ${id}`, id);
+      if (imposto > 0) wallet.move('realys', 'saldo', imposto, 'Impostos', `Impostos retidos no saque ${id}`, id);
       db.prepare('INSERT INTO withdrawals (id, user_id, amount, pix_key, status, created_at, kind, mes, bruto) VALUES (?,?,?,?,?,?,?,?,?)').run(id, userId, net, chave, 'pendente', now(), kind, mes, creditos);
     });
     hub && hub.send(userId, 'withdrawal', { id, status: 'pendente', amount: net / 100 });
-    return { id, net, creditos };
+    return { id, net, creditos, imposto };
   };
 
   return {

@@ -31,6 +31,9 @@ realyz.com.br, www.realyz.com.br {
 	handle /clipe/* {
 		reverse_proxy 127.0.0.1:8080
 	}
+	handle /produto/* {
+		reverse_proxy 127.0.0.1:8080
+	}
 	handle {
 		root * /opt/realys/www/site
 		try_files {path} /index.html

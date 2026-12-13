@@ -1,21 +1,26 @@
 // Turbinar (impulsionar) no Realyz: a pessoa paga para o Reel, story ou post dela aparecer para mais
 // gente, para ganhar seguidores ou cliques no produto. Mesma base do Instagram/Facebook (Meta), um pouco
 // mais barato para atrair os primeiros anunciantes:
-//   - alcance: R$ 12 a cada 1.000 visualizações (no Meta, no Brasil, o CPM fica entre R$ 8 e R$ 50);
-//   - cliques no produto: cerca de R$ 0,60 por clique (no Meta, de R$ 0,40 a R$ 6,00);
+//   - público aberto (toda a rede na área): R$ 8 a cada 1.000 visualizações ou R$ 0,40 por clique;
+//   - público filtrado (idade e interesses): R$ 10 por mil ou R$ 0,50 por clique;
+//     (no Meta, no Brasil, em 2026: R$ 8 a R$ 20 por mil em Reels/Stories; clique de R$ 0,30 a R$ 4,50);
 //   - mínimo de R$ 5 por dia; pacotes de R$ 5, R$ 20 e R$ 50 por dia, de 1 a 7 dias.
+// Onde aparece e para quem: src/anuncios.js (classe, lugares, área por cidade e raio, idade, interesses).
+// O preço sobe sozinho com o crescimento (src/crescimento.js), com teto.
 // O valor sai do saldo da carteira na hora. Só é cobrado o que foi entregue: o que sobrar no fim
 // (ou se a pessoa parar antes) volta para a carteira. Precisa da biometria (é dinheiro).
 // Os preços ficam na tabela parametros (chave 'turbinar') e o administrador ajusta em /admin/turbinar/valores.
 import { fail, newId, now, str, toReais } from '../http.js';
 import { tx } from '../db.js';
+import { CLASSES, PASSEIO, PROCURA, SEM_ANUNCIO, RAIO_MAX_KM, MAX_AREAS, lerPublico, makeAnuncios } from '../anuncios.js';
 
-export const TURBINAR_PADRAO = { cpm: 1200, cpc: 60, minDia: 500, pacotes: [500, 2000, 5000], dias: [1, 3, 7], maxDias: 7 };
+export const TURBINAR_PADRAO = { cpm: 800, cpc: 40, cpmFiltrado: 1000, cpcFiltrado: 50, minDia: 500, pacotes: [500, 2000, 5000], dias: [1, 3, 7], maxDias: 7 };
 const OBJETIVOS = ['seguidores', 'cliques'];
 const ALVOS = ['reel', 'story', 'post'];
 const DIA = 86400000;
 
 export default function turbinarRoutes(r, { db, wallet }) {
+  const anuncios = makeAnuncios(db);
   const precos = () => {
     const row = db.prepare("SELECT valor, updated_at FROM parametros WHERE chave = 'turbinar'").get();
     return { ...TURBINAR_PADRAO, ...(row ? JSON.parse(row.valor) : {}), atualizadoEm: row ? row.updated_at : null };
@@ -30,6 +35,8 @@ export default function turbinarRoutes(r, { db, wallet }) {
     id: b.id, alvo: b.alvo, alvoTipo: b.alvo_tipo, objetivo: b.objetivo, porDia: toReais(b.por_dia), dias: b.dias, total: toReais(b.total),
     gasto: toReais(Math.ceil(b.gasto_mc / 1000)), devolvido: toReais(b.devolvido), views: b.views, cliques: b.cliques, seguidores: b.seguidores,
     status: b.status, criadoEm: b.created_at, terminaEm: b.ends_at,
+    classe: b.classe, publico: b.publico, areas: b.areas ? JSON.parse(b.areas) : [], idadeMin: b.idade_min, idadeMax: b.idade_max, interesses: b.interesses ? JSON.parse(b.interesses) : [],
+    cpm: toReais(b.cpm), cpc: toReais(b.cpc),
   });
   // Fecha o que acabou o prazo ou o orçamento e devolve o que não foi usado.
   const fechar = (b, motivo) => {
@@ -49,11 +56,17 @@ export default function turbinarRoutes(r, { db, wallet }) {
 
   r.get('/turbinar/valores', () => {
     const p = precos();
-    return { ...p, cpm: toReais(p.cpm), cpc: toReais(p.cpc), minDia: toReais(p.minDia), pacotes: p.pacotes.map(toReais) };
+    return {
+      ...p, cpm: toReais(p.cpm), cpc: toReais(p.cpc), cpmFiltrado: toReais(p.cpmFiltrado), cpcFiltrado: toReais(p.cpcFiltrado), minDia: toReais(p.minDia), pacotes: p.pacotes.map(toReais),
+      classes: CLASSES, raioMaxKm: RAIO_MAX_KM, maxAreas: MAX_AREAS, lugares: { passeio: PASSEIO, procura: PROCURA, semAnuncio: SEM_ANUNCIO },
+    };
   }, { auth: false });
 
   r.post('/turbinar', ({ user, body }) => {
     const p = precos();
+    const pub = lerPublico(body, fail);
+    const cpm = pub.publico === 'filtrado' ? p.cpmFiltrado : p.cpm;
+    const cpc = pub.publico === 'filtrado' ? p.cpcFiltrado : p.cpc;
     const objetivo = OBJETIVOS.includes(body.objetivo) ? body.objetivo : fail(400, 'Escolha o objetivo: seguidores ou cliques.');
     const alvoTipo = ALVOS.includes(body.alvoTipo) ? body.alvoTipo : 'reel';
     const alvo = str(body.alvo, 'o conteúdo', { max: 120 });
@@ -69,10 +82,10 @@ export default function turbinarRoutes(r, { db, wallet }) {
     tx(db, () => {
       wallet.move(user.id, 'saldo', -total, 'Turbinar', `Turbinar ${alvoTipo} (${dias} dia${dias > 1 ? 's' : ''})`, id);
       wallet.move('realys', 'saldo', total, 'Turbinar', `Turbinar de ${user.name}`, id);
-      db.prepare('INSERT INTO turbinar (id, user_id, alvo, alvo_tipo, objetivo, por_dia, dias, total, cpm, cpc, created_at, ends_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-        .run(id, user.id, alvo, alvoTipo, objetivo, porDia, dias, total, p.cpm, p.cpc, t, t + dias * DIA);
+      db.prepare('INSERT INTO turbinar (id, user_id, alvo, alvo_tipo, objetivo, por_dia, dias, total, cpm, cpc, created_at, ends_at, classe, publico, areas, idade_min, idade_max, interesses) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .run(id, user.id, alvo, alvoTipo, objetivo, porDia, dias, total, cpm, cpc, t, t + dias * DIA, pub.classe, pub.publico, pub.areas.length ? JSON.stringify(pub.areas) : null, pub.idadeMin, pub.idadeMax, pub.interesses.length ? JSON.stringify(pub.interesses) : null);
     });
-    return { ...view(db.prepare('SELECT * FROM turbinar WHERE id = ?').get(id)), estimativa: estimativa(total, objetivo, p) };
+    return { ...view(db.prepare('SELECT * FROM turbinar WHERE id = ?').get(id)), estimativa: estimativa(total, objetivo, { cpm, cpc }) };
   }, { status: 201 });
 
   // Os meus turbinados, com o resultado (visualizações, cliques, seguidores, quanto foi usado).
@@ -89,12 +102,26 @@ export default function turbinarRoutes(r, { db, wallet }) {
     return view(db.prepare('SELECT * FROM turbinar WHERE id = ?').get(b.id));
   });
 
-  // O que está turbinado agora (os feeds de Reels, Trends e Stories puxam para mostrar primeiro).
+  // Anúncios para mostrar num lugar do app (?lugar=inicio|reels|lives|hospedagem|comida...), já com
+  // as regras de classe, área (lat, lng e cidade de quem vê), idade e interesses. Lugar de procura
+  // também anota o interesse da pessoa.
   r.get('/turbinados', ({ user, query }) => {
     fecharVencidos();
-    const tipo = ALVOS.includes(query.tipo) ? query.tipo : 'reel';
-    return db.prepare("SELECT t.id, t.alvo, t.alvo_tipo, t.objetivo, t.user_id, u.name FROM turbinar t JOIN users u ON u.id = t.user_id WHERE t.status = 'ativo' AND t.alvo_tipo = ? AND t.user_id != ? ORDER BY RANDOM() LIMIT 20")
-      .all(tipo, user.id).map((x) => ({ id: x.id, alvo: x.alvo, alvoTipo: x.alvo_tipo, objetivo: x.objetivo, autor: { id: x.user_id, name: x.name } }));
+    const lugar = String(query.lugar || 'reels');
+    const tipo = query.tipo && ALVOS.includes(query.tipo) ? query.tipo : null;
+    const lat = Number(query.lat);
+    const lng = Number(query.lng);
+    const ponto = Number.isFinite(lat) && Number.isFinite(lng) && query.lat !== '' ? { lat, lng } : null;
+    anuncios.anotar(user.id, lugar);
+    const viewer = db.prepare('SELECT id, nascimento FROM users WHERE id = ?').get(user.id);
+    return anuncios.para(viewer, { lugar, tipo, ponto, cidade: query.cidade, limite: Math.min(5, Number(query.limite) || 3) }).map((b) => {
+      const u = db.prepare('SELECT name, photo FROM users WHERE id = ?').get(b.user_id) || {};
+      const reel = b.alvo_tipo === 'reel' ? db.prepare('SELECT id, titulo, video, poster, cta FROM reels WHERE id = ? AND removed = 0').get(b.alvo) : null;
+      return {
+        id: b.id, alvo: b.alvo, alvoTipo: b.alvo_tipo, objetivo: b.objetivo, classe: b.classe, autor: { id: b.user_id, name: u.name, foto: u.photo || null },
+        reel: reel ? { id: reel.id, titulo: reel.titulo, video: reel.video, poster: reel.poster, cta: reel.cta ? JSON.parse(reel.cta) : null } : null,
+      };
+    });
   });
 
   // Alguém viu, clicou no produto ou passou a seguir por causa do turbinado. Conta uma vez por pessoa.
@@ -117,7 +144,9 @@ export default function turbinarRoutes(r, { db, wallet }) {
   r.put('/admin/turbinar/valores', ({ body }) => {
     const atual = precos();
     const c = (v) => Math.round(Number(v) * 100);
-    const novo = { cpm: atual.cpm, cpc: atual.cpc, minDia: atual.minDia, pacotes: atual.pacotes, dias: atual.dias, maxDias: atual.maxDias };
+    const novo = { cpm: atual.cpm, cpc: atual.cpc, cpmFiltrado: atual.cpmFiltrado, cpcFiltrado: atual.cpcFiltrado, minDia: atual.minDia, pacotes: atual.pacotes, dias: atual.dias, maxDias: atual.maxDias };
+    if (body.cpmFiltrado != null && c(body.cpmFiltrado) > 0) novo.cpmFiltrado = c(body.cpmFiltrado);
+    if (body.cpcFiltrado != null && c(body.cpcFiltrado) > 0) novo.cpcFiltrado = c(body.cpcFiltrado);
     if (body.cpm != null && c(body.cpm) > 0) novo.cpm = c(body.cpm);
     if (body.cpc != null && c(body.cpc) > 0) novo.cpc = c(body.cpc);
     if (body.minDia != null && c(body.minDia) > 0) novo.minDia = c(body.minDia);

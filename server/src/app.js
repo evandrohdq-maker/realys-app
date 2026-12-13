@@ -29,6 +29,7 @@ import hospedagemRoutes from './routes/hospedagem.js';
 import equipeRoutes, { makeEquipe } from './routes/equipe.js';
 import mediaRoutes from './routes/media.js';
 import adminRoutes from './routes/admin.js';
+import crescimentoRoutes, { makeCrescimento } from './crescimento.js';
 import vitrineRoutes from './routes/vitrine.js';
 import { exigirBiometria, exigirPrazoBiometria } from './bioGate.js';
 import { exigirComprasLiberadas, MSG_COMPRAS_BLOQUEADAS } from './comprasGate.js';
@@ -116,13 +117,17 @@ export function createApp(cfg) {
   const wallet = makeWallet(db, cfg);
   const hub = new Hub();
   const router = new Router();
+  // Crescimento: conta quem usou o app em cada dia e hora (painel e preço da publicidade).
+  const crescimento = makeCrescimento(db);
 
   const userById = (id) => db.prepare('SELECT * FROM users WHERE id = ?').get(id);
   const authUser = (token) => {
     const p = verifyToken(token, cfg.jwtSecret);
     if (!p) return null;
     const u = userById(p.sub);
-    return u && u.status === 'ativo' ? u : null;
+    if (!u || u.status !== 'ativo') return null;
+    crescimento.marcar(u);
+    return u;
   };
 
   const cipher = makeCipher(parseKeys(cfg.biometricKeys));
@@ -156,6 +161,7 @@ export function createApp(cfg) {
   deps.ia = cfg.ia || makeIA(cfg);
   // Frete nacional (Melhor Envio). Nos testes vem um falso em cfg.freteNacional (sem internet).
   deps.freteNacional = cfg.freteNacional || makeFreteNacional({ cfg });
+  deps.crescimento = crescimento;
   deps.planos = makePlanos(db);
   deps.rede = makeRedeParceiros(db, { planos: deps.planos });
   // Taxa menor dos motoboys e motoristas Pioneiros (src/taxaPioneiro.js).
@@ -240,7 +246,7 @@ export function createApp(cfg) {
   deps.clearLogin = (key) => attempts.delete(key);
   // Hub de Negócios e Arena Gamer (espaços de cada cliente, salas privadas e voz em grupo).
   deps.espacos = espacosRoutes(router, deps);
-  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, cotacoesRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, musicaExternaRoutes, viagensRoutes, symplaRoutes, eventosUsuarioRoutes, transporteRoutes, equipeRoutes, vitrineRoutes].forEach((r) => r(router, deps));
+  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, crescimentoRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, cotacoesRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, musicaExternaRoutes, viagensRoutes, symplaRoutes, eventosUsuarioRoutes, transporteRoutes, equipeRoutes, vitrineRoutes].forEach((r) => r(router, deps));
   // Hospedagem (hotéis, pousadas, temporada) com envio direto à FNRH.
   deps.hospedagem = hospedagemRoutes(router, deps);
   router.get('/health', () => ({ ok: true, name: 'Realyz', time: now() }), { auth: false });
@@ -400,6 +406,7 @@ export function createApp(cfg) {
       deps.espacos.limpar();
       deps.privacidade.varrer(); // roda de hora em hora (prazos vencidos)
       deps.saqueLive.fecharMes(); // a partir do dia 15: pagamento dos presentes do mês anterior
+      deps.crescimento.automatico(); // preço da publicidade: uma vez por mês
     } catch (e) {}
   }, 60000);
   if (crmTimer.unref) crmTimer.unref();
