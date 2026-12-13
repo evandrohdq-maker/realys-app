@@ -27,7 +27,7 @@ const SITE = 'realyz.com.br';
 // Vídeo do YouTube pela API oficial do player (IFrame API): avisa quando o clipe acaba.
 // Onde cada clipe parou (segundos): minimizou ou trocou de player, volta do mesmo ponto.
 const parouEm = new Map();
-function VideoYoutube({ videoId, onFim }) {
+function VideoYoutube({ videoId, onFim, suspenso = false }) {
   const fim = useRef(onFim);
   fim.current = onFim;
   const [inicio, setInicio] = useState(() => Math.max(0, Math.floor(parouEm.get(videoId) || 0)));
@@ -94,6 +94,26 @@ function VideoYoutube({ videoId, onFim }) {
     retomada.current = setTimeout(passo, esperas[0]);
   };
   useEffect(() => pararRetomada, []);
+  // Site: o MESMO player do YouTube toca a fila inteira (troca o clipe com loadVideoById). Criar um
+  // player novo a cada clipe fazia o navegador segurar o próximo enquanto a aba do Realyz estava
+  // escondida: a música só começava quando a pessoa voltava para a aba.
+  const [srcInicial] = useState(() => ({ videoId, auto: suspenso ? 0 : 1 }));
+  const noPlayer = useRef(videoId); // clipe que está carregado no player
+  const suspensoRef = useRef(suspenso);
+  suspensoRef.current = suspenso;
+  const mandar = (func, args = []) => {
+    try {
+      frame.current && frame.current.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    } catch (e) {}
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    if (suspenso) return void mandar('pauseVideo'); // comercial do Realyz por cima: o clipe espera
+    if (noPlayer.current !== videoId) {
+      noPlayer.current = videoId;
+      mandar('loadVideoById', [{ videoId, startSeconds: Math.max(0, Math.floor(parouEm.get(videoId) || 0)) }]);
+    } else mandar('playVideo');
+  }, [videoId, suspenso]);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     // No site: o iframe do YouTube manda o estado do player por mensagem (0 = acabou).
@@ -101,10 +121,12 @@ function VideoYoutube({ videoId, onFim }) {
       if (!/youtube(-nocookie)?\.com$/.test(String(ev.origin || '').replace(/^https?:\/\/(www\.)?/, ''))) return;
       try {
         const d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+        // Player pronto: se não tem comercial por cima, toca (o primeiro clipe pode ter vindo com o comercial).
+        if (d && d.event === 'onReady' && !suspensoRef.current) mandar('playVideo');
         const estado = d && (d.event === 'onStateChange' ? d.info : d.info && d.info.playerState);
         if (d && d.info && typeof d.info.currentTime === 'number') parouEm.set(videoId, d.info.currentTime);
         if (estado === 0) (parouEm.delete(videoId), fim.current && fim.current());
-        if (estado === 2 && devoVoltar())
+        if (estado === 2 && !suspensoRef.current && devoVoltar())
           setTimeout(() => {
             try {
               frame.current.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
@@ -151,9 +173,8 @@ function VideoYoutube({ videoId, onFim }) {
   }, [videoId]);
   if (Platform.OS === 'web') {
     const origem = typeof window !== 'undefined' ? window.location.origin : `https://${SITE}`;
-    const src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&fs=0&enablejsapi=1${inicio ? `&start=${inicio}` : ''}&origin=${encodeURIComponent(origem)}`;
+    const src = `https://www.youtube.com/embed/${encodeURIComponent(srcInicial.videoId)}?autoplay=${srcInicial.auto}&playsinline=1&rel=0&modestbranding=1&fs=0&enablejsapi=1${inicio ? `&start=${inicio}` : ''}&origin=${encodeURIComponent(origem)}`;
     return React.createElement('iframe', {
-      key: videoId,
       ref: frame,
       src,
       // Sem a tela cheia do próprio YouTube (o botão dele confundia com o nosso): a tela cheia é a do Realyz.
@@ -457,7 +478,10 @@ export function ClipesFloat({ bottom = 150 }) {
       premium = require('../music').planInfo().on;
     } catch (e) {}
     clipesDesdeComercial += 1;
-    if (!premium && clipesDesdeComercial >= 3) {
+    // Site com a aba escondida (a pessoa em outra aba): ninguém veria o comercial e o navegador atrasa
+    // a contagem. Ele fica para o próximo clipe com a aba à vista.
+    const abaEscondida = Platform.OS === 'web' && typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    if (!premium && clipesDesdeComercial >= 3 && !abaEscondida) {
       clipesDesdeComercial = 0;
       setComercial(true);
     } else setComercial(false);
@@ -630,7 +654,18 @@ export function ClipesFloat({ bottom = 150 }) {
     ]);
   };
   const naColecao = (state.clipesColecoes || []).some((k) => k.id !== 'fav' && k.itens.some((x) => x.id === c.id));
-  const video = comercial ? (
+  const video =
+    Platform.OS === 'web' && !parado ? (
+      // Site: o player do YouTube fica sempre montado (o comercial entra por cima e o clipe espera).
+      <View style={{ flex: 1 }}>
+        <VideoYoutube videoId={c.videoId} onFim={proximo} suspenso={comercial} />
+        {comercial ? (
+          <View style={StyleSheet.absoluteFill}>
+            <ComercialRealyz key={`c${i}-${ab.n}`} grande={grande} onFim={() => setComercial(false)} />
+          </View>
+        ) : null}
+      </View>
+    ) : comercial ? (
     <ComercialRealyz key={`c${i}-${ab.n}`} grande={grande} onFim={() => setComercial(false)} />
   ) : parado ? (
     <TouchableOpacity onPress={() => setParado(false)} activeOpacity={0.9} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' }} accessibilityLabel={`Tocar ${c.title}`}>
