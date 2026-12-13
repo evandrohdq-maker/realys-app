@@ -10,8 +10,9 @@
 //   - sem anúncio: Notícias, carrinho, pagamento, conversas, biometria, socorro e corrida em andamento.
 // Público: aberto (toda a rede na área escolhida) ou filtrado (idade e interesses).
 // Área: cidade + raio em km (até 15 km, e só dentro daquela cidade). Até 5 áreas.
-// Interesses: o Realyz anota as classes que cada pessoa procura, mas o interesse vale só por 2 dias
-// (não fica uma semana mostrando o mesmo assunto, como no Instagram).
+// Interesses: o Realyz anota as classes que cada pessoa procura. O interesse vale nos 2 primeiros dias,
+// para, e volta só por 1 dia quando completa uma semana (uma lembrada). Depois disso, some (não fica
+// uma semana inteira mostrando o mesmo assunto, como no Instagram).
 // Variedade: nos lugares de passeio, no máximo 1 anúncio de cada classe por pessoa a cada 24 h, e
 // nunca dois da mesma classe seguidos. Nos lugares de procura (a pessoa está procurando aquilo), vale
 // a classe do assunto. Cada pessoa vê o mesmo anúncio uma vez só.
@@ -48,6 +49,7 @@ export const RAIO_MAX_KM = 15;
 export const MAX_AREAS = 5;
 const DIA = 86400000;
 export const INTERESSE_DIAS = 2;
+export const LEMBRETE_DIA = 7; // a lembrada: do 7º ao 8º dia depois da última procura
 
 // Nome de cidade comparável: sem acento, minúsculo, sem espaços sobrando.
 export const cidadeChave = (s) =>
@@ -116,7 +118,13 @@ export function lerPublico(body, fail) {
 }
 
 export function makeAnuncios(db) {
-  const interessesDe = (userId, t = Date.now()) => new Set(db.prepare('SELECT classe FROM interesses WHERE user_id = ? AND n >= 1 AND at > ?').all(userId, t - INTERESSE_DIAS * DIA).map((x) => x.classe));
+  const interessesDe = (userId, t = Date.now()) =>
+    new Set(
+      db
+        .prepare('SELECT classe FROM interesses WHERE user_id = ? AND n >= 1 AND (at > ? OR (at <= ? AND at > ?))')
+        .all(userId, t - INTERESSE_DIAS * DIA, t - LEMBRETE_DIA * DIA, t - (LEMBRETE_DIA + 1) * DIA)
+        .map((x) => x.classe),
+    );
   // Procurou num lugar de procura: anota o interesse (uma vez por dia e classe).
   const anotar = (userId, lugar, t = Date.now()) => {
     const cls = PROCURA[lugar];

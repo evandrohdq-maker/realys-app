@@ -120,4 +120,9 @@ test('anúncio no lugar certo: classe, área por cidade e raio, idade e interess
   assert.ok((await ids('lugar=inicio')).includes(filtro2.id));
   app.db.prepare('UPDATE interesses SET at = ? WHERE user_id = ?').run(Date.now() - 3 * 86400000, ver.user.id);
   assert.ok(!(await ids('lugar=inicio')).includes(filtro2.id));
+  // Uma semana depois: volta por 1 dia (a lembrada) e some de novo.
+  app.db.prepare('UPDATE interesses SET at = ? WHERE user_id = ?').run(Date.now() - 7.5 * 86400000, ver.user.id);
+  assert.ok((await ids('lugar=inicio')).includes(filtro2.id));
+  app.db.prepare('UPDATE interesses SET at = ? WHERE user_id = ?').run(Date.now() - 9 * 86400000, ver.user.id);
+  assert.ok(!(await ids('lugar=inicio')).includes(filtro2.id));
 });
