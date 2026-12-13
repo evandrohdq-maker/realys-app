@@ -5,6 +5,7 @@ import { videoStatus } from '../../video';
 import { ProtecaoAdmin, PedidosPlanoAdmin } from '../../components/NativoIA';
 import ContasTesteAdmin from '../../components/ContasTesteAdmin';
 import AdminPioneiros from './AdminPioneiros';
+import CrescimentoAdmin from '../../components/CrescimentoAdmin';
 
 // Caixa do Realyz (servidor): lucro que pode ir da conta Santander para a conta Nubank e o dinheiro
 // dos usuários que precisa ficar no Santander. Aparece só para o administrador entrado no servidor.
@@ -403,6 +404,7 @@ export function AdminOverview() {
       <Title sub="Controle geral da plataforma Realyz">Administração</Title>
       <AtualizacaoAdmin />
       <CaixaRealyz />
+      <CrescimentoAdmin />
       <GetnetAdmin />
       <TeleGratisAdmin />
       <PedidosPlanoAdmin />

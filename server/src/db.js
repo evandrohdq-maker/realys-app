@@ -2144,6 +2144,10 @@ const MIGRATIONS = [
   CREATE INDEX rede_uso_benef ON rede_uso(beneficiario, created_at);
   CREATE INDEX rede_uso_ref ON rede_uso(ref);
   `,
+  // Crescimento: quem usou o app em cada dia (horas = um bit por hora de Brasília, 0 a 23).
+  `
+  CREATE TABLE atividade (dia TEXT NOT NULL, user_id TEXT NOT NULL, horas INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (dia, user_id));
+  `,
 ];
 
 export function openDb(file) {
