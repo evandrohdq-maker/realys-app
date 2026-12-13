@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { api, completarCadastro } from '../api';
 import { formatCpf, formatPhone, onlyDigits, validCpf, ageFromBirth } from '../accounts';
-import { BotaoHall, falarTela } from '../screens/HallCadastro';
+import { BotaoHall } from '../screens/HallCadastro';
 import BiometriaScreen from '../screens/BiometriaScreen';
 
 const VERDE = '#1B7A3A';
@@ -155,10 +155,6 @@ export default function CompletarCadastro({ onClose, onPronto }) {
   };
   const continuar = () => (proximo ? abrir(proximo) : onPronto && onPronto());
 
-  const fala = `Termine seu cadastro para comprar. Faça só uma vez. Seu produto continua guardado no carrinho. ${feitos} de 4 feitos. ${
-    proximo === 'email' ? 'Agora: confirmar o e-mail.' : proximo === 'cpf' ? 'Agora: CPF e data de nascimento.' : proximo === 'celular' ? 'Agora: celular.' : proximo === 'bio' ? 'Agora: biometria.' : 'Tudo pronto.'
-  }`;
-
   return (
     <View style={st.tela}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
@@ -166,9 +162,6 @@ export default function CompletarCadastro({ onClose, onPronto }) {
           <TouchableOpacity onPress={onClose} style={st.voltar} accessibilityRole="button" accessibilityLabel="Voltar">
             <Ionicons name="chevron-back" size={24} color={colors.text} />
             <Text style={st.voltarTexto}>Voltar</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => falarTela(fala)} style={st.ouvir} accessibilityRole="button" accessibilityLabel="Ouvir a tela">
-            <Ionicons name="volume-high-outline" size={20} color={colors.text} />
           </TouchableOpacity>
         </View>
         <Text style={st.titulo} accessibilityRole="header">

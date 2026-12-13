@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { KeyboardLift } from '../keyboard';
 import { View, StyleSheet, Alert, ScrollView, TouchableOpacity, Platform, BackHandler, Image } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Text, TextInput, BIG_TEXT_KEY } from '../responsive';
+import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
 import * as Crypto from 'expo-crypto';
@@ -28,7 +27,7 @@ import { entrarOuMigrar, entrarNoServidor, userFromServer, usarConta, rolesDoSer
 import { setServerId } from '../accounts';
 import { serverOn, setCodigo2fa, entrarComGoogle, verificarAparelho } from '../api';
 import { fotoDoRosto } from '../serverAuth';
-import { HallInicio, CadastroRapido, ContaCriada, BotaoHall, LetraG, useTelaLarga, PainelMarca } from './HallCadastro';
+import { HallInicio, CadastroRapido, ContaCriada, BotaoGoogle, useTelaLarga, PainelMarca } from './HallCadastro';
 import { pedirTokenGoogle, BotaoGoogleWeb, MSG_GOOGLE_DESLIGADO } from '../googleEntrar';
 import { TERMO_ADESAO_VERSAO } from '../termoAdesao';
 import TermoAdesaoModal from '../components/TermoAdesaoModal';
@@ -304,18 +303,18 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
       } else dispatch({ type: 'LOGIN', user });
     } catch (e) {
       if (e.code === 'codigo_2fa') Alert.alert('Verificação em duas etapas', 'Esta conta usa o Google Authenticator. Entre com usuário e senha para digitar o código.');
-      else Alert.alert('Não deu para entrar com Google', e.status === 0 ? 'Sem ligação com o servidor. Confira a internet e tente de novo.' : e.message || 'Tente de novo.');
+      else Alert.alert('Não deu para entrar com o Google', e.status === 0 ? 'Sem ligação com o servidor. Confira a internet e tente de novo.' : e.message || 'Tente de novo.');
     } finally {
       setBusy(false);
     }
   };
   const google = async () => {
-    if (!serverOn()) return Alert.alert('Continuar com Google', MSG_GOOGLE_DESLIGADO);
+    if (!serverOn()) return Alert.alert('Continuar com o Google', MSG_GOOGLE_DESLIGADO);
     try {
       const r = await pedirTokenGoogle();
       if (r) await comTokenGoogle(r);
     } catch (e) {
-      Alert.alert('Continuar com Google', e.message || 'Tente de novo.');
+      Alert.alert('Continuar com o Google', e.message || 'Tente de novo.');
     }
   };
   // Botão do Google: no site é o botão oficial; no celular, o do Realyz (abre a janela do Google).
@@ -324,19 +323,9 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
       <BotaoGoogleWeb
         onToken={comTokenGoogle}
         largura={larguraWeb}
-        reserva={
-          <BotaoHall preto onPress={() => Alert.alert('Continuar com Google', MSG_GOOGLE_DESLIGADO)} icone={<LetraG />}>
-            Continuar com Google
-          </BotaoHall>
-        }
+        reserva={<BotaoGoogle onPress={() => Alert.alert('Continuar com o Google', MSG_GOOGLE_DESLIGADO)} />}
       />
     ) : null;
-
-  const letraMaior = () => {
-    const on = !state.bigText;
-    AsyncStorage.setItem(BIG_TEXT_KEY, on ? '1' : '0').catch(() => {});
-    dispatch({ type: 'SET_BIG_TEXT', on });
-  };
 
   const entrarNova = (abrirCadastro) => {
     const user = contaNova;
@@ -353,10 +342,8 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
         <HallInicio
           semMarca={larga}
           busy={busy}
-          letraMaior={!!state.bigText}
-          onLetraMaior={letraMaior}
           onGoogle={google}
-          botaoGoogleWeb={botaoGoogle(larga ? 400 : 340)}
+          botaoGoogleWeb={botaoGoogle(280)}
           onEmail={() => setMode('email')}
           onEntrar={() => setMode('entrar')}
           onEmpresa={() => setMode('cadastro')}
@@ -448,8 +435,10 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
               <Ionicons name="person-add-outline" size={18} color={colors.primary} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.otherText}>Entrar com outra conta</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.link} onPress={() => setMode('hall')} accessibilityRole="button">
-              <Text numberOfLines={1} style={styles.linkText}>Criar conta nova</Text>
+            <TouchableOpacity style={styles.link} onPress={() => setMode('hall')} accessibilityRole="button" accessibilityLabel="Não tem conta? Cadastre-se">
+              <Text numberOfLines={1} style={[styles.linkText, { color: colors.text, fontWeight: '400', marginLeft: 0 }]}>
+                Não tem conta? <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Cadastre-se</Text>
+              </Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -531,11 +520,7 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
             {info.kind !== 'admin' && info.kind !== 'analista' ? (
               <View style={{ marginTop: 14 }}>
                 <Text style={{ color: colors.muted, textAlign: 'center', marginBottom: 10 }}>ou</Text>
-                {botaoGoogle(320) || (
-                  <BotaoHall preto onPress={google} disabled={busy} icone={<LetraG />}>
-                    Continuar com Google
-                  </BotaoHall>
-                )}
+                {botaoGoogle(280) || <BotaoGoogle onPress={google} disabled={busy} />}
               </View>
             ) : null}
             <TouchableOpacity style={styles.link} onPress={() => setEsqueci(true)} accessibilityLabel="Esqueci a senha">
@@ -557,11 +542,12 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
                 <Ionicons name="people-outline" size={16} color={colors.accent} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.linkText}>Voltar para as contas salvas ({saved.length})</Text>
               </TouchableOpacity>
-            ) : (
-              <TouchableOpacity style={styles.link} onPress={() => setMode('hall')}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.linkText}>Ainda não tem conta? Criar conta</Text>
-              </TouchableOpacity>
-            )}
+            ) : null}
+            <TouchableOpacity style={styles.link} onPress={() => setMode('hall')} accessibilityRole="button" accessibilityLabel="Não tem conta? Cadastre-se">
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.linkText, { color: colors.text, fontWeight: '400', marginLeft: 0 }]}>
+                Não tem conta? <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Cadastre-se</Text>
+              </Text>
+            </TouchableOpacity>
           </View>
         )}
         {/* Não consegue entrar? O suporte atende por mensagem, mesmo sem a pessoa estar na conta. */}
