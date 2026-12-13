@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Realyz · Clipe</title>
+<!--
+  Player dos clipes do APK (o app abre esta página no navegador de dentro dele).
+  Antes, o app montava o player com um HTML "solto" (sem endereço de verdade): o YouTube recebia o
+  pedido sem a página de origem e, depois do primeiro pedaço baixado (perto de 1 minuto), parava de
+  mandar o resto do vídeo, e o clipe pausava sozinho. Aqui o player roda numa página do
+  realyz.com.br, que se identifica normalmente, como a janelinha do site (clipe-janela.html).
+  Fala com o app pelas mesmas mensagens de antes (t:, tocando, pausa, fim, travou, erro:...).
+-->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{width:100%;height:100%}</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var v = q.get('v') || '';
+  var t = Math.max(0, Math.floor(Number(q.get('t')) || 0));
+  function rn(m) { try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(m); } catch (x) {} }
+  if (!/^[A-Za-z0-9_-]{11}$/.test(v)) return rn('erro:2');
+  window.onYouTubeIframeAPIReady = function () {
+    window.__p = new YT.Player('p', {
+      videoId: v,
+      width: '100%',
+      height: '100%',
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, start: t, origin: location.origin },
+      events: {
+        // Vigia (a cada 2 s): manda o ponto do clipe; tocando com a imagem parada por 24 s (depois do
+        // começo, onde pode estar a propaganda do YouTube) ou carregando por 12 s, avisa "travou".
+        onReady: function (e) {
+          rn('pronto');
+          var ult = -1, preso = 0, carregando = 0;
+          setInterval(function () {
+            try {
+              var p = e.target, tt = p.getCurrentTime(), s = p.getPlayerState();
+              rn('t:' + tt);
+              if (s === 1 && tt > 1) preso = Math.abs(tt - ult) < 0.3 ? preso + 2 : 0; else preso = 0;
+              ult = tt;
+              carregando = s === 3 ? carregando + 2 : 0;
+              if (preso >= 24 || carregando >= 12) { preso = 0; carregando = 0; rn('travou'); }
+            } catch (x) {}
+          }, 2000);
+        },
+        onError: function (e) { rn('erro:' + e.data); },
+        onStateChange: function (e) {
+          rn('estado:' + e.data);
+          if (e.data === 0) rn('fim');
+          if (e.data === 1) rn('tocando');
+          if (e.data === 2) rn('pausa');
+        },
+      },
+    });
+  };
+  document.addEventListener('visibilitychange', function () { rn('pagina:' + document.visibilityState); });
+  window.addEventListener('pagehide', function () { rn('pagina:escondida'); });
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

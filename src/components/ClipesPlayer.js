@@ -60,6 +60,8 @@ function VideoYoutube({ videoId, onFim, suspenso = false }) {
   // de dentro do app para liberar memória): recarrega o clipe do ponto onde parou. No máximo 3 vezes
   // em 2 min, para não ficar num vai e volta se a internet caiu de vez.
   const [geracao, setGeracao] = useState(0);
+  const [semPagina, setSemPagina] = useState(false); // a página do clipe no site não abriu: usa o HTML solto
+  const tocando = useRef(false);
   const recargas = useRef([]);
   const recarregar = () => {
     const agora = Date.now();
@@ -227,6 +229,10 @@ function VideoYoutube({ videoId, onFim, suspenso = false }) {
     });
   }
   if (!WebView) return null;
+  // Celular: o player roda numa página de verdade do realyz.com.br (public/clipe-app.html). Com o HTML
+  // solto (sem endereço), o YouTube parava de mandar o vídeo depois do primeiro pedaço (perto de 1 min)
+  // e o clipe pausava sozinho. Se a página não abrir (sem internet no site), volta para o HTML solto.
+  const pagina = `https://${SITE}/clipe-app.html?v=${encodeURIComponent(videoId)}&t=${inicio}`;
   // Vigia (a cada 2 s): manda o ponto do clipe; tocando com a imagem parada por 24 s (depois do
   // começo, onde pode estar a propaganda do YouTube) ou carregando por 20 s, avisa "travou".
   const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}#p{width:100%;height:100%}</style></head><body><div id="p"></div>
@@ -251,7 +257,9 @@ window.addEventListener('pagehide',function(){rn('pagina:escondida');});
       key={`${videoId}-${geracao}`}
       onRenderProcessGone={() => (anotarClipe('navegador do clipe caiu'), mandarDiario('navegador caiu'), recarregar())}
       onContentProcessDidTerminate={() => (anotarClipe('navegador do clipe caiu (ios)'), recarregar())}
-      source={{ html, baseUrl: `https://${SITE}` }}
+      source={semPagina ? { html, baseUrl: `https://${SITE}` } : { uri: pagina }}
+      onHttpError={() => !semPagina && (anotarClipe('página do clipe não abriu'), setSemPagina(true))}
+      onError={() => !semPagina && (anotarClipe('página do clipe com erro'), setSemPagina(true))}
       style={{ flex: 1, backgroundColor: '#000' }}
       allowsInlineMediaPlayback
       mediaPlaybackRequiresUserAction={false}
@@ -276,8 +284,19 @@ window.addEventListener('pagehide',function(){rn('pagina:escondida');});
           if (cod === 100 || cod === 101 || cod === 150) return void (fim.current && fim.current());
           return void setTimeout(recarregar, 1500);
         }
-        if (m === 'tocando') return void pararRetomada();
-        if (m === 'pausa') return void retomar();
+        if (m === 'tocando') return void ((tocando.current = true), pararRetomada());
+        if (m === 'pausa') {
+          tocando.current = false;
+          // Pausou sozinho: tenta o play; se em 5 s não voltou, faz o "segundo play" de verdade
+          // (recarrega o player do mesmo ponto, que pede o resto do vídeo ao YouTube de novo).
+          if (Date.now() - ultimoToque.current > 2500) {
+            const desde = Date.now();
+            setTimeout(() => {
+              if (!tocando.current && ultimoToque.current < desde) (anotarClipe('não voltou: recarrega do mesmo ponto'), recarregar());
+            }, 5000);
+          }
+          return void retomar();
+        }
       }}
     />
     </View>
