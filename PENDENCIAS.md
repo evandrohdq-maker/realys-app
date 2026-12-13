@@ -17,6 +17,18 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] **Pix de verdade** (Santander): credenciais do portal de desenvolvedores + certificado A1 no
       .env (PIX_*), e depois desligar os depósitos de teste (TEST_DEPOSITS=false).
 
+## Hall de criação de conta e "Continuar com Google" (feito em 12/12/2026)
+
+- [x] Hall acessível (Letra maior, Ouvir a tela), cadastro em 3 passos (e-mail → nome e senha com
+      confirmação → código), "Conta criada" com o Modo visitante e "Termine seu cadastro para comprar"
+      (e-mail, CPF e nascimento, celular, biometria). Termo de Adesão v24 (item 2).
+- [ ] **Ligar o Google**: no Google Cloud (projeto do Firebase realyz-70ae7) › APIs e serviços ›
+      Credenciais › Criar ID do cliente OAuth: (1) "Aplicativo da Web", origens https://realyz.com.br e
+      https://www.realyz.com.br; (2) "Android", pacote com.realys.app + SHA-1 da chave que assina o APK
+      (ver com `keytool -list -v` no APK ou em Play Console › Integridade do app). Colar o ID Web em
+      GOOGLE_WEB_CLIENT_ID no .env do servidor e reiniciar. O app pega o ID do servidor sozinho.
+- [ ] Testar no celular: Continuar com Google (conta nova e conta que já existia com o mesmo e-mail).
+
 ## Repositório privado: site e APK no próprio servidor (preparado em 23/11/2026)
 
 - [ ] **Token só de leitura do GitHub** (Fine-grained token, só o realys-app, Contents: Read-only) e rodar

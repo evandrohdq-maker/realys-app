@@ -14,6 +14,7 @@
     "@expo-google-fonts/sora": "*",
     "@expo/vector-icons": "*",
     "@react-native-async-storage/async-storage": "*",
+    "@react-native-google-signin/google-signin": "*",
     "@react-native-ml-kit/face-detection": "*",
     "@shopify/react-native-skia": "*",
     "expo": "~56.0.0",

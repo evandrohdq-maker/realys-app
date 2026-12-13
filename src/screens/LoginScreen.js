@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { KeyboardLift } from '../keyboard';
 import { View, StyleSheet, Alert, ScrollView, TouchableOpacity, Platform, BackHandler, Image } from 'react-native';
-import { Text, TextInput } from '../responsive';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Text, TextInput, BIG_TEXT_KEY } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
 import * as Crypto from 'expo-crypto';
@@ -25,7 +26,12 @@ import {
 import SignupForm from './SignupForm';
 import { entrarOuMigrar, entrarNoServidor, userFromServer, usarConta, rolesDoServidor } from '../serverAuth';
 import { setServerId } from '../accounts';
-import { serverOn, setCodigo2fa } from '../api';
+import { serverOn, setCodigo2fa, entrarComGoogle, verificarAparelho } from '../api';
+import { fotoDoRosto } from '../serverAuth';
+import { HallInicio, CadastroRapido, ContaCriada, BotaoHall, LetraG, useTelaLarga, PainelMarca } from './HallCadastro';
+import { pedirTokenGoogle, BotaoGoogleWeb, MSG_GOOGLE_DESLIGADO } from '../googleEntrar';
+import { TERMO_ADESAO_VERSAO } from '../termoAdesao';
+import TermoAdesaoModal from '../components/TermoAdesaoModal';
 import ScanFacial from '../components/ScanFacial';
 import SupportCenter from '../components/SupportCenter';
 import EsqueciSenha from '../components/EsqueciSenha';
@@ -61,8 +67,18 @@ const KIND_ICON = { empresa: 'business-outline', fornecedor: 'cube-outline', cli
 export default function LoginScreen({ initialMode, onBack } = {}) {
   useScreenSharePause(true, 'login');
   const [pendente, setPendente] = useState(null); // conta de aparelho novo: aguarda o reconhecimento facial
-  const { dispatch } = useStore();
-  const [mode, setMode] = useState(initialMode || 'entrar'); // entrar | cadastro
+  const { state, dispatch } = useStore();
+  // hall (criar conta) | email (cadastro em 3 passos) | pronto (conta criada) | entrar | cadastro (empresa, CNPJ)
+  const [mode, setMode] = useState(() => {
+    if (initialMode === 'entrar') return 'entrar';
+    try {
+      if (require('../pioneiro').parametrosDoSite().empresa) return 'cadastro';
+    } catch (e) {}
+    return 'hall';
+  });
+  const [contaNova, setContaNova] = useState(null); // conta acabou de ser criada: mostra "Conta criada" antes de entrar
+  const [termos, setTermos] = useState(false);
+  const larga = useTelaLarga();
   const [help, setHelp] = useState(false); // suporte por mensagem, sem precisar entrar
   const [saved, setSaved] = useState([]);
   const [showForm, setShowForm] = useState(false); // com contas salvas, o formulário fica atrás de "Entrar com outra conta"
@@ -83,8 +99,10 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       const b = backState.current;
-      if (b.mode === 'cadastro') return setMode('entrar'), true;
+      if (b.mode === 'cadastro' || b.mode === 'email') return setMode('hall'), true;
+      if (b.mode === 'pronto') return true;
       if (b.showForm && b.saved) return setShowForm(false), true;
+      if (b.mode === 'entrar' && !b.saved) return setMode('hall'), true;
       return false;
     });
     return () => sub.remove();
@@ -94,6 +112,8 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
     getSavedUsers().then((list) => {
       setSaved(list);
       if (!list.length) setShowForm(true);
+      // Já tem conta salva neste aparelho: abre direto em "Quem vai usar o Realyz?".
+      else if (!initialMode) setMode((m) => (m === 'hall' ? 'entrar' : m));
     });
   }, []);
 
@@ -192,7 +212,7 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
           // As contas moram só no servidor (o mesmo banco para o app e o site). Sem servidor, não entra:
           // nada de conta "só neste celular", que depois não aparece para ninguém.
           if (e.status === 0) return Alert.alert('Sem ligação com o servidor', 'Confira a internet e tente de novo. Sua conta fica no servidor do Realyz, por isso é preciso estar conectado para entrar.');
-          if (e.status === 401 && !acc) return Alert.alert('Não foi possível entrar', 'Usuário ou senha incorretos. Se ainda não tem conta, toque em "Cadastre-se".');
+          if (e.status === 401 && !acc) return Alert.alert('Não foi possível entrar', 'Usuário ou senha incorretos. Se ainda não tem conta, toque em "Criar conta".');
           return Alert.alert('Não foi possível entrar', e.message);
         }
       }
@@ -254,6 +274,128 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
     await login(userFromAccount(account), account.username, keep);
   };
 
+  // Conta do servidor (cadastro rápido ou Google): prepara o usuário do app e guarda neste aparelho.
+  const prepararUsuario = async (srv, loginText, nova) => {
+    const user = { ...userFromServer(srv), roles: rolesDoServidor(srv), trabalho: srv.trabalho || [], ...(nova ? { verified: false } : null) };
+    usarConta(user);
+    await saveUser(loginText, user).catch(() => {});
+    return user;
+  };
+
+  // Continuar com Google: o token vem da janela do Google (celular) ou do botão oficial (site).
+  const comTokenGoogle = async ({ idToken, email }) => {
+    setBusy(true);
+    try {
+      let out;
+      try {
+        out = await entrarComGoogle(idToken, TERMO_ADESAO_VERSAO);
+      } catch (e) {
+        // Conta com biometria em aparelho novo: confere o rosto e tenta de novo.
+        if (e.code !== 'biometria_aparelho' || !email) throw e;
+        const buf = await fotoDoRosto();
+        if (!buf) return;
+        const tok = await verificarAparelho(email, buf);
+        out = await entrarComGoogle(idToken, TERMO_ADESAO_VERSAO, undefined, tok);
+      }
+      const user = await prepararUsuario(out.user, out.user.username || email, out.nova);
+      if (out.nova) {
+        setContaNova(user);
+        setMode('pronto');
+      } else dispatch({ type: 'LOGIN', user });
+    } catch (e) {
+      if (e.code === 'codigo_2fa') Alert.alert('Verificação em duas etapas', 'Esta conta usa o Google Authenticator. Entre com usuário e senha para digitar o código.');
+      else Alert.alert('Não deu para entrar com Google', e.status === 0 ? 'Sem ligação com o servidor. Confira a internet e tente de novo.' : e.message || 'Tente de novo.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const google = async () => {
+    if (!serverOn()) return Alert.alert('Continuar com Google', MSG_GOOGLE_DESLIGADO);
+    try {
+      const r = await pedirTokenGoogle();
+      if (r) await comTokenGoogle(r);
+    } catch (e) {
+      Alert.alert('Continuar com Google', e.message || 'Tente de novo.');
+    }
+  };
+  // Botão do Google: no site é o botão oficial; no celular, o do Realyz (abre a janela do Google).
+  const botaoGoogle = (larguraWeb) =>
+    BotaoGoogleWeb ? (
+      <BotaoGoogleWeb
+        onToken={comTokenGoogle}
+        largura={larguraWeb}
+        reserva={
+          <BotaoHall preto onPress={() => Alert.alert('Continuar com Google', MSG_GOOGLE_DESLIGADO)} icone={<LetraG />}>
+            Continuar com Google
+          </BotaoHall>
+        }
+      />
+    ) : null;
+
+  const letraMaior = () => {
+    const on = !state.bigText;
+    AsyncStorage.setItem(BIG_TEXT_KEY, on ? '1' : '0').catch(() => {});
+    dispatch({ type: 'SET_BIG_TEXT', on });
+  };
+
+  const entrarNova = (abrirCadastro) => {
+    const user = contaNova;
+    if (!user) return;
+    dispatch({ type: 'LOGIN', user });
+    // "Complete seu cadastro": abre a tela dos passos que faltam (CPF, celular e biometria).
+    if (abrirCadastro) setTimeout(() => dispatch({ type: 'BIO_GATE' }), 400);
+  };
+
+  // Hall de criação de conta, cadastro com e-mail e "Conta criada".
+  if (mode === 'hall' || mode === 'email' || mode === 'pronto') {
+    const conteudo =
+      mode === 'hall' ? (
+        <HallInicio
+          semMarca={larga}
+          busy={busy}
+          letraMaior={!!state.bigText}
+          onLetraMaior={letraMaior}
+          onGoogle={google}
+          botaoGoogleWeb={botaoGoogle(larga ? 400 : 340)}
+          onEmail={() => setMode('email')}
+          onEntrar={() => setMode('entrar')}
+          onEmpresa={() => setMode('cadastro')}
+          onTermos={() => setTermos(true)}
+        />
+      ) : mode === 'email' ? (
+        <CadastroRapido
+          onVoltarHall={() => setMode('hall')}
+          onEntrar={(email) => {
+            setValue(email);
+            setShowForm(true);
+            setMode('entrar');
+          }}
+          onPronto={async (u, email) => {
+            setContaNova(await prepararUsuario(u, u.username || email, true));
+            setMode('pronto');
+          }}
+        />
+      ) : (
+        <ContaCriada nome={contaNova && contaNova.name} usuario={contaNova && contaNova.username} onComecar={() => entrarNova(false)} onCompletar={() => entrarNova(true)} />
+      );
+    return (
+      <KeyboardLift style={{ flex: 1, backgroundColor: '#FFFFFF' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={{ flex: 1, flexDirection: larga ? 'row' : 'column' }}>
+          {larga ? <PainelMarca /> : null}
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.hallWrap, larga && { justifyContent: 'center' }]} keyboardShouldPersistTaps="handled">
+            {onBack && mode === 'hall' ? (
+              <TouchableOpacity onPress={onBack} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel="Voltar para a página inicial">
+                <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>‹ Voltar</Text>
+              </TouchableOpacity>
+            ) : null}
+            <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center' }}>{conteudo}</View>
+          </ScrollView>
+        </View>
+        <TermoAdesaoModal visible={termos} onClose={() => setTermos(false)} />
+      </KeyboardLift>
+    );
+  }
+
   return (
     <KeyboardLift style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
@@ -269,19 +411,14 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
           <Text style={styles.tagline}>Pessoas reais. Negócios reais.</Text>
         </View>
 
-        <View style={styles.tabs}>
-          {[
-            ['entrar', 'Entrar'],
-            ['cadastro', 'Cadastre-se'],
-          ].map(([k, label]) => (
-            <TouchableOpacity key={k} style={[styles.tab, mode === k && styles.tabOn]} onPress={() => setMode(k)} activeOpacity={0.85}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tabText, mode === k && styles.tabTextOn]}>{label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {mode === 'cadastro' ? (
+          <TouchableOpacity onPress={() => setMode('hall')} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginBottom: 6 }} accessibilityRole="button" accessibilityLabel="Voltar para criar conta">
+            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>‹ Voltar</Text>
+          </TouchableOpacity>
+        ) : null}
 
         {mode === 'cadastro' ? (
-          <SignupForm onDone={onSignedUp} onGoLogin={() => setMode('entrar')} />
+          <SignupForm kindInicial="empresa" onDone={onSignedUp} onGoLogin={() => setMode('entrar')} />
         ) : !showForm && saved.length ? (
           <View style={styles.panel}>
             <Text style={styles.label}>Quem vai usar o Realyz?</Text>
@@ -310,6 +447,9 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
             <TouchableOpacity style={styles.otherBtn} onPress={openForm} activeOpacity={0.85}>
               <Ionicons name="person-add-outline" size={18} color={colors.primary} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.otherText}>Entrar com outra conta</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.link} onPress={() => setMode('hall')} accessibilityRole="button">
+              <Text numberOfLines={1} style={styles.linkText}>Criar conta nova</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -387,6 +527,17 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
               <Ionicons name="log-in-outline" size={20} color={colors.onPrimary} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnText}>{busy ? 'Verificando…' : 'Entrar'}</Text>
             </TouchableOpacity>
+            {/* Conta criada pelo Google: entra pelo Google (não tem senha no Realyz). */}
+            {info.kind !== 'admin' && info.kind !== 'analista' ? (
+              <View style={{ marginTop: 14 }}>
+                <Text style={{ color: colors.muted, textAlign: 'center', marginBottom: 10 }}>ou</Text>
+                {botaoGoogle(320) || (
+                  <BotaoHall preto onPress={google} disabled={busy} icone={<LetraG />}>
+                    Continuar com Google
+                  </BotaoHall>
+                )}
+              </View>
+            ) : null}
             <TouchableOpacity style={styles.link} onPress={() => setEsqueci(true)} accessibilityLabel="Esqueci a senha">
               <Ionicons name="key-outline" size={16} color={colors.accent} />
               <Text numberOfLines={1} style={styles.linkText}>Esqueci a senha</Text>
@@ -407,8 +558,8 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.linkText}>Voltar para as contas salvas ({saved.length})</Text>
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity style={styles.link} onPress={() => setMode('cadastro')}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.linkText}>Ainda não tem conta? Cadastre-se</Text>
+              <TouchableOpacity style={styles.link} onPress={() => setMode('hall')}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.linkText}>Ainda não tem conta? Criar conta</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -437,6 +588,7 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
 const styles = StyleSheet.create({
   ...authStyles,
   wrap: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  hallWrap: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 32 },
   brandBlock: { alignItems: 'center', marginBottom: 28 },
   mark: {
     width: 64,

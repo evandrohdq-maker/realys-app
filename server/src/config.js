@@ -93,6 +93,11 @@ export function loadConfig(overrides = {}) {
     fnrhTimeoutMs: num(env.FNRH_TIMEOUT_MS, 20000),
     // Notificações com o app fechado: caminho do JSON da conta de serviço do Firebase (ou o JSON inteiro).
     firebaseServiceAccount: env.FIREBASE_SERVICE_ACCOUNT || null,
+    // Entrar com Google: o client ID "Aplicativo da Web" criado no Google Cloud. O app (Android e site)
+    // pede ao Google um token feito para esse ID, e o servidor só aceita token com ele. Outros IDs
+    // aceitos (opcional), separados por vírgula, em GOOGLE_CLIENT_IDS. Vazio = botão avisa que está desligado.
+    googleWebClientId: env.GOOGLE_WEB_CLIENT_ID || '',
+    googleClientIds: [env.GOOGLE_WEB_CLIENT_ID, ...String(env.GOOGLE_CLIENT_IDS || '').split(',')].map((x) => String(x || '').trim()).filter(Boolean),
     rideFeePct: num(env.RIDE_FEE_PCT, 18),
     // Ingressos: 8% de cada ingresso, no mínimo R$ 1,99, pagos pelo produtor.
     ticketFeePct: num(env.TICKET_FEE_PCT, 8),

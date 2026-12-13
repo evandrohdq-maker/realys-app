@@ -1,9 +1,9 @@
 // Termo de adesão do Realyz (texto igual ao do servidor: server/src/termos.js). Gerado a partir dele.
-export const TERMO_ADESAO_VERSAO = "2026-12-adesao-v23";
+export const TERMO_ADESAO_VERSAO = "2026-12-adesao-v24";
 export const TERMO_ADESAO = {
-  "versao": "2026-12-adesao-v23",
+  "versao": "2026-12-adesao-v24",
   "titulo": "Termo de Adesão ao aplicativo Realyz",
-  "atualizado": "8 de dezembro de 2026",
+  "atualizado": "12 de dezembro de 2026",
   "itens": [
     {
       "titulo": "1. Objeto",
@@ -11,7 +11,7 @@ export const TERMO_ADESAO = {
     },
     {
       "titulo": "2. Quem pode usar, cadastro e identidade",
-      "texto": "O Realyz é só para maiores de 18 anos. Não aceitamos cadastro de menores, e contas de menores encontradas são encerradas. Para usar o Realyz, é necessário informar dados verdadeiros, inclusive data de nascimento e CPF ou CNPJ. A conta é pessoal e intransferível. Você é responsável pelo sigilo de sua senha e pelas atividades realizadas com sua conta."
+      "texto": "O Realyz é só para maiores de 18 anos. Não aceitamos cadastro de menores, e contas de menores encontradas são encerradas. A conta de pessoa pode ser criada com nome, e-mail e senha, ou com a sua conta Google; neste caso, o Realyz recebe do Google só o seu nome, o e-mail confirmado e a foto, e nunca a sua senha do Google. Enquanto o cadastro não está completo, a conta fica no modo visitante: você navega, segue pessoas, publica e conversa, mas não compra, não contrata, não presta serviço e não mexe com dinheiro. Para liberar essas funções, é preciso completar o cadastro com dados verdadeiros (CPF, data de nascimento e celular com DDD) e fazer a biometria (item 3), que confirma que é você com a foto do rosto e de um documento. Contas sem biometria podem navegar por até 7 dias a partir do cadastro; depois desse prazo, o acesso fica bloqueado até a biometria ser feita. O endereço só é pedido quando o pedido precisa de entrega. Empresas se cadastram com o CNPJ, e a biometria é feita pelo titular. A conta é pessoal e intransferível: uma pessoa, uma conta, e o CPF informado não pode ser trocado depois. Seus dados são guardados e tratados conforme a LGPD e o Marco Civil da Internet (itens 8, 9 e 12). Você é responsável pelo sigilo de sua senha e pelas atividades realizadas com sua conta."
     },
     {
       "titulo": "3. Reconhecimento facial",

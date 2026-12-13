@@ -101,7 +101,8 @@
           "color": "#B8860B",
           "defaultChannel": "realyz"
         }
-      ]
+      ],
+      "@react-native-google-signin/google-signin"
     ],
     "icon": "./assets/icon.png",
     "extra": {

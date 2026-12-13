@@ -3,7 +3,7 @@
 // Entrar: um campo só (usuário, CPF ou CNPJ) + senha. O tipo de acesso vem da conta, não de uma escolha.
 // Na primeira vez entra com senha; o app guarda a sessão do aparelho no cofre do celular, protegida
 // pela biometria. Nas próximas vezes a biometria libera a sessão e o app troca por um token novo.
-import { podeComprar, prazoBioVencido } from '../bioGate.js';
+import { podeComprar, prazoBioVencido, cadastroIncompleto } from '../bioGate.js';
 import { randomInt } from 'node:crypto';
 import { makeMail } from '../mail.js';
 import { novoSegredo, confere, linkAuthenticator } from '../totp.js';
@@ -14,6 +14,35 @@ import {
   cleanUsername, usernameProblem, passwordProblem, validEmail,
 } from '../auth.js';
 import { tx } from '../db.js';
+import { conferirTokenGoogle } from '../google.js';
+
+// Usuário automático para quem se cadastra rápido (e-mail ou Google): sai do nome, sem acento.
+// "Maria Souza" → mariasouza; se já existir, mariasouza7, mariasouza42...
+export function usuarioDoNome(nome, existe) {
+  let base = String(nome || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 16);
+  if (!/[a-z]/.test(base) || base.length < 3 || usernameProblem(base)) base = `realyz${base}`.slice(0, 16);
+  if (!existe(base)) return base;
+  for (let i = 0; i < 200; i++) {
+    const tentativa = `${base}${randomInt(2, i < 50 ? 100 : 10000)}`.slice(0, 20);
+    if (!existe(tentativa)) return tentativa;
+  }
+  return `${base.slice(0, 10)}${randomInt(100000, 1000000)}`;
+}
+
+// O que ainda falta para a pessoa poder comprar e contratar (a biometria é conferida à parte).
+export function faltaNoCadastro(u) {
+  if (!u || u.kind !== 'pessoa') return [];
+  const falta = [];
+  if (!u.doc) falta.push('cpf');
+  if (!u.nascimento) falta.push('nascimento');
+  if (!u.phone || String(u.phone).length < 10) falta.push('celular');
+  return falta;
+}
 
 // Data de nascimento: aceita DD/MM/AAAA ou AAAA-MM-DD. Devolve AAAA-MM-DD ou null.
 export function parseNascimento(v) {
@@ -120,6 +149,99 @@ export default function authRoutes(r, { db, cfg, wallet, publicUser, limitLogin,
     return startSession(user, body.device);
   }, { auth: false, status: 201 });
 
+  // Cadastro rápido (hall acessível): só nome, e-mail e senha. A conta nasce no modo visitante:
+  // navega, segue e conversa. CPF, nascimento, celular e biometria ficam para quando for comprar
+  // ("Complete seu cadastro"). O e-mail é confirmado com o código de 6 números que vai na hora.
+  const existeUsuario = (u) => !!db.prepare('SELECT 1 FROM users WHERE username = ?').get(u);
+  const criarPessoaRapida = ({ name, email, passHash = null, googleSub = null, emailOk = 0 }) =>
+    tx(db, () => {
+      const id = newId('u');
+      const username = usuarioDoNome(name || email.split('@')[0], existeUsuario);
+      db.prepare(
+        `INSERT INTO users (id, kind, name, username, email, pass_hash, roles, maior_idade, email_ok, google_sub, termos_versao, termos_aceite_at, prazo_bio, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+      ).run(id, 'pessoa', name, username, email, passHash, JSON.stringify(['usuario']), 0, emailOk, googleSub, TERMO_ADESAO_VERSAO, now(), now() + 7 * 86400000, now());
+      wallet.ensure(id);
+      return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+    });
+
+  // O app pergunta aqui o ID do Google (assim dá para ligar ou trocar sem gerar APK novo).
+  r.get('/auth/google/config', () => ({ webClientId: cfg.googleWebClientId || null, ligado: !!(cfg.googleClientIds && cfg.googleClientIds.length) }), { auth: false });
+
+  r.post('/auth/cadastro', ({ body, ip }) => {
+    limitLogin(`${ip}|cadastro`);
+    if (body.aceiteTermos !== TERMO_ADESAO_VERSAO) fail(400, 'Leia e aceite o termo de adesão para criar sua conta.', 'termos');
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!validEmail(email)) fail(400, 'Confira o e-mail. Ele precisa ser assim: nome@exemplo.com', 'email');
+    const name = str(body.name, 'seu nome', { min: 2, max: 80 });
+    const pp = passwordProblem(body.password);
+    if (pp) fail(400, pp, 'senha');
+    if (body.confirmacao !== undefined && body.confirmacao !== body.password) fail(400, 'As duas senhas não são iguais.', 'senha');
+    if (db.prepare('SELECT 1 FROM users WHERE lower(email) = ?').get(email)) fail(409, 'Já existe uma conta com este e-mail. Toque em "Entrar" ou em "Esqueci a senha".', 'email_existe');
+    const user = criarPessoaRapida({ name, email, passHash: hashPassword(body.password) });
+    enviarCodigoEmail(user).catch(() => {});
+    return startSession(user, body.device);
+  }, { auth: false, status: 201 });
+
+  // Entrar com Google: confere o token do Google e entra. Primeira vez? Cria a conta no modo visitante
+  // (e-mail já confirmado pelo Google). Já existe conta com o mesmo e-mail? Liga o Google nela.
+  // Conta com biometria em aparelho novo e verificação em duas etapas valem igual ao login com senha.
+  r.post('/auth/google', async ({ body, ip }) => {
+    limitLogin(`${ip}|google`);
+    const verificar = cfg.googleVerify || ((t) => conferirTokenGoogle(t, cfg.googleClientIds));
+    const g = await verificar(String(body.idToken || ''));
+    let user = db.prepare('SELECT * FROM users WHERE google_sub = ?').get(g.sub);
+    let nova = false;
+    if (!user) {
+      user = db.prepare('SELECT * FROM users WHERE lower(email) = ?').get(g.email);
+      if (user) {
+        if (user.google_sub && user.google_sub !== g.sub) fail(409, 'Esse e-mail já está ligado a outra conta Google.', 'google_outro');
+        db.prepare('UPDATE users SET google_sub = ?, email_ok = 1 WHERE id = ?').run(g.sub, user.id);
+        user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+      } else {
+        if (body.aceiteTermos !== TERMO_ADESAO_VERSAO) fail(400, 'Leia e aceite o termo de adesão para criar sua conta.', 'termos');
+        user = criarPessoaRapida({ name: (g.name || g.email.split('@')[0]).slice(0, 80), email: g.email, googleSub: g.sub, emailOk: 1 });
+        nova = true;
+      }
+    }
+    if (user.status !== 'ativo') fail(403, 'Esta conta está bloqueada. Fale com o suporte do Realyz.');
+    if (user.kind === 'sistema') fail(403, 'Conta indisponível.');
+    conferirAparelhoE2fa(user, body);
+    return { ...startSession(user, body.device), nova };
+  }, { auth: false });
+
+  // Complete seu cadastro: CPF, data de nascimento e celular (só o que falta). O CPF não muda depois
+  // de gravado. Menor de 18 anos não passa. Depois disso, falta só a biometria para comprar.
+  r.post('/me/completar', ({ body, user, ip }) => {
+    limitLogin(`${ip}|completar|${user.id}`);
+    if (user.kind !== 'pessoa') fail(400, 'Só para contas de pessoa (CPF).');
+    const fields = {};
+    if (body.cpf !== undefined && body.cpf !== '') {
+      const cpf = onlyDigits(body.cpf);
+      if (!validCpf(cpf)) fail(400, 'CPF inválido. Confira os números.', 'cpf');
+      if (user.doc && user.doc !== cpf) fail(400, 'O CPF desta conta já foi cadastrado e não pode ser trocado. Fale com o suporte.', 'cpf');
+      if (!user.doc) {
+        if (db.prepare('SELECT 1 FROM users WHERE doc = ? AND id != ?').get(cpf, user.id)) fail(409, 'Já existe uma conta com este CPF. Uma pessoa, uma conta.', 'cpf');
+        fields.doc = cpf;
+      }
+    }
+    if (body.nascimento !== undefined && body.nascimento !== '') {
+      const n = parseNascimento(body.nascimento);
+      if (!n) fail(400, 'Data de nascimento inválida. Use dia/mês/ano.', 'nascimento');
+      if (idadeEm(n) < 18) fail(400, 'O Realyz é só para maiores de 18 anos.', 'maioridade');
+      fields.nascimento = n;
+      fields.maior_idade = 1;
+    }
+    if (body.celular !== undefined && body.celular !== '') {
+      const cel = onlyDigits(body.celular);
+      if (cel.length < 10 || cel.length > 13) fail(400, 'Digite o celular com DDD.', 'celular');
+      fields.phone = cel;
+    }
+    const keys = Object.keys(fields);
+    if (keys.length) db.prepare(`UPDATE users SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...keys.map((k) => fields[k]), user.id);
+    const u = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    return { user: eu(u), falta: faltaNoCadastro(u) };
+  });
+
   r.get('/termos/adesao', () => TERMO_ADESAO, { auth: false });
   r.get('/termos/empresa', () => TERMO_EMPRESA, { auth: false });
 
@@ -135,18 +257,32 @@ export default function authRoutes(r, { db, cfg, wallet, publicUser, limitLogin,
     return { versaoAceita: TERMO_ADESAO_VERSAO, aceiteEm: at };
   });
 
-  // Entrar com usuário, CPF ou CNPJ + senha.
+  // Entrar com usuário, CPF, CNPJ ou e-mail + senha.
   r.post('/auth/login', ({ body, ip }) => {
-    const login = str(body.login, 'usuário, CPF ou CNPJ', { max: 40 });
+    const login = str(body.login, 'usuário, CPF ou CNPJ', { max: 80 });
     const key = `${ip}|${login.toLowerCase()}`;
     limitLogin(key);
     const d = onlyDigits(login);
     const numeric = /^[\d.\-\/\s]+$/.test(login);
     const user = numeric && (d.length === 11 || d.length === 14)
       ? db.prepare('SELECT * FROM users WHERE doc = ?').get(d)
+      : login.includes('@') && validEmail(login)
+      ? db.prepare('SELECT * FROM users WHERE lower(email) = ?').get(login.trim().toLowerCase())
       : db.prepare('SELECT * FROM users WHERE username = ?').get(cleanUsername(login));
-    if (!user || !checkPassword(String(body.password || ''), user.pass_hash)) fail(401, 'Usuário ou senha incorretos.');
+    if (!user || !checkPassword(String(body.password || ''), user.pass_hash)) {
+      // Conta criada pelo Google, sem senha: explica o caminho em vez de "senha errada".
+      if (user && !user.pass_hash && user.google_sub) fail(401, 'Esta conta entra pelo Google. Toque em "Continuar com Google".', 'conta_google');
+      fail(401, 'Usuário ou senha incorretos.');
+    }
     if (user.status !== 'ativo') fail(403, 'Esta conta está bloqueada. Fale com o suporte do Realyz.');
+    conferirAparelhoE2fa(user, body);
+    clearLogin(key);
+    return startSession(user, body.device);
+  }, { auth: false });
+
+  // Depois da senha (ou do Google): aparelho novo de conta com biometria confere o rosto, e a conta com
+  // verificação em duas etapas pede o código do Authenticator.
+  function conferirAparelhoE2fa(user, body) {
     // Aparelho novo, com biometria cadastrada: primeiro a conferência do rosto (sem refazer o cadastro).
     const deviceKey = String(body.deviceKey || '').slice(0, 80);
     if (biometria.hasBiometria(user.id)) {
@@ -164,20 +300,16 @@ export default function authRoutes(r, { db, cfg, wallet, publicUser, limitLogin,
       if (!body.codigo2fa) fail(401, 'Digite o código do Google Authenticator.', 'codigo_2fa');
       if (!confere(abrir(user.totp_segredo), body.codigo2fa)) fail(401, 'Código do Authenticator errado. Confira o horário do celular e tente de novo.', 'codigo_2fa');
     }
-    clearLogin(key);
-    return startSession(user, body.device);
-  }, { auth: false });
+  }
 
   // Aparelho novo: o rosto é conferido contra o cadastro já feito (não refaz o cadastro).
   // Depois, o login recebe o código devolvido aqui (aparelhoToken) junto com usuário e senha.
   r.post('/auth/aparelho/verificar', ({ raw, query, ip }) => {
-    const login = String(query.login || '').slice(0, 40);
+    const login = String(query.login || '').slice(0, 80);
     const key = `${ip}|rosto|${login.toLowerCase()}`;
     limitLogin(key);
-    const d = onlyDigits(login);
-    const u = /^[\d.\-\/\s]+$/.test(login) && (d.length === 11 || d.length === 14)
-      ? db.prepare('SELECT * FROM users WHERE doc = ?').get(d)
-      : db.prepare('SELECT * FROM users WHERE username = ?').get(cleanUsername(login));
+    // Usuário, CPF, CNPJ ou e-mail (quem entra pelo Google confere o rosto pelo e-mail).
+    const u = acharConta(login);
     const out = biometria.verifyDevice(login, raw, String(query.deviceKey || '').slice(0, 80), () => u);
     // Rosto conferido: libera de novo compras e serviços depois de uma troca de senha.
     if (u && out && out.aparelhoToken) db.prepare('UPDATE users SET rosto_pendente = 0 WHERE id = ?').run(u.id);
@@ -411,10 +543,14 @@ export default function authRoutes(r, { db, cfg, wallet, publicUser, limitLogin,
     // Até quando a conta sem biometria pode navegar (o app avisa antes e trava depois).
     prazoBiometria: user.prazo_bio || null,
     prazoVencido: prazoBioVencido(db, cfg, user, roles),
+    // "Complete seu cadastro": o que falta (cpf, nascimento, celular) antes da biometria.
+    faltaCadastro: faltaNoCadastro(user),
+    contaGoogle: !!user.google_sub,
+    temSenha: !!user.pass_hash,
     // Selo "Identidade verificada": só com a biometria aprovada (independe da regra de compras).
     verificado: !!db.prepare(`SELECT 1 FROM biometria WHERE user_id = ? AND status = 'aprovado'`).get(user.id),
     // O app usa isto para saber se a conta está completa ou no modo social (sem biometria).
-    podeComprar: podeComprar(db, cfg, user, roles || []),
+    podeComprar: podeComprar(db, cfg, user, roles || []) && !cadastroIncompleto(cfg, user, roles || []),
     exigeBiometria: !!cfg.exigirBiometria,
     // Conta de teste: compras liberadas com dinheiro fictício (o app tira o aviso de bloqueado).
     teste: !!user.teste,

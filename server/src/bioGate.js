@@ -34,6 +34,14 @@ export const rotaExigeBiometria = (method, path) => TRAVADAS.has(chave(method, p
 export const MSG_ROSTO_DE_NOVO = 'Você trocou a senha. Por segurança, confirme seu rosto de novo para comprar ou contratar.';
 export const MSG_SEM_BIOMETRIA = 'Biometria não cadastrada. Por favor, cadastre sua biometria para comprar ou contratar pelo Realyz.';
 
+export const MSG_COMPLETE_CADASTRO = 'Modo visitante: complete seu cadastro (CPF, nascimento e celular) e realize a Biometria para comprar.';
+// Pessoa criada pelo cadastro rápido ou pelo Google ainda sem CPF, nascimento ou celular.
+export function cadastroIncompleto(cfg, user, roles = []) {
+  if (!cfg.exigirBiometria || !user || user.kind !== 'pessoa') return false;
+  if (roles.includes('admin') || user.teste) return false;
+  return !user.doc || !user.nascimento || !user.phone || String(user.phone).length < 10;
+}
+
 // A conta pode comprar e contratar?
 export function podeComprar(db, cfg, user, roles = []) {
   if (!cfg.exigirBiometria) return true;
@@ -48,6 +56,8 @@ export function podeComprar(db, cfg, user, roles = []) {
 // Chamado pelo servidor antes de cada rota travada.
 export function exigirBiometria(db, cfg, route, method, user, roles) {
   if (!rotaExigeBiometria(method, route.path)) return;
+  // Cadastro rápido (só e-mail): antes de comprar, completa CPF, nascimento e celular.
+  if (cadastroIncompleto(cfg, user, roles)) throw new HttpError(403, MSG_COMPLETE_CADASTRO, 'cadastro_incompleto');
   if (!podeComprar(db, cfg, user, roles)) throw new HttpError(403, MSG_SEM_BIOMETRIA, 'biometria');
   // Trocou a senha pelo "Esqueci a senha": confirma o rosto de novo antes de mexer com dinheiro.
   if (user.rosto_pendente && !(roles || []).includes('admin')) throw new HttpError(403, MSG_ROSTO_DE_NOVO, 'biometria_reconferir');
@@ -57,7 +67,7 @@ export function exigirBiometria(db, cfg, route, method, user, roles) {
 // Enviou a biometria e está em análise? Já libera (a pessoa fez a parte dela).
 export const PRAZO_BIO_DIAS = 7;
 export const MSG_PRAZO_BIOMETRIA = 'Seus 7 dias para conhecer o Realyz terminaram. Cadastre sua biometria para continuar usando a sua conta.';
-const LIVRES_NO_PRAZO = [/^\/auth\//, /^\/biometria/, /^\/me$/, /^\/me\/email\//, /^\/push/, /^\/termos/, /^\/suporte/];
+const LIVRES_NO_PRAZO = [/^\/auth\//, /^\/biometria/, /^\/me$/, /^\/me\/email\//, /^\/me\/completar$/, /^\/push/, /^\/termos/, /^\/suporte/];
 export function prazoBioVencido(db, cfg, user, roles = []) {
   if (!cfg.exigirBiometria || !user) return false;
   if (roles.includes('admin') || user.kind === 'sistema' || user.teste) return false;

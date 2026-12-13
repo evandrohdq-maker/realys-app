@@ -13,6 +13,7 @@ import { colors, soft } from '../theme';
 import { confirmBiometric, markVerified } from '../accounts';
 import { api, serverOn, onBioBlocked, onPrazoBio } from '../api';
 import BiometriaScreen from '../screens/BiometriaScreen';
+import CompletarCadastro from './CompletarCadastro';
 
 // A conta sem biometria navega por tudo (Shop, Food, Serviços, Negócios…) e vê preços e vitrines
 // normalmente. O que não passa é a compra ou a contratação: essas ações param no store (NEEDS_BIO)
@@ -99,7 +100,8 @@ export function useServerBio() {
         prazoFim = me.prazoBiometria || null;
         // Conta de teste: compra com dinheiro fictício (sem o aviso de compras bloqueadas).
         dispatch({ type: 'SET_CONTA_TESTE', on: !!me.teste });
-        if (!me.exigeBiometria) return;
+        // Servidor sem a trava da biometria (testes): a conta compra normal.
+        if (!me.exigeBiometria) return dispatch({ type: 'SET_VERIFIED' });
         dispatch({ type: me.podeComprar ? 'SET_VERIFIED' : 'SET_UNVERIFIED' });
       })
       .catch(() => {});
@@ -184,6 +186,21 @@ export function BioGateModal() {
   const { state, dispatch } = useStore();
   const open = !!state.bioGate && !isVerified(state);
   const close = () => dispatch({ type: 'BIO_GATE_CLOSE' });
+  // Conta do servidor: "Termine seu cadastro para comprar" (e-mail, CPF e nascimento, celular, biometria).
+  if (serverOn() && state.user && state.user.serverId) {
+    return (
+      <Modal visible={open} animationType="slide" onRequestClose={close}>
+        <CompletarCadastro
+          onClose={close}
+          onPronto={() => {
+            dispatch({ type: 'SET_VERIFIED' });
+            close();
+            Alert.alert('Cadastro completo ✅', 'Compras, serviços e a carteira estão liberados. Seu produto continua no carrinho.');
+          }}
+        />
+      </Modal>
+    );
+  }
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
       <View style={st.scrim}>
@@ -195,9 +212,24 @@ export function BioGateModal() {
 
 // Aviso discreto no topo do Perfil enquanto a conta está no modo social.
 export function UnverifiedBanner() {
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const { verify, busy } = useVerify();
   if (isVerified(state)) return null;
+  // Conta do servidor: abre "Termine seu cadastro" (modo visitante).
+  if (serverOn() && state.user && state.user.serverId) {
+    return (
+      <TouchableOpacity style={st.banner} onPress={() => dispatch({ type: 'BIO_GATE' })} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Modo visitante. Complete seu cadastro e realize a Biometria">
+        <Ionicons name="scan-outline" size={20} color={colors.text} />
+        <View style={{ flex: 1, marginLeft: 10 }}>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>Modo visitante</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>
+            Complete seu cadastro e realize a Biometria.{diasRestantesBio() != null ? ` Faltam ${diasRestantesBio()} dia(s).` : ''}
+          </Text>
+        </View>
+        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12.5 }}>Completar</Text>
+      </TouchableOpacity>
+    );
+  }
   return (
     <TouchableOpacity style={st.banner} onPress={verify} disabled={busy} activeOpacity={0.85} accessibilityLabel="Conta no modo social. Fazer a biometria para liberar compras e serviços">
       <Ionicons name="finger-print" size={20} color={colors.text} />

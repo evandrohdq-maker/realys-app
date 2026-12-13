@@ -257,7 +257,7 @@ async function raw(method, path, body, headers = {}) {
   const etag = res.ok && leitura && res.headers && res.headers.get ? res.headers.get('ETag') : null;
   if (res.ok && leitura && texto) lembrar(path, etag, texto);
   // O servidor recusou por falta de biometria: o app abre o aviso "Biometria não cadastrada".
-  if (!res.ok && data.code === 'biometria' && bioBlocked) bioBlocked();
+  if (!res.ok && (data.code === 'biometria' || data.code === 'cadastro_incompleto') && bioBlocked) bioBlocked();
   if (!res.ok && data.code === 'biometria_prazo' && prazoBio) prazoBio();
   if (!res.ok && data.code === 'compras_bloqueadas' && comprasBlocked) comprasBlocked(data.error);
   if (!res.ok) throw new ApiError(res.status, data.error || 'Algo deu errado. Tente de novo.', data.code);
@@ -524,6 +524,30 @@ export async function signup(data, device = 'Android') {
   await saveSession(d.sessionToken);
   return d.user;
 }
+
+// Cadastro rápido do hall: só nome, e-mail e senha (a conta começa no modo visitante).
+export async function cadastroRapido({ name, email, password, confirmacao, aceiteTermos }, device = Platform.OS === 'web' ? 'Site' : 'Android') {
+  accessToken = null;
+  const d = await raw('POST', '/auth/cadastro', { name, email, password, confirmacao, aceiteTermos, device });
+  setServerAccount(d.user && d.user.id);
+  guardarAcesso(d.accessToken, d.expiresIn);
+  await saveSession(d.sessionToken);
+  return d.user;
+}
+
+// Entrar com Google: manda o token que o Google deu ao app. Devolve { user, nova }.
+export async function entrarComGoogle(idToken, aceiteTermos, device = Platform.OS === 'web' ? 'Site' : 'Android', aparelhoToken = null) {
+  accessToken = null;
+  const key = await deviceKey();
+  const d = await raw('POST', '/auth/google', { idToken, aceiteTermos, device, deviceKey: key, aparelhoToken, codigo2fa: codigo2fa || undefined });
+  setServerAccount(d.user && d.user.id);
+  guardarAcesso(d.accessToken, d.expiresIn);
+  await saveSession(d.sessionToken);
+  return { user: d.user, nova: !!d.nova };
+}
+
+// Complete seu cadastro: CPF, nascimento e celular. Devolve { user, falta }.
+export const completarCadastro = (dados) => api('POST', '/me/completar', dados);
 
 export async function logout() {
   const sessionToken = await SecureStore.getItemAsync(sessionKey).catch(() => null);

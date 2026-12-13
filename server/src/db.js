@@ -2101,6 +2101,11 @@ const MIGRATIONS = [
     PRIMARY KEY (evento_id, user_id)
   );
   `,
+  // Entrar com Google: a conta guarda o número fixo da conta Google (sub). Uma conta Google, uma conta Realyz.
+  `
+  ALTER TABLE users ADD COLUMN google_sub TEXT;
+  CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL;
+  `,
 ];
 
 export function openDb(file) {
