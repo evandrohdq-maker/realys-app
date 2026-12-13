@@ -4,7 +4,7 @@ import { Text, TextInput } from '../responsive';
 import { colors, soft } from '../theme';
 import { comecouRolar, parouRolar } from '../rolagem';
 
-export function Screen({ children, scroll = true, scrollRef, onScroll, onScrollEnd }) {
+export function Screen({ children, scroll = true, scrollRef, onScroll, onScrollEnd, stickyHeaderIndices }) {
   if (!scroll) return <View style={styles.screen}>{children}</View>;
   return (
     <ScrollView
@@ -12,6 +12,7 @@ export function Screen({ children, scroll = true, scrollRef, onScroll, onScrollE
       style={styles.screenScroll}
       contentContainerStyle={styles.screen}
       keyboardShouldPersistTaps="handled"
+      stickyHeaderIndices={stickyHeaderIndices}
       onScroll={onScroll}
       scrollEventThrottle={onScroll ? 100 : undefined}
       // A flor da Lotus sai da frente enquanto rola e volta quando para.

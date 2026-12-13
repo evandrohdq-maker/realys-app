@@ -9,6 +9,7 @@ import { Text } from '../responsive';
 import { colors, soft } from '../theme';
 import EnviarSheet from './EnviarSheet';
 import { DESTINOS, AVENTURAS, MOTIVOS, DICAS, fotosViagens } from '../viagensConteudo';
+import { mediaUrl } from '../api';
 
 const OURO = '#F5C542';
 const FILTROS = ['Todos', 'Sul', 'Serra', 'Praias', 'Trilhas', 'Cachoeiras', 'Aventura', 'Família'];
@@ -18,7 +19,7 @@ function Foto({ f, icone, style, children }) {
   return (
     <View style={[style, { backgroundColor: colors.cardAlt || '#F5EFE2', overflow: 'hidden' }]}>
       {f && f.foto && !erro ? (
-        <Image source={{ uri: f.foto }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setErro(true)} />
+        <Image source={{ uri: mediaUrl(f.foto) }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setErro(true)} />
       ) : (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
           <Ionicons name={icone || 'image-outline'} size={40} color={colors.primary} style={{ opacity: 0.55 }} />
@@ -38,7 +39,8 @@ const Credito = ({ f, claro }) =>
     </TouchableOpacity>
   ) : null;
 
-export default function ViagensInspiracao({ onOndeFicar, onPasseios }) {
+// onSecao(nome, y): onde começa cada parte (destinos, aventuras), para a barra de abas de Viagens.
+export default function ViagensInspiracao({ onOndeFicar, onPasseios, onSecao }) {
   const [fotos, setFotos] = useState({});
   const [filtro, setFiltro] = useState('Todos');
   const [aberto, setAberto] = useState(null); // { tipo: 'destino' | 'aventura', item }
@@ -71,7 +73,7 @@ export default function ViagensInspiracao({ onOndeFicar, onPasseios }) {
         ))}
       </ScrollView>
 
-      <Text style={st.h}>Destinos para conhecer</Text>
+      <Text style={st.h} onLayout={(e) => onSecao && onSecao('destinos', e.nativeEvent.layout.y)}>Destinos para conhecer</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={largo + 12}>
         {destinos.map((d) => (
           <TouchableOpacity key={d.id} activeOpacity={0.9} onPress={() => setAberto({ tipo: 'destino', item: d })} style={[st.destino, soft, { width: largo }]} accessibilityLabel={`${d.nome}, ${d.lugar}`}>
@@ -90,7 +92,7 @@ export default function ViagensInspiracao({ onOndeFicar, onPasseios }) {
         ))}
       </ScrollView>
 
-      <Text style={st.h}>Aventura</Text>
+      <Text style={st.h} onLayout={(e) => onSecao && onSecao('aventuras', e.nativeEvent.layout.y)}>Aventura</Text>
       <Text style={st.sub}>Trilha, bungee jump, rafting, parapente e mais: por que fazer, onde fazer e como fazer com segurança.</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         {AVENTURAS.map((a) => (
@@ -183,6 +185,14 @@ function Pagina({ aberto, fotos, onFechar, onOndeFicar, onPasseios }) {
           {destino ? (
             <>
               <Text style={st.pTexto}>{item.resumo}</Text>
+              {item.materia && item.materia.length ? (
+                <View style={st.materia}>
+                  <Text style={st.materiaSelo}>REPORTAGEM REALYZ</Text>
+                  {item.materia.map((p, i) => (
+                    <Text key={i} style={st.materiaT}>{p}</Text>
+                  ))}
+                </View>
+              ) : null}
               <Lista titulo="O que fazer" itens={item.fazer} icone="star" cor={OURO} />
               <View style={[st.caixa, soft]}>
                 <Ionicons name="calendar-outline" size={18} color={colors.primary} />
@@ -237,7 +247,7 @@ const st = StyleSheet.create({
   chipOn: { backgroundColor: colors.text, borderColor: colors.text },
   chipT: { color: colors.text, fontWeight: '700', fontSize: 12.5 },
   chipTOn: { color: '#fff' },
-  h: { color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 14, marginBottom: 8 },
+  h: { color: colors.text, fontWeight: '800', fontSize: 16, marginTop: 14, marginBottom: 8, flexShrink: 0 },
   sub: { color: colors.muted, fontSize: 12.5, marginTop: -4, marginBottom: 8 },
   destino: { backgroundColor: colors.card, borderRadius: 20, marginRight: 12, marginBottom: 6, overflow: 'hidden' },
   destinoFoto: { width: '100%', height: 190 },
@@ -266,6 +276,9 @@ const st = StyleSheet.create({
   pNome: { color: colors.text, fontWeight: '900', fontSize: 24, marginTop: 2 },
   pChamada: { color: colors.text, fontSize: 15.5, lineHeight: 22, marginTop: 6, fontStyle: 'italic' },
   pTexto: { color: colors.text, fontSize: 15, lineHeight: 23, marginTop: 10 },
+  materia: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  materiaSelo: { color: colors.primary, fontWeight: '800', fontSize: 11, letterSpacing: 1 },
+  materiaT: { color: colors.text, fontSize: 15, lineHeight: 23, marginTop: 8 },
   pH: { color: colors.text, fontWeight: '800', fontSize: 16 },
   caixa: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: colors.card, borderRadius: 14, padding: 12, marginTop: 12 },
   caixaT: { color: colors.text, fontWeight: '800', fontSize: 14 },
