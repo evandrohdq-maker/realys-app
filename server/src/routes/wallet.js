@@ -146,16 +146,25 @@ export default function walletRoutes(r, { db, cfg, wallet, hub, userById, biomet
     }))
   );
 
-  // Créditos de live → moeda Realyz (1 crédito = 1 RLS).
+  // Pontos de saque (presentes de live e indicações) → dinheiro no saldo (1 ponto = 1 RLS = R$ 1).
+  // Na conversão saem os impostos (SAQUE_IMPOSTO_PCT, definido pelo contador); GET mostra antes.
+  const impostoDe = (cents) => Math.round((cents * (cfg.saqueImpostoPct || 0)) / 100);
+  r.get('/wallet/convert-live', ({ user }) => {
+    const w = wallet.get(user.id);
+    const imposto = impostoDe(w.live_credits);
+    return { pontos: toReais(w.live_credits), impostoPct: cfg.saqueImpostoPct || 0, imposto: toReais(imposto), recebe: toReais(w.live_credits - imposto), minimo: cfg.liveConvertMin };
+  });
   r.post('/wallet/convert-live', ({ user, body }) => {
     const w = wallet.get(user.id);
     const amount = body.amount ? money(body.amount, 'conversão', { min: cfg.liveConvertMin }) : w.live_credits;
-    if (amount < cfg.liveConvertMin * 100) fail(400, `Junte pelo menos ${cfg.liveConvertMin} créditos de transmissão para converter.`);
+    if (amount < cfg.liveConvertMin * 100) fail(400, `Junte pelo menos ${cfg.liveConvertMin} pontos para converter.`);
+    const imposto = impostoDe(amount);
     const id = newId('cv');
     tx(db, () => {
-      wallet.move(user.id, 'live', -amount, 'Ao vivo', 'Convertido em moeda Realyz', id);
-      wallet.move(user.id, 'saldo', amount, 'Ao vivo', `Créditos de transmissão convertidos (${(amount / 100).toFixed(2).replace('.', ',')} RLS)`, id);
+      wallet.move(user.id, 'live', -amount, 'Ao vivo', 'Pontos convertidos em dinheiro', id);
+      wallet.move(user.id, 'saldo', amount - imposto, 'Ao vivo', `Pontos convertidos (${(amount / 100).toFixed(2).replace('.', ',')} RLS)${imposto ? `, menos ${(imposto / 100).toFixed(2).replace('.', ',')} de impostos` : ''}`, id);
+      if (imposto) wallet.move('realys', 'saldo', imposto, 'Impostos', `Impostos retidos na conversão ${id}`, id);
     });
-    return { converted: toReais(amount), wallet: view(user.id) };
+    return { converted: toReais(amount - imposto), imposto: toReais(imposto), wallet: view(user.id) };
   });
 }

@@ -90,7 +90,7 @@ export async function carregarDescontoPrestador(dispatch) {
 
 export async function carregarCarteira(dispatch) {
   const w = await api('GET', '/wallet');
-  dispatch({ type: 'SERVER_WALLET', balance: w.balance, giftCredits: w.giftCredits });
+  dispatch({ type: 'SERVER_WALLET', balance: w.balance, giftCredits: w.giftCredits, liveCredits: w.liveCredits });
   // Extrato de verdade (saldo): o mesmo formato do extrato do app.
   api('GET', '/wallet/statement?bucket=saldo')
     .then((rows) =>

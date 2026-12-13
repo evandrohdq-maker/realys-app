@@ -1,3 +1,4 @@
+import AnuncioLugar from './AnuncioLugar';
 // Painel do prestador: chamados de clientes de verdade, pelo servidor do Realyz.
 // 1. Cadastro: tipo de serviço, o que faz, preço e taxa de visita (o prestador define).
 // 2. Ficar disponível: o app manda a posição do GPS e o prestador aparece para quem está perto.
@@ -297,6 +298,7 @@ export default function ServerProviderPanel() {
       )}
 
       {perfil ? <RedeParceiros /> : null}
+      {perfil ? <AnuncioLugar lugar="prestador" /> : null}
       {calls.length ? <Text style={{ fontWeight: '700', color: colors.text, marginTop: 14 }}>{abertos.length ? `${abertos.length} em andamento` : 'Últimos chamados'}</Text> : null}
       {calls.slice(0, 15).map((c) => (
         <View key={c.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border, marginTop: 6 }}>

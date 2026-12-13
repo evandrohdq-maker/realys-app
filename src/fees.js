@@ -3,7 +3,7 @@
 // - Pedidos: o Realyz tira um percentual do vendedor sobre a venda (10% no Shop e no Food, com pagamento incluído).
 // - Contratação de serviços: o prestador define a taxa de visita e o Realyz fica com 15% dela
 //   (REALYS_FEE_PCT em serviceVisits.js). O valor final do serviço é negociado entre cliente e prestador.
-// - Presentes: 10% de taxa (GIFT_FEE_PCT em gifts.js). Essa taxa é dividida em duas partes:
+// - Presentes: 10% de taxa (GIFT_FEE_PCT em gifts.js); nas lives, 25% (LIVE_GIFT_FEE_PCT). Essa taxa é dividida em duas partes:
 //   uma vai para o fundo de doações (projetos sociais) e a outra para os projetos e o lucro do Realyz.
 import { GIFT_FEE_PCT } from './gifts';
 import { REALYS_FEE_PCT } from './serviceVisits';

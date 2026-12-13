@@ -42,7 +42,7 @@ export default function CrescimentoAdmin() {
   if (!p) return null;
   const m = METRICAS.find((x) => x.key === met);
   const pub = p.publicidade;
-  const igual = pub.atual.cpm === pub.sugerido.cpm && pub.atual.cpc === pub.sugerido.cpc;
+  const igual = ['cpm', 'cpc', 'cpmFiltrado', 'cpcFiltrado'].every((k) => pub.atual[k] === pub.sugerido[k]);
   const aplicar = () =>
     Alert.alert('Aplicar o preço sugerido?', `O Turbinar passa de ${brl(pub.atual.cpm)} para ${brl(pub.sugerido.cpm)} a cada 1.000 visualizações e de ${brl(pub.atual.cpc)} para ${brl(pub.sugerido.cpc)} por clique. Vale para os anúncios novos.`, [
       { text: 'Voltar', style: 'cancel' },
@@ -103,8 +103,10 @@ export default function CrescimentoAdmin() {
         {linha(`Faixa do público: ${pub.faixa.nome}`, `${brl(pub.faixa.cpm)} / mil`)}
         {pub.ajustes.map((a) => linha(a.texto, `${a.pct > 0 ? '+' : ''}${a.pct}%`, a.pct > 0 ? colors.success : colors.danger))}
         <View style={{ backgroundColor: colors.cardAlt, borderRadius: 12, padding: 10, marginTop: 8 }}>
-          {linha('Hoje', `${brl(pub.atual.cpm)} / mil · ${brl(pub.atual.cpc)} / clique`)}
-          {linha('Sugerido', `${brl(pub.sugerido.cpm)} / mil · ${brl(pub.sugerido.cpc)} / clique`, colors.primaryDark)}
+          {linha('Hoje (todo mundo)', `${brl(pub.atual.cpm)} / mil · ${brl(pub.atual.cpc)} / clique`)}
+          {linha('Hoje (filtrado)', `${brl(pub.atual.cpmFiltrado)} / mil · ${brl(pub.atual.cpcFiltrado)} / clique`)}
+          {linha('Sugerido (todo mundo)', `${brl(pub.sugerido.cpm)} / mil · ${brl(pub.sugerido.cpc)} / clique`, colors.primaryDark)}
+          {linha('Sugerido (filtrado)', `${brl(pub.sugerido.cpmFiltrado)} / mil · ${brl(pub.sugerido.cpcFiltrado)} / clique`, colors.primaryDark)}
           {pub.travado ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>O modelo pede {brl(pub.alvo)}, mas sobe no máximo 25% por vez para não assustar quem já anuncia.</Text> : null}
         </View>
         <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>
@@ -161,7 +163,7 @@ export default function CrescimentoAdmin() {
             <Text style={{ color: colors.muted, fontSize: 12.5, marginLeft: 8 }}>• 2% ou mais de cliques: +15% · de 1% a 2%: +5% · menos de 0,3%: −10%</Text>
             <Text style={{ color: colors.muted, fontSize: 12.5, marginLeft: 8 }}>• Público cresceu 20% ou mais em 30 dias: +10%</Text>
             <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 6 }}>3. Trava: muda no máximo 25% por vez, entre {brl(p.modelo.piso)} e o teto de {brl(p.modelo.teto)} por mil. Referência: o Meta cobra de R$ 8 a R$ 20 em Reels e Stories.</Text>
-            <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 6 }}>4. Clique: 5% do preço por mil (R$ 12 → R$ 0,60).</Text>
+            <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 6 }}>4. Clique: 5% do preço por mil (R$ 8 → R$ 0,40). Público filtrado (idade e interesses): 25% a mais, com teto R$ 2 acima.</Text>
             <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 6 }}>5. Horário: público da hora dividido pela média do dia, de 0,6× a 1,6×.</Text>
           </View>
         ) : null}

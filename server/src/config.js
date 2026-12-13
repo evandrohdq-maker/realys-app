@@ -77,7 +77,10 @@ export function loadConfig(overrides = {}) {
     // (BIOMETRIA_SERVICE_URL). Só para o primeiro teste, sem esse serviço: VERIFICACAO_FACIAL_ACOES=false.
     verificacaoAcoes: bool(env.VERIFICACAO_FACIAL_ACOES, true),
     // Regras de dinheiro (mesmas do app). Valores em reais.
-    giftFeePct: num(env.GIFT_FEE_PCT, 10), // 10%, descontado do presente (igual ao app)
+    giftFeePct: num(env.GIFT_FEE_PCT, 10), // 10%, descontado do presente entre pessoas (igual ao app)
+    liveGiftFeePct: num(env.LIVE_GIFT_FEE_PCT, 25), // presentes nas lives: 25%; o criador fica com 75% (TikTok ~50%, YouTube 70%)
+    // Impostos descontados quando os pontos de saque (live e indicação) viram dinheiro. O contador define.
+    saqueImpostoPct: num(env.SAQUE_IMPOSTO_PCT, 0),
     giftFeeMin: num(env.GIFT_FEE_MIN, 0),
     giftMin: num(env.GIFT_MIN, 5),
     giftMax: num(env.GIFT_MAX, 2000),

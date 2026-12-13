@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
 import { ComprasAviso } from '../components/ComprasGate';
-import { conectado } from '../serverShop';
+import { conectado, carregarCarteira } from '../serverShop';
 import { askPix } from '../components/PixPay';
 import { api } from '../api';
 import { colors, brl, soft } from '../theme';
@@ -199,14 +199,25 @@ export default function WalletScreen({ visible, onClose }) {
                 <Ionicons name="radio" size={18} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>Créditos de transmissão</Text>
+                <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>Pontos de saque (lives e indicações)</Text>
                 <Text style={{ color: colors.text, fontSize: 24, fontWeight: '800' }}>{brl(state.liveCredits)}</Text>
               </View>
               <TouchableOpacity
                 style={[styles.convertBtn, state.liveCredits < LIVE_CONVERT_MIN && { opacity: 0.45 }]}
                 onPress={() => {
-                  if (state.liveCredits < LIVE_CONVERT_MIN) return Alert.alert('Ainda não dá', `Junte pelo menos ${LIVE_CONVERT_MIN} créditos de transmissão para converter.`);
+                  if (state.liveCredits < LIVE_CONVERT_MIN) return Alert.alert('Ainda não dá', `Junte pelo menos ${LIVE_CONVERT_MIN} pontos para converter.`);
                   const v = state.liveCredits;
+                  // Conta real: o servidor mostra os impostos antes e converte em dinheiro no saldo.
+                  if (conectado(state)) {
+                    return api('GET', '/wallet/convert-live')
+                      .then((q) =>
+                        Alert.alert('Converter pontos em dinheiro', `${brl(q.pontos)} em pontos${q.imposto ? `\nImpostos (${String(q.impostoPct).replace('.', ',')}%): − ${brl(q.imposto)}` : ''}\nVai para o seu saldo: ${brl(q.recebe)}. Do saldo, você usa no Realyz ou saca por Pix.`, [
+                          { text: 'Cancelar', style: 'cancel' },
+                          { text: 'Converter', onPress: () => api('POST', '/wallet/convert-live', {}).then(() => carregarCarteira(dispatch)).catch((e) => Alert.alert('Não foi possível converter', e.message)) },
+                        ])
+                      )
+                      .catch((e) => Alert.alert('Não foi possível converter', e.message));
+                  }
                   Alert.alert('Converter em moeda Realyz', `${brl(v)} em créditos de transmissão viram ${v.toFixed(2).replace('.', ',')} RLS em créditos de presente, para usar no Realyz. Para sacar, use o saque de presentes recebidos. Confirmar?`, [
                     { text: 'Cancelar', style: 'cancel' },
                     { text: 'Converter', onPress: () => dispatch({ type: 'CONVERT_LIVE_CREDITS', amount: v }) },
@@ -218,7 +229,7 @@ export default function WalletScreen({ visible, onClose }) {
               </TouchableOpacity>
             </View>
             <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6, lineHeight: 16 }}>
-              Presentes que você ganha quando transmite ao vivo. Converta em moeda Realyz (1 crédito = 1 RLS) para usar dentro do app. Eles também contam para o saque de presentes recebidos.
+              Presentes das suas lives (você fica com 75%) e pontos das indicações de produtos. 1 ponto = 1 RLS = R$ 1. Na conversão em dinheiro saem só os impostos.
             </Text>
             {state.liveGifts.slice(0, 5).map((g) => {
               const lg = liveGiftOf(g.gift);

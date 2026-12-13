@@ -1,3 +1,4 @@
+import AnuncioLugar from '../../components/AnuncioLugar';
 // Viagens para o cliente: hotéis, pousadas, hostels, casas por temporada, quartos mensais e passeios
 // (guias, trilhas, barco e transfer, que saíram da gaveta de Serviços).
 // Só anúncios de verdade (servidor). Enquanto a cidade não tem nenhum, aparece o cartão
@@ -187,6 +188,7 @@ export default function HospedagemScreen({ navigate, explore }) {
     <Screen scrollRef={rolagem} stickyHeaderIndices={[1]} onScroll={aoRolar(abas)}>
       <Title sub="Destinos, aventuras, hospedagem e passeios. Todo hóspede é verificado por rosto">Viagens</Title>
       <BarraAbas abas={abas} ativa={abaAtiva} onIr={irPara} />
+      <AnuncioLugar lugar="hospedagem" />
 
       {/* A busca de hospedagem fica no topo, com os filtros; o Inspire-se vem depois. */}
       <Text style={st.h} onLayout={(e) => (ondeFicarY.current = e.nativeEvent.layout.y)}>Onde ficar</Text>

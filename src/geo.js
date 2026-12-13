@@ -34,6 +34,31 @@ export async function getDevicePoint() {
   }
 }
 
+// Onde a pessoa está, sem pedir permissão (só se ela já deu): ponto e cidade, guardados por 30 min.
+// Usado para mostrar os anúncios da cidade dela. Sem permissão, devolve null (vê os anúncios sem área).
+let pontoCache = null;
+export async function pontoSemPedir() {
+  if (pontoCache && Date.now() - pontoCache.at < 30 * 60 * 1000) return pontoCache;
+  try {
+    const perm = await Location.getForegroundPermissionsAsync();
+    if (!perm || perm.status !== 'granted') return null;
+    const pos = await Location.getLastKnownPositionAsync({ maxAge: 60 * 60 * 1000 });
+    if (!pos) return null;
+    const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    const r = await Location.reverseGeocodeAsync({ latitude: p.lat, longitude: p.lon }).catch(() => null);
+    const a = r && r[0];
+    pontoCache = { ...p, cidade: (a && (a.city || a.subregion)) || '', at: Date.now() };
+    return pontoCache;
+  } catch (e) {
+    return null;
+  }
+}
+// Parâmetros de área para os anúncios (?lat=&lng=&cidade=), ou ''.
+export async function areaQuery() {
+  const p = await pontoSemPedir();
+  return p ? `&lat=${p.lat}&lng=${p.lon}&cidade=${encodeURIComponent(p.cidade || '')}` : '';
+}
+
 // Endereço aproximado do ponto (rua, número, bairro, cidade) para o alerta de segurança.
 export async function addressOf(p) {
   try {

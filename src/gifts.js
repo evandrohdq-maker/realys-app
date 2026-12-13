@@ -2,15 +2,16 @@
 // de empresa para cliente.
 //
 // Como funciona:
-// - Quem presenteia paga só o valor do presente. A taxa do Realyz (10%) sai de dentro do presente:
+// - Quem presenteia paga só o valor do presente. A taxa do Realyz (10%; nas lives 25%) sai de dentro do presente:
 //   num presente de R$ 500, quem dá paga R$ 500, quem recebe fica com R$ 450 e o Realyz com R$ 50.
 // - Quem recebe não precisa aceitar: é presente, entra na hora como "créditos de presente".
 // - Créditos de presente NÃO podem ser sacados. Servem só para comprar produtos dentro do Realyz
 //   (lojas, Food, Shop, Tecnologia e Agro) e contratar serviços (taxa de visita). São usados primeiro, antes do saldo.
-// - A taxa do Realyz (10%) fica retida no Realyz; o valor do presente já está no caixa, por isso pode virar compra.
+// - A taxa do Realyz fica retida no Realyz; o valor do presente já está no caixa, por isso pode virar compra.
 
-export const GIFT_FEE_PCT = 10; // taxa do Realyz sobre o valor do presente (fica retida no Realyz)
-export const GIFT_FEE_MIN = 0; // sempre 10%, sem valor mínimo
+export const GIFT_FEE_PCT = 10; // taxa do Realyz sobre o presente entre pessoas (fica retida no Realyz)
+export const LIVE_GIFT_FEE_PCT = 25; // presentes nas lives: o criador fica com 75% (TikTok ~50%, YouTube 70%)
+export const GIFT_FEE_MIN = 0; // sem valor mínimo
 export const GIFT_MIN = 5;
 export const GIFT_MAX = 2000;
 export const GIFT_AMOUNTS = [10, 20, 50, 100];
@@ -56,20 +57,20 @@ export const LIVE_CONVERT_MIN = 10; // mínimo de créditos de live para convert
 
 // Saque do que a pessoa RECEBEU de presente (créditos de presente + créditos de live).
 // Cada R$ 1 recebido em créditos = 100 pontos de saque. Do valor dos presentes que o fã pagou:
-//   - saque normal, a partir de 50.000 pontos: o streamer fica com 70% (o Realyz com 30%; no TikTok o criador fica com ~50%);
-//   - saque antecipado, a partir de 10.000 pontos: fica com 63% (perde 10% do que receberia).
-// Os 10% do presente já saíram quando ele foi enviado; o resto da parte do Realyz sai no saque.
+//   - o streamer fica com 75% (o Realyz com 25%, já tirados no envio; no TikTok o criador fica com ~50%,
+//     no YouTube com 70%). No saque saem só os impostos (o servidor mostra antes de confirmar);
+//   - saque antecipado, a partir de 10.000 pontos: fica com 67% (10% a menos do que receberia).
 // Pontos que a PLATAFORMA dá (avaliar, assistir, comprar, mandar presente) nunca viram saque.
 export const CASHOUT_POINTS_PER_REAL = 100;
 export const CASHOUT_MIN_POINTS = 50000;
 export const CASHOUT_EARLY_MIN_POINTS = 10000;
-export const CASHOUT_KEEP_PCT = 70; // do valor dos presentes, no saque normal
-export const CASHOUT_EARLY_KEEP_PCT = 63; // no saque antecipado (70% menos 10% dele)
+export const CASHOUT_KEEP_PCT = 75; // do valor dos presentes, no saque normal (antes dos impostos)
+export const CASHOUT_EARLY_KEEP_PCT = 67; // no saque antecipado (75% menos ~10% dele)
 export const receivedPool = (state) => +((state.giftCredits || 0) + (state.liveCredits || 0)).toFixed(2);
 export const cashoutPoints = (state) => Math.floor(receivedPool(state) * CASHOUT_POINTS_PER_REAL);
 export const cashoutQuote = (state, early = false) => {
-  const gross = receivedPool(state); // créditos (90% do que os fãs pagaram)
-  const giftValue = gross / (1 - GIFT_FEE_PCT / 100); // o que os fãs pagaram nos presentes
+  const gross = receivedPool(state); // créditos (75% do que os fãs pagaram)
+  const giftValue = gross / (1 - LIVE_GIFT_FEE_PCT / 100); // o que os fãs pagaram nos presentes
   const keep = early ? CASHOUT_EARLY_KEEP_PCT : CASHOUT_KEEP_PCT;
   const net = +((giftValue * keep) / 100).toFixed(2);
   const points = cashoutPoints(state);
@@ -78,7 +79,7 @@ export const cashoutQuote = (state, early = false) => {
 export const liveGiftOf = (key) => LIVE_GIFTS.find((g) => g.key === key) || LIVE_GIFTS[0];
 export const liveGiftCost = (gift, qty = 1) => {
   const value = +(gift.value * qty).toFixed(2);
-  const fee = giftFee(value);
+  const fee = +((value * LIVE_GIFT_FEE_PCT) / 100).toFixed(2);
   // total = o que sai de quem envia (só o valor); net = o que chega para quem recebe.
   return { value, fee, total: value, net: +(value - fee).toFixed(2) };
 };

@@ -46,14 +46,14 @@ const ok = async (...a) => {
 const keep = (who, d) => (S[who] = { token: d.accessToken, session: d.sessionToken, id: d.user.id });
 
 test('cadastro: usuário (CPF) e empresa (CNPJ), com validações', async () => {
-  keep('ana', await ok('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Ana Paula', doc: '529.982.247-25', username: '@Ana', email: 'ana@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v24' } }));
-  keep('beto', await ok('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Beto Motorista', doc: '111.444.777-35', username: 'beto', email: 'beto@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v24' } }));
-  const e = await ok('POST', '/auth/signup', { body: { kind: 'empresa', titularNome: 'Titular Teste', titularCpf: '52998224725', name: 'Pizzaria da Praça', doc: '11.222.333/0001-81', username: 'pizzaria', email: 'contato@pizzaria.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v24', segment: 'Restaurante' } });
+  keep('ana', await ok('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Ana Paula', doc: '529.982.247-25', username: '@Ana', email: 'ana@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v25' } }));
+  keep('beto', await ok('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Beto Motorista', doc: '111.444.777-35', username: 'beto', email: 'beto@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v25' } }));
+  const e = await ok('POST', '/auth/signup', { body: { kind: 'empresa', titularNome: 'Titular Teste', titularCpf: '52998224725', name: 'Pizzaria da Praça', doc: '11.222.333/0001-81', username: 'pizzaria', email: 'contato@pizzaria.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v25', segment: 'Restaurante' } });
   keep('pizza', e);
   assert.deepEqual(e.user.roles, ['empresa', 'fornecedor', 'usuario']);
 
-  assert.equal((await api('POST', '/auth/signup', { body: { name: 'X', doc: '123.456.789-00', username: 'xx1', email: 'x@x.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v24' } })).status, 400); // CPF inválido
-  assert.equal((await api('POST', '/auth/signup', { body: { name: 'Outra', doc: '123.456.789-09', username: 'ana', email: 'o@x.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v24' } })).status, 409); // usuário em uso
+  assert.equal((await api('POST', '/auth/signup', { body: { name: 'X', doc: '123.456.789-00', username: 'xx1', email: 'x@x.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v25' } })).status, 400); // CPF inválido
+  assert.equal((await api('POST', '/auth/signup', { body: { name: 'Outra', doc: '123.456.789-09', username: 'ana', email: 'o@x.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v25' } })).status, 409); // usuário em uso
   assert.equal((await api('POST', '/auth/signup', { body: { name: 'Outra', doc: '123.456.789-09', username: 'outra', email: 'o@x.com', password: 'curta' } })).status, 400); // senha fraca
 });
 
@@ -169,15 +169,15 @@ test('lives: presente ao vivo vira crédito de live e depois moeda Realyz', asyn
   const before = (await ok('GET', '/wallet', { who: 'ana' })).balance;
   const g = await ok('POST', `/lives/${live.id}/gifts`, { who: 'ana', body: { gift: 'coroa', qty: 1 } });
   assert.equal(g.total, 50);
-  assert.equal(g.net, 45);
+  assert.equal(g.net, 37.5);
   assert.equal((await ok('GET', '/wallet', { who: 'ana' })).balance, +(before - 50).toFixed(2));
   assert.equal((await api('POST', `/lives/${live.id}/gifts`, { who: 'pizza', body: { gift: 'rosa' } })).status, 400); // própria live
   const w = await ok('GET', '/wallet', { who: 'pizza' });
-  assert.equal(w.liveCredits, 45);
+  assert.equal(w.liveCredits, 37.5); // 75% (o Realyz fica com 25% dos presentes de live)
   const c = await ok('POST', '/wallet/convert-live', { who: 'pizza', body: {} });
-  assert.equal(c.converted, 45);
+  assert.equal(c.converted, 37.5);
   assert.equal(c.wallet.liveCredits, 0);
-  assert.equal(c.wallet.balance, w.balance + 45);
+  assert.equal(c.wallet.balance, w.balance + 37.5);
   await ok('POST', `/lives/${live.id}/end`, { who: 'pizza' });
   assert.equal((await api('POST', `/lives/${live.id}/gifts`, { who: 'ana', body: { gift: 'rosa' } })).status, 404);
 });

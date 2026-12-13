@@ -7,10 +7,10 @@
 // 3. Modelo de preço da publicidade (CPM = preço a cada 1.000 visualizações):
 //    a) Faixa pelo público: pessoas ativas nos últimos 30 dias.
 //    b) Ajustes: cliques nos anúncios (CTR) e crescimento do público contra os 30 dias anteriores.
-//    c) Trava: no máximo 25% de mudança por vez sobre o preço atual, entre R$ 8 e o teto (R$ 26,
+//    c) Trava: no máximo 25% de mudança por vez sobre o preço atual, entre R$ 8 e o teto (R$ 16,
 //       o administrador muda no painel). Referência 2026: Meta cobra R$ 8 a R$ 20 em Reels/Stories
-//       e R$ 15 a R$ 35 no Feed.
-//    d) Clique (CPC) = 5% do CPM (R$ 12 → R$ 0,60, a mesma proporção de hoje).
+//       e R$ 15 a R$ 35 no Feed. O público filtrado custa 25% a mais (teto R$ 18).
+//    d) Clique (CPC) = 5% do CPM (R$ 8 → R$ 0,40).
 //    e) Valor de cada horário: público médio da hora ÷ média do dia (de 0,6× a 1,6×).
 //    Automático (ligado por padrão): no 1º uso de cada mês o servidor aplica a sugestão sozinho e
 //    guarda no histórico. O administrador pode desligar e aplicar na mão.
@@ -25,11 +25,11 @@ const inicioMesBR = (ano, mes) => Date.UTC(ano, mes, 1) + BR; // mes de 0 a 11 (
 
 export const MODELO = {
   faixas: [
-    { ate: 2000, cpm: 1200, nome: 'Piloto' },
-    { ate: 10000, cpm: 1400, nome: 'Cidade' },
-    { ate: 50000, cpm: 1800, nome: 'Região' },
-    { ate: 200000, cpm: 2200, nome: 'Estado' },
-    { ate: null, cpm: 2600, nome: 'Nacional' },
+    { ate: 2000, cpm: 800, nome: 'Piloto' },
+    { ate: 10000, cpm: 900, nome: 'Cidade' },
+    { ate: 50000, cpm: 1100, nome: 'Região' },
+    { ate: 200000, cpm: 1300, nome: 'Estado' },
+    { ate: null, cpm: 1500, nome: 'Nacional' },
   ],
   ctr: [
     { min: 0.02, pct: 15, texto: 'Muitos cliques nos anúncios (2% ou mais)' },
@@ -40,7 +40,8 @@ export const MODELO = {
   crescimento: { min: 0.2, pct: 10, texto: 'Público cresceu 20% ou mais em 30 dias' },
   passoMax: 0.25,
   piso: 800,
-  teto: 2600,
+  teto: 1600,
+  filtradoPct: 25, // público filtrado: 25% a mais que o aberto, com teto 2 reais acima
   cpcPct: 0.05,
   horaFator: [0.6, 1.6],
   minDadosHora: 50,
@@ -143,10 +144,12 @@ export function makeCrescimento(db) {
     cpm = Math.min(teto, Math.max(MODELO.piso, Math.round(cpm / 10) * 10));
     const travado = Math.abs(cpm - Math.round(bruto / 10) * 10) >= 10;
     const cpc = Math.max(10, Math.round(cpm * MODELO.cpcPct));
+    const cpmF = Math.min(teto + 200, Math.round((cpm * (100 + MODELO.filtradoPct)) / 1000) * 10);
+    const cpcF = Math.max(10, Math.round(cpmF * MODELO.cpcPct));
     const hs = horarios(t);
     return {
-      atual: { cpm: atual.cpm / 100, cpc: atual.cpc / 100 },
-      sugerido: { cpm: cpm / 100, cpc: cpc / 100 },
+      atual: { cpm: atual.cpm / 100, cpc: atual.cpc / 100, cpmFiltrado: atual.cpmFiltrado / 100, cpcFiltrado: atual.cpcFiltrado / 100 },
+      sugerido: { cpm: cpm / 100, cpc: cpc / 100, cpmFiltrado: cpmF / 100, cpcFiltrado: cpcF / 100 },
       faixa: { nome: faixa.nome, cpm: faixa.cpm / 100, ate: faixa.ate },
       ajustes,
       travado,
@@ -181,9 +184,11 @@ export function makeCrescimento(db) {
   const aplicar = (t = now(), { auto = false } = {}) => {
     const s = sugerir(t);
     const atual = precosAtuais();
-    const novo = { cpm: atual.cpm, cpc: atual.cpc, minDia: atual.minDia, pacotes: atual.pacotes, dias: atual.dias, maxDias: atual.maxDias };
+    const novo = { cpm: atual.cpm, cpc: atual.cpc, cpmFiltrado: atual.cpmFiltrado, cpcFiltrado: atual.cpcFiltrado, minDia: atual.minDia, pacotes: atual.pacotes, dias: atual.dias, maxDias: atual.maxDias };
     novo.cpm = Math.round(s.sugerido.cpm * 100);
     novo.cpc = Math.round(s.sugerido.cpc * 100);
+    novo.cpmFiltrado = Math.round(s.sugerido.cpmFiltrado * 100);
+    novo.cpcFiltrado = Math.round(s.sugerido.cpcFiltrado * 100);
     db.prepare("INSERT INTO parametros (chave, valor, updated_at) VALUES ('turbinar', ?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor, updated_at = excluded.updated_at").run(JSON.stringify(novo), now());
     const c = config();
     c.historico = [{ em: t, de: s.atual, para: s.sugerido, auto, faixa: s.faixa.nome }, ...(c.historico || [])].slice(0, 24);
@@ -199,7 +204,7 @@ export function makeCrescimento(db) {
     const mesAgora = diaBR(t).slice(0, 7);
     if (c.ultimaAuto && diaBR(c.ultimaAuto).slice(0, 7) === mesAgora) return null;
     const s = sugerir(t);
-    if (s.atual.cpm === s.sugerido.cpm && s.atual.cpc === s.sugerido.cpc) {
+    if (['cpm', 'cpc', 'cpmFiltrado', 'cpcFiltrado'].every((k) => s.atual[k] === s.sugerido[k])) {
       salvarConfig({ ...c, ultimaAuto: t });
       return null;
     }

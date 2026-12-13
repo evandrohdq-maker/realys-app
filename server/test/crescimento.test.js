@@ -42,11 +42,12 @@ test('quem usa o app conta no painel; só o administrador vê; o preço sugerido
   assert.ok(p.agora.ativosHoje >= 1);
   assert.ok(p.meses.at(-1).ativos >= 1);
   assert.equal(p.publicidade.faixa.nome, 'Piloto');
-  assert.equal(p.publicidade.sugerido.cpm, 12);
-  assert.equal(p.publicidade.sugerido.cpc, 0.6);
+  assert.equal(p.publicidade.sugerido.cpm, 8);
+  assert.equal(p.publicidade.sugerido.cpc, 0.4);
+  assert.equal(p.publicidade.sugerido.cpmFiltrado, 10);
   assert.equal(p.publicidade.horarios.horas.length, 24);
 
-  // Modelo isolado: 3.000 ativos (faixa Cidade, R$ 14), público dobrou (+10%) e 2,5% de cliques (+15%).
+  // Modelo isolado: 3.000 ativos (faixa Cidade, R$ 9), público dobrou (+10%) e 2,5% de cliques (+15%).
   const t = Date.now();
   const ins = app.db.prepare('INSERT OR IGNORE INTO atividade (dia, user_id, horas) VALUES (?,?,?)');
   app.db.exec('BEGIN');
@@ -60,39 +61,42 @@ test('quem usa o app conta no painel; só o administrador vê; o preço sugerido
   const s = c.sugerir(t);
   assert.equal(s.faixa.nome, 'Cidade');
   assert.deepEqual(s.ajustes.map((x) => x.pct).sort(), [10, 15]);
-  assert.equal(s.alvo, 17.5); // R$ 14 + 25%
-  assert.equal(s.sugerido.cpm, 15); // trava: no máximo 25% acima dos R$ 12 de hoje
+  assert.equal(s.alvo, 11.25); // R$ 9 + 25%
+  assert.equal(s.sugerido.cpm, 10); // trava: no máximo 25% acima dos R$ 8 de hoje
+  assert.equal(s.sugerido.cpmFiltrado, 12.5); // filtrado: 25% a mais
   assert.equal(s.travado, true);
-  assert.equal(s.sugerido.cpc, 0.75);
+  assert.equal(s.sugerido.cpc, 0.5);
   const h20 = s.horarios.horas[20];
   const h10 = s.horarios.horas[10];
   assert.ok(s.horarios.suficiente);
   assert.equal(h20.fator, 1.6); // horário cheio vale até 1,6×
   assert.equal(h10.fator, 0.6); // horário vazio vale 0,6×
-  assert.equal(h20.cpm, 24);
+  assert.equal(h20.cpm, 16);
 
   // Aplicar: o Turbinar passa a cobrar o preço sugerido.
   const r = await call('POST', '/admin/crescimento/aplicar-preco', adm.accessToken);
-  assert.equal(r.agora.cpm, 15);
+  assert.equal(r.agora.cpm, 10);
   const tv = app.db.prepare("SELECT valor FROM parametros WHERE chave = 'turbinar'").get();
-  assert.equal(JSON.parse(tv.valor).cpm, 1500);
-  // Na próxima vez, sobe de novo até o alvo (R$ 17,50).
-  assert.equal(c.sugerir(t).sugerido.cpm, 17.5);
+  assert.equal(JSON.parse(tv.valor).cpm, 1000);
+  assert.equal(JSON.parse(tv.valor).cpmFiltrado, 1250);
+  // Na próxima vez, sobe de novo até o alvo (R$ 11,25 → R$ 11,30 arredondado).
+  assert.equal(c.sugerir(t).sugerido.cpm, 11.3);
 
-  // Teto: o administrador baixa para R$ 16 e o sugerido para no teto.
-  const cf = await call('PUT', '/admin/crescimento/config', adm.accessToken, { teto: 16 });
-  assert.equal(cf.config.teto, 16);
-  assert.equal(c.sugerir(t).sugerido.cpm, 16);
+  // Teto: o administrador baixa para R$ 10,50 e o sugerido para no teto (filtrado: teto + R$ 2).
+  const cf = await call('PUT', '/admin/crescimento/config', adm.accessToken, { teto: 10.5 });
+  assert.equal(cf.config.teto, 10.5);
+  assert.equal(c.sugerir(t).sugerido.cpm, 10.5);
+  assert.equal(c.sugerir(t).sugerido.cpmFiltrado, 12.5);
   await assert.rejects(call('PUT', '/admin/crescimento/config', adm.accessToken, { teto: 2 }), (e) => e.status === 400);
 
   // Automático: aplica sozinho uma vez no mês e guarda no histórico; no mesmo mês não repete.
   const auto1 = c.automatico(t);
-  assert.equal(auto1.agora.cpm, 16);
+  assert.equal(auto1.agora.cpm, 10.5);
   assert.equal(c.automatico(t), null);
   const h = c.painel(t).config.historico;
   assert.equal(h[0].auto, true);
   assert.equal(h[1].auto, false);
   // Desligado: não mexe.
-  await call('PUT', '/admin/crescimento/config', adm.accessToken, { auto: false, teto: 26 });
+  await call('PUT', '/admin/crescimento/config', adm.accessToken, { auto: false, teto: 16 });
   assert.equal(c.automatico(t + 40 * DIA), null);
 });

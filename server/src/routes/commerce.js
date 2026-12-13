@@ -455,19 +455,19 @@ export default function commerceRoutes(r, deps) {
         db.prepare("UPDATE fiscal_notas SET status = CASE WHEN status = 'emitida' THEN 'cancelamento' ELSE 'cancelada' END, updated_at = ? WHERE tipo = 'nfe' AND ref = ? AND status IN ('fila','erro','emitida')").run(now(), o.id);
       }
       db.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?').run(body.status, now(), o.id);
-      // Entregue: paga a indicação (uma vez só).
+      // Entregue: paga a indicação (uma vez só), em pontos de saque (os mesmos das lives).
       if (body.status === 'Entregue' && o.ref_id && !o.ref_pago) {
         const base = Math.max(INDICACAO.minCents, Math.round((o.total * INDICACAO.pct) / 100));
         const doRealyz = Math.min(base, o.fee || base); // nunca mais do que a comissão do Realyz no pedido
         if (doRealyz > 0) {
           wallet.move('realys', 'saldo', -doRealyz, 'Indicação', `Indicação do pedido ${o.id}`, o.id);
-          wallet.move(o.ref_id, 'saldo', doRealyz, 'Indicação', `Você indicou e o pedido ${o.id} foi entregue`, o.id);
+          wallet.move(o.ref_id, 'live', doRealyz, 'Indicação', `Você indicou e o pedido ${o.id} foi entregue`, o.id);
         }
         const daLoja = o.ref_extra_pct ? Math.round((o.total * o.ref_extra_pct) / 100) : 0;
         const saldoLoja = (wallet.get(c.owner_id) || {}).balance || 0;
         if (daLoja > 0 && saldoLoja >= daLoja) {
           wallet.move(c.owner_id, 'saldo', -daLoja, 'Indicação', `Bônus de indicação (pedido ${o.id})`, o.id);
-          wallet.move(o.ref_id, 'saldo', daLoja, 'Indicação', `Bônus da loja ${c.name} (pedido ${o.id})`, o.id);
+          wallet.move(o.ref_id, 'live', daLoja, 'Indicação', `Bônus da loja ${c.name} (pedido ${o.id})`, o.id);
         }
         db.prepare('UPDATE orders SET ref_pago = 1 WHERE id = ?').run(o.id);
         hub.send(o.ref_id, 'indicacao', { orderId: o.id, valor: toReais(doRealyz + daLoja) });

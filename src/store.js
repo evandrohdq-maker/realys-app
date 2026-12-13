@@ -659,7 +659,7 @@ function baseReducer(state, a) {
     case 'CLOSE_SERVER_CHAT':
       return { ...state, serverChat: null };
     case 'SERVER_WALLET':
-      return { ...state, wallet: a.balance, giftCredits: a.giftCredits };
+      return { ...state, wallet: a.balance, giftCredits: a.giftCredits, ...(a.liveCredits != null ? { liveCredits: a.liveCredits } : {}) };
     case 'SERVER_WALLET_TX':
       return { ...state, walletTx: a.tx };
     // Indicação de produto: guarda quem indicou (vale para a próxima compra) e limpa depois de comprar.

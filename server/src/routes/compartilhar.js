@@ -5,6 +5,8 @@
 //   GET /empresas     → para empresas: como divulgar vagas grátis (leva ao cadastro de empresa)
 //   GET /m/:id        → música do Realyz (artista ou Acervo): cartão de apresentação, ouvir e planos
 //   GET /clipe/:video → clipe do YouTube compartilhado pelo Realyz: abre no player do Realyz
+//   GET /produto/:id  → produto indicado por alguém (?ref=quem indicou): foto, preço, loja e o botão
+//                       que abre o produto no Realyz guardando a indicação (vale pontos de saque)
 // É uma página leve (HTML), com as etiquetas og: para o WhatsApp e as outras redes mostrarem
 // a prévia com foto. Quem não tem o Realyz vê o conteúdo e o botão "Baixar o Realyz".
 // Conteúdo de amigos, perfil fechado, story, removido ou marcado como falso: nunca aparece aqui.
@@ -176,6 +178,35 @@ export default function compartilharRoutes(r, { db, cfg, ff }) {
           url,
           apiBase: base,
           corpo: `<section class="card">${quemHtml(u.name, `*${u.username}${negocio ? ' · Negócio no Realyz' : ''}`, foto)}${sobre ? `<div class="txt">${esc(sobre)}</div>` : ''}</section>`,
+        })
+      );
+    },
+    { auth: false }
+  );
+  // ---------- Produto indicado ----------
+  r.get(
+    '/produto/:id',
+    ({ params, query, req, res }) => {
+      const base = baseDe(req);
+      const id = String(params.id || '').slice(0, 60);
+      const ref = String((query && query.ref) || '').replace(/[^\w-]/g, '').slice(0, 60);
+      const url = aqui(req, `/produto/${encodeURIComponent(id)}${ref ? `?ref=${ref}` : ''}`);
+      const p = db.prepare('SELECT p.*, c.name AS loja FROM products p JOIN companies c ON c.id = p.company_id WHERE p.id = ? AND p.active = 1').get(id);
+      if (!p) return indisponivel(req, res, url, 'Produto não encontrado.');
+      const foto = abs(base, p.photo);
+      const preco = `R$ ${(p.price / 100).toFixed(2).replace('.', ',')}`;
+      const abrir = `${SITE}/?produto=${encodeURIComponent(p.id)}${ref ? `&ref=${ref}` : ''}`;
+      responder(
+        res,
+        200,
+        pagina({
+          titulo: `${p.name} · ${preco}`,
+          descricao: `${p.loja} no Realyz. ${corta(p.description, 160) || 'Compre com pagamento seguro e entrega pelo Realyz.'}`,
+          imagem: foto,
+          url,
+          apiBase: base,
+          corpo: `<section class="card">${foto ? `<img class="midia" src="${esc(foto)}" alt="">` : ''}<div class="txt"><b style="font-size:19px">${esc(p.name)}</b>\n<span style="font-size:20px;font-weight:800;color:#7A5806">${esc(preco)}</span>\n${esc(p.loja)}${p.description ? `\n\n${esc(corta(p.description, 400))}` : ''}</div></section>`,
+          botoes: `<a class="b b1" href="${esc(abrir)}">Ver no Realyz</a>\n<a class="b b2" href="${esc(base)}/baixar/realyz.apk">Baixar o Realyz</a>`,
         })
       );
     },

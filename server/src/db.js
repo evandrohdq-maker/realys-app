@@ -2148,6 +2148,16 @@ const MIGRATIONS = [
   `
   CREATE TABLE atividade (dia TEXT NOT NULL, user_id TEXT NOT NULL, horas INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (dia, user_id));
   `,
+  // Anúncios com público: classe, aberto/filtrado, áreas (cidade + raio), idade e interesses.
+  `
+  ALTER TABLE turbinar ADD COLUMN classe TEXT NOT NULL DEFAULT 'outros';
+  ALTER TABLE turbinar ADD COLUMN publico TEXT NOT NULL DEFAULT 'aberto';
+  ALTER TABLE turbinar ADD COLUMN areas TEXT;
+  ALTER TABLE turbinar ADD COLUMN idade_min INTEGER;
+  ALTER TABLE turbinar ADD COLUMN idade_max INTEGER;
+  ALTER TABLE turbinar ADD COLUMN interesses TEXT;
+  CREATE TABLE interesses (user_id TEXT NOT NULL, classe TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (user_id, classe));
+  `,
 ];
 
 export function openDb(file) {

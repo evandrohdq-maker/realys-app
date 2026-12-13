@@ -7,8 +7,8 @@ set -euo pipefail
 CF=/etc/caddy/Caddyfile
 [ -f "$CF" ] || { echo "Sem Caddyfile: nada a fazer."; exit 0; }
 if grep -q "# realyz-compartilhar" "$CF"; then
-  # Já ligados: falta algum endereço novo (/vaga/, /empresas, /m/ música, /clipe/ clipe)?
-  if grep -q "handle /vaga/\*" "$CF" && grep -q "handle /m/\*" "$CF" && grep -q "handle /clipe/\*" "$CF"; then
+  # Já ligados: falta algum endereço novo (/vaga/, /empresas, /m/ música, /clipe/ clipe, /produto/ produto)?
+  if grep -q "handle /vaga/\*" "$CF" && grep -q "handle /m/\*" "$CF" && grep -q "handle /clipe/\*" "$CF" && grep -q "handle /produto/\*" "$CF"; then
     echo "✅ Links de compartilhar já ligados."; exit 0
   fi
   cp "$CF" "$CF.antes-links-novos"
@@ -18,7 +18,7 @@ p = sys.argv[1]
 s = open(p).read()
 bloco = "\thandle /u/* {\n\t\treverse_proxy 127.0.0.1:8080\n\t}\n"
 extra = ""
-for h in ["/vaga/*", "/empresas", "/m/*", "/clipe/*"]:
+for h in ["/vaga/*", "/empresas", "/m/*", "/clipe/*", "/produto/*"]:
     if ("handle " + h + " {") not in s:
         extra += "\thandle " + h + " {\n\t\treverse_proxy 127.0.0.1:8080\n\t}\n"
 if extra and bloco in s:
@@ -26,7 +26,7 @@ if extra and bloco in s:
     open(p, 'w').write(s)
 PY
   if caddy validate --config "$CF" >/dev/null 2>&1; then
-    systemctl reload caddy && echo "✅ Links novos (vagas, músicas /m/ e clipes /clipe/) ligados em realyz.com.br"
+    systemctl reload caddy && echo "✅ Links novos (vagas, músicas /m/, clipes /clipe/ e produtos /produto/) ligados em realyz.com.br"
   else
     cp "$CF.antes-links-novos" "$CF"
     echo "⚠️ O Caddy não aceitou a mudança: voltei o Caddyfile como estava."
@@ -60,6 +60,9 @@ novo = '''realyz.com.br, www.realyz.com.br {
 		reverse_proxy 127.0.0.1:8080
 	}
 	handle /clipe/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /produto/* {
 		reverse_proxy 127.0.0.1:8080
 	}
 	handle {

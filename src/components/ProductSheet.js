@@ -3,7 +3,7 @@
 // cadastrou (cor com a bolinha da cor, metragem, tamanho, voltagem…) e a ficha do produto.
 // Com opções, o cliente escolhe antes de pôr no carrinho; a escolha vai junto no pedido.
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, ActivityIndicator, useWindowDimensions, Platform } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, ActivityIndicator, useWindowDimensions, Platform, Share } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,7 +12,7 @@ import { brl } from '../theme';
 import { Photo } from './ui';
 import { stockOf } from '../productOptions';
 import { isFoodStore } from '../data';
-import { isServerId, cotarFreteProduto, ultimoCep, guardarCep, preferirFrete } from '../serverShop';
+import { isServerId, cotarFreteProduto, ultimoCep, guardarCep, preferirFrete, SRV } from '../serverShop';
 import { EscolherEndereco, principal } from './Enderecos';
 import { SeloIlustrativa } from './Ilustrativa';
 
@@ -68,6 +68,22 @@ function ProductVideo({ uri }) {
     pl.play();
   });
   return <EV.VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />;
+}
+
+// Indicar: manda o link do produto (WhatsApp, conversa, qualquer app). Se quem recebeu comprar e o
+// pedido for entregue, quem indicou ganha pontos de saque (os mesmos das lives).
+export async function indicarProduto(p, state) {
+  const id = String(p.id).slice(SRV.length);
+  const ref = state && state.user && state.user.serverId;
+  const url = `https://realyz.com.br/produto/${encodeURIComponent(id)}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`;
+  const message = `${p.name} por ${brl(p.price)} no Realyz: ${url}`;
+  try {
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.share) await navigator.share({ title: p.name, text: message, url });
+    else if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(message);
+      Alert.alert('Link copiado', 'Cole na conversa com quem você quer indicar. Se a pessoa comprar, você ganha pontos.');
+    } else await Share.share({ message, url, title: p.name });
+  } catch (e) {}
 }
 
 export function ProductSheetHost() {
@@ -148,6 +164,11 @@ function Sheet({ p }) {
             <Ionicons name="arrow-back" size={20} color="#222" />
           </TouchableOpacity>
           <Text style={st.topoT} numberOfLines={1}>{store.name || 'Loja'}</Text>
+          {isServerId(p.id) ? (
+            <TouchableOpacity onPress={() => indicarProduto(p, state)} style={st.back} accessibilityLabel="Indicar este produto">
+              <Ionicons name={Platform.OS === 'ios' ? 'share-outline' : 'share-social-outline'} size={20} color="#222" />
+            </TouchableOpacity>
+          ) : null}
         </View>
         <ScrollView contentContainerStyle={[{ paddingBottom: 110 + insets.bottom }, noPc && { width: '100%', maxWidth: 760, alignSelf: 'center' }]}>
           {/* Vídeo e fotos: arrasta para o lado */}
