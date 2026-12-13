@@ -9,11 +9,16 @@ export default function viagensRoutes(r, deps) {
   // Aquece logo que o servidor liga: a primeira pessoa já recebe as fotos prontas (e já baixadas).
   const aquecer = setTimeout(() => v.todas().catch(() => {}), 8000);
   if (aquecer && aquecer.unref) aquecer.unref();
+  // De 6 em 6 horas: pesquisa de novo quem venceu (fotos novas na galeria) e baixa o que faltou.
+  const rever = setInterval(() => v.todas().catch(() => {}), 6 * 3600000);
+  if (rever && rever.unref) rever.unref();
   r.get('/viagens/fotos', () => v.todas());
   // A foto guardada no servidor (pública, como as fotos dos posts).
-  r.get('/viagens/foto/:arq', ({ params, res }) => {
+  // Ainda não está no servidor? Tenta baixar na hora (o celular nunca recebe o link do Commons).
+  r.get('/viagens/foto/:arq', async ({ params, res }) => {
     const id = String(params.arq || '').replace(/\.jpg$/i, '');
     const file = v.caminhoFoto && v.caminhoFoto(id);
+    if (file && !existsSync(file) && v.garantir) await v.garantir(id).catch(() => false);
     if (!file || !existsSync(file)) fail(404, 'Foto não encontrada.');
     // O tipo pela assinatura do arquivo (a foto do Commons pode ser JPEG, PNG ou WebP).
     const cab = Buffer.alloc(12);
