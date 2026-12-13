@@ -12,6 +12,7 @@ import { pageOfProvider } from '../../userPages';
 import { reviewsCount, jobsDone, kmText, ratingText, sampleReviews, etaMin } from '../../providerInfo';
 import { brl } from '../../theme';
 import { teamOf, teamMembers, TEAM_RULES } from '../../teams';
+import { temSeloNota } from '../../notaServico';
 import { isVisitService, visitFee, visitDiscount, providerStats, isNewProvider, rankPosition } from '../../serviceVisits';
 
 const TABS = [
@@ -110,6 +111,7 @@ export default function ProviderProfile({ provider: p, visible, onClose, onHire,
                   {st.sponsored ? 'Patrocinado · ' : ''}
                   {rank.pos ? `#${rank.pos} de ${rank.total} em ${type.label.toLowerCase()} na região` : ''}
                   {isNewProvider(p) ? ' · Novo no Realyz' : ''}
+                  {temSeloNota(p) ? ' · Nota emitida' : ''}
                 </Text>
                 <Text style={styles.visitLine}>
                   {st.done90} serviços nos últimos 90 dias · responde {st.responseRate}% dos pedidos em ~{st.responseMin} min

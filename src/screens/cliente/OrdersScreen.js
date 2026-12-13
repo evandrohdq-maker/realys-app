@@ -284,10 +284,16 @@ function CartTab({ onPaid }) {
             <Text style={styles.sumValue}>{brl(freteSel.total)}</Text>
           </Row>
         ) : null}
-        {promo.off > 0 ? (
+        {promo.prestador > 0 ? (
+          <Row style={styles.sumRow}>
+            <Text style={styles.sumLabel}>🧾 Desconto do prestador (10%)</Text>
+            <Text style={[styles.sumValue, { color: colors.success }]}>− {brl(promo.prestador)}</Text>
+          </Row>
+        ) : null}
+        {promo.off - (promo.prestador || 0) > 0.001 ? (
           <Row style={styles.sumRow}>
             <Text style={styles.sumLabel}>🏷️ Créditos de parceiros</Text>
-            <Text style={[styles.sumValue, { color: colors.success }]}>− {brl(promo.off)}</Text>
+            <Text style={[styles.sumValue, { color: colors.success }]}>− {brl(promo.off - (promo.prestador || 0))}</Text>
           </Row>
         ) : null}
         {fromGift > 0 ? (

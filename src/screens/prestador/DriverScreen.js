@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Linking, TextInput as RNTextInput } from 'react-native';
+import { NOTA_BONUS, EMISSOR_NACIONAL_URL, validarNota } from '../../notaServico';
 import { UnmetServices, OpenRequests } from '../../components/Engage';
 import { View, Switch, ScrollView, Alert, TouchableOpacity } from 'react-native';
 import { Text } from '../../responsive';
@@ -654,7 +656,7 @@ function VisitPanel() {
             </View>
           ) : null}
           <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8, lineHeight: 17 }}>
-            Cada serviço fechado e finalizado pelo Realyz, com nota alta, te leva para o topo das pesquisas da sua região. Serviço combinado por fora não conta: não dá nota, não sobe no ranking e não tem a Garantia Realyz. Responder rápido também ajuda. Recusar um pedido não tira pontos; faltar numa visita aceita tira.
+            Cada serviço fechado e finalizado pelo Realyz, com nota alta, te leva para o topo das pesquisas da sua região. Registrou a nota de serviço do trabalho aqui? Ganha 10% de desconto nas lojas do Realyz por 90 dias, o selo "Nota emitida", sobe mais no ranking, {NOTA_BONUS.boostHours} h de boost grátis e {NOTA_BONUS.points} pontos. Serviço combinado por fora não conta: não dá nota, não sobe no ranking e não tem a Garantia Realyz. Responder rápido também ajuda. Recusar um pedido não tira pontos; faltar numa visita aceita tira.
           </Text>
         </Card>
       </Section>
@@ -742,6 +744,14 @@ function MyVisit({ v }) {
   const { dispatch } = useStore();
   const st = VISIT_STATUS[v.status] || VISIT_STATUS.aceita;
   const [stars, setStars] = useState(0);
+  const [nota, setNota] = useState('');
+  const registrarNota = () => {
+    const r = validarNota(nota);
+    if (!r.ok) return Alert.alert('Nota não reconhecida', r.why);
+    dispatch({ type: 'PROVIDER_VISIT_NOTA', id: v.id, chave: r.chave, tipo: r.tipo });
+    setNota('');
+    Alert.alert('Nota registrada 🧾', `10% de desconto nas lojas do Realyz, selo "Nota emitida" no seu perfil, mais força no ranking, ${NOTA_BONUS.boostHours} h de boost grátis já valendo e ${NOTA_BONUS.points} pontos.`);
+  };
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -767,6 +777,22 @@ function MyVisit({ v }) {
           </Text>
           <Button small title="Serviço concluído" style={{ marginTop: 8 }} onPress={() => dispatch({ type: 'PROVIDER_VISIT_DONE', id: v.id })} />
         </>
+      ) : null}
+      {v.status === 'concluida' && !v.nota ? (
+        <View style={{ marginTop: 10, padding: 10, borderRadius: 12, backgroundColor: colors.cardAlt }}>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>🧾 Registre a nota de serviço</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 3, lineHeight: 17 }}>
+            Emita a NFS-e do seu MEI no Emissor Nacional (entra com o gov.br) e cole a chave aqui. Você ganha 10% de desconto nas lojas do Realyz, o selo "Nota emitida", sobe no ranking, {NOTA_BONUS.boostHours} h de boost grátis e {NOTA_BONUS.points} pontos.
+          </Text>
+          <RNTextInput value={nota} onChangeText={setNota} placeholder="Chave de acesso (50 números) ou número da nota" placeholderTextColor={colors.muted} keyboardType="number-pad" maxLength={60} style={{ backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, marginTop: 8 }} />
+          <Row style={{ marginTop: 8 }}>
+            <Button small variant="outline" title="Abrir o emissor" onPress={() => Linking.openURL(EMISSOR_NACIONAL_URL)} />
+            <Button small title="Registrar nota" disabled={!nota.trim()} style={{ marginLeft: 8 }} onPress={registrarNota} />
+          </Row>
+        </View>
+      ) : null}
+      {v.nota ? (
+        <Text style={{ color: colors.success, fontSize: 12, fontWeight: '700', marginTop: 6 }}>🧾 Nota de serviço registrada · bônus recebido</Text>
       ) : null}
       {v.status === 'concluida' && !v.clientStars ? (
         <>

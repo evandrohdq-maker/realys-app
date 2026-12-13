@@ -585,3 +585,16 @@ com a taxa do Realyz ao ser paga), Listas de clientes e Guia do negócio (horár
       servidor marcar como paga sozinho (hoje a loja marca à mão).
 - [ ] Contar visualizações do catálogo e transmissões abertas no servidor; o "sair" da transmissão
       ser lido sozinho na resposta do cliente.
+
+## Nota de serviço do prestador (13/12/2026) — falta no servidor
+
+Feito no app: no serviço concluído pelo Realyz, o prestador registra a NFS-e do MEI (chave de 50
+números do Emissor Nacional, ou número da nota municipal) e ganha: 10% de desconto nas compras das
+lojas do Realyz (bancado pela loja, não pelo Realyz: a taxa do Realyz segue sobre o preço cheio),
+selo "Nota emitida", bônus no ranking (até +0,10, que só pesa junto com boa avaliação), 1 h de boost
+grátis e 150 pontos por nota.
+- [ ] Guardar as notas no servidor e contar só as dos últimos 90 dias (hoje não vencem no celular).
+- [ ] Aplicar o desconto de 10% também nas compras de verdade (finalizarCompra / commerce.js), com a
+      taxa do Realyz calculada sobre o preço cheio e o desconto saindo do repasse da loja.
+- [ ] Conferir a chave da NFS-e na consulta pública do Sistema Nacional antes de dar o bônus.
+- [ ] Pôr a regra do desconto do prestador no Termo de Adesão dos lojistas (nova versão do termo).
