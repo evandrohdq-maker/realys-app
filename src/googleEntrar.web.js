@@ -58,7 +58,7 @@ const emailDoToken = (t) => {
 
 // Botão oficial do Google. Enquanto carrega (ou se o Google estiver desligado), mostra o "reserva",
 // que é o botão desenhado pelo Realyz (ele avisa o que fazer).
-export function BotaoGoogleWeb({ onToken, reserva, largura = 360 }) {
+export function BotaoGoogleWeb({ onToken, reserva, largura = 280 }) {
   const caixa = useRef(null);
   const [pronto, setPronto] = useState(false);
   const cb = useRef(onToken);
@@ -77,7 +77,7 @@ export function BotaoGoogleWeb({ onToken, reserva, largura = 360 }) {
         auto_select: false,
         cancel_on_tap_outside: true,
       });
-      g.accounts.id.renderButton(caixa.current, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', width: Math.min(400, Math.max(240, Math.round(largura))), locale: 'pt-BR' });
+      g.accounts.id.renderButton(caixa.current, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', logo_alignment: 'left', width: Math.min(400, Math.max(220, Math.round(largura))), locale: 'pt-BR' });
       setPronto(true);
     })();
     return () => {

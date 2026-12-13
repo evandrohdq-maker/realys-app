@@ -1,7 +1,6 @@
 // Hall de criação de conta (acessível).
 //
 // Uma pergunta por tela, letra grande, botões altos e o nome de cada campo escrito em cima dele.
-// "Letra maior" liga o modo de letras maiores do app inteiro; "Ouvir a tela" lê a tela em voz alta.
 // Caminhos: Continuar com Google (cai direto em "Conta criada") ou Criar conta com e-mail
 // (e-mail → nome e senha → código do e-mail → Conta criada). A conta nasce no modo visitante:
 // CPF, nascimento, celular e biometria só quando for comprar (components/CompletarCadastro.js).
@@ -11,7 +10,6 @@ import { View, StyleSheet, TouchableOpacity, Image, Platform, Alert, useWindowDi
 import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
-import { speakSoft, stopSpeaking } from '../voice';
 import { validEmail, passwordProblem } from '../accounts';
 import { api, cadastroRapido } from '../api';
 import { TERMO_ADESAO_VERSAO } from '../termoAdesao';
@@ -19,12 +17,6 @@ import { TERMO_ADESAO_VERSAO } from '../termoAdesao';
 export const OURO = '#E0A800'; // borda dourada dos botões
 const PRATA = { textShadowColor: '#C9CED4', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 2 };
 const OURO_LETRA = '#7A5A00'; // dourado escuro: dá para ler sobre o branco
-
-// Ler a tela em voz alta (para quem enxerga pouco ou tem dificuldade de leitura).
-export function falarTela(texto) {
-  stopSpeaking();
-  speakSoft(texto).catch(() => {});
-}
 
 // Botões do hall.
 export function BotaoHall({ onPress, children, icone, preto, disabled, label, style }) {
@@ -46,37 +38,22 @@ export function BotaoHall({ onPress, children, icone, preto, disabled, label, st
   );
 }
 
-export function PilulaHall({ onPress, children, icone, label }) {
+// Botão "Continuar com o Google": pequeno e suave, com o G colorido do Google (como nos outros apps).
+export function BotaoGoogle({ onPress, disabled, style }) {
   return (
-    <TouchableOpacity onPress={onPress} style={s.pilula} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={label}>
-      {icone}
-      <Text numberOfLines={1} style={[s.pilulaTexto, PRATA]}>
-        {children}
+    <TouchableOpacity onPress={onPress} disabled={disabled} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Continuar com o Google" style={[s.google, disabled && { opacity: 0.55 }, style]}>
+      <Image source={require('../../assets/google-g.png')} style={{ width: 20, height: 20 }} accessibilityElementsHidden importantForAccessibility="no" />
+      <Text numberOfLines={1} style={s.googleTexto}>
+        Continuar com o Google
       </Text>
     </TouchableOpacity>
   );
 }
 
-export const LetraG = () => (
-  <View style={s.g} accessibilityElementsHidden importantForAccessibility="no">
-    <Text style={s.gTexto}>G</Text>
-  </View>
-);
-
 // ── 1 · Hall de entrada ──
-export function HallInicio({ onGoogle, onEmail, onEntrar, onEmpresa, onTermos, onLetraMaior, letraMaior, busy, botaoGoogleWeb, semMarca }) {
-  const fala =
-    'Realyz. Pessoas reais. Negócios reais. Você no comando. Como você quer criar sua conta? Continuar com Google, ou criar conta com e-mail. Já tem conta? Toque em Entrar. Só para maiores de 18 anos.';
+export function HallInicio({ onGoogle, onEmail, onEntrar, onEmpresa, onTermos, busy, botaoGoogleWeb, semMarca }) {
   return (
     <View>
-      <View style={s.topo}>
-        <PilulaHall onPress={onLetraMaior} label={letraMaior ? 'Voltar a letra normal' : 'Letra maior'} icone={<Text style={{ fontSize: 13, color: colors.text, fontWeight: '700' }}>A<Text style={{ fontSize: 18, fontWeight: '700' }}>A</Text></Text>}>
-          {letraMaior ? 'Letra normal' : 'Letra maior'}
-        </PilulaHall>
-        <PilulaHall onPress={() => falarTela(fala)} label="Ouvir a tela" icone={<Ionicons name="volume-high-outline" size={19} color={colors.text} />}>
-          Ouvir a tela
-        </PilulaHall>
-      </View>
 
       {/* No computador, a logo e o slogan ficam no painel da esquerda. */}
       {semMarca ? null : (
@@ -100,20 +77,19 @@ export function HallInicio({ onGoogle, onEmail, onEntrar, onEmpresa, onTermos, o
         </Text>
       )}
       <View style={{ gap: 12 }}>
-        {botaoGoogleWeb || (
-          <BotaoHall preto onPress={onGoogle} disabled={busy} icone={<LetraG />} label="Continuar com Google">
-            Continuar com Google
-          </BotaoHall>
-        )}
-        <BotaoHall onPress={onEmail} disabled={busy} icone={<Ionicons name="mail-outline" size={22} color={colors.text} />} label="Criar conta com e-mail">
-          Criar conta com e-mail
+        <BotaoHall onPress={onEmail} disabled={busy} label="Criar conta">
+          Criar conta
         </BotaoHall>
+        <Text style={s.ou}>ou</Text>
+        {botaoGoogleWeb || <BotaoGoogle onPress={onGoogle} disabled={busy} />}
       </View>
       {busy ? <ActivityIndicator color={OURO} style={{ marginTop: 12 }} /> : null}
 
       <View style={s.linha} />
-      <TouchableOpacity onPress={onEntrar} style={s.link} accessibilityRole="button" accessibilityLabel="Já tenho conta. Entrar">
-        <Text style={s.linkTexto}>Já tenho conta · Entrar</Text>
+      <TouchableOpacity onPress={onEntrar} style={s.link} accessibilityRole="button" accessibilityLabel="Já tem conta? Entrar">
+        <Text style={[s.linkTexto, { color: colors.text, fontWeight: '400' }]}>
+          Já tem conta? <Text style={{ color: OURO_LETRA, fontWeight: '700' }}>Entrar</Text>
+        </Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={onEmpresa} style={[s.link, { minHeight: 44 }]} accessibilityRole="button" accessibilityLabel="É empresa? Cadastre com CNPJ">
         <Text style={[s.linkTexto, { fontSize: 15 }]}>É empresa? Cadastre com CNPJ</Text>
@@ -133,17 +109,14 @@ export function HallInicio({ onGoogle, onEmail, onEntrar, onEmpresa, onTermos, o
   );
 }
 
-// Cabeçalho dos passos: Voltar, Ouvir a tela e "Passo X de 3".
-function Cabeca({ passo, onVoltar, fala, voltarTexto = 'Voltar' }) {
+// Cabeçalho dos passos: Voltar e "Passo X de 3".
+function Cabeca({ passo, onVoltar, voltarTexto = 'Voltar' }) {
   return (
     <View>
       <View style={s.cabeca}>
         <TouchableOpacity onPress={onVoltar} style={s.voltar} accessibilityRole="button" accessibilityLabel={voltarTexto}>
           <Ionicons name="chevron-back" size={24} color={colors.text} />
           <Text style={s.voltarTexto}>{voltarTexto}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => falarTela(fala)} style={s.ouvir} accessibilityRole="button" accessibilityLabel="Ouvir a tela">
-          <Ionicons name="volume-high-outline" size={20} color={colors.text} />
         </TouchableOpacity>
       </View>
       {passo ? (
@@ -223,7 +196,6 @@ export function CadastroRapido({ onVoltarHall, onPronto, onEntrar }) {
     const t = setTimeout(() => setEspera((n) => n - 1), 1000);
     return () => clearTimeout(t);
   }, [espera]);
-  useEffect(() => () => stopSpeaking(), []);
 
   const regras = {
     tamanho: senha.length >= 8,
@@ -312,7 +284,7 @@ export function CadastroRapido({ onVoltarHall, onPronto, onEntrar }) {
   if (passo === 1) {
     return (
       <View>
-        <Cabeca passo={1} onVoltar={onVoltarHall} fala="Passo 1 de 3. Qual é o seu e-mail? Vamos mandar um código para confirmar que o e-mail é seu." />
+        <Cabeca passo={1} onVoltar={onVoltarHall} />
         <Text style={s.titulo} accessibilityRole="header">
           Qual é o seu e-mail?
         </Text>
@@ -348,7 +320,7 @@ export function CadastroRapido({ onVoltarHall, onPronto, onEntrar }) {
   if (passo === 2) {
     return (
       <View>
-        <Cabeca passo={2} onVoltar={() => setPasso(1)} fala="Passo 2 de 3. Como podemos te chamar? Digite o seu nome, crie uma senha e repita a senha. A senha precisa ter pelo menos 8 letras ou números, com pelo menos 1 número." />
+        <Cabeca passo={2} onVoltar={() => setPasso(1)} />
         <Text style={s.titulo} accessibilityRole="header">
           Como podemos te chamar?
         </Text>
@@ -389,7 +361,7 @@ export function CadastroRapido({ onVoltarHall, onPronto, onEntrar }) {
   // Passo 3: código do e-mail.
   return (
     <View>
-      <Cabeca passo={3} onVoltar={() => setPasso(2)} fala={`Passo 3 de 3. Digite o código. Mandamos 6 números para ${email}. O código não chegou? Olhe na caixa de spam ou lixo eletrônico.`} />
+      <Cabeca passo={3} onVoltar={() => setPasso(2)} />
       <Text style={s.titulo} accessibilityRole="header">
         Digite o código
       </Text>
@@ -445,16 +417,9 @@ export function CadastroRapido({ onVoltarHall, onPronto, onEntrar }) {
 // ── 5 · Conta criada (modo visitante) ──
 export function ContaCriada({ nome, usuario, onComecar, onCompletar }) {
   const primeiro = String(nome || '').trim().split(/\s+/)[0] || '';
-  const fala = `Conta criada${primeiro ? ', ' + primeiro : ''}! Seu usuário é ${usuario}. Modo visitante: complete seu cadastro e realize a Biometria. Conheça nosso sistema de compra segura.`;
-  useEffect(() => () => stopSpeaking(), []);
   return (
     <View>
-      <View style={[s.cabeca, { justifyContent: 'flex-end' }]}>
-        <TouchableOpacity onPress={() => falarTela(fala)} style={s.ouvir} accessibilityRole="button" accessibilityLabel="Ouvir a tela">
-          <Ionicons name="volume-high-outline" size={20} color={colors.text} />
-        </TouchableOpacity>
-      </View>
-      <View style={{ alignItems: 'center', marginTop: 8 }}>
+      <View style={{ alignItems: 'center', marginTop: 24 }}>
         <View style={s.okBola}>
           <Ionicons name="checkmark" size={52} color={colors.text} />
         </View>
@@ -507,9 +472,6 @@ export function PainelMarca() {
 }
 
 const s = StyleSheet.create({
-  topo: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' },
-  pilula: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: '#8C8C8C', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pilulaTexto: { color: colors.text, fontWeight: '700', fontSize: 15 },
   marca: { alignItems: 'center', marginTop: 24, marginBottom: 28 },
   logo: { width: 150, height: 150, marginBottom: 14 },
   slogan: { color: colors.text, fontSize: 19, lineHeight: 27, textAlign: 'center' },
@@ -517,8 +479,9 @@ const s = StyleSheet.create({
   botao: { minHeight: 60, borderRadius: 14, borderWidth: 3, borderColor: OURO, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 14 },
   botaoTexto: { color: colors.text, fontWeight: '800', fontSize: 18 },
   botaoMenor: { flex: 1, minHeight: 48, borderWidth: 2 },
-  g: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#F1F1F1', alignItems: 'center', justifyContent: 'center' },
-  gTexto: { color: colors.text, fontWeight: '800', fontSize: 17 },
+  google: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 20, borderRadius: 22, borderWidth: 1, borderColor: '#DADCE0', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  googleTexto: { color: '#1F1F1F', fontWeight: '600', fontSize: 15 },
+  ou: { color: '#5C5C5C', fontSize: 15, textAlign: 'center' },
   linha: { height: 1, backgroundColor: '#E2E2E2', marginVertical: 18 },
   link: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   linkTexto: { color: OURO_LETRA, fontWeight: '700', fontSize: 17 },
@@ -527,7 +490,6 @@ const s = StyleSheet.create({
   cabeca: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   voltar: { minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingRight: 12 },
   voltarTexto: { color: colors.text, fontWeight: '700', fontSize: 17, marginLeft: 2 },
-  ouvir: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: '#8C8C8C', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   passo: { color: '#4A4A4A', fontWeight: '700', fontSize: 15, marginTop: 18, marginBottom: 8 },
   barras: { flexDirection: 'row', gap: 6 },
   barra: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#E2E2E2' },
