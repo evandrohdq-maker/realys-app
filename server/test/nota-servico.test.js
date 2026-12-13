@@ -30,10 +30,20 @@ async function call(method, path, token, body) {
 }
 const pessoa = (name, doc, username) => call('POST', '/auth/signup', null, { kind: 'pessoa', name, doc, username, email: `${username}@t.com`, password: 'senha1234', nascimento: '10/05/1990', aceiteTermos: TERMO_ADESAO_VERSAO });
 const saldo = async (t) => (await call('GET', '/wallet', t)).balance;
-const CHAVE = '4'.repeat(50);
+const aamm = (t = Date.now()) => { const d = new Date(t - 3 * 3600000); return String(d.getUTCFullYear() % 100).padStart(2, '0') + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+// Município (7) + amb. (1) + tipo inscrição (1) + inscrição (14) + número (13) + AAMM (4) + código (9) + DV (1)
+const chave = (insc, tp = '1', mes = aamm(), num = '0000000000001') => `4314100${'1'}${tp}${insc.padStart(14, '0')}${num}${mes}1234567890`;
+const CHAVE = chave('11144477735');
 
-test('validarNota: chave nacional de 50 números ou número municipal', () => {
-  assert.equal(validarNota('4314 ' + '1'.repeat(46)).tipo, 'nacional');
+test('validarNota: chave nacional de 50 posições (CNPJ com letras) ou número municipal', () => {
+  assert.equal(validarNota(CHAVE).tipo, 'nacional');
+  assert.equal(validarNota('NFS' + CHAVE).chave, CHAVE);
+  assert.equal(validarNota(chave('12ABC34501DE35', '2')).tipo, 'nacional'); // CNPJ alfanumérico
+  assert.equal(validarNota(chave('11144477735', '4')), null); // tipo de inscrição inválido
+  assert.equal(validarNota(chave('11144477735', '1', '2613')), null); // mês 13
+  assert.match(validarNota(chave('11144477735', '1', '9912')).erro, /futuro/);
+  assert.match(validarNota(CHAVE, { docs: ['52998224725'] }).erro, /seu CPF/);
+  assert.equal(validarNota(CHAVE, { docs: ['11144477735'] }).tipo, 'nacional');
   assert.equal(validarNota('123').tipo, 'municipal');
   assert.equal(validarNota('1'.repeat(20)), null);
   assert.equal(validarNota(''), null);
@@ -60,7 +70,9 @@ test('nota de serviço: selo, topo da lista e desconto da loja parceira com limi
   await assert.rejects(call('POST', `/calls/${c.id}/nota`, ele.accessToken, { chave: CHAVE }), /concluir/);
   await call('POST', `/calls/${c.id}/confirmar-visita`, cli.accessToken);
   await call('PATCH', `/calls/${c.id}`, ele.accessToken, { status: 'Concluído' });
-  await assert.rejects(call('POST', `/calls/${c.id}/nota`, ele.accessToken, { chave: '12' + '3'.repeat(30) }), /50 números/);
+  await assert.rejects(call('POST', `/calls/${c.id}/nota`, ele.accessToken, { chave: '12' + '3'.repeat(30) }), /50 posições/);
+  // Nota emitida no CPF de outra pessoa não vale.
+  await assert.rejects(call('POST', `/calls/${c.id}/nota`, ele.accessToken, { chave: chave('52998224725') }), /seu CPF/);
   await assert.rejects(call('POST', `/calls/${c.id}/nota`, cli.accessToken, { chave: CHAVE }), /404/);
   const r = await call('POST', `/calls/${c.id}/nota`, ele.accessToken, { chave: CHAVE });
   assert.equal(r.call.nota.tipo, 'nacional');
@@ -82,8 +94,9 @@ test('nota de serviço: selo, topo da lista e desconto da loja parceira com limi
   const o0 = (await call('POST', '/orders', ele.accessToken, { items: [{ productId: p.id, qty: 1 }] })).orders[0];
   assert.equal(o0.descontoPrestador, 0);
 
-  await assert.rejects(call('PATCH', '/companies/me', loja.accessToken, { descontoPrestador: 15 }), /5% a 10%/);
-  const comp = await call('PATCH', '/companies/me', loja.accessToken, { descontoPrestador: 10 });
+  await assert.rejects(call('PATCH', '/companies/me', loja.accessToken, { descontoPrestador: 15, aceiteRegra: true }), /5% a 10%/);
+  await assert.rejects(call('PATCH', '/companies/me', loja.accessToken, { descontoPrestador: 10 }), /aceite a regra/);
+  const comp = await call('PATCH', '/companies/me', loja.accessToken, { descontoPrestador: 10, aceiteRegra: true });
   assert.equal(comp.descontoPrestador, 10);
 
   const lojaAntes = await saldo(loja.accessToken);

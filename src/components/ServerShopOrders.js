@@ -233,9 +233,19 @@ function DescontoPrestador() {
     api('GET', '/companies/me').then((c) => setPct(c ? c.descontoPrestador || 0 : null)).catch(() => setPct(null));
   }, []);
   if (pct === null) return null;
-  const escolher = async (v) => {
+  const escolher = (v) => {
+    if (v && !pct) {
+      return Alert.alert(
+        'Parceira do prestador',
+        `Regra do programa:\n\n• Prestadores que registram nota de serviço pelo Realyz compram na sua loja com ${v}% de desconto.\n• O desconto sai da sua parte da venda. A taxa do Realyz continua sobre o preço cheio.\n• Cada prestador usa até R$ 100 de desconto por mês.\n• Você pode sair ou mudar o percentual quando quiser; vale para os próximos pedidos.\n\nEm troca, sua loja ganha o selo "Parceira do prestador".`,
+        [{ text: 'Voltar', style: 'cancel' }, { text: 'Aceito a regra', onPress: () => salvar(v, true) }],
+      );
+    }
+    return salvar(v, false);
+  };
+  const salvar = async (v, aceiteRegra) => {
     try {
-      const c = await api('PATCH', '/companies/me', { descontoPrestador: v });
+      const c = await api('PATCH', '/companies/me', { descontoPrestador: v, ...(aceiteRegra ? { aceiteRegra: true } : {}) });
       setPct(c.descontoPrestador || 0);
     } catch (e) {
       Alert.alert('Não foi possível mudar', e.message);

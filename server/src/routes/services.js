@@ -326,8 +326,11 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     const pago = c.visit_state === 'liberada' || db.prepare("SELECT 1 FROM ledger WHERE user_id = ? AND ref = ? AND amount > 0 LIMIT 1").get(user.id, c.id);
     if (!pago) fail(409, 'A nota dá bônus só em serviço pago pelo Realyz.');
     if (notaDe(c.id)) fail(409, 'Esse serviço já tem nota registrada.');
-    const n = validarNota(body.chave);
-    if (!n) fail(400, 'Digite a chave de acesso da NFS-e (50 números) ou o número da nota.');
+    const u = db.prepare('SELECT doc FROM users WHERE id = ?').get(user.id);
+    const docs = [u && u.doc, ...db.prepare("SELECT cnpj FROM perfis_trabalho WHERE owner_id = ? AND status = 'ativo'").all(user.id).map((x) => x.cnpj)];
+    const n = validarNota(body.chave, { docs, desde: c.created_at });
+    if (!n) fail(400, 'Digite a chave de acesso da NFS-e (50 posições) ou o número da nota.');
+    if (n.erro) fail(400, n.erro);
     if (db.prepare('SELECT 1 FROM service_notas WHERE provider_id = ? AND chave = ?').get(user.id, n.chave)) fail(409, 'Essa nota já foi usada em outro serviço.');
     const t = now();
     tx(db, () => {

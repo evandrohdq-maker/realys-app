@@ -784,7 +784,7 @@ function MyVisit({ v }) {
           <Text style={{ color: colors.muted, fontSize: 12, marginTop: 3, lineHeight: 17 }}>
             Emita a NFS-e do seu MEI no Emissor Nacional (entra com o gov.br) e cole a chave aqui. Você ganha desconto nas lojas parceiras (5% a 10%, até R$ 100 por mês), o selo "Nota emitida", sobe no ranking, {NOTA_BONUS.boostHours} h de boost grátis e {NOTA_BONUS.points} pontos.
           </Text>
-          <RNTextInput value={nota} onChangeText={setNota} placeholder="Chave de acesso (50 números) ou número da nota" placeholderTextColor={colors.muted} keyboardType="number-pad" maxLength={60} style={{ backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, marginTop: 8 }} />
+          <RNTextInput value={nota} onChangeText={setNota} placeholder="Chave de acesso (50 posições) ou número da nota" placeholderTextColor={colors.muted} autoCapitalize="characters" autoCorrect={false} maxLength={60} style={{ backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, marginTop: 8 }} />
           <Row style={{ marginTop: 8 }}>
             <Button small variant="outline" title="Abrir o emissor" onPress={() => Linking.openURL(EMISSOR_NACIONAL_URL)} />
             <Button small title="Registrar nota" disabled={!nota.trim()} style={{ marginLeft: 8 }} onPress={registrarNota} />

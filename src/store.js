@@ -2260,6 +2260,11 @@ function baseReducer(state, a) {
         boosts: [boost, ...(state.boosts || [])],
       };
     }
+    // Pontos da nota de serviço registrada pelo servidor (os pontos ficam no aparelho, como os demais).
+    case 'NOTA_PONTOS': {
+      const t = Date.now();
+      return { ...state, points: state.points + NOTA_BONUS.points, pointsLog: [{ id: newId('pt'), points: NOTA_BONUS.points, desc: 'Nota de serviço registrada', at: t }, ...state.pointsLog] };
+    }
     // Desconto do prestador vindo do servidor (GET /me/desconto-prestador).
     case 'DESCONTO_PRESTADOR_SRV':
       return { ...state, descontoPrestadorSrv: a.info };

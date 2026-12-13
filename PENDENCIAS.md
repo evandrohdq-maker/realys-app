@@ -594,6 +594,9 @@ Feito (app e servidor): no serviço concluído e pago pelo Realyz, o prestador r
 escolhe participar e o desconto (5% a 10%, PATCH /companies/me descontoPrestador); sai da parte da loja,
 a comissão do Realyz segue sobre o preço cheio; cada prestador usa até R$ 100 de desconto por mês;
 mercado e comida só entram se a loja ligar. Teste: server/test/nota-servico.test.js.
-- [ ] Conferir a chave da NFS-e na consulta pública do Sistema Nacional antes de dar o bônus.
-- [ ] Pôr a regra "Parceira do prestador" no Termo de Adesão dos lojistas (nova versão do termo).
-- [ ] Pontos do prestador por nota no servidor (hoje só na demonstração).
+- [x] Chave da NFS-e conferida pela estrutura oficial (50 posições, CNPJ com letras, mês válido, não
+      de antes do serviço) e emitida no CPF do prestador ou no CNPJ do perfil de trabalho dele.
+- [x] Regra "Parceira do prestador": a loja aceita a regra ao entrar no programa e o aceite fica
+      registrado (companies.desconto_prestador_aceite_at), sem obrigar todos a aceitar um termo novo.
+- [x] 150 pontos por nota também nas contas do servidor (os pontos ficam no aparelho, como os demais).
+- [ ] Consulta da nota na API oficial do Sistema Nacional (exige certificado digital do Realyz).

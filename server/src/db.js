@@ -2121,6 +2121,7 @@ const MIGRATIONS = [
   ALTER TABLE providers ADD COLUMN nota_boost_until INTEGER;
   ALTER TABLE companies ADD COLUMN desconto_prestador_pct INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE orders ADD COLUMN desconto_prestador INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE companies ADD COLUMN desconto_prestador_aceite_at INTEGER;
   `,
 ];
 

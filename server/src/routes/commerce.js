@@ -135,6 +135,12 @@ export default function commerceRoutes(r, deps) {
     if (body.descontoPrestador !== undefined) {
       const v = Math.round(Number(body.descontoPrestador) || 0);
       if (v && (v < NOTA.pctMin || v > NOTA.pctMax)) fail(400, `O desconto do prestador vai de ${NOTA.pctMin}% a ${NOTA.pctMax}%.`);
+      // Ao entrar no programa, a loja aceita a regra (o desconto sai da parte dela; a comissão do
+      // Realyz é sobre o preço cheio; até R$ 100 por prestador no mês). O aceite fica registrado.
+      if (v && !c.desconto_prestador_pct) {
+        if (body.aceiteRegra !== true) fail(400, 'Para participar, aceite a regra da Parceira do prestador.');
+        f.desconto_prestador_aceite_at = now();
+      }
       f.desconto_prestador_pct = v;
     }
     const k = Object.keys(f);

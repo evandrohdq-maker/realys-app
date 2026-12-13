@@ -11,11 +11,12 @@ export const NOTA_BONUS = { points: 150, boostHours: 1, rankMax: 0.1 };
 export const EMISSOR_NACIONAL_URL = 'https://www.nfse.gov.br/EmissorNacional';
 
 // Chave de acesso da NFS-e nacional: 50 dígitos. Nota municipal: número com 1 a 15 dígitos.
+// (o CNPJ dentro da chave pode ter letras; o servidor confere se a nota é do próprio prestador)
 export function validarNota(txt) {
-  const d = String(txt || '').replace(/\D/g, '');
-  if (d.length === 50) return { ok: true, chave: d, tipo: 'nacional' };
-  if (d.length >= 1 && d.length <= 15) return { ok: true, chave: d, tipo: 'municipal' };
-  return { ok: false, why: 'Digite a chave de acesso da NFS-e (50 números) ou o número da nota.' };
+  const d = String(txt || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/^NFS(?=.{50}$)/, '');
+  if (d.length === 50 && /^\d{9}[0-9A-Z]{14}\d{27}$/.test(d)) return { ok: true, chave: d, tipo: 'nacional' };
+  if (/^\d{1,15}$/.test(d)) return { ok: true, chave: d, tipo: 'municipal' };
+  return { ok: false, why: 'Digite a chave de acesso da NFS-e (50 posições) ou o número da nota.' };
 }
 
 // Bônus no ranking: parte dos serviços finalizados que têm nota registrada.
