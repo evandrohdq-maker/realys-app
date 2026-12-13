@@ -92,7 +92,7 @@ function Universo({ W, H }) {
 }
 
 const OURO = '#C9A24A', OURO_ESC = '#9A7424', TINTA = '#14120E', CINZA = '#5B564B', BG = '#FFFAF0';
-const CORES = ['padrao', 'roxo', 'agro']; // dourada, roxa e verde
+const CORES = ['padrao', 'roxo', 'agro', 'sos']; // dourada, roxa, verde e vermelha
 const AREAS = [
   ['Loja', 'bag-handle-outline'], ['Comida', 'restaurant-outline'], ['Serviços', 'construct-outline'],
   ['Músicas', 'musical-notes-outline'], ['Ao vivo', 'radio-outline'], ['Conversas', 'chatbubble-ellipses-outline'],
@@ -156,10 +156,12 @@ function Rede({ W, H, n, lig, ativo = true }) {
 }
 
 // A Lotus 3D respirando; a cor troca devagar: dourada → roxa → dourada → verde.
-function Lotus({ size }) {
+// ordem: índices de CORES que a flor percorre. Tela principal: dourada, roxa, dourada, verde (repete).
+// Introdução: nasce vermelha, passa a roxa e termina dourada (não repete).
+function Lotus({ size, ordem = [0, 1, 0, 2], repete = true, passo = 3000 }) {
   const [f, setF] = useState(0);
-  const [cor, setCor] = useState(0);
-  const op = useRef(CORES.map((c, i) => new Animated.Value(i === 0 ? 1 : 0))).current;
+  const [cor, setCor] = useState(ordem[0]);
+  const op = useRef(CORES.map((c, i) => new Animated.Value(i === ordem[0] ? 1 : 0))).current;
   const resp = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     let j = 0, dir = 1;
@@ -173,13 +175,12 @@ function Lotus({ size }) {
       Animated.timing(resp, { toValue: 0, duration: 2250, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ]));
     r.start();
-    // ordem das cores: dourada, roxa, dourada, verde (cada uma ~3 s)
-    const ordem = [0, 1, 0, 2];
     let k = 0;
     const c = setInterval(() => {
+      if (!repete && k >= ordem.length - 1) return;
       k = (k + 1) % ordem.length;
       setCor(ordem[k]);
-    }, 3000);
+    }, passo);
     return () => { clearInterval(t); clearInterval(c); r.stop(); };
   }, []);
   useEffect(() => {
@@ -295,7 +296,7 @@ export default function IntroApp({ onEnter }) {
         <View style={s.introCentro} pointerEvents="box-none">
           {/* A Lotus no centro da galáxia */}
           <View style={{ position: 'absolute', top: H * 0.42 - FLOR_INTRO / 2, left: W / 2 - FLOR_INTRO / 2 }} pointerEvents="none">
-            <Lotus size={FLOR_INTRO} />
+            <Lotus size={FLOR_INTRO} ordem={[3, 1, 0]} repete={false} passo={1900} />
           </View>
           <Animated.Text style={[s.frase, fraseEstilo(0)]}>Imagine…</Animated.Text>
           <Animated.Text style={[s.frase, fraseEstilo(1)]}>uma cidade inteira{'\n'}<Text style={s.ouroIntro}>conectada</Text></Animated.Text>

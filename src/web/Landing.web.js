@@ -8,7 +8,8 @@ import FRAMES from '../components/lotus/frames';
 
 const uri = (m) => Asset.fromModule(m).uri;
 const CORES = ['padrao', 'roxo', 'agro']; // dourada, roxa e verde
-const IDLE = Object.fromEntries(CORES.map((c) => [c, FRAMES[c].idle.map(uri)]));
+const IDLE = Object.fromEntries([...CORES, 'sos'].map((c) => [c, FRAMES[c].idle.map(uri)]));
+const CORES_INTRO = ['sos', 'roxo', 'padrao']; // na introdução a Lotus nasce vermelha, passa a roxa e fica dourada
 const HALO = uri(require('../../assets/lotus/light_halo.webp'));
 const MARCA = uri(require('../../assets/logo-leao.png')); // logo do Leão de Judá
 const SOM = uri(require('../../assets/sons/intro-universo.m4a')); // brilho cósmico curto da introdução
@@ -218,7 +219,7 @@ function LotusIntro() {
   return (
     <div className="rz-intro-lotus" aria-hidden="true">
       <img className="rz-halo" src={HALO} alt="" />
-      <img src={IDLE.padrao[i]} alt="" />
+      {CORES_INTRO.map((c, k) => <img key={c} className={'rz-ic' + k} src={IDLE[c][i]} alt="" />)}
     </div>
   );
 }
@@ -347,6 +348,10 @@ const CSS = `
 .rz-intro-lotus{--t:min(26vh,34vw);position:absolute;left:calc(50% - var(--t) / 2);top:calc(42% - var(--t) / 2);width:var(--t);height:var(--t);animation:rz-lotus-in 1.6s ease-out both,rz-respira 4.5s ease-in-out 1.6s infinite}
 .rz-intro-lotus img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .rz-intro-lotus .rz-halo{transform:scale(1.55);opacity:.45;filter:sepia(.6) saturate(2)}
+.rz-ic0{animation:rz-ic0 6s ease-in-out both}.rz-ic1{animation:rz-ic1 6s ease-in-out both}.rz-ic2{animation:rz-ic2 6s ease-in-out both}
+@keyframes rz-ic0{0%,30%{opacity:1}42%,100%{opacity:0}}
+@keyframes rz-ic1{0%,30%{opacity:0}42%,62%{opacity:1}74%,100%{opacity:0}}
+@keyframes rz-ic2{0%,62%{opacity:0}74%,100%{opacity:1}}
 @keyframes rz-lotus-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 .rz-intro .rz-dourado{background:linear-gradient(90deg,#E9C76A,#FFF1C4 40%,#E9C76A 80%);-webkit-background-clip:text;background-clip:text;background-size:200% 100%}
 .rz-som{position:absolute;bottom:24px;left:24px;background:rgba(255,255,255,.08);border:1px solid rgba(233,199,106,.6);color:#FFF1C4;font:600 13px Manrope;padding:8px 14px;border-radius:99px;cursor:pointer}
