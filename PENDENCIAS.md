@@ -571,3 +571,17 @@ Shopee), taxa da Uber e da 99, GetNinjas, Sympla e TikTok Live.
 - [ ] **Saldo na conta do Melhor Envio** (Pix) para pagar as etiquetas.
 - [x] LATAM Cargo, Azul Cargo e Buslog: a loja escolhe a agência no painel; sem agência, não aparecem.
 
+
+## Ferramentas do CRM (13/12/2026) — falta no servidor
+
+Feito no app (Clientes › Ferramentas): desempenho dos últimos 7 dias, Catálogo (produtos com
+liga/desliga, coleções e cadastro de produto; serviços com preço para o prestador), Anúncios (boost),
+Transmissões (só para quem já conversou, até 100 por envio, "sair" para parar), Mensagens automáticas
+(saudação, ausência pelo horário e respostas rápidas ⚡), Cobranças na conversa (fecha o atendimento
+com a taxa do Realyz ao ser paga), Listas de clientes e Guia do negócio (horário, categoria, endereço).
+- [ ] Guardar as ferramentas no servidor (hoje ficam no celular) e mandar a saudação/ausência pelo
+      servidor quando o cliente chama (server/src/crm.js › aoMensagem).
+- [ ] Cobrança de verdade: o cliente pagar a cobrança pelo Pix da GetNet direto na conversa e o
+      servidor marcar como paga sozinho (hoje a loja marca à mão).
+- [ ] Contar visualizações do catálogo e transmissões abertas no servidor; o "sair" da transmissão
+      ser lido sozinho na resposta do cliente.
