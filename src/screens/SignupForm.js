@@ -27,7 +27,7 @@ import { classifyProfile } from '../socialClasses';
 
 // Cadastro de clientes (CPF) e empresas (CNPJ). A biometria confirma que é uma pessoa real
 // antes de criar a conta.
-export default function SignupForm({ onDone, onGoLogin }) {
+export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
   // Link das empresas (?empresa=vagas): o cadastro já abre como empresa.
   const veio = (() => {
     try {
@@ -36,7 +36,7 @@ export default function SignupForm({ onDone, onGoLogin }) {
       return {};
     }
   })();
-  const [kind, setKind] = useState(veio.empresa ? 'empresa' : 'pessoa'); // pessoa | empresa
+  const [kind, setKind] = useState(veio.empresa || kindInicial === 'empresa' ? 'empresa' : 'pessoa'); // pessoa | empresa
   const [name, setName] = useState('');
   const [doc, setDoc] = useState('');
   // Empresa: quem abriu o CNPJ. É ele quem faz a biometria, com o documento dele.

@@ -29,7 +29,7 @@ async function api(method, path, body) {
 }
 
 test('sem biometria: navega e interage, mas não compra, não contrata e não usa a carteira', async () => {
-  const s = await api('POST', '/auth/signup', { kind: 'pessoa', name: 'Caio Social', doc: '529.982.247-25', username: 'caio', email: 'caio@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: TERMO_ADESAO_VERSAO });
+  const s = await api('POST', '/auth/signup', { kind: 'pessoa', name: 'Caio Social', doc: '529.982.247-25', username: 'caio', email: 'caio@realys.com', password: 'senha1234', nascimento: '1990-05-10', phone: '54999991234', aceiteTermos: TERMO_ADESAO_VERSAO });
   assert.equal(s.status < 300, true, JSON.stringify(s.data));
   token = s.data.accessToken;
   userId = s.data.user.id;
