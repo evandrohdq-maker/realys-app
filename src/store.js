@@ -28,6 +28,7 @@ import { canSync, payloadOf, pullProfile, pushProfile, uploadLocalPhotos, upload
 import { publicar } from './serverSocial';
 import { isServerId } from './serverShop';
 import { aplicarVitrine, VITRINE_ACOES } from './vitrineDemo';
+import { NOTA_BONUS } from './notaServico';
 import { pointsFor, pointOffer, giftPoints, initialPoints, promoDiscount, POINT_RULES, watchedToday } from './rewards';
 import { initialLoyalty, onDelivered } from './loyalty';
 import { conversations as initialConversations, communityPosts as initialCommunityPosts } from './homeData';
@@ -2239,6 +2240,24 @@ function baseReducer(state, a) {
       if (!v || v.status !== 'confirmada' || !state.myProvider) return state;
       const me = { ...state.myProvider, done90: (state.myProvider.done90 || 0) + 1 };
       return { ...withMyProvider(state, me), myVisits: state.myVisits.map((x) => (x.id === a.id ? { ...x, status: 'concluida' } : x)) };
+    }
+    // Nota de serviço registrada num serviço concluído pelo Realyz (src/notaServico.js):
+    // selo, mais ranking, 1 h de boost grátis e pontos.
+    case 'PROVIDER_VISIT_NOTA': {
+      const v = state.myVisits.find((x) => x.id === a.id);
+      if (!v || v.status !== 'concluida' || v.nota || !state.myProvider) return state;
+      const t = Date.now();
+      const me = { ...state.myProvider, notas90: (state.myProvider.notas90 || 0) + 1 };
+      const cur = (state.boosts || []).filter((b) => b.target === 'prestador' && b.until && b.until > t).sort((x, y) => y.until - x.until)[0];
+      const start = cur ? cur.until : t;
+      const boost = { id: newId('bo'), offerId: 'nota', target: 'prestador', title: `Boost de prestador ${NOTA_BONUS.boostHours} h`, icon: '🧾', start, until: start + NOTA_BONUS.boostHours * 3600000, paidWith: 'Bônus da nota de serviço', status: 'Ativo', at: t };
+      return {
+        ...withMyProvider(state, me),
+        myVisits: state.myVisits.map((x) => (x.id === a.id ? { ...x, nota: { chave: a.chave, tipo: a.tipo, at: t } } : x)),
+        points: state.points + NOTA_BONUS.points,
+        pointsLog: [{ id: newId('pt'), points: NOTA_BONUS.points, desc: `Nota de serviço registrada (${v.client})`, at: t }, ...state.pointsLog],
+        boosts: [boost, ...(state.boosts || [])],
+      };
     }
     // O prestador também avalia o cliente.
     case 'PROVIDER_RATE_CLIENT':

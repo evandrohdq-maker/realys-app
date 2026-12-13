@@ -75,6 +75,8 @@ export const isNewProvider = (p) => providerStats(p).joinedDays <= NEW_BOOST_DAY
 
 // Nota de 0 a ~1,15. Qualidade pesa mais que quantidade: 50 serviços com nota 3
 // não passam de 20 serviços com nota 5.
+import { notaRankBonus } from './notaServico';
+
 export function rankScore(p) {
   const s = providerStats(p);
   const quality = Math.min(1, Math.max(0, (Number(p.rating) - 3) / 2));
@@ -82,7 +84,9 @@ export function rankScore(p) {
   const response = (s.responseRate / 100) * 0.7 + (1 - Math.min(1, s.responseMin / 60)) * 0.3;
   const near = 1 - Math.min(1, (p.distanceKm || 0) / RANK_RADIUS_KM);
   const boost = s.joinedDays <= NEW_BOOST_DAYS ? 0.15 : 0;
-  return quality * 0.45 + volume * 0.3 + response * 0.15 + near * 0.1 + boost - s.noShows * 0.12;
+  // Nota de serviço pelo Realyz: bônus pequeno (até 0,10), que só ajuda quem também é bem avaliado.
+  const nota = notaRankBonus(p, s.done90) * (0.5 + quality * 0.5);
+  return quality * 0.45 + volume * 0.3 + response * 0.15 + near * 0.1 + boost + nota - s.noShows * 0.12;
 }
 
 // Ranking da categoria na região do cliente: patrocinados separados, o resto por mérito.

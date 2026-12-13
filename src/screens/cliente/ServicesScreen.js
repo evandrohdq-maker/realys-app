@@ -12,6 +12,7 @@ import ProviderProfile from './ProviderProfile';
 import { ProviderPreviewModal } from '../../components/ProviderPreview';
 import TrackingScreen from './TrackingScreen';
 import { speakSoft } from '../../voice';
+import { temSeloNota } from '../../notaServico';
 import { isVisitService, rankProviders, providerStats, isNewProvider, visitFee, visitDiscount } from '../../serviceVisits';
 import { VisitRequestSheet, VisitCard } from '../../components/VisitSheet';
 import { SegTabs, ClipStrip } from '../../components/AdKit';
@@ -294,6 +295,7 @@ export default function ServicesScreen({ explore, navigate }) {
     else if (sort === 'rank' && meritPos[p.id]) badges.push([`#${meritPos[p.id]} por mérito`, colors.primary]);
     if (teamOf(p)) badges.push([`Equipe ${teamOf(p).name}`, colors.gold]);
     if (isNewProvider(p)) badges.push(['Novo no Realyz', colors.violet]);
+    if (temSeloNota(p)) badges.push(['Nota emitida', colors.success]);
     if (nearestP && p.id === nearestP.id) badges.push(['Mais perto', colors.accent]);
     if (p.id === bestId && sort !== 'rank') badges.push(['Melhor nota', colors.accent]);
     if (p.id === cheapestId && byDist.length > 1) badges.push(['Menor preço', colors.success]);

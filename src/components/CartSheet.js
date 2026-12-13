@@ -146,10 +146,16 @@ export default function CartSheet({ onOrders }) {
                     <Text style={[styles.sumValue, tele.cliente === 0 && { color: '#7BE0B0' }]}>{tele.cliente === 0 ? 'Grátis' : brl(tele.cliente)}</Text>
                   </View>
                 ) : null}
-                {promo.off > 0 ? (
+                {promo.prestador > 0 ? (
+                  <View style={styles.sumRow}>
+                    <Text style={styles.sumLabel}>🧾 Desconto do prestador (10%)</Text>
+                    <Text style={[styles.sumValue, { color: '#7BE0B0' }]}>− {brl(promo.prestador)}</Text>
+                  </View>
+                ) : null}
+                {promo.off - (promo.prestador || 0) > 0.001 ? (
                   <View style={styles.sumRow}>
                     <Text style={styles.sumLabel}>🏷️ Créditos de parceiros</Text>
-                    <Text style={[styles.sumValue, { color: '#7BE0B0' }]}>− {brl(promo.off)}</Text>
+                    <Text style={[styles.sumValue, { color: '#7BE0B0' }]}>− {brl(promo.off - (promo.prestador || 0))}</Text>
                   </View>
                 ) : null}
                 {fromGift > 0 ? (
