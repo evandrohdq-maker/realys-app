@@ -9,6 +9,7 @@ import { verifyToken } from '../auth.js';
 import { publicName } from '../providerName.js';
 import { makeNotaServico, validarNota, NOTA } from '../notaServico.js';
 import { makeRedeParceiros, REDE } from '../redeParceiros.js';
+import { makeRelatorio } from '../relatorioServico.js';
 
 const CALL_STATUS = ['Solicitado', 'Aceito', 'A caminho', 'Chegou', 'Concluído', 'Recusado', 'Cancelado'];
 const TRANSPORT = ['motorista', 'motoboy', 'frete', 'carro', 'moto', 'van'];
@@ -48,6 +49,7 @@ export function distanceKm(lat1, lng1, lat2, lng2) {
 export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biometria, fiscal, taxaPioneiro, rede: redeDep, planos }) {
   const notaServico = makeNotaServico(db);
   const rede = redeDep || makeRedeParceiros(db, { planos });
+  const relatorio = makeRelatorio(db, { hub, userById, publicName });
   // Para o cliente, o prestador aparece só com o primeiro nome e a inicial do sobrenome
   // ("Carlos L."): ele não acha o prestador pelo nome completo para contratar por fora.
   // Histórico do cliente com o prestador: serviços concluídos pelo Realyz (a visita confirmada conta).
@@ -206,7 +208,7 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
 
   // ── Chamados ──
   const notaDe = (id) => db.prepare('SELECT chave, tipo, created_at FROM service_notas WHERE call_id = ?').get(id);
-  const callView = (c) => ({ nota: (() => { const n = notaDe(c.id); return n ? { chave: n.chave, tipo: n.tipo, at: n.created_at } : null; })(), visitFee: toReais(c.visit_fee || 0), visitFeeCheia: toReais(c.visit_fee_cheia || c.visit_fee || 0), clienteFiel: !!c.fiel, descontoParceiro: toReais(c.desconto_rede || 0), outroDia: c.outro_dia || null, visitState: c.visit_state || null, problem: c.problem || '', rideFee: toReais(c.ride_fee || 0), id: c.id, clientId: c.client_id, client: userById(c.client_id).name, providerId: c.provider_id, provider: publicName(userById(c.provider_id).name), service: c.service, address: c.address, when: c.when_text, status: c.status, createdAt: c.created_at, updatedAt: c.updated_at });
+  const callView = (c) => ({ relatorio: relatorio.resumo(c), nota: (() => { const n = notaDe(c.id); return n ? { chave: n.chave, tipo: n.tipo, at: n.created_at } : null; })(), visitFee: toReais(c.visit_fee || 0), visitFeeCheia: toReais(c.visit_fee_cheia || c.visit_fee || 0), clienteFiel: !!c.fiel, descontoParceiro: toReais(c.desconto_rede || 0), outroDia: c.outro_dia || null, visitState: c.visit_state || null, problem: c.problem || '', rideFee: toReais(c.ride_fee || 0), id: c.id, clientId: c.client_id, client: userById(c.client_id).name, providerId: c.provider_id, provider: publicName(userById(c.provider_id).name), service: c.service, address: c.address, when: c.when_text, status: c.status, createdAt: c.created_at, updatedAt: c.updated_at });
 
   // O cliente chama agora ou agenda ("amanhã às 9h"). Só depois que confirmou no app.
   r.post('/calls', ({ body, user }) => {
@@ -286,7 +288,11 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     return call;
   });
 
-  r.get('/calls', ({ user }) => db.prepare('SELECT * FROM service_calls WHERE client_id = ? OR provider_id = ? ORDER BY created_at DESC LIMIT 50').all(user.id, user.id).map(callView));
+  r.get('/calls', ({ user }) => {
+    // Relatório sem resposta do cliente no prazo: o serviço se conclui sozinho (o prestador não fica travado).
+    relatorio.vencidos(user.id).forEach((id) => concluir(db.prepare('SELECT * FROM service_calls WHERE id = ?').get(id), { auto: true }));
+    return db.prepare('SELECT * FROM service_calls WHERE client_id = ? OR provider_id = ? ORDER BY created_at DESC LIMIT 50').all(user.id, user.id).map(callView);
+  });
 
   // Prestador aceita, sai, chega, conclui ou recusa. Cliente pode cancelar antes de concluir.
   r.patch('/calls/:id', ({ params, body, user }) => {
@@ -295,6 +301,8 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     if (!CALL_STATUS.includes(body.status)) fail(400, 'Status inválido.');
     if (['Concluído', 'Recusado', 'Cancelado'].includes(c.status)) fail(409, `Este chamado já está ${c.status.toLowerCase()}.`);
     if (c.client_id === user.id && body.status !== 'Cancelado') fail(403, 'Só o prestador muda esse status.');
+    // Serviço na casa do cliente (não é transporte): finaliza pelo relatório aprovado e o QR Code do cliente.
+    if (body.status === 'Concluído' && !TRANSPORT.includes(c.service)) fail(409, 'Para finalizar, envie o relatório do serviço. O cliente aprova e você lê o QR Code dele.', 'relatorio_obrigatorio');
     // Verificação facial: o prestador confirma o rosto para aceitar e para finalizar cada serviço.
     if (c.provider_id === user.id && c.status === 'Solicitado' && body.status === 'Aceito') biometria.consume(user.id, 'aceite', c.id);
     if (c.provider_id === user.id && body.status === 'Concluído') biometria.consume(user.id, 'finalizacao', c.id);
@@ -398,6 +406,92 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     const call = callView(db.prepare('SELECT * FROM service_calls WHERE id = ?').get(c.id));
     hub.send(c.provider_id, 'call', call);
     return call;
+  });
+
+  // ── Relatório do serviço e QR Code de finalização (src/relatorioServico.js no app) ──
+  // Serviço concluído: fecha o relatório, sobe um degrau do prestador e avisa os dois.
+  const concluir = (c, { auto = false } = {}) => {
+    const t = now();
+    tx(db, () => {
+      db.prepare("UPDATE service_calls SET status = 'Concluído', updated_at = ? WHERE id = ?").run(t, c.id);
+      db.prepare("UPDATE service_relatorios SET status = 'concluido', token = NULL, auto = ?, concluido_em = ?, aprovado_em = COALESCE(aprovado_em, ?), updated_at = ? WHERE call_id = ?").run(auto ? 1 : 0, t, t, t, c.id);
+      db.prepare('UPDATE providers SET recusas_seguidas = 0, degraus = MAX(0, degraus - 1) WHERE user_id = ?').run(c.provider_id);
+    });
+    const call = callView(db.prepare('SELECT * FROM service_calls WHERE id = ?').get(c.id));
+    hub.send(c.client_id, 'call', call);
+    hub.send(c.provider_id, 'call', call);
+    return call;
+  };
+  const chamadoDe = (id, user) => {
+    const c = db.prepare('SELECT * FROM service_calls WHERE id = ?').get(id);
+    if (!c || (c.client_id !== user.id && c.provider_id !== user.id)) fail(404, 'Chamado não encontrado.');
+    return c;
+  };
+
+  // O prestador manda (ou corrige) o relatório depois de terminar: o que fez, materiais, garantia e fotos.
+  r.post('/calls/:id/relatorio', ({ params, body, user }) => {
+    const c = chamadoDe(params.id, user);
+    if (c.provider_id !== user.id) fail(403, 'Só o prestador envia o relatório.');
+    if (TRANSPORT.includes(c.service)) fail(409, 'Corridas e entregas não têm relatório: o cliente avalia no fim.');
+    if (!['Aceito', 'A caminho', 'Chegou'].includes(c.status)) fail(409, c.status === 'Concluído' ? 'Esse serviço já foi concluído.' : 'Aceite o chamado antes de enviar o relatório.');
+    const rel = relatorio.enviar(c, {
+      feito: str(body.feito, 'o que foi feito', { min: 10, max: 2000 }),
+      materiais: str(body.materiais, 'os materiais', { optional: true, max: 1000 }) || null,
+      observacoes: str(body.observacoes, 'as observações', { optional: true, max: 1000 }) || null,
+      garantia: str(body.garantia, 'a garantia', { optional: true, max: 200 }) || null,
+      fotos: relatorio.fotosValidas(body.fotos, user.id),
+    });
+    hub.send(c.client_id, 'relatorio', { callId: c.id, status: rel.status, provider: publicName(user.name) });
+    return rel;
+  }, { status: 201 });
+
+  // Os dois veem o relatório. O QR (token) só vai para o cliente; para o prestador, só depois que o cliente mandou.
+  r.get('/calls/:id/relatorio', ({ params, user }) => {
+    const c = chamadoDe(params.id, user);
+    if (relatorio.vencidos(user.id).includes(c.id)) concluir(c, { auto: true });
+    const rel = relatorio.ver(c.id, user.id === c.client_id ? 'cliente' : 'prestador');
+    if (!rel) fail(404, 'Esse serviço ainda não tem relatório.');
+    return rel;
+  });
+
+  // Cliente pede ajuste: o relatório volta para o prestador com o que faltou.
+  r.post('/calls/:id/relatorio/ajuste', ({ params, body, user }) => {
+    const c = chamadoDe(params.id, user);
+    if (c.client_id !== user.id) fail(403, 'Só o cliente pede ajuste.');
+    const rel = relatorio.ajuste(c, str(body.motivo, 'o que faltou', { min: 5, max: 500 }));
+    hub.send(c.provider_id, 'relatorio', { callId: c.id, status: rel.status, motivo: rel.ajuste });
+    return rel;
+  });
+
+  // Cliente aprova: gera o QR Code (uso único, só para esse prestador, vale 24 h). Vencido, aprova de novo e sai outro.
+  r.post('/calls/:id/relatorio/aprovar', ({ params, user }) => {
+    const c = chamadoDe(params.id, user);
+    if (c.client_id !== user.id) fail(403, 'Só o cliente aprova o relatório.');
+    const rel = relatorio.aprovar(c);
+    hub.send(c.provider_id, 'relatorio', { callId: c.id, status: rel.status });
+    return rel;
+  });
+
+  // Cliente longe de casa: manda o QR para o prestador pela conversa. Na mensagem vem o botão
+  // "Concluir serviço", que só funciona na conta do prestador desse chamado.
+  r.post('/calls/:id/relatorio/enviar-qr', ({ params, user }) => {
+    const c = chamadoDe(params.id, user);
+    if (c.client_id !== user.id) fail(403, 'Só o cliente manda o QR Code.');
+    const rel = relatorio.enviarAoPrestador(c);
+    const msg = relatorio.mensagem(c, rel.token);
+    hub.send(c.provider_id, 'message', { ...msg, fromName: user.name });
+    hub.send(c.provider_id, 'relatorio', { callId: c.id, status: rel.status, distancia: true });
+    return rel;
+  });
+
+  // O prestador conclui: lendo o QR na tela do cliente ou tocando no botão da mensagem. Confirma o rosto.
+  r.post('/calls/:id/concluir', ({ params, body, user }) => {
+    const c = chamadoDe(params.id, user);
+    if (c.provider_id !== user.id) fail(403, 'Esse QR Code é de outro prestador.');
+    if (c.status === 'Concluído') fail(409, 'Esse serviço já foi concluído.');
+    relatorio.conferirToken(c.id, String(body.token || ''));
+    biometria.consume(user.id, 'finalizacao', c.id);
+    return concluir(c);
   });
 
   // Nota de serviço: o prestador registra a NFS-e de um serviço concluído pelo Realyz.

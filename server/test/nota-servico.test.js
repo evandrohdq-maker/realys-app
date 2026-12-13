@@ -69,7 +69,10 @@ test('nota de serviço: selo, topo da lista e desconto da loja parceira com limi
   // Antes de concluir não dá.
   await assert.rejects(call('POST', `/calls/${c.id}/nota`, ele.accessToken, { chave: CHAVE }), /concluir/);
   await call('POST', `/calls/${c.id}/confirmar-visita`, cli.accessToken);
-  await call('PATCH', `/calls/${c.id}`, ele.accessToken, { status: 'Concluído' });
+  // Serviço na casa: finaliza pelo relatório aprovado e o QR Code do cliente.
+  await call('POST', `/calls/${c.id}/relatorio`, ele.accessToken, { feito: 'Troquei a tomada solta da sala.' });
+  const qr = await call('POST', `/calls/${c.id}/relatorio/aprovar`, cli.accessToken);
+  await call('POST', `/calls/${c.id}/concluir`, ele.accessToken, { token: qr.token });
   await assert.rejects(call('POST', `/calls/${c.id}/nota`, ele.accessToken, { chave: '12' + '3'.repeat(30) }), /50 posições/);
   // Nota emitida no CPF de outra pessoa não vale.
   await assert.rejects(call('POST', `/calls/${c.id}/nota`, ele.accessToken, { chave: chave('52998224725') }), /seu CPF/);

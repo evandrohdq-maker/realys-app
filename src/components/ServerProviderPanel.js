@@ -16,6 +16,8 @@ import { getDevicePoint } from '../geo';
 import { colors, brl } from '../theme';
 import { Card, Row, Button, Badge, Input, Chip } from './ui';
 import FaceCheck from './FaceCheck';
+import { RelatorioPrestador } from './RelatorioServico';
+import { precisaRelatorio } from '../relatorioServico';
 import { profConfig, buscarProfissoes, profissaoPorKey, infoProfissao } from '../providerSegments';
 import ProfissaoBusca, { FuncoesTags, ProfissaoInfo, MeiGuia } from './ProfissaoBusca';
 import { conectado, carregarCarteira, carregarDescontoPrestador } from '../serverShop';
@@ -70,6 +72,13 @@ export default function ServerProviderPanel() {
     load();
     const t = aCada(load, 30000);
     const stop = connectEvents((e) => {
+      if (e.type === 'relatorio') {
+        load();
+        const d = e.data || {};
+        if (d.status === 'ajuste') Alert.alert('Ajuste no relatório', `O cliente pediu: ${d.motivo || 'confira o relatório'}. Corrija e reenvie.`);
+        if (d.status === 'aprovado' && d.distancia) Alert.alert('Relatório aprovado ✅', 'O cliente mandou o QR Code pela conversa. Toque em Concluir serviço para finalizar.');
+        return;
+      }
       if (e.type !== 'call') return;
       load();
       const d = e.data || {};
@@ -313,7 +322,8 @@ export default function ServerProviderPanel() {
             </Text>
           ) : null}
           {c.status === 'Concluído' ? <NotaServico c={c} onSaved={(call) => { setCalls((l) => l.map((x) => (x.id === call.id ? call : x))); carregarDescontoPrestador(dispatch).catch(() => {}); }} /> : null}
-          {NEXT[c.status] ? (
+          {precisaRelatorio(c) ? <RelatorioPrestador call={c} onChange={load} /> : null}
+          {NEXT[c.status] && !(NEXT[c.status] === 'Concluído' && precisaRelatorio(c)) ? (
             <Row style={{ marginTop: 6 }}>
               <Button small title={LABEL[NEXT[c.status]]} onPress={() => mudar(c, NEXT[c.status])} />
               {c.status === 'Solicitado' ? (

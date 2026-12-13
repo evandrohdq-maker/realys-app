@@ -642,7 +642,7 @@ function baseReducer(state, a) {
         if (!n) return v;
         // Concluída e avaliada no app continua assim.
         const status = v.status === 'concluida' ? 'concluida' : n.status;
-        return { ...v, status, split: n.split || v.split };
+        return { ...v, status, split: n.split || v.split, relatorio: n.relatorio || null };
       });
       return { ...state, visits: [...fresh, ...visits] };
     }

@@ -600,3 +600,16 @@ mercado e comida só entram se a loja ligar. Teste: server/test/nota-servico.tes
       registrado (companies.desconto_prestador_aceite_at), sem obrigar todos a aceitar um termo novo.
 - [x] 150 pontos por nota também nas contas do servidor (os pontos ficam no aparelho, como os demais).
 - [ ] Consulta da nota na API oficial do Sistema Nacional (exige certificado digital do Realyz).
+
+## Relatório do serviço e QR Code de finalização (13/12/2026)
+
+- [x] Prestador de serviço na casa (menos motorista, motoboy e frete) finaliza mandando o relatório:
+      o que fez, materiais, observações, garantia e até 10 fotos. Concluir direto pelo status não vale mais.
+- [x] Cliente aprova ou pede ajuste (volta para o prestador corrigir e reenviar).
+- [x] Aprovou: QR Code de uso único, só daquele prestador e daquele serviço, válido por 24 h
+      (vencido, o cliente gera outro). O prestador lê com a câmera e confirma o rosto.
+- [x] Cliente longe de casa: manda o QR pela conversa; na mensagem aparece o botão "Concluir serviço",
+      que só funciona na conta do prestador do chamado (com o rosto).
+- [x] Cliente sem responder ao relatório em 72 h: o serviço se conclui sozinho.
+- [ ] Testar no celular com o APK novo: câmera lendo o QR, fotos do relatório e o botão na conversa.
+- [ ] Depois: usar o relatório aprovado para liberar o pagamento do serviço feito pelo Realyz.

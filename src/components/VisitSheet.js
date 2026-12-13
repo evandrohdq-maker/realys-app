@@ -12,7 +12,8 @@ import { useStore, serviceType } from '../store';
 import { colors, brl, soft } from '../theme';
 import { Photo, Input, Chip, Row } from './ui';
 import { visitFee, visitDiscount, splitFee, REALYS_FEE_PCT, VISIT_STATUS } from '../serviceVisits';
-import { pedirVisita, acaoVisita } from '../serverServices';
+import { pedirVisita, acaoVisita, carregarVisitas } from '../serverServices';
+import { RelatorioCliente } from './RelatorioServico';
 
 const WHEN = ['Assim que possível', 'Hoje à tarde', 'Amanhã de manhã', 'Neste fim de semana'];
 
@@ -192,6 +193,9 @@ export function VisitCard({ visit: v }) {
           </Row>
         </>
       ) : null}
+
+      {/* Relatório do serviço: o prestador terminou e mandou; o cliente aprova e gera o QR Code. */}
+      {v.serverId && v.relatorio ? <RelatorioCliente callId={v.serverId} resumo={v.relatorio} nome={first} onChange={() => carregarVisitas(state, dispatch).catch(() => {})} /> : null}
 
       {v.status === 'confirmada' ? (
         <>
