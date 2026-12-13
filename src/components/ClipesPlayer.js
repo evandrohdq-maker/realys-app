@@ -24,6 +24,31 @@ if (Platform.OS !== 'web') {
 const OURO = '#F5C542';
 const SITE = 'realyz.com.br';
 
+// Diário do clipe (para achar a pausa sozinha perto de 1 minuto na tela cheia): guarda os últimos
+// acontecimentos do player e, quando o clipe para sem ninguém tocar, manda ao servidor
+// (POST /app/erro, arquivo data/erros-app.log). No máximo 5 envios por abertura do app.
+const diario = [];
+const diarioT0 = Date.now();
+export function anotarClipe(txt) {
+  diario.push(`${((Date.now() - diarioT0) / 1000).toFixed(1)}s ${txt}`);
+  if (diario.length > 80) diario.shift();
+}
+let diarioEnvios = 0;
+function mandarDiario(motivo) {
+  if (Platform.OS === 'web' || diarioEnvios >= 5) return;
+  diarioEnvios += 1;
+  try {
+    const { API_URL } = require('../api');
+    const { CURRENT_BUILD } = require('../updates');
+    if (!API_URL) return;
+    fetch(`${API_URL}/app/erro`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ build: CURRENT_BUILD, aparelho: `${Platform.constants && Platform.constants.Model} Android ${Platform.Version}`, texto: `clipe-diag ${motivo}\n${diario.join('\n')}` }),
+    }).catch(() => {});
+  } catch (e) {}
+}
+
 // Vídeo do YouTube pela API oficial do player (IFrame API): avisa quando o clipe acaba.
 // Onde cada clipe parou (segundos): minimizou ou trocou de player, volta do mesmo ponto.
 const parouEm = new Map();
@@ -94,6 +119,19 @@ function VideoYoutube({ videoId, onFim, suspenso = false }) {
     retomada.current = setTimeout(passo, esperas[0]);
   };
   useEffect(() => pararRetomada, []);
+  useEffect(() => {
+    anotarClipe(`player abriu ${videoId} (g${geracao}, início ${inicio}s)`);
+    let sub = null;
+    if (Platform.OS !== 'web') {
+      try {
+        sub = require('react-native').AppState.addEventListener('change', (st) => anotarClipe(`app ${st}`));
+      } catch (e) {}
+    }
+    return () => {
+      anotarClipe(`player fechou ${videoId}`);
+      sub && sub.remove && sub.remove();
+    };
+  }, [videoId, geracao]);
   // Site: o MESMO player do YouTube toca a fila inteira (troca o clipe com loadVideoById). Criar um
   // player novo a cada clipe fazia o navegador segurar o próximo enquanto a aba do Realyz estava
   // escondida: a música só começava quando a pessoa voltava para a aba.
@@ -201,15 +239,18 @@ if(s===1&&t>1){preso=Math.abs(t-ult)<0.3?preso+2:0;}else preso=0;ult=t;
 carregando=s===3?carregando+2:0;
 if(preso>=24||carregando>=20){preso=0;carregando=0;rn('travou');}}catch(x){}},2000);},
 onError:function(e){rn('erro:'+e.data);},
-onStateChange:function(e){if(e.data===0)rn('fim');if(e.data===1)rn('tocando');if(e.data===2)rn('pausa');}}});}
+onStateChange:function(e){rn('estado:'+e.data);if(e.data===0)rn('fim');if(e.data===1)rn('tocando');if(e.data===2)rn('pausa');}}});}
+document.addEventListener('visibilitychange',function(){rn('pagina:'+document.visibilityState);});
+window.addEventListener('blur',function(){rn('pagina:sem-foco');});
+window.addEventListener('pagehide',function(){rn('pagina:escondida');});
 </script></body></html>`;
   return (
     <View style={{ flex: 1 }} onTouchStart={() => ((ultimoToque.current = Date.now()), pararRetomada())}>
     <WebView
       ref={web}
       key={`${videoId}-${geracao}`}
-      onRenderProcessGone={recarregar}
-      onContentProcessDidTerminate={recarregar}
+      onRenderProcessGone={() => (anotarClipe('navegador do clipe caiu'), mandarDiario('navegador caiu'), recarregar())}
+      onContentProcessDidTerminate={() => (anotarClipe('navegador do clipe caiu (ios)'), recarregar())}
       source={{ html, baseUrl: `https://${SITE}` }}
       style={{ flex: 1, backgroundColor: '#000' }}
       allowsInlineMediaPlayback
@@ -219,6 +260,13 @@ onStateChange:function(e){if(e.data===0)rn('fim');if(e.data===1)rn('tocando');if
       onMessage={(e) => {
         const m = String(e.nativeEvent.data || '');
         if (m.startsWith('t:')) return void parouEm.set(videoId, parseFloat(m.slice(2)) || 0);
+        if (m !== 'tocando' && m !== 'pausa' && m !== 'fim') anotarClipe(`yt ${m} em ${Math.round(parouEm.get(videoId) || 0)}s`);
+        if (m === 'pausa') {
+          const toque = Date.now() - ultimoToque.current;
+          anotarClipe(`pausa em ${Math.round(parouEm.get(videoId) || 0)}s (último toque há ${Math.round(toque / 1000)}s)`);
+          // Pausou sem a pessoa tocar: manda o diário daqui a 10 s (já com o que a retomada fez).
+          if (toque > 2500) setTimeout(() => mandarDiario('pausou sozinho'), 10000);
+        }
         if (m === 'fim') (parouEm.delete(videoId), fim.current && fim.current());
         if (m === 'travou') return void recarregar();
         if (m.startsWith('erro:')) {
@@ -452,6 +500,12 @@ export function ClipesFloat({ bottom = 150 }) {
   const rotSite = PIP.useVideoRotate(Platform.OS === 'web' && clipeNaJanela, { celularNoSite: true });
   const rotCel = PIP.useGiroSoDoClipe(Platform.OS !== 'web' && clipeNaJanela);
   const rot = Platform.OS === 'web' ? rotSite : rotCel;
+  // Diário: o que muda na janela do clipe (tela cheia, minimizado, parado pelo app...).
+  useEffect(() => {
+    if (ab.indice == null) return;
+    anotarClipe(`janela: cheia=${!!rot.full} mini=${mini} parado=${parado} grande=${grande} comercial=${comercial}`);
+    if (parado) setTimeout(() => mandarDiario('o app parou o clipe'), 1500);
+  }, [!!rot.full, mini, parado, grande, comercial]);
   useEffect(() => {
     setI(ab.indice);
     setGrande(false);
