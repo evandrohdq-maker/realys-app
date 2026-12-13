@@ -1,9 +1,9 @@
 // Painel do administrador: crescimento do Realyz mês a mês e o preço da publicidade (Turbinar).
 // O servidor sugere o preço pelo público ativo, pelos cliques nos anúncios e pelo crescimento
-// (server/src/crescimento.js). O preço só muda quando o administrador toca em "Aplicar".
+// (server/src/crescimento.js). No automático, o servidor aplica sozinho uma vez por mês, até o teto.
 import React, { useEffect, useState } from 'react';
-import { View, Alert, TouchableOpacity } from 'react-native';
-import { Text } from '../responsive';
+import { View, Alert, TouchableOpacity, Switch } from 'react-native';
+import { Text, TextInput } from '../responsive';
 import { serverOn, api } from '../api';
 import { colors, brl } from '../theme';
 import { Card, Row, Button, Chip, BarChart } from './ui';
@@ -27,7 +27,15 @@ export default function CrescimentoAdmin() {
   const [p, setP] = useState(null);
   const [met, setMet] = useState('ativos');
   const [modelo, setModelo] = useState(false);
+  const [teto, setTeto] = useState('');
   const load = () => api('GET', '/admin/crescimento').then(setP).catch(() => setP(null));
+  const ajustar = (body) =>
+    api('PUT', '/admin/crescimento/config', body)
+      .then((x) => {
+        setP(x);
+        setTeto('');
+      })
+      .catch((e) => Alert.alert('Não foi possível mudar', e.message));
   useEffect(() => {
     if (serverOn()) load();
   }, []);
@@ -99,9 +107,34 @@ export default function CrescimentoAdmin() {
           {linha('Sugerido', `${brl(pub.sugerido.cpm)} / mil · ${brl(pub.sugerido.cpc)} / clique`, colors.primaryDark)}
           {pub.travado ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>O modelo pede {brl(pub.alvo)}, mas sobe no máximo 25% por vez para não assustar quem já anuncia.</Text> : null}
         </View>
-        <Row style={{ marginTop: 8 }}>
-          <Button small title={igual ? 'Preço já está em dia' : 'Aplicar preço sugerido'} disabled={igual} onPress={aplicar} />
+        <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>
+          <View style={{ flex: 1, paddingRight: 8 }}>
+            <Text style={{ color: colors.text, fontWeight: '700' }}>Preço automático</Text>
+            <Text style={{ color: colors.muted, fontSize: 12 }}>{p.config.auto ? 'Todo mês o Realyz aplica sozinho o preço sugerido.' : 'Desligado: o preço só muda quando você aplicar.'}</Text>
+          </View>
+          <Switch value={!!p.config.auto} onValueChange={(v) => ajustar({ auto: v })} accessibilityLabel="Preço automático" />
         </Row>
+        <Row style={{ marginTop: 8, alignItems: 'center' }}>
+          <Text style={{ color: colors.muted, flex: 1 }}>Teto por mil: {brl(p.config.teto)}</Text>
+          <TextInput value={teto} onChangeText={setTeto} placeholder="Novo teto" placeholderTextColor={colors.muted} keyboardType="decimal-pad" maxLength={6} style={{ width: 90, backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 8, paddingVertical: 6, color: colors.text }} />
+          <View style={{ width: 6 }} />
+          <Button small variant="light" title="Salvar" disabled={!teto} onPress={() => ajustar({ teto: Number(teto.replace(',', '.')) })} />
+        </Row>
+        {!p.config.auto ? (
+          <Row style={{ marginTop: 8 }}>
+            <Button small title={igual ? 'Preço já está em dia' : 'Aplicar preço sugerido'} disabled={igual} onPress={aplicar} />
+          </Row>
+        ) : null}
+        {p.config.historico.length ? (
+          <View style={{ marginTop: 8 }}>
+            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12.5 }}>Mudanças de preço</Text>
+            {p.config.historico.slice(0, 6).map((h) => (
+              <Text key={h.em} style={{ color: colors.muted, fontSize: 12 }}>
+                {new Date(h.em).toLocaleDateString('pt-BR')} · {brl(h.de.cpm)} → {brl(h.para.cpm)} por mil · {h.auto ? 'automático' : 'manual'} ({h.faixa})
+              </Text>
+            ))}
+          </View>
+        ) : null}
 
         <Text style={{ fontWeight: '700', color: colors.text, marginTop: 12 }}>Valor de cada horário (por mil visualizações)</Text>
         {pub.horarios.suficiente ? (
@@ -127,7 +160,7 @@ export default function CrescimentoAdmin() {
             <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 6 }}>2. Ajustes (com pelo menos 1.000 anúncios vistos):</Text>
             <Text style={{ color: colors.muted, fontSize: 12.5, marginLeft: 8 }}>• 2% ou mais de cliques: +15% · de 1% a 2%: +5% · menos de 0,3%: −10%</Text>
             <Text style={{ color: colors.muted, fontSize: 12.5, marginLeft: 8 }}>• Público cresceu 20% ou mais em 30 dias: +10%</Text>
-            <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 6 }}>3. Trava: muda no máximo 25% por vez, entre {brl(p.modelo.piso)} e {brl(p.modelo.teto)} por mil.</Text>
+            <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 6 }}>3. Trava: muda no máximo 25% por vez, entre {brl(p.modelo.piso)} e o teto de {brl(p.modelo.teto)} por mil. Referência: o Meta cobra de R$ 8 a R$ 20 em Reels e Stories.</Text>
             <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 6 }}>4. Clique: 5% do preço por mil (R$ 12 → R$ 0,60).</Text>
             <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 6 }}>5. Horário: público da hora dividido pela média do dia, de 0,6× a 1,6×.</Text>
           </View>

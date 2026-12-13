@@ -403,6 +403,7 @@ export function createApp(cfg) {
       deps.gravador.limpar();
       deps.espacos.limpar();
       deps.privacidade.varrer(); // roda de hora em hora (prazos vencidos)
+      deps.crescimento.automatico(); // preço da publicidade: uma vez por mês
     } catch (e) {}
   }, 60000);
   if (crmTimer.unref) crmTimer.unref();

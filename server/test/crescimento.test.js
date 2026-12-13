@@ -46,7 +46,7 @@ test('quem usa o app conta no painel; só o administrador vê; o preço sugerido
   assert.equal(p.publicidade.sugerido.cpc, 0.6);
   assert.equal(p.publicidade.horarios.horas.length, 24);
 
-  // Modelo isolado: 3.000 ativos (faixa Cidade, R$ 15), público dobrou (+10%) e 2,5% de cliques (+15%).
+  // Modelo isolado: 3.000 ativos (faixa Cidade, R$ 14), público dobrou (+10%) e 2,5% de cliques (+15%).
   const t = Date.now();
   const ins = app.db.prepare('INSERT OR IGNORE INTO atividade (dia, user_id, horas) VALUES (?,?,?)');
   app.db.exec('BEGIN');
@@ -60,7 +60,7 @@ test('quem usa o app conta no painel; só o administrador vê; o preço sugerido
   const s = c.sugerir(t);
   assert.equal(s.faixa.nome, 'Cidade');
   assert.deepEqual(s.ajustes.map((x) => x.pct).sort(), [10, 15]);
-  assert.equal(s.alvo, 18.75); // R$ 15 + 25%
+  assert.equal(s.alvo, 17.5); // R$ 14 + 25%
   assert.equal(s.sugerido.cpm, 15); // trava: no máximo 25% acima dos R$ 12 de hoje
   assert.equal(s.travado, true);
   assert.equal(s.sugerido.cpc, 0.75);
@@ -76,6 +76,23 @@ test('quem usa o app conta no painel; só o administrador vê; o preço sugerido
   assert.equal(r.agora.cpm, 15);
   const tv = app.db.prepare("SELECT valor FROM parametros WHERE chave = 'turbinar'").get();
   assert.equal(JSON.parse(tv.valor).cpm, 1500);
-  // Na próxima vez, sobe de novo até o alvo (R$ 18,75 → R$ 18,80 arredondado).
-  assert.equal(c.sugerir(t).sugerido.cpm, 18.8);
+  // Na próxima vez, sobe de novo até o alvo (R$ 17,50).
+  assert.equal(c.sugerir(t).sugerido.cpm, 17.5);
+
+  // Teto: o administrador baixa para R$ 16 e o sugerido para no teto.
+  const cf = await call('PUT', '/admin/crescimento/config', adm.accessToken, { teto: 16 });
+  assert.equal(cf.config.teto, 16);
+  assert.equal(c.sugerir(t).sugerido.cpm, 16);
+  await assert.rejects(call('PUT', '/admin/crescimento/config', adm.accessToken, { teto: 2 }), (e) => e.status === 400);
+
+  // Automático: aplica sozinho uma vez no mês e guarda no histórico; no mesmo mês não repete.
+  const auto1 = c.automatico(t);
+  assert.equal(auto1.agora.cpm, 16);
+  assert.equal(c.automatico(t), null);
+  const h = c.painel(t).config.historico;
+  assert.equal(h[0].auto, true);
+  assert.equal(h[1].auto, false);
+  // Desligado: não mexe.
+  await call('PUT', '/admin/crescimento/config', adm.accessToken, { auto: false, teto: 26 });
+  assert.equal(c.automatico(t + 40 * DIA), null);
 });

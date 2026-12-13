@@ -7,11 +7,14 @@
 // 3. Modelo de preço da publicidade (CPM = preço a cada 1.000 visualizações):
 //    a) Faixa pelo público: pessoas ativas nos últimos 30 dias.
 //    b) Ajustes: cliques nos anúncios (CTR) e crescimento do público contra os 30 dias anteriores.
-//    c) Trava: no máximo 25% de mudança por vez sobre o preço atual, entre R$ 8 e R$ 50.
+//    c) Trava: no máximo 25% de mudança por vez sobre o preço atual, entre R$ 8 e o teto (R$ 26,
+//       o administrador muda no painel). Referência 2026: Meta cobra R$ 8 a R$ 20 em Reels/Stories
+//       e R$ 15 a R$ 35 no Feed.
 //    d) Clique (CPC) = 5% do CPM (R$ 12 → R$ 0,60, a mesma proporção de hoje).
 //    e) Valor de cada horário: público médio da hora ÷ média do dia (de 0,6× a 1,6×).
-//    O preço só muda quando o administrador aplica a sugestão.
-import { now } from './http.js';
+//    Automático (ligado por padrão): no 1º uso de cada mês o servidor aplica a sugestão sozinho e
+//    guarda no histórico. O administrador pode desligar e aplicar na mão.
+import { fail, now } from './http.js';
 import { TURBINAR_PADRAO } from './routes/turbinar.js';
 
 const DIA = 86400000;
@@ -23,10 +26,10 @@ const inicioMesBR = (ano, mes) => Date.UTC(ano, mes, 1) + BR; // mes de 0 a 11 (
 export const MODELO = {
   faixas: [
     { ate: 2000, cpm: 1200, nome: 'Piloto' },
-    { ate: 10000, cpm: 1500, nome: 'Cidade' },
-    { ate: 50000, cpm: 2000, nome: 'Região' },
-    { ate: 200000, cpm: 2800, nome: 'Estado' },
-    { ate: null, cpm: 3800, nome: 'Nacional' },
+    { ate: 10000, cpm: 1400, nome: 'Cidade' },
+    { ate: 50000, cpm: 1800, nome: 'Região' },
+    { ate: 200000, cpm: 2200, nome: 'Estado' },
+    { ate: null, cpm: 2600, nome: 'Nacional' },
   ],
   ctr: [
     { min: 0.02, pct: 15, texto: 'Muitos cliques nos anúncios (2% ou mais)' },
@@ -37,7 +40,7 @@ export const MODELO = {
   crescimento: { min: 0.2, pct: 10, texto: 'Público cresceu 20% ou mais em 30 dias' },
   passoMax: 0.25,
   piso: 800,
-  teto: 5000,
+  teto: 2600,
   cpcPct: 0.05,
   horaFator: [0.6, 1.6],
   minDadosHora: 50,
@@ -67,6 +70,14 @@ export function makeCrescimento(db) {
 
   const n = (sql, ...a) => db.prepare(sql).get(...a).n || 0;
   const ativos = (de, ate) => n('SELECT COUNT(DISTINCT user_id) AS n FROM atividade WHERE dia >= ? AND dia < ?', diaBR(de), diaBR(ate));
+
+  // Configuração da publicidade: automático, teto e histórico das mudanças de preço.
+  const config = () => {
+    const row = db.prepare("SELECT valor FROM parametros WHERE chave = 'publicidade'").get();
+    return { auto: true, teto: MODELO.teto, ultimaAuto: null, historico: [], ...(row ? JSON.parse(row.valor) : {}) };
+  };
+  const salvarConfig = (c) =>
+    db.prepare("INSERT INTO parametros (chave, valor, updated_at) VALUES ('publicidade', ?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor, updated_at = excluded.updated_at").run(JSON.stringify(c), now());
 
   const precosAtuais = () => {
     const row = db.prepare("SELECT valor FROM parametros WHERE chave = 'turbinar'").get();
@@ -128,7 +139,8 @@ export function makeCrescimento(db) {
     const bruto = faixa.cpm * (1 + ajustes.reduce((a, x) => a + x.pct, 0) / 100);
     const trava = [atual.cpm * (1 - MODELO.passoMax), atual.cpm * (1 + MODELO.passoMax)];
     let cpm = Math.min(trava[1], Math.max(trava[0], bruto));
-    cpm = Math.min(MODELO.teto, Math.max(MODELO.piso, Math.round(cpm / 10) * 10));
+    const teto = config().teto;
+    cpm = Math.min(teto, Math.max(MODELO.piso, Math.round(cpm / 10) * 10));
     const travado = Math.abs(cpm - Math.round(bruto / 10) * 10) >= 10;
     const cpc = Math.max(10, Math.round(cpm * MODELO.cpcPct));
     const hs = horarios(t);
@@ -161,25 +173,64 @@ export function makeCrescimento(db) {
         empresasRede: n('SELECT COUNT(*) AS n FROM companies WHERE desconto_prestador_pct > 0'),
       },
       publicidade: sugerir(t),
-      modelo: { ...MODELO, faixas: MODELO.faixas.map((f) => ({ ...f, cpm: f.cpm / 100 })), piso: MODELO.piso / 100, teto: MODELO.teto / 100 },
+      config: (({ auto, teto, ultimaAuto, historico }) => ({ auto, teto: teto / 100, ultimaAuto, historico }))(config()),
+      modelo: { ...MODELO, faixas: MODELO.faixas.map((f) => ({ ...f, cpm: f.cpm / 100 })), piso: MODELO.piso / 100, teto: config().teto / 100 },
     };
   };
 
-  const aplicar = (t = now()) => {
+  const aplicar = (t = now(), { auto = false } = {}) => {
     const s = sugerir(t);
     const atual = precosAtuais();
     const novo = { cpm: atual.cpm, cpc: atual.cpc, minDia: atual.minDia, pacotes: atual.pacotes, dias: atual.dias, maxDias: atual.maxDias };
     novo.cpm = Math.round(s.sugerido.cpm * 100);
     novo.cpc = Math.round(s.sugerido.cpc * 100);
     db.prepare("INSERT INTO parametros (chave, valor, updated_at) VALUES ('turbinar', ?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor, updated_at = excluded.updated_at").run(JSON.stringify(novo), now());
+    const c = config();
+    c.historico = [{ em: t, de: s.atual, para: s.sugerido, auto, faixa: s.faixa.nome }, ...(c.historico || [])].slice(0, 24);
+    if (auto) c.ultimaAuto = t;
+    salvarConfig(c);
     return { antes: s.atual, agora: s.sugerido };
   };
 
-  return { marcar, painel, sugerir, aplicar };
+  // Automático: uma vez por mês (horário de Brasília). Se o preço sugerido for o mesmo, só marca o mês.
+  const automatico = (t = now()) => {
+    const c = config();
+    if (!c.auto) return null;
+    const mesAgora = diaBR(t).slice(0, 7);
+    if (c.ultimaAuto && diaBR(c.ultimaAuto).slice(0, 7) === mesAgora) return null;
+    const s = sugerir(t);
+    if (s.atual.cpm === s.sugerido.cpm && s.atual.cpc === s.sugerido.cpc) {
+      salvarConfig({ ...c, ultimaAuto: t });
+      return null;
+    }
+    return aplicar(t, { auto: true });
+  };
+
+  const ajustar = ({ auto, teto }) => {
+    const c = config();
+    if (typeof auto === 'boolean') c.auto = auto;
+    if (teto != null) {
+      const v = Math.round(Number(teto) * 100);
+      if (!(v >= MODELO.piso && v <= 10000)) throw Object.assign(new Error('O teto vai de R$ 8 a R$ 100 por mil.'), { status: 400 });
+      c.teto = v;
+    }
+    salvarConfig(c);
+    return painel();
+  };
+
+  return { marcar, painel, sugerir, aplicar, automatico, ajustar };
 }
 
 export default function crescimentoRoutes(r, { crescimento }) {
   r.get('/admin/crescimento', () => crescimento.painel(), { auth: 'admin' });
   // POST: o analista (só leitura) não chega aqui.
   r.post('/admin/crescimento/aplicar-preco', () => crescimento.aplicar(), { auth: 'admin' });
+  r.put('/admin/crescimento/config', ({ body }) => {
+    try {
+      return crescimento.ajustar({ auto: body.auto, teto: body.teto });
+    } catch (e) {
+      if (e.status) fail(e.status, e.message);
+      throw e;
+    }
+  }, { auth: 'admin' });
 }
