@@ -24,9 +24,30 @@ export function notaRankBonus(p, done90) {
   if (!notas) return 0;
   return NOTA_BONUS.rankMax * Math.min(1, notas / Math.max(1, done90 || notas));
 }
-// Desconto do prestador: quem registrou nota de serviço nos últimos 90 dias ganha 10% nas compras das
-// lojas do Realyz. Regra para os lojistas: o desconto sai da parte da loja (ela ganha o fluxo de compras
-// dos prestadores); a taxa do Realyz continua sobre o preço cheio.
-export const DESCONTO_PRESTADOR_PCT = 10;
-export const temDescontoPrestador = (state) => !!(state && state.myProvider && state.myProvider.notas90 > 0);
-export const temSeloNota = (p) => !!(p && p.notas90 > 0);
+// Desconto do prestador (lojas parceiras):
+// 1. A loja escolhe participar ("Parceira do prestador") e o desconto, de 5% a 10%.
+// 2. Sai da parte da loja; a taxa do Realyz continua sobre o preço cheio.
+// 3. Limite de R$ 100 de desconto por mês para cada prestador (evita revenda).
+// 4. Mercado e comida ficam de fora, a não ser que a própria loja ligue.
+// Vale por 90 dias depois da última nota de serviço registrada.
+export const DESCONTO = { min: 5, max: 10, limiteMes: 100 };
+export const DESCONTO_PRESTADOR_PCT = DESCONTO.max;
+const mesAtual = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}`; };
+// Situação do desconto: com o servidor, a que ele mandou; na demonstração, pela nota e pelo uso do mês.
+export function descontoPrestador(state) {
+  if (state && state.user && state.user.serverId) {
+    const s = state.descontoPrestadorSrv;
+    return s ? { ativo: !!s.ativo, restante: s.restante || 0, usado: s.usadoMes || 0 } : { ativo: false, restante: 0, usado: 0 };
+  }
+  const ativo = !!(state && state.myProvider && state.myProvider.notas90 > 0);
+  const u = state && state.descontoPrestadorUsado;
+  const usado = u && u.mes === mesAtual() ? u.valor : 0;
+  return { ativo, restante: ativo ? Math.max(0, DESCONTO.limiteMes - usado) : 0, usado };
+}
+export const temDescontoPrestador = (state) => descontoPrestador(state).ativo;
+export const usoDoMes = (state, valor) => {
+  const u = state.descontoPrestadorUsado;
+  const base = u && u.mes === mesAtual() ? u.valor : 0;
+  return { mes: mesAtual(), valor: +(base + valor).toFixed(2) };
+};
+export const temSeloNota = (p) => !!(p && (p.notas90 > 0 || p.seloNota));

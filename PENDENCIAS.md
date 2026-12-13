@@ -586,15 +586,14 @@ com a taxa do Realyz ao ser paga), Listas de clientes e Guia do negócio (horár
 - [ ] Contar visualizações do catálogo e transmissões abertas no servidor; o "sair" da transmissão
       ser lido sozinho na resposta do cliente.
 
-## Nota de serviço do prestador (13/12/2026) — falta no servidor
+## Nota de serviço do prestador (13/12/2026)
 
-Feito no app: no serviço concluído pelo Realyz, o prestador registra a NFS-e do MEI (chave de 50
-números do Emissor Nacional, ou número da nota municipal) e ganha: 10% de desconto nas compras das
-lojas do Realyz (bancado pela loja, não pelo Realyz: a taxa do Realyz segue sobre o preço cheio),
-selo "Nota emitida", bônus no ranking (até +0,10, que só pesa junto com boa avaliação), 1 h de boost
-grátis e 150 pontos por nota.
-- [ ] Guardar as notas no servidor e contar só as dos últimos 90 dias (hoje não vencem no celular).
-- [ ] Aplicar o desconto de 10% também nas compras de verdade (finalizarCompra / commerce.js), com a
-      taxa do Realyz calculada sobre o preço cheio e o desconto saindo do repasse da loja.
+Feito (app e servidor): no serviço concluído e pago pelo Realyz, o prestador registra a NFS-e do MEI
+(chave de 50 números ou número da nota municipal; POST /calls/:id/nota). Ganha selo "Nota emitida",
+1 h no topo da lista de próximos e, por 90 dias, desconto nas lojas "Parceira do prestador": a loja
+escolhe participar e o desconto (5% a 10%, PATCH /companies/me descontoPrestador); sai da parte da loja,
+a comissão do Realyz segue sobre o preço cheio; cada prestador usa até R$ 100 de desconto por mês;
+mercado e comida só entram se a loja ligar. Teste: server/test/nota-servico.test.js.
 - [ ] Conferir a chave da NFS-e na consulta pública do Sistema Nacional antes de dar o bônus.
-- [ ] Pôr a regra do desconto do prestador no Termo de Adesão dos lojistas (nova versão do termo).
+- [ ] Pôr a regra "Parceira do prestador" no Termo de Adesão dos lojistas (nova versão do termo).
+- [ ] Pontos do prestador por nota no servidor (hoje só na demonstração).

@@ -234,6 +234,9 @@ export function StoreRow({ s, onPress, extra }) {
           {s.shipsBrazil ? ' · envia p/ todo o Brasil' : ''}
         </Text>
         {s.ilustrativa ? <SeloIlustrativa style={{ marginTop: 4 }} /> : <TrustLine s={s} />}
+        {s.descontoPrestador ? (
+          <Text style={{ color: colors.success, fontSize: 11.5, fontWeight: '700', marginTop: 3 }} numberOfLines={1}>🧾 Parceira do prestador · {s.descontoPrestador}% com nota de serviço</Text>
+        ) : null}
         {extra}
       </View>
       {s.sponsored ? <Badge label="Patrocinado" color={colors.sponsored} /> : s.recommended ? <Badge label="Recomendado" /> : null}

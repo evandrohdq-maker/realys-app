@@ -4,7 +4,8 @@
 // 3. Chamados: aceitar ou recusar (recusar devolve a taxa ao cliente e não pune), a caminho, chegou, concluído.
 // Aceitar e concluir pedem a confirmação do rosto quando o servidor exige.
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Alert, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Alert, TouchableOpacity, StyleSheet, Linking } from 'react-native';
+import { EMISSOR_NACIONAL_URL, validarNota } from '../notaServico';
 import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
@@ -15,7 +16,7 @@ import { Card, Row, Button, Badge, Input, Chip } from './ui';
 import FaceCheck from './FaceCheck';
 import { profConfig, buscarProfissoes, profissaoPorKey, infoProfissao } from '../providerSegments';
 import ProfissaoBusca, { FuncoesTags, ProfissaoInfo, MeiGuia } from './ProfissaoBusca';
-import { conectado, carregarCarteira } from '../serverShop';
+import { conectado, carregarCarteira, carregarDescontoPrestador } from '../serverShop';
 import { rolesDoServidor } from '../serverAuth';
 import { aCada } from '../ritmo';
 
@@ -286,6 +287,7 @@ export default function ServerProviderPanel() {
               Taxa de visita {brl(c.visitFee)} ({c.visitState === 'liberada' ? 'liberada para você' : c.visitState === 'devolvida' ? 'devolvida ao cliente' : 'retida até o cliente confirmar a visita'})
             </Text>
           ) : null}
+          {c.status === 'Concluído' ? <NotaServico c={c} onSaved={(call) => { setCalls((l) => l.map((x) => (x.id === call.id ? call : x))); carregarDescontoPrestador(dispatch).catch(() => {}); }} /> : null}
           {NEXT[c.status] ? (
             <Row style={{ marginTop: 6 }}>
               <Button small title={LABEL[NEXT[c.status]]} onPress={() => mudar(c, NEXT[c.status])} />
@@ -312,6 +314,40 @@ export default function ServerProviderPanel() {
         onClose={() => setFace(null)}
       />
     </Card>
+  );
+}
+
+// Nota de serviço do serviço concluído: o prestador emite a NFS-e do MEI no Emissor Nacional e
+// registra a chave aqui. Bônus: selo "Nota emitida", 1 h no topo da lista de próximos e desconto
+// nas lojas parceiras (5% a 10%, até R$ 100 por mês) por 90 dias.
+function NotaServico({ c, onSaved }) {
+  const [chave, setChave] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (c.nota) return <Text style={{ color: colors.success, fontSize: 12.5, fontWeight: '700', marginTop: 4 }}>🧾 Nota de serviço registrada · bônus recebido</Text>;
+  const salvar = async () => {
+    if (!validarNota(chave).ok) return Alert.alert('Nota não reconhecida', 'Digite a chave de acesso da NFS-e (50 números) ou o número da nota.');
+    setBusy(true);
+    try {
+      const r = await api('POST', `/calls/${c.id}/nota`, { chave });
+      onSaved(r.call);
+      Alert.alert('Nota registrada 🧾', `Selo "Nota emitida", 1 h no topo da lista de próximos e desconto nas lojas parceiras (até ${brl(r.desconto ? r.desconto.limiteMesCents / 100 : 100)} por mês).`);
+    } catch (e) {
+      Alert.alert('Não foi possível registrar', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ marginTop: 6, padding: 10, borderRadius: 12, backgroundColor: colors.cardAlt }}>
+      <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>🧾 Registre a nota de serviço</Text>
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Ganha selo, 1 h no topo da lista e desconto nas lojas parceiras (5% a 10%, até R$ 100 por mês).</Text>
+      <TextInput value={chave} onChangeText={setChave} placeholder="Chave da NFS-e (50 números) ou número da nota" placeholderTextColor={colors.muted} keyboardType="number-pad" maxLength={60} style={{ backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, marginTop: 6 }} />
+      <Row style={{ marginTop: 6 }}>
+        <Button small variant="light" title="Abrir o emissor" onPress={() => Linking.openURL(EMISSOR_NACIONAL_URL)} />
+        <View style={{ width: 8 }} />
+        <Button small title={busy ? 'Aguarde…' : 'Registrar nota'} disabled={busy || !chave.trim()} onPress={salvar} />
+      </Row>
+    </View>
   );
 }
 

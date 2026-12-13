@@ -91,7 +91,7 @@ export const watchedToday = (log) => {
 export const initialPoints = 60; // pontos de avaliações anteriores (demonstração)
 
 // Quanto dos créditos promocionais vale no carrinho agora: { off, used: { [creditId]: valor } }.
-import { temDescontoPrestador, DESCONTO_PRESTADOR_PCT } from './notaServico';
+import { descontoPrestador } from './notaServico';
 
 export function promoDiscount(state, lines) {
   const used = {};
@@ -109,11 +109,18 @@ export function promoDiscount(state, lines) {
       }
     });
   // Prestador com nota de serviço pelo Realyz: 10% bancados pela loja (src/notaServico.js).
+  // Só nas lojas parceiras (a loja escolhe de 5% a 10%) e até o limite de R$ 100 no mês.
   let prestador = 0;
-  if (temDescontoPrestador(state)) {
+  const dp = descontoPrestador(state);
+  if (dp.ativo && dp.restante > 0) {
+    let resta = dp.restante;
     Object.keys(left).forEach((sid) => {
-      const v = +((left[sid] * DESCONTO_PRESTADOR_PCT) / 100).toFixed(2);
+      const st = (state.stores || []).find((x) => x.id === sid);
+      const pct = (st && st.descontoPrestador) || 0;
+      if (!pct || resta <= 0) return;
+      const v = +Math.min(resta, (left[sid] * pct) / 100).toFixed(2);
       left[sid] -= v;
+      resta -= v;
       prestador += v;
     });
     off += prestador;

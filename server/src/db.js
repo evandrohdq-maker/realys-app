@@ -2106,6 +2106,22 @@ const MIGRATIONS = [
   ALTER TABLE users ADD COLUMN google_sub TEXT;
   CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL;
   `,
+  // Nota de serviço do prestador (NFS-e do MEI registrada num serviço concluído pelo Realyz) e
+  // desconto do prestador nas lojas parceiras (a loja liga e escolhe 5% a 10%; bancado pela loja).
+  `
+  CREATE TABLE service_notas (
+    id TEXT PRIMARY KEY,
+    call_id TEXT NOT NULL UNIQUE REFERENCES service_calls(id),
+    provider_id TEXT NOT NULL REFERENCES users(id),
+    chave TEXT NOT NULL,
+    tipo TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX service_notas_provider ON service_notas(provider_id, created_at);
+  ALTER TABLE providers ADD COLUMN nota_boost_until INTEGER;
+  ALTER TABLE companies ADD COLUMN desconto_prestador_pct INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE orders ADD COLUMN desconto_prestador INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export function openDb(file) {
