@@ -90,6 +90,8 @@ test('anúncio no lugar certo: classe, área por cidade e raio, idade e interess
   assert.deepEqual(await ids(`lugar=comida&lat=${PF.lat}&lng=${PF.lng}&cidade=Passo%20Fundo`), []);
   // Carrinho e pagamento: nenhum anúncio.
   assert.deepEqual(await ids(`lugar=carrinho&lat=${PF.lat}&lng=${PF.lng}&cidade=Passo%20Fundo`), []);
+  // Notícias: nenhum anúncio (os anúncios ficam no feed do Início).
+  assert.deepEqual(await ids(`lugar=noticias&lat=${PF.lat}&lng=${PF.lng}&cidade=Passo%20Fundo`), []);
   // Lugar de passeio (Início) aceita qualquer classe.
   assert.deepEqual(await ids(`lugar=inicio&lat=${PF.lat}&lng=${PF.lng}&cidade=passo fundo`), [hosp.id]);
 
@@ -103,4 +105,19 @@ test('anúncio no lugar certo: classe, área por cidade e raio, idade e interess
   // Viu uma vez: não aparece de novo para a mesma pessoa.
   await call('POST', `/turbinar/${filtroInt.id}/evento`, ver.accessToken, { tipo: 'view' });
   assert.ok(!(await ids('lugar=inicio')).includes(filtroInt.id));
+
+  // Variedade: viu um de comida hoje → nos lugares de passeio não vem outro de comida nas próximas 24 h;
+  // hospedagem (outra classe) continua aparecendo.
+  const outraComida = await call('POST', '/turbinar', rest.accessToken, { alvo: 'c4', classe: 'comida', objetivo: 'cliques', porDia: 5, dias: 1 });
+  const inicio2 = await ids(`lugar=inicio&lat=${PF.lat}&lng=${PF.lng}&cidade=Passo%20Fundo`);
+  assert.ok(!inicio2.includes(outraComida.id));
+  assert.ok(inicio2.includes(hosp.id));
+  // Mas procurando comida, aparece (a pessoa está procurando aquilo).
+  assert.ok((await ids('lugar=comida')).includes(outraComida.id));
+
+  // O interesse vale só 2 dias: depois disso, o anúncio filtrado por interesse some.
+  const filtro2 = await call('POST', '/turbinar', rest.accessToken, { alvo: 'c5', classe: 'pets', objetivo: 'cliques', porDia: 5, dias: 1, publico: 'filtrado', interesses: ['hospedagem'] });
+  assert.ok((await ids('lugar=inicio')).includes(filtro2.id));
+  app.db.prepare('UPDATE interesses SET at = ? WHERE user_id = ?').run(Date.now() - 3 * 86400000, ver.user.id);
+  assert.ok(!(await ids('lugar=inicio')).includes(filtro2.id));
 });

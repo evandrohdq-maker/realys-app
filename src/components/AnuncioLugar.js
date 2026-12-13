@@ -1,7 +1,8 @@
 // Anúncio (Turbinar) num lugar do app: <AnuncioLugar lugar="inicio" />.
-// O servidor escolhe pela regra dos lugares (server/src/anuncios.js): nos lugares de passeio (Início,
-// Lives, Notícias, painel do prestador) entra qualquer classe; nos de procura (Hospedagem, Comida,
-// Serviços...) só a classe daquele assunto; carrinho, pagamento e conversas não têm anúncio.
+// O servidor escolhe pela regra dos lugares (server/src/anuncios.js): nos lugares de passeio (feed do
+// Início, Lives, painel do prestador) entra qualquer classe, variando os assuntos; nos de procura
+// (Hospedagem, Comida, Loja, Serviços...) só a classe daquele assunto; Notícias, carrinho, pagamento
+// e conversas não têm anúncio.
 // Mostra um cartão discreto com a marca "Patrocinado"; tocar abre o Reel. A visualização é contada
 // uma vez por pessoa (cobra o anunciante só pelo entregue).
 import React, { useEffect, useState } from 'react';

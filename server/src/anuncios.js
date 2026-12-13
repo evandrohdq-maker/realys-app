@@ -2,16 +2,19 @@
 //
 // Classe: o anunciante marca o que está anunciando (Comida, Hospedagem, Imóveis...).
 // Lugares do app:
-//   - passeio (a pessoa está só olhando): Início, Reels, Stories, Lives, Notícias, Músicas, perfis e o
-//     painel de trabalho dos prestadores → qualquer classe;
+//   - passeio (a pessoa está só olhando): feed do Início, Reels, Stories, Lives, Músicas, perfis e o
+//     painel de trabalho dos prestadores → qualquer classe, variando os assuntos;
 //   - procura (a pessoa está decidindo uma compra): Hospedagem, Imóveis, Comida, Loja, busca de
 //     serviços, Eventos, Transporte → só as classes daquele assunto (quem procura hospedagem não vê
 //     comercial de comida);
-//   - sem anúncio: carrinho, pagamento, conversas, biometria, socorro e corrida em andamento.
+//   - sem anúncio: Notícias, carrinho, pagamento, conversas, biometria, socorro e corrida em andamento.
 // Público: aberto (toda a rede na área escolhida) ou filtrado (idade e interesses).
 // Área: cidade + raio em km (até 15 km, e só dentro daquela cidade). Até 5 áreas.
-// Interesses: o Realyz anota as classes que cada pessoa procura (uma conta por dia e classe).
-// Cada pessoa vê o mesmo anúncio uma vez só (a visualização cobrada é única por pessoa).
+// Interesses: o Realyz anota as classes que cada pessoa procura, mas o interesse vale só por 2 dias
+// (não fica uma semana mostrando o mesmo assunto, como no Instagram).
+// Variedade: nos lugares de passeio, no máximo 1 anúncio de cada classe por pessoa a cada 24 h, e
+// nunca dois da mesma classe seguidos. Nos lugares de procura (a pessoa está procurando aquilo), vale
+// a classe do assunto. Cada pessoa vê o mesmo anúncio uma vez só.
 
 export const CLASSES = {
   comida: 'Comida',
@@ -30,7 +33,7 @@ export const CLASSES = {
   transporte: 'Transporte',
   outros: 'Outros',
 };
-export const PASSEIO = ['inicio', 'reels', 'stories', 'lives', 'noticias', 'musicas', 'perfil', 'prestador'];
+export const PASSEIO = ['inicio', 'reels', 'stories', 'lives', 'musicas', 'perfil', 'prestador'];
 export const PROCURA = {
   hospedagem: ['hospedagem'],
   imoveis: ['imoveis'],
@@ -40,10 +43,11 @@ export const PROCURA = {
   eventos: ['eventos', 'musica'],
   transporte: ['transporte'],
 };
-export const SEM_ANUNCIO = ['carrinho', 'pagamento', 'conversa', 'biometria', 'socorro', 'corrida'];
+export const SEM_ANUNCIO = ['carrinho', 'pagamento', 'conversa', 'biometria', 'socorro', 'corrida', 'noticias'];
 export const RAIO_MAX_KM = 15;
 export const MAX_AREAS = 5;
 const DIA = 86400000;
+export const INTERESSE_DIAS = 2;
 
 // Nome de cidade comparável: sem acento, minúsculo, sem espaços sobrando.
 export const cidadeChave = (s) =>
@@ -112,7 +116,7 @@ export function lerPublico(body, fail) {
 }
 
 export function makeAnuncios(db) {
-  const interessesDe = (userId) => new Set(db.prepare('SELECT classe FROM interesses WHERE user_id = ? AND n >= 1').all(userId).map((x) => x.classe));
+  const interessesDe = (userId, t = Date.now()) => new Set(db.prepare('SELECT classe FROM interesses WHERE user_id = ? AND n >= 1 AND at > ?').all(userId, t - INTERESSE_DIAS * DIA).map((x) => x.classe));
   // Procurou num lugar de procura: anota o interesse (uma vez por dia e classe).
   const anotar = (userId, lugar, t = Date.now()) => {
     const cls = PROCURA[lugar];
@@ -148,14 +152,21 @@ export function makeAnuncios(db) {
     if (!lugar || SEM_ANUNCIO.includes(lugar)) return [];
     const now = Date.now();
     const vistos = viewer ? new Set(db.prepare("SELECT boost_id FROM turbinar_eventos WHERE user_id = ? AND tipo = 'view'").all(viewer.id).map((x) => x.boost_id)) : new Set();
-    const interesses = viewer ? interessesDe(viewer.id) : new Set();
+    const interesses = viewer ? interessesDe(viewer.id, now) : new Set();
+    // Classes que a pessoa já viu nas últimas 24 h (para variar nos lugares de passeio).
+    const vistasHoje = new Set(
+      viewer ? db.prepare("SELECT DISTINCT t.classe FROM turbinar_eventos e JOIN turbinar t ON t.id = e.boost_id WHERE e.user_id = ? AND e.tipo = 'view' AND e.created_at > ?").all(viewer.id, now - DIA).map((x) => x.classe) : [],
+    );
+    const passeio = PASSEIO.includes(lugar);
     const where = ["status = 'ativo'", 'ends_at > ?'];
     const args = [now];
     if (tipo) where.push('alvo_tipo = ?'), args.push(tipo);
     return db
       .prepare(`SELECT * FROM turbinar WHERE ${where.join(' AND ')} ORDER BY RANDOM() LIMIT 60`)
       .all(...args)
-      .filter((b) => !vistos.has(b.id) && elegivel(b, viewer, { lugar, ponto, cidade, interesses }))
+      .filter((b) => !vistos.has(b.id) && (!passeio || !vistasHoje.has(b.classe)) && elegivel(b, viewer, { lugar, ponto, cidade, interesses }))
+      // Passeio: um de cada classe (variedade). Procura: pode repetir a classe do assunto.
+      .filter((b, i, l) => !passeio || l.findIndex((x) => x.classe === b.classe) === i)
       .slice(0, limite);
   };
 
