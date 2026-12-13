@@ -38,6 +38,8 @@ import ClassifyModal, { TagLine, LISTAS_PADRAO } from './ClassifyModal';
 import EmojiBar, { EmojiButton } from './EmojiBar';
 import { aCada } from '../ritmo';
 import Petalas from './Petalas';
+import { ConcluirNaMensagem } from './RelatorioServico';
+import { lerLinkConcluir } from '../relatorioServico';
 import { enviarMensagem, pendentesCom, onPendentes, tirarRecusadas } from '../mensagensPendentes';
 const hora = (t) => {
   const d = new Date(t);
@@ -453,7 +455,13 @@ export default function ChatServidor() {
                 {m.apagada ? (
                   <Text style={[st.text, { fontStyle: 'italic', opacity: 0.7 }, mine && { color: '#FBF8F1' }]}>🚫 Mensagem apagada</Text>
                 ) : m.efemera ? <LimitadaMsg m={m} mine={mine} onAbrir={() => abrirLimitada(m)} /> : m.media ? <MidiaMsg m={m} mine={mine} onTranscrito={load} onAbrir={() => abrirMidia(m)} /> : null}
-                {m.text && !m.apagada ? <Text style={[st.text, mine && { color: '#FBF8F1' }, m.media && { paddingHorizontal: 8, paddingTop: 4 }]}>{m.text}</Text> : null}
+                {/* QR Code do serviço mandado a distância: no lugar do link, o botão Concluir serviço. */}
+                {m.text && !m.apagada && lerLinkConcluir(m.text) ? (
+                  <>
+                    <Text style={[st.text, mine && { color: '#FBF8F1' }]}>{lerLinkConcluir(m.text).texto}</Text>
+                    <ConcluirNaMensagem callId={lerLinkConcluir(m.text).callId} token={lerLinkConcluir(m.text).token} mine={mine} />
+                  </>
+                ) : m.text && !m.apagada ? <Text style={[st.text, mine && { color: '#FBF8F1' }, m.media && { paddingHorizontal: 8, paddingTop: 4 }]}>{m.text}</Text> : null}
                 {/* Hora e, nas minhas, as pétalas: enviada, entregue, lida (douradas). */}
                 <View style={[st.rodape, m.media && { paddingHorizontal: 8, paddingBottom: 2 }]}>
                   {m.estrela ? <Ionicons name="star" size={11} color={mine ? '#F5C331' : '#C9A227'} style={{ marginRight: 4 }} /> : null}
