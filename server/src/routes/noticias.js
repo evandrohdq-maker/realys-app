@@ -42,6 +42,12 @@ export const FEEDS = {
     { url: 'https://olhardigital.com.br/feed/', source: 'Olhar Digital', max: 20, cat: 'tecnologia' },
     { url: 'https://tecnoblog.net/feed/', source: 'Tecnoblog', max: 20, cat: 'tecnologia' },
     { url: 'https://feeds.bbci.co.uk/portuguese/rss.xml', source: 'BBC News Brasil', max: 20, cat: 'mundo' },
+    // Negócios e startups (aba Negócios do app): empreendedorismo, MEI, startups e inovação.
+    { urls: ['https://startups.com.br/feed/'], source: 'Startups', max: 20, cat: 'negocios' },
+    { urls: ['https://www.startse.com/artigos/feed/', 'https://www.startse.com/feed/'], source: 'StartSe', max: 20, cat: 'negocios' },
+    { urls: ['https://agenciasebrae.com.br/feed/'], source: 'Agência Sebrae', max: 20, cat: 'negocios' },
+    G1('economia/pme/', 'negocios'),
+    { urls: ['https://exame.com/negocios/feed/', 'https://exame.com/feed/'], source: 'Exame', max: 15, cat: 'negocios' },
   ],
   alertas: [{ url: 'https://apiprevmet3.inmet.gov.br/avisos/rss', source: 'INMET', livre: true }],
 };

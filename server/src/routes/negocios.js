@@ -11,14 +11,15 @@ import { moderateText } from '../moderacaoTexto.js';
 
 const DIA = 86400000;
 export const NEG_REEMBOLSO_HORAS = 48;
-const KINDS = ['imovel-venda', 'imovel-aluguel', 'veiculo-venda', 'veiculo-aluguel', 'maquina-venda', 'maquina-aluguel'];
+const KINDS = ['imovel-venda', 'imovel-aluguel', 'veiculo-venda', 'veiculo-aluguel', 'maquina-venda', 'maquina-aluguel', 'socio', 'investimento'];
 export const NEG_PLANOS = {
   imob10: { nome: 'Imobiliária', cents: 9900, limite: 10, setores: ['imoveis'] },
   imob40: { nome: 'Imobiliária Plus', cents: 19900, limite: 40, setores: ['imoveis'] },
   revenda: { nome: 'Revenda', cents: 9900, limite: 40, setores: ['veiculos', 'maquinas'] },
 };
-const setorDoTipo = (kind) => (/^imovel/.test(kind) ? 'imoveis' : /^maquina/.test(kind) ? 'maquinas' : 'veiculos');
-const precoContato = (kind) => (setorDoTipo(kind) === 'imoveis' ? 990 : 490);
+// Sociedade e investimento: quem procura sócio para o negócio e quem quer investir.
+const setorDoTipo = (kind) => (/^imovel/.test(kind) ? 'imoveis' : /^maquina/.test(kind) ? 'maquinas' : /^(socio|investimento)$/.test(kind) ? 'sociedade' : 'veiculos');
+const precoContato = (kind) => (['imoveis', 'sociedade'].includes(setorDoTipo(kind)) ? 990 : 490);
 
 export function makeNegocios({ db, wallet, hub }) {
   const plano = (userId) => {

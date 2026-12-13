@@ -433,7 +433,7 @@ function ReportSheet({ visible, onClose }) {
   );
 }
 
-function Article({ n, onClose }) {
+export function Article({ n, onClose }) {
   const insets = useSafeAreaInsets();
   // Compartilhar: a central do Realyz (mandar por mensagem para amigos e conversas) e, nela, "fora do
   // Realyz" (WhatsApp e outros; no computador, o menu do Realyz, não a janela do Windows).

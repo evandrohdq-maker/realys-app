@@ -14,9 +14,9 @@ export const NEG_PLANOS = [
 export const negPlano = (id) => NEG_PLANOS.find((p) => p.id === id) || null;
 
 // Setor de um tipo de anúncio.
-export const setorDoTipo = (kind) => (/^imovel/.test(kind) ? 'imoveis' : /^maquina/.test(kind) ? 'maquinas' : 'veiculos');
+export const setorDoTipo = (kind) => (/^imovel/.test(kind) ? 'imoveis' : /^maquina/.test(kind) ? 'maquinas' : /^(socio|investimento)$/.test(kind) ? 'sociedade' : 'veiculos');
 // Quanto custa liberar uma conversa (para quem não tem plano).
-export const precoContato = (kind) => (setorDoTipo(kind) === 'imoveis' ? TAXAS.contatoImovel.valor : TAXAS.contatoVeiculo.valor);
+export const precoContato = (kind) => (['imoveis', 'sociedade'].includes(setorDoTipo(kind)) ? TAXAS.contatoImovel.valor : TAXAS.contatoVeiculo.valor);
 // O plano contratado cobre este tipo de anúncio?
 export const planoCobre = (planId, kind) => {
   const p = negPlano(planId);

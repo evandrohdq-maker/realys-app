@@ -19,12 +19,14 @@ import { ChatModal, VideoCallModal } from './home/Social';
 import { AnunciarSheet, MyAds } from '../../components/NegociosAnunciar';
 import { SearchBar, GlobalResults } from '../../components/Search';
 import { bate } from '../../textMatch';
+import NoticiasNegocios from '../../components/NoticiasNegocios';
 
 // Setores da aba e os tipos de anúncio de cada um ([tipo, nome curto]).
 export const NEGOCIOS_GROUPS = [
   { key: 'imoveis', label: 'Imóveis', icon: 'home-outline', kinds: [['imovel-venda', 'Comprar'], ['imovel-aluguel', 'Alugar']] },
   { key: 'veiculos', label: 'Veículos', icon: 'car-sport-outline', kinds: [['veiculo-venda', 'Comprar'], ['carro-aluguel', 'Alugar']] },
   { key: 'maquinas', label: 'Máquinas', icon: 'construct-outline', kinds: [['maquina-venda', 'Comprar'], ['maquina-aluguel', 'Alugar']] },
+  { key: 'sociedade', label: 'Sociedade', icon: 'people-circle-outline', kinds: [['socio', 'Procuro sócio'], ['investimento', 'Quero investir']] },
 ];
 // Tipos de anúncio que pertencem à aba Negócios (o App usa para mandar os atalhos para cá).
 export const NEGOCIOS_KINDS = NEGOCIOS_GROUPS.flatMap((g) => g.kinds.map((k) => k[0]));
@@ -131,7 +133,7 @@ export default function NegociosScreen({ explore, navigate }) {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen>
         {abas}
-        <SearchBar value={q} onChangeText={(t) => (setQ(t), !t && setBuscou(''))} onSubmit={setBuscou} placeholder="Buscar imóvel, carro, máquina ou cidade" voicePrompt="O que você procura em Negócios?" />
+        <SearchBar value={q} onChangeText={(t) => (setQ(t), !t && setBuscou(''))} onSubmit={setBuscou} placeholder="Buscar imóvel, carro, máquina, sócio ou cidade" voicePrompt="O que você procura em Negócios?" />
         {busca ? (
           <>
             <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 8 }}>{list.length ? `${list.length} anúncio(s) com "${busca}" em imóveis, veículos e máquinas` : `Nenhum anúncio com "${busca}" em Negócios.`}</Text>
@@ -140,6 +142,8 @@ export default function NegociosScreen({ explore, navigate }) {
         ) : null}
 
         {busca ? null : <>
+        {/* Notícias importantes: startups, MEI, economia, inovação e negócios da região */}
+        <NoticiasNegocios />
         {/* Comprar ou alugar (só aparece quando o setor tem as duas opções) */}
         {g.kinds.length > 1 ? (
           <View style={st.pills}>

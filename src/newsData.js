@@ -18,6 +18,7 @@ export const NEWS_CATS = [
   { key: 'brasil', label: 'Brasil', icon: 'flag-outline' },
   { key: 'mundo', label: 'Mundo', icon: 'globe-outline' },
   { key: 'economia', label: 'Economia', icon: 'trending-up-outline' },
+  { key: 'negocios', label: 'Negócios e startups', icon: 'rocket-outline' },
   { key: 'agro', label: 'Agro', icon: 'leaf-outline' },
   { key: 'tecnologia', label: 'Tecnologia', icon: 'hardware-chip-outline' },
   { key: 'esportes', label: 'Esportes', icon: 'football-outline' },
