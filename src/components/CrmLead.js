@@ -14,8 +14,9 @@ import { useTeam, memberOf, roleOf } from '../team';
 import { antiDesvio } from '../moderation';
 import {
   crmStages, crmBoard, CRM_ORIGINS, CRM_LOST_REASONS, CRM_TEMPLATES, QUAL_STEPS, stageOf, stageIndex, qualDone, crmTemp, crmFee,
-  crmMove, crmSend, crmUpdate, crmRemove, crmQual, crmTaskAdd, crmTaskToggle, crmTaskRemove, crmReceive, crmSendCatalog, crmSendQuote, crmCallLog, crmAssign, crmPaid,
+  crmMove, crmSend, crmUpdate, crmRemove, crmQual, crmTaskAdd, crmTaskToggle, crmTaskRemove, crmReceive, crmSendCatalog, crmSendQuote, crmCallLog, crmAssign, crmPaid, crmSendCharge, crmChargePaid,
 } from '../crm';
+import { useCrmTools, chargeAdd, chargePaid, listToggleLead, listAdd, toggleOptOut } from '../crmTools';
 
 const dateTime = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const dayOf = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
@@ -34,13 +35,17 @@ export default function CrmLead({ lead, onClose }) {
   const [task, setTask] = useState('');
   const [call, setCall] = useState(null); // 'voz' | 'video'
   const [catalog, setCatalog] = useState(false);
+  const tools = useCrmTools();
+  const [charge, setCharge] = useState(null); // { desc, value }
+  const [newList, setNewList] = useState('');
   // Orçamento (prestador, aulas, online): visita + serviços do cadastro, com o valor de cada um.
   const [quote, setQuote] = useState(null); // [{ name, price: '80,00', on }]
   const openQuote = () => {
     const pv = state.myProvider || {};
     const unit = pv.priceUnit || 'visita';
     const base = [{ name: `Visita técnica`, price: '', on: true }, ...(pv.functions || ['Serviço']).map((f) => ({ name: f, price: pv.price ? String(pv.price).replace('.', ',') : '', on: false }))];
-    setQuote(base.map((x, i) => (i === 1 && pv.price ? { ...x, name: `${x.name} (por ${unit})`, on: true } : x)));
+    const fromCatalog = (tools.catalog.services || []).map((x) => ({ name: x.name, price: String(x.price).replace('.', ','), on: false }));
+    setQuote([...base.map((x, i) => (i === 1 && pv.price ? { ...x, name: `${x.name} (por ${unit})`, on: true } : x)), ...fromCatalog]);
   };
   const num = (v) => parseFloat(String(v || '').replace(/\./g, '').replace(',', '.')) || 0;
   const sendQuote = () => {
@@ -74,7 +79,7 @@ export default function CrmLead({ lead, onClose }) {
   const temp = crmTemp(lead);
   const owner = lead.owner ? memberOf(lead.owner) : null;
   const fee = crmFee(board, lead.value);
-  const products = board === 'empresa' ? (state.products || []).filter((p) => p.storeId === MY_COMPANY_ID).slice(0, 30) : [];
+  const products = board === 'empresa' ? (state.products || []).filter((p) => p.storeId === MY_COMPANY_ID && !tools.catalog.hidden.includes(p.id)).slice(0, 30) : [];
   const storeName = ((state.companies || []).find((c) => c.id === MY_COMPANY_ID) || {}).name || 'nossa loja';
 
   const send = (t) => {
@@ -121,6 +126,19 @@ export default function CrmLead({ lead, onClose }) {
     setPicked([]);
     setCatalog(false);
   };
+  const sendCharge = () => {
+    const v = num(charge.value);
+    if (!(v > 0)) return Alert.alert('Falta o valor', 'Digite quanto o cliente vai pagar.');
+    const c = chargeAdd({ lead, desc: charge.desc || lead.interest || 'Cobrança', value: v });
+    crmSendCharge(lead.id, { chargeId: c.id, desc: c.desc, value: v });
+    setCharge(null);
+  };
+  const markChargePaid = (m) =>
+    Alert.alert('Cobrança paga?', `${m.text} · ${brl(m.total)}\n\nO atendimento fecha com esse valor e o Realyz registra o fechamento.`, [
+      { text: 'Ainda não', style: 'cancel' },
+      { text: 'Foi paga', onPress: () => { chargePaid(m.chargeId); crmChargePaid(lead.id, m.chargeId); } },
+    ]);
+  const myLists = tools.lists;
   const contact = { name: lead.client, photo: null };
 
   return (
@@ -198,6 +216,26 @@ export default function CrmLead({ lead, onClose }) {
                     <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 4 }}>O cliente aceita e paga pelo Realyz, com a Garantia.</Text>
                     <Text style={st.time}>{m.time}</Text>
                   </View>
+                ) : m.kind === 'charge' ? (
+                  <View key={i} style={[st.bubble, st.mine, { width: '82%' }]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                      <Ionicons name="receipt-outline" size={15} color={colors.text} />
+                      <Text style={{ color: colors.text, fontWeight: '800', marginLeft: 6 }}>Cobrança</Text>
+                    </View>
+                    <View style={[st.catRow, { borderBottomWidth: 0 }]}>
+                      <Text style={{ color: colors.text, flex: 1 }} numberOfLines={2}>{m.text}</Text>
+                      <Text style={{ color: colors.text, fontWeight: '800' }}>{brl(m.total)}</Text>
+                    </View>
+                    {m.paid ? (
+                      <Text style={{ color: colors.success, fontWeight: '800', fontSize: 12.5, marginTop: 4 }}>Paga pelo Realyz ✅</Text>
+                    ) : (
+                      <TouchableOpacity onPress={() => markChargePaid(m)} style={{ marginTop: 6, alignSelf: 'flex-start' }} accessibilityLabel="Marcar cobrança como paga">
+                        <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 12.5 }}>Aguardando pagamento · marcar como paga</Text>
+                      </TouchableOpacity>
+                    )}
+                    <Text style={{ color: colors.muted, fontSize: 11.5, marginTop: 4 }}>O cliente paga pelo Realyz (Pix ou saldo), com a Garantia.</Text>
+                    <Text style={st.time}>{m.time}</Text>
+                  </View>
                 ) : m.kind === 'catalog' ? (
                   <View key={i} style={[st.bubble, st.mine, { width: '82%' }]}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
@@ -237,6 +275,18 @@ export default function CrmLead({ lead, onClose }) {
                     <Text numberOfLines={1} style={[st.chipText, { marginLeft: 4 }]}>Enviar orçamento</Text>
                   </TouchableOpacity>
                 ) : null}
+                {!lost && board !== 'imoveis' && board !== 'veiculos' ? (
+                  <TouchableOpacity style={[st.chip, { borderColor: colors.primary }]} onPress={() => setCharge({ desc: lead.interest || '', value: lead.value ? String(lead.value).replace('.', ',') : '' })} accessibilityLabel="Cobrar o cliente">
+                    <Ionicons name="receipt-outline" size={14} color={colors.text} />
+                    <Text numberOfLines={1} style={[st.chipText, { marginLeft: 4 }]}>Cobrar</Text>
+                  </TouchableOpacity>
+                ) : null}
+                {tools.auto.quick.map((qr) => (
+                  <TouchableOpacity key={qr.id} style={[st.chip, { maxWidth: 230 }]} onPress={() => setText(qr.text)} accessibilityLabel={`Resposta rápida ${qr.short}`}>
+                    <Ionicons name="flash-outline" size={13} color={colors.primaryDark} />
+                    <Text numberOfLines={1} style={[st.chipText, { marginLeft: 3 }]}>{qr.short}</Text>
+                  </TouchableOpacity>
+                ))}
                 {(CRM_TEMPLATES[lead.stage] || []).map((t) => (
                   <TouchableOpacity key={t} style={[st.chip, { maxWidth: 230 }]} onPress={() => setText(t)}>
                     <Text numberOfLines={1} style={st.chipText}>{t}</Text>
@@ -324,6 +374,24 @@ export default function CrmLead({ lead, onClose }) {
 
         {tab === 'dados' ? (
           <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 30 + insets.bottom }} keyboardShouldPersistTaps="handled">
+            {/* Listas do cliente (Ferramentas › Listas) e transmissões */}
+            <Text style={{ color: colors.muted, fontWeight: '700', fontSize: 12, marginBottom: 6 }}>Listas</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>
+              {myLists.map((li) => {
+                const on = li.leads.includes(lead.id);
+                return (
+                  <TouchableOpacity key={li.id} style={[st.chip, on && { borderColor: li.color, backgroundColor: li.color + '18' }]} onPress={() => listToggleLead(li.id, lead.id)} accessibilityLabel={`${on ? 'Tirar da' : 'Pôr na'} lista ${li.name}`}>
+                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: li.color, marginRight: 5 }} />
+                    <Text numberOfLines={1} style={st.chipText}>{li.name}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+              <TextInput value={newList} onChangeText={setNewList} placeholder="+ Nova lista" placeholderTextColor={colors.muted} maxLength={30} onSubmitEditing={() => { if (newList.trim()) { listAdd(newList); setNewList(''); } }} style={{ minWidth: 110, color: colors.text, paddingVertical: 6, marginBottom: 6 }} />
+            </View>
+            <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }} onPress={() => toggleOptOut(lead.id)} accessibilityLabel="Receber transmissões">
+              <Ionicons name={tools.optOut.includes(lead.id) ? 'square-outline' : 'checkbox'} size={19} color={tools.optOut.includes(lead.id) ? colors.muted : colors.primary} />
+              <Text style={{ color: colors.text, marginLeft: 8, fontSize: 13 }}>Recebe transmissões</Text>
+            </TouchableOpacity>
             {/* Fechamento acompanhado pelo Realyz */}
             {won && lead.closing ? (
               <View style={st.closing}>
@@ -432,6 +500,32 @@ export default function CrmLead({ lead, onClose }) {
           </View>
         </KeyboardLift></Modal>
 
+        {/* Cobrança */}
+        <Modal visible={!!charge} transparent animationType="slide" onRequestClose={() => setCharge(null)}><KeyboardLift style={{ flex: 1 }}>
+          <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(20,18,14,0.4)' }} activeOpacity={1} onPress={() => setCharge(null)} />
+          <View style={st.sheet}>
+            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>Cobrar {lead.client.split(' ')[0]}</Text>
+            <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 2 }}>A cobrança vai na conversa. O cliente paga pelo Realyz (Pix ou saldo) e o dinheiro fica protegido pela Garantia.</Text>
+            {charge ? (
+              <>
+                <TextInput value={charge.desc} onChangeText={(t) => setCharge({ ...charge, desc: t })} placeholder="Do que é a cobrança" placeholderTextColor={colors.muted} maxLength={80} style={st.chargeField} />
+                <TextInput value={charge.value} onChangeText={(t) => setCharge({ ...charge, value: t.replace(/[^0-9,.]/g, '') })} placeholder="Valor (R$)" keyboardType="decimal-pad" placeholderTextColor={colors.muted} style={st.chargeField} />
+                {num(charge.value) > 0 && crmFee(board, num(charge.value)).pct ? (
+                  <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 8 }}>Taxa do Realyz ({crmFee(board, num(charge.value)).pct}%): {brl(crmFee(board, num(charge.value)).fee)} · você recebe {brl(crmFee(board, num(charge.value)).net)}</Text>
+                ) : null}
+              </>
+            ) : null}
+            <View style={{ flexDirection: 'row', marginTop: 12 }}>
+              <TouchableOpacity style={[st.lose, { flex: 1, marginRight: 8 }]} onPress={() => setCharge(null)}>
+                <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>Voltar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[st.advance, { marginRight: 0 }]} onPress={sendCharge}>
+                <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Enviar cobrança</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardLift></Modal>
+
         {/* Orçamento do prestador */}
         <Modal visible={!!quote} transparent animationType="slide" onRequestClose={() => setQuote(null)}><KeyboardLift style={{ flex: 1 }}>
           <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(20,18,14,0.4)' }} activeOpacity={1} onPress={() => setQuote(null)} />
@@ -524,5 +618,6 @@ const st = StyleSheet.create({
   closeLine: { color: colors.text, fontSize: 13, marginTop: 3 },
   owner: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: colors.border },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 30 },
+  chargeField: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, marginTop: 10 },
   pick: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
 });

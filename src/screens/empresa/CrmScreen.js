@@ -11,6 +11,7 @@ import { colors, brl, soft } from '../../theme';
 import { Screen, Title } from '../../components/ui';
 import CrmLead from '../../components/CrmLead';
 import TeamModal from '../../components/TeamModal';
+import CrmTools from '../../components/CrmTools';
 import { useTeam, memberOf } from '../../team';
 import { useStore } from '../../store';
 import { conectado } from '../../serverShop';
@@ -34,7 +35,7 @@ export default function CrmScreen({ board: firstBoard = 'empresa', boards }) {
   const [openId, setOpenId] = useState(null);
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState('');
-  const [view, setView] = useState('funil'); // funil · hoje · relatorio
+  const [view, setView] = useState('funil'); // funil · hoje · relatorio · ferramentas
   const [teamOpen, setTeamOpen] = useState(false);
   const [who, setWho] = useState(null); // filtro por funcionário (null = todos)
   const sum = crmSummary(who ? leads.filter((l) => l.owner === who) : leads);
@@ -83,14 +84,13 @@ export default function CrmScreen({ board: firstBoard = 'empresa', boards }) {
 
       {/* Visões: funil, o que fazer hoje e relatório. Ao lado, a equipe. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-        {[['funil', 'Funil'], ['hoje', todayCount ? `Hoje ${todayCount}` : 'Hoje'], ['relatorio', 'Relatório']].map(([k, label]) => (
+        {[['funil', 'Funil'], ['hoje', todayCount ? `Hoje ${todayCount}` : 'Hoje'], ['relatorio', 'Relatório'], ['ferramentas', 'Ferramentas']].map(([k, label]) => (
           <TouchableOpacity key={k} style={[st.view, view === k && st.viewOn]} onPress={() => setView(k)} accessibilityLabel={label}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: view === k ? colors.text : colors.menu, fontWeight: view === k ? '800' : '700', fontSize: 13 }}>{label}</Text>
           </TouchableOpacity>
         ))}
         <TouchableOpacity style={st.addBtn} onPress={() => setTeamOpen(true)} accessibilityLabel="Equipe: funcionários e classes">
-          <Ionicons name="people-outline" size={16} color={colors.text} />
-          <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 12.5, marginLeft: 4 }}>Equipe</Text>
+          <Ionicons name="people-outline" size={18} color={colors.text} />
         </TouchableOpacity>
       </View>
       {/* Atendimento direcionado: ver de todos ou de um funcionário */}
@@ -106,6 +106,7 @@ export default function CrmScreen({ board: firstBoard = 'empresa', boards }) {
 
       {view === 'hoje' ? <TodayView today={today} board={board} onOpen={openLead} /> : null}
       {view === 'relatorio' && rep ? <ReportView rep={rep} sum={sum} B={B} /> : null}
+      {view === 'ferramentas' ? <CrmTools board={board} leads={scoped} onOpenLead={openLead} /> : null}
       {view === 'funil' ? (
       <>
       <LeadCapture board={board} />

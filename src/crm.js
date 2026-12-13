@@ -413,6 +413,45 @@ export function crmReceive(id, text) {
     };
   });
 }
+// Resposta automática registrada pelas Ferramentas do CRM (src/crmTools.js).
+let autoReply = null;
+export const setCrmAutoReply = (fn) => (autoReply = fn);
+
+// Cobrança na conversa: o cliente paga pelo Realyz (Pix ou saldo), com a Garantia.
+// Com o servidor, também vai como mensagem de verdade para o cliente.
+export function crmSendCharge(id, { chargeId, desc, value }) {
+  const at = Date.now();
+  const srv = real && srvLeads.find((l) => l.id === id);
+  if (srv && srv.clientId) api('POST', '/messages', { toId: srv.clientId, text: `Cobrança: ${desc} · R$ ${value.toFixed(2).replace('.', ',')}. Pague pelo Realyz, com a Garantia Realyz.` }).catch(() => {});
+  patch(id, (l) => ({
+    ...l,
+    unread: 0,
+    value: l.stage === 'fechado' ? l.value : value,
+    messages: [...l.messages, { from: 'me', kind: 'charge', chargeId, text: desc, total: value, paid: false, at, time: hhmm(at) }],
+    ...(l.stage === 'novo' || l.stage === 'conversa' ? { stage: 'proposta', history: [...l.history, { stage: 'proposta', at, cycle: l.cycle || 1 }] } : {}),
+  }));
+}
+// Cobrança paga: a mensagem fica como paga e o atendimento fecha com o valor (taxa do Realyz no fechamento).
+export function crmChargePaid(id, chargeId) {
+  const at = Date.now();
+  patch(id, (l) => {
+    const ch = l.messages.find((m) => m.kind === 'charge' && m.chargeId === chargeId);
+    const value = ch ? ch.total : l.value || 0;
+    const messages = l.messages.map((m) => (m.kind === 'charge' && m.chargeId === chargeId ? { ...m, paid: true } : m));
+    const sys = { from: 'system', text: `Cobrança paga pelo Realyz: R$ ${value.toFixed(2).replace('.', ',')}.`, at, time: hhmm(at) };
+    if (l.stage === 'fechado') return { ...l, messages: [...messages, sys], closing: l.closing ? { ...l.closing, paid: true, paidAt: at } : l.closing };
+    return {
+      ...l,
+      value,
+      stage: 'fechado',
+      lostReason: null,
+      closing: { at, value, ...crmFee(l.board, value), paid: true, paidAt: at },
+      history: [...l.history, { stage: 'fechado', at, cycle: l.cycle || 1 }],
+      messages: [...messages, sys],
+    };
+  });
+}
+
 // Catálogo enviado na conversa (lojas): a mensagem leva os produtos escolhidos.
 export function crmSendCatalog(id, items, storeName) {
   const at = Date.now();
@@ -576,6 +615,9 @@ export function crmIdle(l, at = Date.now()) {
 export function crmCapture({ client, text, interest, origin = 'Página', value = 0, board = 'empresa' }) {
   const at = Date.now();
   const lead = { owner: ownerFor(board, origin), board, id: 'l' + at + Math.round(Math.random() * 999), client, origin, interest: interest || text || 'Pedido de orçamento', value, stage: 'novo', unread: 1, note: '', followUp: null, cycle: 1, qual: {}, tasks: [], history: [{ stage: 'novo', at }], messages: text ? [msg('them', text, at)] : [] };
+  // Resposta automática (saudação ou ausência, nas Ferramentas): vai uma vez só, na chegada.
+  const auto = autoReply ? autoReply(lead) : null;
+  if (auto) lead.messages = [...lead.messages, { ...msg('me', auto, at + 1), auto: true }];
   leads = [lead, ...leads];
   save();
   emit();
