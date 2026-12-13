@@ -70,3 +70,15 @@ export async function addressOf(p) {
     return null;
   }
 }
+
+// Endereço digitado → ponto no mapa (para o destino da corrida). Procura perto de onde a pessoa está:
+// se o endereço não tem cidade, o primeiro resultado longe demais (mais de 60 km) é descartado.
+export async function pontoDoEndereco(texto, perto = null) {
+  try {
+    const r = await Location.geocodeAsync(String(texto || '').trim());
+    const ok = (r || []).filter((x) => !perto || distanceKm(perto.lat, perto.lon, x.latitude, x.longitude) <= 60);
+    return ok.length ? { lat: ok[0].latitude, lng: ok[0].longitude } : null;
+  } catch (e) {
+    return null;
+  }
+}

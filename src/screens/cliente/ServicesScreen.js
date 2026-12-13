@@ -130,6 +130,8 @@ const first = (name) => String(name || '').split(' ')[0];
 export default function ServicesScreen({ explore, navigate }) {
   const { state, dispatch } = useStore();
   const [address, setAddress] = useState('');
+  // Corrida: para onde vai (deixa o Realyz oferecer a próxima corrida ao motorista).
+  const [destino, setDestino] = useState('');
   const [selected, setSelected] = useState('eletricista');
   const [sort, setSort] = useState('rank');
   const [visitFor, setVisitFor] = useState(null); // prestador para quem o cliente está pedindo visita
@@ -271,8 +273,15 @@ export default function ServicesScreen({ explore, navigate }) {
     if (activeNeeds.length) c.needs = activeNeeds;
     // Motorista ou motoboy do servidor: o chamado vai para o celular dele de verdade.
     if (p.serverId) {
-      chamarCorrida(state, p, { address: c.from || address, when: undefined })
-        .then((call) => call && dispatch({ type: 'REQUEST_RIDE', ride: { ...c, serverId: call.id } }))
+      const paraOnde = (transport && forOther ? other.to : destino).trim();
+      if (paraOnde) c.to = paraOnde;
+      chamarCorrida(state, p, { address: c.from || address, when: undefined, destino: paraOnde || undefined })
+        .then((call) => {
+          if (!call) return;
+          dispatch({ type: 'REQUEST_RIDE', ride: { ...c, serverId: call.id, eta: call.proxima ? call.proxima.etaMin : c.eta, proxima: call.proxima || null } });
+          // Motorista terminando outra corrida aqui perto: o passageiro sabe por que ele ainda não saiu.
+          if (call.proxima) Alert.alert('Motorista a caminho 🚗', `${first(p.name)} está finalizando uma corrida aqui perto e chega até você em uns ${call.proxima.etaMin} min.`);
+        })
         .catch((e) => Alert.alert('Chamado não enviado', e.message));
       speakSoft(callReply(c));
       setProfile(null);
@@ -299,6 +308,7 @@ export default function ServicesScreen({ explore, navigate }) {
     if (temSeloNota(p)) badges.push(['Nota emitida', colors.success]);
     if (p.descontoParceiro) badges.push([`−${p.descontoParceiro}% Parceiro Realyz`, colors.success]);
     else if (p.parceiroRealyz) badges.push(['Parceiro Realyz', colors.gold]);
+    if (p.finalizando) badges.unshift([`Finalizando corrida perto · ${p.finalizando.etaMin} min`, colors.primary]);
     if (nearestP && p.id === nearestP.id) badges.push(['Mais perto', colors.accent]);
     if (p.id === bestId && sort !== 'rank') badges.push(['Melhor nota', colors.accent]);
     if (p.id === cheapestId && byDist.length > 1) badges.push(['Menor preço', colors.success]);
@@ -576,6 +586,12 @@ export default function ServicesScreen({ explore, navigate }) {
             <Ionicons name={showMap ? 'map' : 'map-outline'} size={16} color={colors.primary} />
           </TouchableOpacity>
         </Row>
+        {transport && !forOther ? (
+          <Row style={{ marginTop: 6 }}>
+            <Ionicons name="flag" size={18} color={colors.primary} />
+            <TextInput placeholder={selected === 'motoboy' ? 'Entregar em (opcional)' : 'Para onde? (opcional)'} placeholderTextColor={colors.muted} value={destino} onChangeText={setDestino} style={styles.addrInput} />
+          </Row>
+        ) : null}
         {showMap ? (
           <View style={styles.map} onLayout={(e) => setMapSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
             {[...Array(14)].map((_, i) => (

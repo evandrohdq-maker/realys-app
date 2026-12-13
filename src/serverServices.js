@@ -10,7 +10,7 @@
 // Sem servidor configurado, nada disso roda.
 import { api } from './api';
 import { forClients } from './providerName';
-import { getDevicePoint } from './geo';
+import { getDevicePoint, pontoDoEndereco } from './geo';
 import { SRV, conectado, carregarCarteira } from './serverShop';
 
 export const providerFromServer = (p) => forClients({
@@ -37,6 +37,8 @@ export const providerFromServer = (p) => forClients({
   ratingCount: p.ratingCount || 0,
   distanceKm: p.distanceKm,
   etaMin: p.etaMin,
+  // Próxima corrida: motorista terminando uma corrida perto daqui ({ etaMin, kmDoDestino }).
+  finalizando: p.finalizando || null,
   available: p.available,
   verified: true,
   real: true,
@@ -119,8 +121,19 @@ export async function carregarVisitas(state, dispatch) {
   dispatch({ type: 'SERVER_VISITS_SYNC', visits: mine.map((c) => visitFromCall(c)) });
 }
 
-// Corrida com motorista/motoboy do servidor: manda o chamado para ele.
-export async function chamarCorrida(state, p, { address, when } = {}) {
+// Corrida com motorista/motoboy do servidor: manda o chamado para ele, com onde o passageiro está
+// (embarque, pelo GPS) e para onde vai (destino). O destino deixa o Realyz oferecer a próxima corrida
+// ao motorista quando esta terminar perto de outro passageiro.
+export async function chamarCorrida(state, p, { address, when, destino } = {}) {
   if (!p.serverId || !conectado(state)) return null;
-  return api('POST', '/calls', { providerId: p.serverId, address, when: when || undefined });
+  const pt = await getDevicePoint();
+  const destinoPt = destino ? await pontoDoEndereco(destino, pt) : null;
+  return api('POST', '/calls', {
+    providerId: p.serverId,
+    address,
+    when: when || undefined,
+    embarque: pt ? { lat: pt.lat, lng: pt.lon } : undefined,
+    destino: destino || undefined,
+    destinoPt: destinoPt || undefined,
+  });
 }

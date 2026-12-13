@@ -2199,6 +2199,17 @@ const MIGRATIONS = [
   ALTER TABLE turbinar ADD COLUMN interesses TEXT;
   CREATE TABLE interesses (user_id TEXT NOT NULL, classe TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (user_id, classe));
   `,
+  // Próxima corrida: o passageiro manda onde está (embarque) e para onde vai (destino). Motorista que está
+  // terminando uma corrida perto do embarque recebe a próxima antes de acabar a atual; o passageiro é avisado.
+  `
+  ALTER TABLE service_calls ADD COLUMN embarque_lat REAL;
+  ALTER TABLE service_calls ADD COLUMN embarque_lng REAL;
+  ALTER TABLE service_calls ADD COLUMN destino TEXT;
+  ALTER TABLE service_calls ADD COLUMN destino_lat REAL;
+  ALTER TABLE service_calls ADD COLUMN destino_lng REAL;
+  ALTER TABLE service_calls ADD COLUMN proxima INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE service_calls ADD COLUMN proxima_eta INTEGER;
+  `,
 ];
 
 export function openDb(file) {
