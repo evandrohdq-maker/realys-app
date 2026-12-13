@@ -1,5 +1,5 @@
 // Introdução do APK para quem abre o app sem conta: o mesmo clima da abertura do site.
-// Rede de pontos dourados se ligando, frases curtas ("Imagine… uma cidade inteira conectada… num só toque."),
+// Universo com a Lotus no centro da galáxia e frases curtas ("Conecte-se conosco. Seu mundo nos negócios começa aqui."),
 // depois a logo com anel girando, a Lotus no centro trocando de cor (dourada, roxa, verde) e as áreas do app
 // girando em volta. Tudo numa tela só, sem rolar; os tamanhos acompanham a altura da tela.
 // Os botões levam para o hall de cadastro ou para Entrar (LoginScreen), que continuam como estavam.
@@ -298,9 +298,9 @@ export default function IntroApp({ onEnter }) {
           <View style={{ position: 'absolute', top: H * 0.42 - FLOR_INTRO / 2, left: W / 2 - FLOR_INTRO / 2 }} pointerEvents="none">
             <Lotus size={FLOR_INTRO} ordem={[3, 1, 0]} repete={false} passo={1900} />
           </View>
-          <Animated.Text style={[s.frase, fraseEstilo(0)]}>Imagine…</Animated.Text>
-          <Animated.Text style={[s.frase, fraseEstilo(1)]}>uma cidade inteira{'\n'}<Text style={s.ouroIntro}>conectada</Text></Animated.Text>
-          <Animated.Text style={[s.frase, fraseEstilo(2)]}>num só <Text style={s.ouroIntro}>toque.</Text></Animated.Text>
+          <Animated.Text style={[s.frase, fraseEstilo(0)]}>Conecte-se <Text style={s.ouroIntro}>conosco.</Text></Animated.Text>
+          <Animated.Text style={[s.frase, fraseEstilo(1)]}>Seu mundo nos <Text style={s.ouroIntro}>negócios</Text></Animated.Text>
+          <Animated.Text style={[s.frase, fraseEstilo(2)]}>começa <Text style={s.ouroIntro}>aqui.</Text></Animated.Text>
           <Pressable onPress={pular} style={s.pular} hitSlop={10} accessibilityRole="button"><Text style={s.pularTxt}>Pular</Text></Pressable>
         </View>
       ) : null}

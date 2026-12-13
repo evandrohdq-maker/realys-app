@@ -506,9 +506,9 @@ export default function Landing({ onEnter }) {
         <div className={'rz-intro' + (intro ? '' : ' sai')} aria-hidden={!intro}>
           <Universo parar={() => fim.current} />
           <LotusIntro />
-          <div className={cls(0)}>Imagine…</div>
-          <div className={cls(1)}>uma cidade inteira<br /><span className="rz-dourado">conectada</span></div>
-          <div className={cls(2)}>num só <span className="rz-dourado">toque.</span></div>
+          <div className={cls(0)}>Conecte-se <span className="rz-dourado">conosco.</span></div>
+          <div className={cls(1)}>Seu mundo nos <span className="rz-dourado">negócios</span></div>
+          <div className={cls(2)}>começa <span className="rz-dourado">aqui.</span></div>
           {pedeSom ? <button className="rz-som" onClick={(e) => { e.stopPropagation(); tocar(); }}>🔊 Ativar som</button> : null}
           <button className="rz-pular" onClick={() => acabar(true)}>Pular</button>
         </div>
