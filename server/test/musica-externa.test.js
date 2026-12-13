@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { makeMusicaExterna, daApple, doYoutube, ARTISTAS_DESTAQUE, RODIZIO } from '../src/musicaExterna.js';
+import { makeMusicaExterna, daApple, doYoutube, ARTISTAS_DESTAQUE, RODIZIO, INDICACOES, indicacoesDaVez } from '../src/musicaExterna.js';
 import { loadConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 
@@ -155,7 +155,8 @@ test('indicação do Realyz (Monolink - Father Ocean) vem primeiro para todos, m
     if (termo === 'Monolink Father Ocean') return { results: [{ ...songApple(801, 'Father Ocean (Ben Böhmer Remix)'), artistName: 'Monolink & Ben Böhmer' }, { ...songApple(802, 'Outra'), artistName: 'Fulano' }] };
     return { results: [songApple(1)] };
   };
-  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar });
+  // No rodízio 0 a lista começa pela Monolink.
+  const ext = makeMusicaExterna({ cfg: { youtubeApiKey: 'k' }, buscar, agora: () => 5 * 60000 });
   const s = await ext.sugestoes(['Funk']);
   assert.equal(s.apple[0].id, 'apple:801');
   assert.ok(s.apple[0].indicada);
@@ -250,4 +251,16 @@ test('mais clipes: mesmo artista e mesmo estilo intercalados, sem os que já toc
   assert.deepEqual(ids.slice(0, 4).map((x) => x.slice(0, 3)), ['est', 'art', 'est', 'art'], 'intercala artista e estilo');
   assert.equal(new Set(ids).size, ids.length, 'sem repetidos');
   assert.ok(r.youtube.every((t) => t.estilo === 'Pop'));
+});
+
+test('indicações do Realyz revezam: a cada rodízio outras, sem ficar sempre as mesmas', () => {
+  const a = indicacoesDaVez(0).map((m) => m.title);
+  const b = indicacoesDaVez(1).map((m) => m.title);
+  assert.equal(a.length, 3);
+  assert.equal(new Set(a).size, 3, 'sem repetir dentro da vez');
+  assert.ok(!a.some((t) => b.includes(t)), 'o rodízio seguinte traz outras');
+  // Em algumas voltas, todas as da lista aparecem.
+  const vistas = new Set();
+  for (let v = 0; v < INDICACOES.length; v++) indicacoesDaVez(v).forEach((m) => vistas.add(m.title));
+  assert.equal(vistas.size, INDICACOES.length);
 });
