@@ -1,5 +1,6 @@
 // Monta o servidor: banco, rotas, autenticação, WebSocket.
 import credentialRoutes from './routes/credentials.js';
+import { makeSaqueLive } from './saqueLive.js';
 import segurancaRoutes from './routes/seguranca.js';
 import documentosRoutes from './routes/documentos.js';
 import fiscalRoutes from './routes/fiscal.js';
@@ -148,6 +149,7 @@ export function createApp(cfg) {
     } catch (e) {}
   };
   const deps = { db, cfg, wallet, hub, equipe, userById, publicUser, cipher, matcher, biometria, fiscal, pix, getnet, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
+  deps.saqueLive = makeSaqueLive({ db, cfg, wallet, hub });
   // Guarda e limpeza de dados conforme a lei (LGPD e Marco Civil): src/privacidade.js.
   deps.privacidade = makePrivacidade({ db, cfg, biometria, hub, push });
   // IA do Realyz (atendente das empresas e copiloto de vendas).
@@ -397,6 +399,7 @@ export function createApp(cfg) {
       deps.gravador.limpar();
       deps.espacos.limpar();
       deps.privacidade.varrer(); // roda de hora em hora (prazos vencidos)
+      deps.saqueLive.fecharMes(); // a partir do dia 15: pagamento dos presentes do mês anterior
     } catch (e) {}
   }, 60000);
   if (crmTimer.unref) crmTimer.unref();
@@ -405,5 +408,5 @@ export function createApp(cfg) {
     if (deps.conferirRastreios && deps.freteNacional && deps.freteNacional.ligado()) deps.conferirRastreios().catch(() => {});
   }, 3600000);
   if (rastreioTimer.unref) rastreioTimer.unref();
-  return { server, db, hub, wallet, privacidade: deps.privacidade, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, conferirRastreios: () => deps.conferirRastreios(), close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); clearInterval(rastreioTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
+  return { server, db, hub, wallet, saqueLive: deps.saqueLive, privacidade: deps.privacidade, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, conferirRastreios: () => deps.conferirRastreios(), close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); clearInterval(rastreioTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
 }

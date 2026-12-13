@@ -2171,6 +2171,20 @@ const MIGRATIONS = [
   );
   CREATE INDEX service_relatorios_cliente ON service_relatorios(client_id, status);
   `,
+  // Saque dos presentes das lives: pagamento automático no dia 15 do que fechou no mês anterior
+  // (a partir de R$ 50; abaixo disso acumula) e saque antecipado a partir de R$ 1.000 (perde 15%).
+  // O Pix vai para a chave escolhida pelo criador ou, se não houver, para o CNPJ dele.
+  `
+  ALTER TABLE withdrawals ADD COLUMN kind TEXT NOT NULL DEFAULT 'saldo';
+  ALTER TABLE withdrawals ADD COLUMN mes TEXT;
+  ALTER TABLE withdrawals ADD COLUMN bruto INTEGER;
+  CREATE UNIQUE INDEX withdrawals_live_mes ON withdrawals(user_id, mes) WHERE kind = 'live_mensal';
+  CREATE TABLE IF NOT EXISTS saque_pix (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    chave TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function openDb(file) {
