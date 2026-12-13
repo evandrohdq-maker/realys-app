@@ -94,7 +94,7 @@ test('nota de serviço: selo, topo da lista e desconto da loja parceira com limi
   const o0 = (await call('POST', '/orders', ele.accessToken, { items: [{ productId: p.id, qty: 1 }] })).orders[0];
   assert.equal(o0.descontoPrestador, 0);
 
-  await assert.rejects(call('PATCH', '/companies/me', loja.accessToken, { descontoPrestador: 15, aceiteRegra: true }), /5% a 10%/);
+  await assert.rejects(call('PATCH', '/companies/me', loja.accessToken, { descontoPrestador: 15, aceiteRegra: true }), /10%/);
   await assert.rejects(call('PATCH', '/companies/me', loja.accessToken, { descontoPrestador: 10 }), /aceite a regra/);
   const comp = await call('PATCH', '/companies/me', loja.accessToken, { descontoPrestador: 10, aceiteRegra: true });
   assert.equal(comp.descontoPrestador, 10);

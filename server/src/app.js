@@ -46,6 +46,7 @@ import { makeAtendente } from './ia/atendente.js';
 import iaRoutes from './routes/ia.js';
 import planosRoutes from './routes/planos.js';
 import { makePlanos } from './planos.js';
+import { makeRedeParceiros } from './redeParceiros.js';
 import { makeCobrancas } from './cobrancas.js';
 import { makeEstacaoPlano } from './estacaoPlano.js';
 import { makeArtistaPacote } from './artistaPacote.js';
@@ -154,6 +155,7 @@ export function createApp(cfg) {
   // Frete nacional (Melhor Envio). Nos testes vem um falso em cfg.freteNacional (sem internet).
   deps.freteNacional = cfg.freteNacional || makeFreteNacional({ cfg });
   deps.planos = makePlanos(db);
+  deps.rede = makeRedeParceiros(db, { planos: deps.planos });
   // Taxa menor dos motoboys e motoristas Pioneiros (src/taxaPioneiro.js).
   deps.taxaPioneiro = makeTaxaPioneiro(db);
   // Mensalidade das páginas (2ª em diante: R$ 14,90 por mês do saldo).

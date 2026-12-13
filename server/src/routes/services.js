@@ -8,6 +8,7 @@ import { tx } from '../db.js';
 import { verifyToken } from '../auth.js';
 import { publicName } from '../providerName.js';
 import { makeNotaServico, validarNota, NOTA } from '../notaServico.js';
+import { makeRedeParceiros, REDE } from '../redeParceiros.js';
 
 const CALL_STATUS = ['Solicitado', 'Aceito', 'A caminho', 'Chegou', 'Concluído', 'Recusado', 'Cancelado'];
 const TRANSPORT = ['motorista', 'motoboy', 'frete', 'carro', 'moto', 'van'];
@@ -44,8 +45,9 @@ export function distanceKm(lat1, lng1, lat2, lng2) {
   return 6371 * 2 * Math.asin(Math.sqrt(a));
 }
 
-export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biometria, fiscal, taxaPioneiro }) {
+export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biometria, fiscal, taxaPioneiro, rede: redeDep, planos }) {
   const notaServico = makeNotaServico(db);
+  const rede = redeDep || makeRedeParceiros(db, { planos });
   // Para o cliente, o prestador aparece só com o primeiro nome e a inicial do sobrenome
   // ("Carlos L."): ele não acha o prestador pelo nome completo para contratar por fora.
   // Histórico do cliente com o prestador: serviços concluídos pelo Realyz (a visita confirmada conta).
@@ -55,10 +57,13 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     return h && h.n ? { servicos: h.n, ultimo: h.ultimo } : null;
   };
   // Preço da visita para este cliente: o de cliente fiel, se o prestador oferece e o cliente já tem histórico.
+  // Rede de Parceiros: o cliente parceiro paga 10% a menos (não soma com o de fiel: vale o maior).
   const precoVisita = (p, clientId) => {
     const cheia = p.visit_fee || 0;
     const fiel = p.visit_fee_fiel != null && p.visit_fee_fiel < cheia && !!historico(clientId, p.user_id);
-    return { cobra: fiel ? p.visit_fee_fiel : cheia, cheia, fiel };
+    const r = clientId && cheia ? rede.calcular({ compradorId: clientId, vendedorNaRede: rede.prestador(p.user_id).vale, vendedorUserId: p.user_id, valorCents: cheia }) : { m: null, cents: 0 };
+    if (r.cents && (!fiel || cheia - r.cents < p.visit_fee_fiel)) return { cobra: cheia - r.cents, cheia, fiel: false, rede: r };
+    return { cobra: fiel ? p.visit_fee_fiel : cheia, cheia, fiel, rede: null };
   };
   const providerView = (p, from, { own = false, viewer = null } = {}) => {
     const u = userById(p.user_id);
@@ -70,6 +75,10 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
       visitFeeFiel: p.visit_fee_fiel != null ? toReais(p.visit_fee_fiel) : null,
       visitFeeParaVoce: toReais(pv.cobra),
       clienteFiel: pv.fiel,
+      // Rede de Parceiros: o prestador está na rede, e quanto o cliente que está vendo ganha (10% ou 0).
+      parceiroRealyz: rede.prestador(p.user_id).vale,
+      descontoParceiro: pv.rede && pv.rede.cents ? REDE.pct : 0,
+      degraus: own ? p.degraus || 0 : undefined,
       historico: hist,
       id: p.user_id, name: own ? u.name : publicName(u.name), fullName: own ? u.name : undefined, photo: u.photo, service: p.service, outros: JSON.parse(p.outros || '[]'), functions: JSON.parse(p.functions), price: toReais(p.price), priceUnit: p.price_unit,
       // Nota de serviço pelo Realyz: selo e 1 h no topo da lista de próximos.
@@ -176,7 +185,10 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
       .all(...(query.service ? [fresh, dia, String(query.service).toLowerCase(), String(query.service).toLowerCase()] : [fresh, dia]))
       .filter((p) => (p.available === 1 && p.updated_at > fresh) || (emHorario(lerHorario(p)) && (!TRANSPORT.includes(p.service) || biometria.periodicOk(p.user_id))));
     // Quem está com o boost da nota de serviço vem primeiro; o resto, do mais perto para o mais longe.
-    const todos = rows.map((p) => providerView(p, from, { viewer: user })).sort((a, b) => (b.notaBoost ? 1 : 0) - (a.notaBoost ? 1 : 0) || a.distanceKm - b.distanceKm);
+    // Recusas seguidas: cada degrau conta como 3 km a mais (desce na lista); cada serviço concluído sobe um.
+    const degrausDe = new Map(rows.map((p) => [p.user_id, p.degraus || 0]));
+    const perto = (x) => (x.distanceKm == null ? 9999 : x.distanceKm) + 3 * (degrausDe.get(x.id) || 0);
+    const todos = rows.map((p) => providerView(p, from, { viewer: user })).sort((a, b) => (b.notaBoost ? 1 : 0) - (a.notaBoost ? 1 : 0) || perto(a) - perto(b));
     // Quem já atendeu este cliente pelo Realyz entra na lista mesmo fora dos mais perto (marcado com o histórico).
     const lista = todos.slice(0, max);
     todos.slice(max).filter((p) => p.historico).forEach((p) => lista.push(p));
@@ -194,7 +206,7 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
 
   // ── Chamados ──
   const notaDe = (id) => db.prepare('SELECT chave, tipo, created_at FROM service_notas WHERE call_id = ?').get(id);
-  const callView = (c) => ({ nota: (() => { const n = notaDe(c.id); return n ? { chave: n.chave, tipo: n.tipo, at: n.created_at } : null; })(), visitFee: toReais(c.visit_fee || 0), visitFeeCheia: toReais(c.visit_fee_cheia || c.visit_fee || 0), clienteFiel: !!c.fiel, visitState: c.visit_state || null, problem: c.problem || '', rideFee: toReais(c.ride_fee || 0), id: c.id, clientId: c.client_id, client: userById(c.client_id).name, providerId: c.provider_id, provider: publicName(userById(c.provider_id).name), service: c.service, address: c.address, when: c.when_text, status: c.status, createdAt: c.created_at, updatedAt: c.updated_at });
+  const callView = (c) => ({ nota: (() => { const n = notaDe(c.id); return n ? { chave: n.chave, tipo: n.tipo, at: n.created_at } : null; })(), visitFee: toReais(c.visit_fee || 0), visitFeeCheia: toReais(c.visit_fee_cheia || c.visit_fee || 0), clienteFiel: !!c.fiel, descontoParceiro: toReais(c.desconto_rede || 0), outroDia: c.outro_dia || null, visitState: c.visit_state || null, problem: c.problem || '', rideFee: toReais(c.ride_fee || 0), id: c.id, clientId: c.client_id, client: userById(c.client_id).name, providerId: c.provider_id, provider: publicName(userById(c.provider_id).name), service: c.service, address: c.address, when: c.when_text, status: c.status, createdAt: c.created_at, updatedAt: c.updated_at });
 
   // O cliente chama agora ou agenda ("amanhã às 9h"). Só depois que confirmou no app.
   r.post('/calls', ({ body, user }) => {
@@ -220,6 +232,11 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
       db.prepare('INSERT INTO service_calls (id, client_id, provider_id, service, address, when_text, status, created_at, updated_at, visit_fee, visit_from_gift, visit_state, problem, visit_fee_cheia, fiel) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
         id, user.id, p.user_id, p.service, str(body.address, 'o endereço', { optional: true, max: 200 }), when, 'Solicitado', t, t, fee, fromGift, fee ? 'retida' : null, problem, fee ? pv.cheia : null, fee && pv.fiel ? 1 : 0
       );
+      // Desconto da rede na visita: conta no limite do mês de quem recebeu (volta se a visita for devolvida).
+      if (fee && pv.rede && pv.rede.cents) {
+        db.prepare('UPDATE service_calls SET desconto_rede = ? WHERE id = ?').run(pv.rede.cents, id);
+        rede.registrar(pv.rede.m, id, 'visita', pv.rede.cents, t);
+      }
     });
     const call = callView(db.prepare('SELECT * FROM service_calls WHERE id = ?').get(id));
     hub.send(p.user_id, 'call', call);
@@ -233,6 +250,7 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     wallet.move(c.client_id, 'presente', c.visit_from_gift || 0, 'Estorno', `Taxa de visita devolvida: ${motivo}`, c.id);
     wallet.move(c.client_id, 'saldo', c.visit_fee - (c.visit_from_gift || 0), 'Estorno', `Taxa de visita devolvida: ${motivo}`, c.id);
     db.prepare("UPDATE service_calls SET visit_state = 'devolvida' WHERE id = ?").run(c.id);
+    rede.estornar(c.id, 'visita');
   };
 
   // O cliente confirma que a visita aconteceu: o Realyz fica com a parte dele e o resto vai para o prestador.
@@ -283,6 +301,17 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     tx(db, () => {
       if (['Recusado', 'Cancelado'].includes(body.status)) devolverVisita(c, body.status === 'Recusado' ? 'o prestador recusou' : 'chamado cancelado');
       db.prepare('UPDATE service_calls SET status = ?, updated_at = ? WHERE id = ?').run(body.status, now(), c.id);
+      if (c.provider_id === user.id) {
+        // Recusas seguidas: a partir da 2ª, cada recusa desce um degrau na busca. Aceitar quebra a
+        // sequência; cada serviço concluído sobe um degrau (a volta é aos poucos). Cancelado pelo
+        // cliente e "agenda cheia · sugerir outro dia" não contam.
+        if (body.status === 'Recusado') {
+          const pr = db.prepare('SELECT recusas_seguidas FROM providers WHERE user_id = ?').get(user.id);
+          const seq = ((pr && pr.recusas_seguidas) || 0) + 1;
+          db.prepare(`UPDATE providers SET recusas_seguidas = ?${seq >= 2 ? ', degraus = degraus + 1' : ''} WHERE user_id = ?`).run(seq, user.id);
+        } else if (body.status === 'Aceito') db.prepare('UPDATE providers SET recusas_seguidas = 0 WHERE user_id = ?').run(user.id);
+        else if (body.status === 'Concluído') db.prepare('UPDATE providers SET recusas_seguidas = 0, degraus = MAX(0, degraus - 1) WHERE user_id = ?').run(user.id);
+      }
     });
     const call = callView(db.prepare('SELECT * FROM service_calls WHERE id = ?').get(c.id));
     hub.send(user.id === c.client_id ? c.provider_id : c.client_id, 'call', call);
@@ -302,9 +331,17 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     const pctPioneiro = TRANSPORT.includes(c.service) && taxaPioneiro ? taxaPioneiro.pct(c.provider_id, cfg.rideFeePct, { tipo: 'corrida' }) : null;
     const ridePct = pctPioneiro == null ? cfg.rideFeePct : Math.min(pctPioneiro, cfg.rideFeePct);
     const fee = TRANSPORT.includes(c.service) ? Math.round((amount * ridePct) / 100) : 0;
+    // Rede de Parceiros: 10% a menos para o cliente parceiro, já no valor (corrida, entrega ou serviço).
+    // Sai da parte do prestador; a taxa do Realyz é sobre o valor cheio.
+    const dr = rede.calcular({ compradorId: user.id, vendedorNaRede: rede.prestador(provider.id).vale, vendedorUserId: provider.id, valorCents: amount });
+    const desc = Math.min(dr.cents, amount - fee);
     const paid = tx(db, () => {
-      const r2 = wallet.pay(user.id, amount, 'Serviços', `${c.service} com ${publicName(provider.name)}`, c.id);
-      wallet.move(provider.id, 'saldo', amount - fee, 'Serviços', `Serviço para ${user.name}`, c.id);
+      const r2 = wallet.pay(user.id, amount - desc, 'Serviços', `${c.service} com ${publicName(provider.name)}${desc ? ' · desconto Parceiro Realyz' : ''}`, c.id);
+      wallet.move(provider.id, 'saldo', amount - fee - desc, 'Serviços', `Serviço para ${user.name}${desc ? ' · desconto Parceiro Realyz' : ''}`, c.id);
+      if (desc) {
+        rede.registrar(dr.m, c.id, 'pagamento', desc);
+        db.prepare('UPDATE service_calls SET desconto_rede = desconto_rede + ? WHERE id = ?').run(desc, c.id);
+      }
       if (fee) {
         wallet.move('realys', 'saldo', fee, 'Comissão', `Comissão da corrida ${c.id}`, c.id);
         fiscal.registrar({ origem: 'comissao_corrida', ref: c.id, tomadorId: provider.id, valorCents: fee });
@@ -312,8 +349,55 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
       }
       return r2;
     });
-    hub.send(provider.id, 'payment', { callId: c.id, amount: toReais(amount - fee), from: user.name });
-    return { amount: toReais(amount), fee: toReais(fee), fromGift: toReais(paid.fromGift), fromWallet: toReais(paid.fromWallet) };
+    hub.send(provider.id, 'payment', { callId: c.id, amount: toReais(amount - fee - desc), from: user.name });
+    return { amount: toReais(amount), descontoParceiro: toReais(desc), pago: toReais(amount - desc), fee: toReais(fee), fromGift: toReais(paid.fromGift), fromWallet: toReais(paid.fromWallet) };
+  });
+
+  // Rede de Parceiros (prestador): entra ou sai. Ao entrar, aceita a regra. Mostra se está valendo
+  // (plano pago e ativo) e quanto ainda recebe de desconto no mês.
+  r.get('/providers/me/rede', ({ user }) => {
+    const st = rede.prestador(user.id);
+    const m = rede.membro(user.id);
+    const pr = db.prepare('SELECT degraus, recusas_seguidas FROM providers WHERE user_id = ?').get(user.id) || {};
+    return { ...st, pct: REDE.pct, restanteCents: rede.restante(m), limiteCents: m ? m.limite : REDE.limitePrestador, degraus: pr.degraus || 0, recusasSeguidas: pr.recusas_seguidas || 0 };
+  });
+  r.put('/providers/me/rede', ({ body, user }) => {
+    const p = db.prepare('SELECT rede_parceiros FROM providers WHERE user_id = ?').get(user.id);
+    if (!p) fail(404, 'Faça primeiro o cadastro de prestador.');
+    const ligar = !!body.ligar;
+    if (ligar && !p.rede_parceiros && body.aceiteRegra !== true) fail(400, 'Para entrar na Rede de Parceiros, aceite a regra.');
+    db.prepare(`UPDATE providers SET rede_parceiros = ?${ligar && !p.rede_parceiros ? ', rede_aceite_at = ?' : ''} WHERE user_id = ?`).run(...(ligar && !p.rede_parceiros ? [1, now(), user.id] : [ligar ? 1 : 0, user.id]));
+    return rede.prestador(user.id);
+  });
+
+  // Agenda cheia: em vez de recusar, o prestador sugere outro dia (não conta como recusa). O cliente
+  // aceita (o chamado fica agendado para o novo dia e o prestador confirma) ou não (cancela; a visita
+  // volta, sem contar contra o prestador).
+  r.post('/calls/:id/outro-dia', ({ params, body, user }) => {
+    const c = db.prepare('SELECT * FROM service_calls WHERE id = ? AND provider_id = ?').get(params.id, user.id);
+    if (!c) fail(404, 'Chamado não encontrado.');
+    if (c.status !== 'Solicitado') fail(409, 'Só dá para sugerir outro dia antes de aceitar.');
+    const quando = str(body.quando, 'o dia e o horário', { max: 60 });
+    db.prepare('UPDATE service_calls SET outro_dia = ?, updated_at = ? WHERE id = ?').run(quando, now(), c.id);
+    const call = callView(db.prepare('SELECT * FROM service_calls WHERE id = ?').get(c.id));
+    hub.send(c.client_id, 'call', call);
+    return call;
+  });
+  r.post('/calls/:id/outro-dia/resposta', ({ params, body, user }) => {
+    const c = db.prepare('SELECT * FROM service_calls WHERE id = ? AND client_id = ?').get(params.id, user.id);
+    if (!c) fail(404, 'Chamado não encontrado.');
+    if (!c.outro_dia || c.status !== 'Solicitado') fail(409, 'Não há outro dia sugerido para responder.');
+    tx(db, () => {
+      // Aceitou o dia: o chamado fica agendado para ele e volta para o prestador confirmar (com o rosto, como sempre).
+      if (body.aceito) db.prepare('UPDATE service_calls SET when_text = outro_dia, outro_dia = NULL, updated_at = ? WHERE id = ?').run(now(), c.id);
+      else {
+        devolverVisita(c, 'o outro dia sugerido não serviu');
+        db.prepare("UPDATE service_calls SET outro_dia = NULL, status = 'Cancelado', updated_at = ? WHERE id = ?").run(now(), c.id);
+      }
+    });
+    const call = callView(db.prepare('SELECT * FROM service_calls WHERE id = ?').get(c.id));
+    hub.send(c.provider_id, 'call', call);
+    return call;
   });
 
   // Nota de serviço: o prestador registra a NFS-e de um serviço concluído pelo Realyz.

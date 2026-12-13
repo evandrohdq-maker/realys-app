@@ -224,7 +224,8 @@ function BonusIndicacao() {
   );
 }
 
-// Parceira do prestador: a loja escolhe dar de 5% a 10% de desconto para prestadores que emitem nota
+// Rede de Parceiros Realyz (antes "Parceira do prestador"): a loja entra dando 10% para prestadores ativos
+// e empresas da rede (e para quem emite nota
 // de serviço pelo Realyz. Sai da parte da loja (a taxa do Realyz é sobre o preço cheio); cada prestador
 // usa até R$ 100 de desconto por mês. Em troca, a loja ganha selo e destaque para os prestadores.
 function DescontoPrestador() {
@@ -236,8 +237,8 @@ function DescontoPrestador() {
   const escolher = (v) => {
     if (v && !pct) {
       return Alert.alert(
-        'Parceira do prestador',
-        `Regra do programa:\n\n• Prestadores que registram nota de serviço pelo Realyz compram na sua loja com ${v}% de desconto.\n• O desconto sai da sua parte da venda. A taxa do Realyz continua sobre o preço cheio.\n• Cada prestador usa até R$ 100 de desconto por mês.\n• Você pode sair ou mudar o percentual quando quiser; vale para os próximos pedidos.\n\nEm troca, sua loja ganha o selo "Parceira do prestador".`,
+        'Rede de Parceiros Realyz',
+        `Regra da rede:\n\n• Prestadores ativos da rede (com plano pago) e empresas da rede compram na sua loja com 10% de desconto, já no pedido e na nota. Prestador que emite nota de serviço pelo Realyz também.\n• Em troca, sua empresa e os seus funcionários ganham 10% com os prestadores da rede (motoboy, motorista, reparos e visitas) e nas outras lojas da rede, pagando pelo Realyz.\n• O desconto sai da parte de quem vende. A taxa do Realyz continua sobre o preço cheio.\n• Limite de desconto recebido: R$ 100 por mês, mais R$ 50 por funcionário ativo (até R$ 500).\n• Você pode sair quando quiser; vale para os próximos pedidos.\n\nSua loja ganha o selo "Parceiro Realyz".`,
         [{ text: 'Voltar', style: 'cancel' }, { text: 'Aceito a regra', onPress: () => salvar(v, true) }],
       );
     }
@@ -254,16 +255,16 @@ function DescontoPrestador() {
   return (
     <View style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Text style={{ fontWeight: '700', color: colors.text, flex: 1 }}>🧾 Parceira do prestador</Text>
-        <Badge label={pct ? `${pct}% ligado` : 'Desligado'} color={pct ? colors.success : colors.muted} />
+        <Text style={{ fontWeight: '700', color: colors.text, flex: 1 }}>🤝 Rede de Parceiros Realyz</Text>
+        <Badge label={pct ? 'Parceiro · 10%' : 'Fora da rede'} color={pct ? colors.success : colors.muted} />
       </Row>
       <Text style={{ color: colors.muted, fontSize: 12 }}>
-        Prestadores que emitem nota de serviço pelo Realyz compram com o seu desconto (até R$ 100 por mês cada). O desconto sai da sua parte; em troca, sua loja ganha selo e destaque para eles. Mercado e comida: só se você quiser.
+        Você dá 10% para prestadores e empresas da rede, e sua empresa e seus funcionários ganham 10% com eles (corridas, entregas, reparos e compras), sempre pagando pelo Realyz.
       </Text>
       <Row style={{ marginTop: 6, flexWrap: 'wrap' }}>
-        {[0, 5, 7, 10].map((v) => (
+        {[10, 0].map((v) => (
           <TouchableOpacity key={v} onPress={() => escolher(v)} accessibilityRole="button" accessibilityState={{ selected: pct === v }} style={{ paddingHorizontal: 12, minHeight: 32, justifyContent: 'center', borderRadius: 16, borderWidth: 1, borderColor: pct === v ? colors.primary : colors.border, marginRight: 6, marginBottom: 4 }}>
-            <Text style={{ color: pct === v ? colors.primaryDark : colors.text, fontWeight: '700', fontSize: 12.5 }}>{v ? `${v}%` : 'Não participar'}</Text>
+            <Text style={{ color: pct === v ? colors.primaryDark : colors.text, fontWeight: '700', fontSize: 12.5 }}>{v ? 'Entrar na rede (10%)' : 'Não participar'}</Text>
           </TouchableOpacity>
         ))}
       </Row>
