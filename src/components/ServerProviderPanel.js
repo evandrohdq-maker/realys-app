@@ -17,6 +17,7 @@ import { getDevicePoint } from '../geo';
 import { colors, brl } from '../theme';
 import { Card, Row, Button, Badge, Input, Chip } from './ui';
 import FaceCheck from './FaceCheck';
+import { speakSoft } from '../voice';
 import { RelatorioPrestador } from './RelatorioServico';
 import { precisaRelatorio } from '../relatorioServico';
 import { profConfig, buscarProfissoes, profissaoPorKey, infoProfissao } from '../providerSegments';
@@ -83,7 +84,11 @@ export default function ServerProviderPanel() {
       if (e.type !== 'call') return;
       load();
       const d = e.data || {};
-      if (d.status === 'Solicitado' && d.providerId === me) Alert.alert('Novo chamado! 🔔', `${d.client} pediu ${d.service}${d.problem ? `: ${d.problem}` : ''}.`);
+      // Próxima corrida: o passageiro está perto do destino da corrida atual. Pela voz, sem mexer no celular.
+      if (d.status === 'Solicitado' && d.providerId === me && d.proxima) {
+        speakSoft(`Próxima corrida: ${String(d.client || '').split(' ')[0]} está perto do seu destino. Aceite quando parar o carro.`);
+        Alert.alert('Próxima corrida 🚗', `${d.client} está perto do destino da sua corrida atual${d.destino ? ` e vai para ${d.destino}` : ''}. Chega até ele em uns ${d.proxima.etaMin} min. Aceite com o carro parado.`);
+      } else if (d.status === 'Solicitado' && d.providerId === me) Alert.alert('Novo chamado! 🔔', `${d.client} pediu ${d.service}${d.problem ? `: ${d.problem}` : ''}.`);
     });
     return () => {
       t.parar();
@@ -316,8 +321,11 @@ export default function ServerProviderPanel() {
             <Badge label={c.status} color={['Recusado', 'Cancelado'].includes(c.status) ? colors.danger : c.status === 'Concluído' ? colors.success : colors.primary} />
           </Row>
           <Text style={{ color: colors.muted, fontSize: 12.5 }} numberOfLines={3}>
-            {[c.problem, c.address, c.when].filter(Boolean).join(' · ') || c.service}
+            {[c.problem, c.address, c.destino ? `→ ${c.destino}` : null, c.when].filter(Boolean).join(' · ') || c.service}
           </Text>
+          {c.proxima && !['Concluído', 'Recusado', 'Cancelado'].includes(c.status) ? (
+            <Text style={{ color: colors.primaryDark, fontSize: 12.5, fontWeight: '700', marginTop: 2 }}>🚗 Próxima corrida · embarque perto do seu destino atual (~{c.proxima.etaMin} min)</Text>
+          ) : null}
           {c.visitFee ? (
             <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 2 }}>
               Taxa de visita {brl(c.visitFee)} ({c.visitState === 'liberada' ? 'liberada para você' : c.visitState === 'devolvida' ? 'devolvida ao cliente' : 'retida até o cliente confirmar a visita'})

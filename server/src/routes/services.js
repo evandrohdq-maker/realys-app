@@ -13,6 +13,9 @@ import { makeRelatorio } from '../relatorioServico.js';
 
 const CALL_STATUS = ['Solicitado', 'Aceito', 'A caminho', 'Chegou', 'Concluído', 'Recusado', 'Cancelado'];
 const TRANSPORT = ['motorista', 'motoboy', 'frete', 'carro', 'moto', 'van'];
+// Próxima corrida: motorista terminando uma corrida com destino até 2,5 km do embarque do novo passageiro,
+// chegando em até 12 min (contando o fim da corrida atual), recebe a próxima antes de acabar.
+export const PROXIMA = { raioKm: 2.5, maxEtaMin: 12, minPorKm: 4 };
 
 // Horário de trabalho: 7 dias (domingo = 0), cada um { on, from, to } em horas. "to" pode passar da
 // meia-noite (ex.: 18 às 2). As horas são de Brasília, não do servidor.
@@ -88,6 +91,26 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
       available: !!p.available, vehicle: p.vehicle, visitFee: toReais(p.visit_fee || 0), rating: +p.rating.toFixed(1), ratingCount: p.rating_count,
       distanceKm: km == null ? null : +km.toFixed(1), etaMin: km == null ? null : Math.max(3, Math.round(km * (TRANSPORT.includes(p.service) ? 4 : 6))),
     };
+  };
+
+  // ── Próxima corrida (motorista em rota para o bairro do passageiro) ──
+  const corridasAbertas = (userId) => db.prepare("SELECT * FROM service_calls WHERE provider_id = ? AND status IN ('Aceito','A caminho','Chegou') ORDER BY created_at").all(userId);
+  const pontoValido = (pt) => pt && Number.isFinite(Number(pt.lat)) && Number.isFinite(Number(pt.lng)) && Math.abs(pt.lat) <= 90 && Math.abs(pt.lng) <= 180 ? { lat: Number(pt.lat), lng: Number(pt.lng) } : null;
+  // Motorista ocupado com UMA corrida que termina perto do embarque: oferece a próxima.
+  // Já tem uma próxima (duas abertas ou uma pedida esperando)? Não oferece outra.
+  const proximaPara = (p, embarque) => {
+    if (!TRANSPORT.includes(p.service) || !embarque || p.lat == null) return null;
+    const abertas = corridasAbertas(p.user_id);
+    if (abertas.length !== 1) return null;
+    if (db.prepare("SELECT 1 FROM service_calls WHERE provider_id = ? AND status = 'Solicitado' AND proxima = 1").get(p.user_id)) return null;
+    const a = abertas[0];
+    if (a.destino_lat == null || a.destino_lng == null) return null;
+    const kmFim = distanceKm(p.lat, p.lng, a.destino_lat, a.destino_lng);
+    const kmEmbarque = distanceKm(a.destino_lat, a.destino_lng, embarque.lat, embarque.lng);
+    if (kmEmbarque > PROXIMA.raioKm) return null;
+    const etaMin = Math.max(3, Math.round((kmFim + kmEmbarque) * PROXIMA.minPorKm));
+    if (etaMin > PROXIMA.maxEtaMin) return null;
+    return { etaMin, kmDoDestino: +kmEmbarque.toFixed(1) };
   };
 
   // Cadastro do prestador: funções e valores, que a Lotus repassa ao cliente.
@@ -189,8 +212,17 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     // Quem está com o boost da nota de serviço vem primeiro; o resto, do mais perto para o mais longe.
     // Recusas seguidas: cada degrau conta como 3 km a mais (desce na lista); cada serviço concluído sobe um.
     const degrausDe = new Map(rows.map((p) => [p.user_id, p.degraus || 0]));
-    const perto = (x) => (x.distanceKm == null ? 9999 : x.distanceKm) + 3 * (degrausDe.get(x.id) || 0);
-    const todos = rows.map((p) => providerView(p, from, { viewer: user })).sort((a, b) => (b.notaBoost ? 1 : 0) - (a.notaBoost ? 1 : 0) || perto(a) - perto(b));
+    const perto = (x) => (x.finalizando ? x.etaMin / PROXIMA.minPorKm : x.distanceKm == null ? 9999 : x.distanceKm) + 3 * (degrausDe.get(x.id) || 0);
+    // Motorista em outra corrida: só aparece se ela termina perto daqui (próxima corrida), com o tempo
+    // contando o fim da corrida atual. Os outros ocupados ficam fora da lista.
+    const vistos = rows
+      .map((p) => {
+        if (!TRANSPORT.includes(p.service) || !corridasAbertas(p.user_id).length) return providerView(p, from, { viewer: user });
+        const px = proximaPara(p, from);
+        return px ? { ...providerView(p, from, { viewer: user }), etaMin: px.etaMin, finalizando: px } : null;
+      })
+      .filter(Boolean);
+    const todos = vistos.sort((a, b) => (b.notaBoost ? 1 : 0) - (a.notaBoost ? 1 : 0) || perto(a) - perto(b));
     // Quem já atendeu este cliente pelo Realyz entra na lista mesmo fora dos mais perto (marcado com o histórico).
     const lista = todos.slice(0, max);
     todos.slice(max).filter((p) => p.historico).forEach((p) => lista.push(p));
@@ -208,7 +240,7 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
 
   // ── Chamados ──
   const notaDe = (id) => db.prepare('SELECT chave, tipo, created_at FROM service_notas WHERE call_id = ?').get(id);
-  const callView = (c) => ({ relatorio: relatorio.resumo(c), nota: (() => { const n = notaDe(c.id); return n ? { chave: n.chave, tipo: n.tipo, at: n.created_at } : null; })(), visitFee: toReais(c.visit_fee || 0), visitFeeCheia: toReais(c.visit_fee_cheia || c.visit_fee || 0), clienteFiel: !!c.fiel, descontoParceiro: toReais(c.desconto_rede || 0), outroDia: c.outro_dia || null, visitState: c.visit_state || null, problem: c.problem || '', rideFee: toReais(c.ride_fee || 0), id: c.id, clientId: c.client_id, client: userById(c.client_id).name, providerId: c.provider_id, provider: publicName(userById(c.provider_id).name), service: c.service, address: c.address, when: c.when_text, status: c.status, createdAt: c.created_at, updatedAt: c.updated_at });
+  const callView = (c) => ({ proxima: c.proxima ? { etaMin: c.proxima_eta } : null, destino: c.destino || null, relatorio: relatorio.resumo(c), nota: (() => { const n = notaDe(c.id); return n ? { chave: n.chave, tipo: n.tipo, at: n.created_at } : null; })(), visitFee: toReais(c.visit_fee || 0), visitFeeCheia: toReais(c.visit_fee_cheia || c.visit_fee || 0), clienteFiel: !!c.fiel, descontoParceiro: toReais(c.desconto_rede || 0), outroDia: c.outro_dia || null, visitState: c.visit_state || null, problem: c.problem || '', rideFee: toReais(c.ride_fee || 0), id: c.id, clientId: c.client_id, client: userById(c.client_id).name, providerId: c.provider_id, provider: publicName(userById(c.provider_id).name), service: c.service, address: c.address, when: c.when_text, status: c.status, createdAt: c.created_at, updatedAt: c.updated_at });
 
   // O cliente chama agora ou agenda ("amanhã às 9h"). Só depois que confirmou no app.
   r.post('/calls', ({ body, user }) => {
@@ -218,6 +250,16 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     exigirParceiroDeTeste(db, p.user_id);
     const when = str(body.when, 'o horário', { optional: true, max: 60 }) || null;
     if (!when && !p.available) fail(409, 'Esse prestador não está disponível agora. Você pode agendar.');
+    // Corrida: onde o passageiro está (embarque) e para onde vai (destino).
+    const embarque = pontoValido(body.embarque);
+    const destinoPt = pontoValido(body.destinoPt);
+    const destino = str(body.destino, 'o destino', { optional: true, max: 200 }) || null;
+    // Motorista em outra corrida: só pega esta se a atual termina perto do embarque (próxima corrida).
+    let px = null;
+    if (!when && TRANSPORT.includes(p.service) && corridasAbertas(p.user_id).length) {
+      px = proximaPara(p, embarque);
+      if (!px) fail(409, 'Esse motorista está em outra corrida, longe daqui. Escolha outro motorista.', 'motorista_ocupado');
+    }
     const id = newId('ch');
     const t = now();
     const problem = str(body.problem, 'o que você precisa', { optional: true, max: 500 }) || '';
@@ -234,6 +276,11 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
       db.prepare('INSERT INTO service_calls (id, client_id, provider_id, service, address, when_text, status, created_at, updated_at, visit_fee, visit_from_gift, visit_state, problem, visit_fee_cheia, fiel) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
         id, user.id, p.user_id, p.service, str(body.address, 'o endereço', { optional: true, max: 200 }), when, 'Solicitado', t, t, fee, fromGift, fee ? 'retida' : null, problem, fee ? pv.cheia : null, fee && pv.fiel ? 1 : 0
       );
+      if (TRANSPORT.includes(p.service)) {
+        db.prepare('UPDATE service_calls SET embarque_lat = ?, embarque_lng = ?, destino = ?, destino_lat = ?, destino_lng = ?, proxima = ?, proxima_eta = ? WHERE id = ?').run(
+          embarque ? embarque.lat : null, embarque ? embarque.lng : null, destino, destinoPt ? destinoPt.lat : null, destinoPt ? destinoPt.lng : null, px ? 1 : 0, px ? px.etaMin : null, id
+        );
+      }
       // Desconto da rede na visita: conta no limite do mês de quem recebeu (volta se a visita for devolvida).
       if (fee && pv.rede && pv.rede.cents) {
         db.prepare('UPDATE service_calls SET desconto_rede = ? WHERE id = ?').run(pv.rede.cents, id);

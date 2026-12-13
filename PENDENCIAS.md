@@ -624,3 +624,12 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 (item 21). Teste: server/test/saque-live.test.js.
 - [ ] Enviar o Pix sozinho pela API de pagamentos (hoje cria o saque "pendente" para o admin pagar).
 - [ ] Ver com o contador: impostos sobre os presentes e a parte do Realyz, e o limite do MEI.
+## Próxima corrida dos motoristas (13/12/2026)
+
+- [x] Na corrida, o passageiro pode dizer para onde vai ("Para onde?"); o app manda o embarque (GPS) e o destino.
+- [x] Motorista em outra corrida que termina até 2,5 km do embarque, chegando em até 12 min contando o fim
+      da atual, aparece na lista do passageiro com "Finalizando corrida perto · X min" e pode ser chamado.
+- [x] O passageiro é avisado: "está finalizando uma corrida aqui perto e chega em uns X min".
+- [x] O motorista recebe "Próxima corrida" pela voz da Lotus e no chamado, para aceitar com o carro parado.
+- [x] Uma próxima por vez; motorista ocupado com corrida que termina longe não aparece e não pode ser chamado.
+- [ ] Testar no celular: o destino digitado precisa virar ponto no mapa (geocodificação do aparelho).

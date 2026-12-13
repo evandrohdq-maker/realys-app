@@ -12,6 +12,8 @@ export const reviewsCount = (p) => 20 + (hash(p.id) % 220);
 export const jobsDone = (p) => 40 + (hash(p.id + 'j') % 400);
 
 export function etaMin(p) {
+  // Próxima corrida: o motorista termina uma corrida aqui perto; o tempo já conta o fim dela.
+  if (p.finalizando && p.etaMin) return p.etaMin;
   const type = serviceType(p.service);
   const transport = type && type.group === 'Transporte';
   return Math.max(3, Math.round(p.distanceKm * (transport ? 4 : 6)));
