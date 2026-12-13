@@ -1,243 +1,388 @@
 // Página de abertura do site realyz.com.br, para quem chega sem conta.
-// Só no navegador (o Metro usa este arquivo na versão web). Botões: criar conta, entrar e baixar o app.
+// Só no navegador (o Metro usa este arquivo na versão web). Tudo numa tela só, sem precisar rolar:
+// introdução curta (rede de pontos se ligando), logo com anel girando, a Lotus no centro trocando de cor
+// (dourada, roxa, verde) e as áreas do app girando em volta. Botões: criar conta, entrar e baixar o app.
 import React, { useEffect, useRef, useState } from 'react';
 import { Asset } from 'expo-asset';
+import FRAMES from '../components/lotus/frames';
 
 const uri = (m) => Asset.fromModule(m).uri;
-const BLOOM = [
-  require('../../assets/lotus/padrao_bloom_00.webp'), require('../../assets/lotus/padrao_bloom_01.webp'),
-  require('../../assets/lotus/padrao_bloom_02.webp'), require('../../assets/lotus/padrao_bloom_03.webp'),
-  require('../../assets/lotus/padrao_bloom_04.webp'), require('../../assets/lotus/padrao_bloom_05.webp'),
-  require('../../assets/lotus/padrao_bloom_06.webp'), require('../../assets/lotus/padrao_bloom_07.webp'),
-].map(uri);
-const IDLE = [
-  require('../../assets/lotus/padrao_idle_00.webp'), require('../../assets/lotus/padrao_idle_01.webp'),
-  require('../../assets/lotus/padrao_idle_02.webp'), require('../../assets/lotus/padrao_idle_03.webp'),
-  require('../../assets/lotus/padrao_idle_04.webp'), require('../../assets/lotus/padrao_idle_05.webp'),
-].map(uri);
+const CORES = ['padrao', 'roxo', 'agro']; // dourada, roxa e verde
+const IDLE = Object.fromEntries(CORES.map((c) => [c, FRAMES[c].idle.map(uri)]));
 const HALO = uri(require('../../assets/lotus/light_halo.webp'));
-const RAYS = uri(require('../../assets/lotus/light_rays.webp'));
-const MARCA_ESCURA = uri(require('../../assets/logo-leao.png')); // logo do Leão de Judá
+const MARCA = uri(require('../../assets/logo-leao.png')); // logo do Leão de Judá
 // APK servido pelo próprio servidor do Realyz (funciona com o repositório privado).
 const APK = 'https://api.realyz.com.br/baixar/realyz.apk';
 
-// A flor da Lotus abrindo: o único movimento da página. Depois fica respirando devagar.
-function Lotus() {
-  const [frame, setFrame] = useState(BLOOM[0]);
+const FRASES = [
+  ['Compre ', 'sem sair de casa.'],
+  ['Contrate ', 'quem está perto.'],
+  ['Peça à Lotus, ', 'ela encontra.'],
+  ['Ouça, assista, ', 'converse.'],
+  ['Venda ', 'para a cidade inteira.'],
+];
+
+const ICONES = {
+  Loja: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/>',
+  Comida: '<path d="M4 11h16a8 8 0 01-16 0z"/><path d="M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>',
+  'Serviços': '<path d="M14.7 6.3a4 4 0 00-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 005.4-5.4l-2.5 2.5-2.5-2.5z"/>',
+  'Músicas': '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  'Ao vivo': '<circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 000 11.4M17.7 6.3a8 8 0 010 11.4"/>',
+  Conversas: '<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>',
+};
+
+const calmo = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Rede de pontos dourados se ligando, com luzinhas correndo pelas linhas.
+function Rede({ max, dens, lig, pulso, surge, className, parar }) {
+  const ref = useRef(null);
   useEffect(() => {
-    const calm = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    [...BLOOM, ...IDLE].forEach((s) => { const i = new window.Image(); i.src = s; });
-    if (calm) return setFrame(BLOOM[BLOOM.length - 1]);
-    let i = 0;
-    let t = setInterval(() => {
-      i += 1;
-      if (i < BLOOM.length) return setFrame(BLOOM[i]);
-      clearInterval(t);
-      let j = 0, dir = 1;
-      t = setInterval(() => {
-        j += dir;
-        if (j === IDLE.length - 1 || j === 0) dir = -dir;
-        setFrame(IDLE[j]);
-      }, 160);
-    }, 110);
+    const cv = ref.current;
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    let W, H, nos = [], pulsos = [], raf, mouse = { x: -999, y: -999 };
+    const tam = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(Math.min(max, (W * H) / dens));
+      nos = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35, r: Math.random() * 1.6 + 1.1, v: surge ? 0 : 1 }));
+    };
+    const mm = (e) => { mouse = { x: e.clientX, y: e.clientY }; };
+    tam();
+    window.addEventListener('resize', tam);
+    window.addEventListener('mousemove', mm);
+    const quadro = () => {
+      ctx.clearRect(0, 0, W, H);
+      for (const p of nos) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > W) p.vx *= -1;
+        if (p.y < 0 || p.y > H) p.vy *= -1;
+        const dx = mouse.x - p.x, dy = mouse.y - p.y;
+        if (Math.hypot(dx, dy) < 160) { p.x += dx * 0.004; p.y += dy * 0.004; }
+        if (p.v < 1) p.v = Math.min(1, p.v + surge);
+      }
+      for (let i = 0; i < nos.length; i++) {
+        const a = nos[i];
+        for (let j = i + 1; j < nos.length; j++) {
+          const b = nos[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < lig) {
+            ctx.strokeStyle = `rgba(190,148,60,${(1 - d / lig) * 0.36 * Math.min(a.v, b.v)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            if (Math.random() < pulso) pulsos.push({ a, b, t: 0 });
+          }
+        }
+      }
+      pulsos = pulsos.filter((p) => p.t <= 1);
+      for (const p of pulsos) {
+        p.t += 0.025;
+        const x = p.a.x + (p.b.x - p.a.x) * p.t, y = p.a.y + (p.b.y - p.a.y) * p.t;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 7);
+        g.addColorStop(0, 'rgba(255,236,170,1)'); g.addColorStop(1, 'rgba(232,196,99,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill();
+      }
+      for (const p of nos) {
+        ctx.fillStyle = `rgba(176,134,48,${0.75 * p.v})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+      }
+      if (!parar || !parar()) raf = requestAnimationFrame(quadro);
+    };
+    if (calmo()) { surge = 0; nos.forEach((p) => (p.v = 1)); }
+    quadro();
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', tam); window.removeEventListener('mousemove', mm); };
+  }, []);
+  return <canvas ref={ref} className={className} aria-hidden="true" />;
+}
+
+// A Lotus 3D respirando; a cor troca devagar: dourada → roxa → dourada → verde.
+function Lotus() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    CORES.forEach((c) => IDLE[c].forEach((s) => { const im = new window.Image(); im.src = s; }));
+    if (calmo()) return;
+    let j = 0, dir = 1;
+    const t = setInterval(() => {
+      j += dir;
+      if (j === IDLE.padrao.length - 1 || j === 0) dir = -dir;
+      setI(j);
+    }, 170);
     return () => clearInterval(t);
   }, []);
   return (
-    <div className="rz-lotus" aria-hidden="true">
-      <img className="rz-rays" src={RAYS} alt="" />
+    <div className="rz-flor">
       <img className="rz-halo" src={HALO} alt="" />
-      <img className="rz-flor" src={frame} alt="" />
+      {CORES.map((c) => <img key={c} className={'rz-cor rz-' + c} src={IDLE[c][i]} alt="" />)}
     </div>
   );
 }
 
-const AREAS = [
-  ['Loja', 'Lojas de verdade, lançamentos e promoções. Pagou, o dinheiro fica protegido até chegar.'],
-  ['Comida', 'Delivery e reservas de restaurantes, bares e mercados da sua cidade.'],
-  ['Serviços', 'Eletricista, diarista, motorista, aulas e atendimento online, com avaliação de quem já contratou.'],
-  ['Negócios', 'Imóveis, veículos e máquinas para comprar ou alugar, direto com quem anuncia.'],
-  ['Início', 'Registros, depoimentos, mensagens e chamadas com pessoas confirmadas.'],
-  ['Play', 'Rádios, canais de TV e músicas em destaque, tudo num botão só.'],
-];
+// Áreas do app girando em volta da Lotus (os chips ficam sempre de pé).
+function Orbita() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const els = ref.current ? [...ref.current.children] : [];
+    if (calmo()) return;
+    let raf;
+    const gira = (t) => {
+      const d = (t / 60000) * Math.PI * 2;
+      els.forEach((el, k) => {
+        const a = (k / els.length) * Math.PI * 2 - Math.PI / 2 + d;
+        el.style.left = 50 + Math.cos(a) * 43 + '%';
+        el.style.top = 50 + Math.sin(a) * 43 + '%';
+      });
+      raf = requestAnimationFrame(gira);
+    };
+    raf = requestAnimationFrame(gira);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const nomes = Object.keys(ICONES);
+  return (
+    <div className="rz-orbita" ref={ref}>
+      {nomes.map((n, k) => {
+        const a = (k / nomes.length) * Math.PI * 2 - Math.PI / 2;
+        return (
+          <div className="rz-no" key={n} style={{ left: 50 + Math.cos(a) * 43 + '%', top: 50 + Math.sin(a) * 43 + '%' }}>
+            <div className="rz-chip">
+              <div className="rz-bola"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: ICONES[n] }} /></div>
+              <small>{n}</small>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Frase que se escreve e se apaga sozinha.
+function Gira({ inicio }) {
+  const [txt, setTxt] = useState('');
+  const [fi, setFi] = useState(0);
+  useEffect(() => {
+    let vivo = true, t;
+    const total = FRASES[fi][0] + FRASES[fi][1];
+    let k = 0;
+    const escreve = () => {
+      if (!vivo) return;
+      k += 1; setTxt(total.slice(0, k));
+      if (k < total.length) t = setTimeout(escreve, 45);
+      else t = setTimeout(apaga, 1900);
+    };
+    const apaga = () => {
+      if (!vivo) return;
+      k -= 1; setTxt(total.slice(0, Math.max(k, 0)));
+      if (k > 0) t = setTimeout(apaga, 22);
+      else t = setTimeout(() => vivo && setFi((x) => (x + 1) % FRASES.length), 250);
+    };
+    t = setTimeout(escreve, fi === 0 ? inicio : 0);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [fi]);
+  const a = FRASES[fi][0];
+  return (
+    <div className="rz-gira">
+      {txt.length <= a.length ? txt : <>{a}<b>{txt.slice(a.length)}</b></>}
+      <span className="rz-cursor" />
+    </div>
+  );
+}
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;700&display=swap');
-.rz{position:relative;--ouro:#C9A75A;--ouro-claro:#E9D49A;--ouro-3d:linear-gradient(180deg,#F4E6B8 0%,#DDC27C 45%,#C3A158 100%);--marfim:#FBF8F1;--tinta:#14120E;--cinza:#5B564B;
-  font-family:Manrope,system-ui,sans-serif;color:var(--tinta);background:var(--marfim);height:100%;overflow-y:auto;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.rz{--ouro:#C9A24A;--ouro-vivo:#E8C463;--ouro-escuro:#9A7424;--ouro-3d:linear-gradient(180deg,#F4E6B8 0%,#DDC27C 45%,#C3A158 100%);--tinta:#14120E;--cinza:#5B564B;
+  position:relative;height:100vh;height:100dvh;overflow:hidden;font-family:Manrope,system-ui,sans-serif;color:var(--tinta);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1100px 700px at 75% 45%,#fff 0%,#FFFAF0 45%,#FBF1DA 100%);display:flex;flex-direction:column}
 .rz *{box-sizing:border-box}
 .rz a{color:inherit}
-.rz-wrap{max-width:1180px;margin:0 auto;padding:0 28px}
-.rz-top{position:absolute;left:0;right:0;top:0;z-index:2}
-.rz-top .rz-wrap{display:flex;align-items:center;justify-content:space-between;height:84px}
-.rz-top img{height:72px}
-.rz-top nav{display:flex;gap:10px}
-.rz-btn{font:700 16px/1 Manrope,sans-serif;border-radius:999px;padding:16px 26px;cursor:pointer;border:2px solid transparent;transition:background .15s,color .15s,border-color .15s;text-decoration:none;display:inline-block}
-.rz-btn:focus-visible{outline:3px solid var(--ouro-claro);outline-offset:3px}
-.rz-btn.ouro{background:var(--ouro-3d);color:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 8px rgba(150,110,40,.18)}
-.rz-btn.ouro:hover{background:linear-gradient(180deg,#F8EDC8 0%,#E3CA88 45%,#C9A862 100%)}
-.rz-btn.linha{border-color:rgba(20,18,14,.25);color:var(--tinta);background:rgba(255,255,255,.6)}
-.rz-btn.linha:hover{border-color:var(--ouro)}
-.rz-btn.pequeno{padding:11px 18px;font-size:14px}
-.rz-hero{background:radial-gradient(ellipse at 72% 40%,#FFFFFF 0%,#FFF8E4 32%,#F8EBC8 62%,var(--marfim) 100%);color:var(--tinta);position:relative;overflow:hidden;min-height:100vh;display:flex;align-items:center;padding:120px 0 80px}
-.rz-hero .rz-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;width:100%}
-.rz-hero h1{font:800 clamp(44px,6.4vw,92px)/.98 Unbounded,sans-serif;letter-spacing:-.02em;margin:0 0 26px}
-.rz-hero h1 span{display:block;color:#A8843A;background:linear-gradient(180deg,#D7B96E 0%,#B8954B 60%,#9C7A36 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.rz-hero p{font-size:20px;line-height:1.55;color:var(--cinza);max-width:31em;margin:0 0 34px}
-.rz-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.rz-apk{margin-left:8px;font-weight:700;color:#8E6E2E!important;text-underline-offset:4px}
-.rz-lotus{position:relative;aspect-ratio:1;width:100%;max-width:520px;justify-self:center}
-.rz-lotus img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.rz-rays{opacity:.8;filter:sepia(.6) saturate(2.2) hue-rotate(-8deg);animation:rz-gira 60s linear infinite}
-.rz-halo{opacity:.9;transform:scale(1.15)}
-@keyframes rz-gira{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.rz-rays{animation:none}}
-.rz-sec{padding:110px 0}
-.rz-sec h2{font:700 clamp(32px,4vw,54px)/1.05 Unbounded,sans-serif;letter-spacing:-.015em;margin:0 0 18px;max-width:16em}
-.rz-sec .intro{font-size:19px;line-height:1.6;color:var(--cinza);max-width:36em;margin:0 0 56px}
-.rz-areas{display:grid;grid-template-columns:1fr 1fr;column-gap:64px}
-.rz-area{border-top:2px solid var(--tinta);padding:24px 0 34px}
-.rz-area h3{font:700 28px/1.1 Unbounded,sans-serif;margin:0 0 10px}
-.rz-area p{margin:0;font-size:17px;line-height:1.55;color:var(--cinza);max-width:30em}
-.rz-escuro{background:linear-gradient(180deg,#FFFDF7 0%,#F6EDD6 100%);color:var(--tinta)}
-.rz-escuro .intro{color:var(--cinza)}
-.rz-passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;counter-reset:p}
-.rz-passos li{counter-increment:p;border-left:2px solid var(--ouro);padding:4px 0 4px 24px}
-.rz-passos li::before{content:counter(p);display:block;font:800 64px/1 Unbounded,sans-serif;color:var(--ouro);margin-bottom:18px}
-.rz-passos h3{font:700 22px/1.2 Unbounded,sans-serif;margin:0 0 10px}
-.rz-passos p{margin:0;font-size:17px;line-height:1.6;color:var(--cinza)}
-.rz-lotus-sec .rz-wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:64px;align-items:center}
-.rz-chat{background:#fff;border-radius:28px;padding:28px;box-shadow:0 30px 60px -30px rgba(20,18,14,.35);display:flex;flex-direction:column;gap:14px;max-width:520px}
-.rz-fala{padding:14px 18px;border-radius:20px;font-size:17px;line-height:1.5;max-width:85%}
-.rz-fala.eu{align-self:flex-end;background:var(--ouro-claro);color:var(--tinta);border-bottom-right-radius:6px}
-.rz-fala.lotus{align-self:flex-start;background:#F6EDD6;border-bottom-left-radius:6px}
-.rz-fala b{display:block;font-size:13px;margin-bottom:4px;color:#8E6E2E}
-.rz-final{background:linear-gradient(120deg,#E3CB8B 0%,#F3E6BE 50%,#E3CB8B 100%);padding:90px 0}
-.rz-final .rz-wrap{display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap}
-.rz-final h2{font:800 clamp(30px,3.6vw,48px)/1.08 Unbounded,sans-serif;margin:0;max-width:15em;color:#000}
-.rz-final .rz-btn{background:#fff;color:var(--tinta);box-shadow:0 10px 30px -12px rgba(138,98,8,.5)}
-.rz-final .rz-btn:hover{background:var(--marfim)}
-.rz-rodape{background:var(--marfim);border-top:1px solid #EADFC6;color:var(--cinza);padding:48px 0;font-size:15px}
-.rz-rodape .rz-wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
-.rz-rodape img{height:56px}
-.rz-rodape button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:4px;padding:0;margin-left:20px}
+.rz-fundo{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.rz-wrap{position:relative;z-index:2;width:100%;max-width:1200px;margin:0 auto;padding:0 clamp(16px,3vw,28px)}
+
+/* introdução */
+.rz-intro{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(900px 600px at 50% 50%,#fff 0%,#FFFAF0 60%,#FBF1DA 100%);transition:opacity 1s ease,visibility 1s}
+.rz-intro.sai{opacity:0;visibility:hidden}
+.rz-intro canvas{position:absolute;inset:0;width:100%;height:100%}
+.rz-frase{position:absolute;font:700 clamp(22px,4vw,50px)/1.12 Unbounded,sans-serif;text-align:center;padding:0 24px;
+  opacity:0;transform:translateY(14px) scale(.98);filter:blur(6px);transition:all .9s cubic-bezier(.2,.7,.2,1)}
+.rz-frase.on{opacity:1;transform:none;filter:none}
+.rz-frase.off{opacity:0;transform:translateY(-14px);filter:blur(6px)}
+.rz-dourado{background:linear-gradient(90deg,var(--ouro-escuro),var(--ouro-vivo) 40%,var(--ouro-escuro) 80%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;background-size:200% 100%;animation:rz-brilho 4s linear infinite}
+.rz-pular{position:absolute;bottom:24px;right:24px;background:none;border:1px solid #D9C391;color:var(--cinza);font:500 13px Manrope;padding:8px 16px;border-radius:99px;cursor:pointer}
+
+/* topo */
+.rz-top{display:flex;align-items:center;justify-content:space-between;padding-top:clamp(8px,1.8vh,18px)}
+.rz-logo{position:relative;display:inline-flex;padding:8px}
+.rz-logo img{height:clamp(46px,8vh,66px);width:auto;display:block;filter:drop-shadow(0 4px 10px rgba(154,116,36,.3))}
+.rz-logo::before,.rz-logo::after{content:"";position:absolute;inset:0;border-radius:50%}
+.rz-logo::before{border:1.5px dashed rgba(201,162,74,.6);animation:rz-roda 14s linear infinite}
+.rz-logo::after{inset:-4px;border:1.5px solid transparent;border-top-color:var(--ouro-vivo);border-right-color:rgba(232,196,99,.4);animation:rz-roda 3.5s linear infinite;filter:drop-shadow(0 0 4px rgba(232,196,99,.9))}
+.rz-top nav{display:flex;gap:8px}
+.rz-btn{font:700 15px/1 Manrope,sans-serif;border-radius:999px;padding:clamp(11px,1.6vh,14px) 22px;cursor:pointer;border:1.5px solid transparent;text-decoration:none;display:inline-block;white-space:nowrap;transition:transform .2s,box-shadow .2s}
+.rz-btn:focus-visible{outline:3px solid var(--ouro-vivo);outline-offset:3px}
+.rz-btn.ouro{background:var(--ouro-3d);color:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px -8px rgba(150,110,40,.6)}
+.rz-btn.ouro:hover{transform:translateY(-2px)}
+.rz-btn.linha{border-color:#E2D3AD;color:var(--tinta);background:rgba(255,255,255,.7)}
+.rz-btn.linha:hover{border-color:var(--ouro);transform:translateY(-2px)}
+.rz-btn.pequeno{padding:9px 16px;font-size:13px}
+
+/* centro da página */
+.rz-meio{flex:1;min-height:0;display:flex;align-items:center}
+.rz-meio .rz-wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(12px,3vw,36px);align-items:center}
+.rz-selo{display:inline-flex;align-items:center;gap:8px;font:700 11px Manrope;letter-spacing:.14em;text-transform:uppercase;color:var(--ouro-escuro);
+  background:rgba(255,255,255,.75);border:1px solid #ECDCB4;padding:7px 12px;border-radius:99px}
+.rz-ponto{width:7px;height:7px;border-radius:50%;background:var(--ouro-vivo);animation:rz-pulso 1.8s infinite}
+.rz h1{font:800 clamp(30px,min(4.6vw,7.4vh),64px)/1 Unbounded,sans-serif;letter-spacing:-.02em;margin:clamp(10px,2vh,18px) 0 clamp(8px,1.6vh,14px)}
+.rz h1 .rz-dourado{display:block}
+.rz-gira{font:500 clamp(14px,min(1.6vw,2.4vh),19px) Unbounded,sans-serif;color:var(--cinza);min-height:1.5em;margin-bottom:clamp(8px,1.6vh,14px)}
+.rz-gira b{color:var(--tinta);font-weight:700}
+.rz-cursor{display:inline-block;width:2px;height:1em;background:var(--ouro);vertical-align:-3px;margin-left:3px;animation:rz-pisca 1s steps(1) infinite}
+.rz-sub{font-size:clamp(14px,min(1.25vw,2.1vh),17px);line-height:1.55;color:var(--cinza);max-width:30em;margin:0}
+.rz-acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:clamp(14px,2.8vh,26px)}
+.rz-apk{font:700 14px Manrope;color:var(--ouro-escuro)!important;text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:6px 2px}
+
+/* núcleo com a Lotus */
+.rz-nucleo{position:relative;width:min(40vw,60vh,440px);aspect-ratio:1;justify-self:center}
+.rz-anel{position:absolute;border-radius:50%;border:1.5px solid rgba(201,162,74,.4)}
+.rz-a1{inset:27%;border-style:dashed;animation:rz-roda 26s linear infinite}
+.rz-a2{inset:14%;border-color:rgba(201,162,74,.28);animation:rz-roda 40s linear infinite reverse}
+.rz-a3{inset:3%;border-color:rgba(201,162,74,.16);border-width:1px}
+.rz-a1::before,.rz-a2::before{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;border-radius:50%;background:var(--ouro-vivo);box-shadow:0 0 12px 4px rgba(232,196,99,.8)}
+.rz-flor{position:absolute;inset:31%;animation:rz-respira 4.5s ease-in-out infinite}
+.rz-flor img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.rz-halo{transform:scale(1.7);opacity:.85}
+.rz-cor{animation:12s infinite}
+.rz-padrao{animation-name:rz-c-padrao}.rz-roxo{animation-name:rz-c-roxo;opacity:0}.rz-agro{animation-name:rz-c-agro;opacity:0}
+.rz-lotus-nome{position:absolute;left:50%;bottom:19%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;z-index:3;white-space:nowrap;
+  background:rgba(255,255,255,.9);border:1px solid #ECD9A8;padding:5px 12px;border-radius:99px;box-shadow:0 8px 20px -10px rgba(154,116,36,.5)}
+.rz-lotus-nome b{font:700 12px Unbounded;letter-spacing:.05em;animation:rz-nome 12s infinite}
+.rz-lotus-nome span{font:700 9.5px Manrope;letter-spacing:.12em;text-transform:uppercase;color:var(--cinza)}
+.rz-orbita{position:absolute;inset:0}
+.rz-no{position:absolute;width:0;height:0}
+.rz-chip{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.rz-bola{width:clamp(36px,6vh,46px);height:clamp(36px,6vh,46px);border-radius:50%;background:rgba(255,255,255,.92);border:1.5px solid #ECD9A8;
+  box-shadow:0 8px 20px -10px rgba(154,116,36,.5);display:flex;align-items:center;justify-content:center}
+.rz-bola svg{width:46%;height:46%;stroke:var(--ouro-escuro);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rz-chip small{font:700 9.5px Manrope;letter-spacing:.08em;text-transform:uppercase;color:var(--cinza);background:rgba(255,255,255,.8);padding:2px 7px;border-radius:99px}
+
+/* rodapé numa linha */
+.rz-pe{padding-bottom:clamp(8px,1.8vh,16px)}
+.rz-pe .rz-wrap{display:flex;justify-content:space-between;align-items:center;gap:8px 18px;flex-wrap:wrap;font-size:13px;color:var(--cinza)}
+.rz-pe a{text-decoration:none}
+.rz-pe a:hover{color:var(--tinta)}
+.rz-pe .rz-pio a{color:var(--ouro-escuro);font-weight:700}
+.rz-slogan{font:700 11px Manrope;letter-spacing:.2em;text-transform:uppercase;color:#A8987A}
+
+@keyframes rz-roda{to{transform:rotate(360deg)}}
+@keyframes rz-respira{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes rz-brilho{to{background-position:-200% 0}}
+@keyframes rz-pulso{0%{box-shadow:0 0 0 0 rgba(232,196,99,.7)}70%{box-shadow:0 0 0 9px rgba(232,196,99,0)}100%{box-shadow:0 0 0 0 rgba(232,196,99,0)}}
+@keyframes rz-pisca{50%{opacity:0}}
+@keyframes rz-c-padrao{0%,18%,44%,56%,90%,100%{opacity:1}24%,38%,62%,84%{opacity:0}}
+@keyframes rz-c-roxo{0%,18%,44%,100%{opacity:0}24%,38%{opacity:1}}
+@keyframes rz-c-agro{0%,56%,90%,100%{opacity:0}62%,84%{opacity:1}}
+@keyframes rz-nome{0%,18%,44%,56%,90%,100%{color:#9A7424}24%,38%{color:#7A3CC4}62%,84%{color:#23905A}}
+.rz-entra{opacity:0;transform:translateY(14px);transition:all .9s cubic-bezier(.2,.7,.2,1)}
+.rz.vis .rz-entra{opacity:1;transform:none}
+.rz.vis .d2{transition-delay:.15s}.rz.vis .d3{transition-delay:.3s}.rz.vis .d4{transition-delay:.45s}
+
+/* celular e janelas estreitas: tudo empilhado, ainda numa tela só */
 @media (max-width:860px){
-  .rz-hero{padding-top:100px;min-height:auto}
-  .rz-hero .rz-wrap,.rz-lotus-sec .rz-wrap{grid-template-columns:1fr}
-  .rz-lotus{max-width:340px;order:-1}
-  .rz-areas{grid-template-columns:1fr}
-  .rz-passos{grid-template-columns:1fr}
-  .rz-sec{padding:72px 0}
+  .rz-meio .rz-wrap{grid-template-columns:1fr;text-align:center;gap:clamp(4px,1.2vh,12px)}
+  .rz-nucleo{order:-1;width:min(70vw,34vh,300px)}
+  .rz-sub{margin:0 auto}
+  .rz-acoes{justify-content:center}
+  .rz h1{font-size:clamp(24px,min(8vw,4.6vh),40px)}
   .rz-top nav .rz-btn.linha{display:none}
+  .rz-chip small{font-size:8px}
+  .rz-lotus-nome{bottom:17%}
+  .rz-pe .rz-wrap{justify-content:center;font-size:12px}
+  .rz-slogan{display:none}
 }
+@media (max-width:860px) and (max-height:740px){.rz-sub{display:none}.rz-pe .rz-wrap{font-size:11px;gap:4px 12px}}
+@media (max-height:560px){.rz{height:auto;min-height:100vh;overflow:auto}}
+@media (prefers-reduced-motion:reduce){.rz *{animation:none!important;transition:none!important}}
 `;
 
 export default function Landing({ onEnter }) {
-  const ref = useRef(null);
+  const jaViu = (() => { try { return sessionStorage.getItem('realyzIntro') === '1' || calmo(); } catch (e) { return false; } })();
+  const [intro, setIntro] = useState(!jaViu);
+  const [frase, setFrase] = useState(-1);
+  const fim = useRef(jaViu);
+
   useEffect(() => {
-    if (typeof document !== 'undefined') document.title = 'Realyz: pessoas reais, negócios reais';
+    if (typeof document !== 'undefined') document.title = 'Realyz: conecte-se ao que vem aí';
+    if (jaViu) return;
+    const ts = [
+      setTimeout(() => setFrase(0), 300), setTimeout(() => setFrase(0.5), 1500),
+      setTimeout(() => setFrase(1), 1900), setTimeout(() => setFrase(1.5), 3500),
+      setTimeout(() => setFrase(2), 3900), setTimeout(() => acabar(), 6000),
+    ];
+    return () => ts.forEach(clearTimeout);
   }, []);
+  const acabar = () => {
+    if (fim.current) return;
+    fim.current = true;
+    setIntro(false);
+    try { sessionStorage.setItem('realyzIntro', '1'); } catch (e) {}
+  };
+  const cls = (n) => 'rz-frase' + (frase === n ? ' on' : frase === n + 0.5 || frase > n + 0.5 ? (n < 2 ? ' off' : ' on') : '');
+
   return (
-    <div className="rz" ref={ref}>
+    <div className={'rz' + (intro ? '' : ' vis')}>
       <style>{CSS}</style>
-      <header className="rz-top">
-        <div className="rz-wrap">
-          <img src={MARCA_ESCURA} alt="Realyz" />
-          <nav>
-            <button className="rz-btn linha pequeno" onClick={() => onEnter('entrar')}>Entrar</button>
-            <button className="rz-btn ouro pequeno" onClick={() => onEnter('cadastro')}>Criar conta</button>
-          </nav>
+      <Rede className="rz-fundo" max={70} dens={22000} lig={130} pulso={0.0008} surge={0} />
+
+      {!jaViu ? (
+        <div className={'rz-intro' + (intro ? '' : ' sai')} aria-hidden={!intro}>
+          <Rede max={110} dens={9000} lig={150} pulso={0.0025} surge={0.012} parar={() => fim.current} />
+          <div className={cls(0)}>Imagine…</div>
+          <div className={cls(1)}>uma cidade inteira<br /><span className="rz-dourado">conectada</span></div>
+          <div className={cls(2)}>num só <span className="rz-dourado">toque.</span></div>
+          <button className="rz-pular" onClick={acabar}>Pular</button>
         </div>
+      ) : null}
+
+      <header className="rz-wrap rz-top">
+        <span className="rz-logo"><img src={MARCA} alt="Realyz" /></span>
+        <nav>
+          <button className="rz-btn linha pequeno" onClick={() => onEnter('entrar')}>Entrar</button>
+          <button className="rz-btn ouro pequeno" onClick={() => onEnter('cadastro')}>Criar conta</button>
+        </nav>
       </header>
 
-      <section className="rz-hero">
+      <main className="rz-meio">
         <div className="rz-wrap">
-          <div>
-            <h1>Pessoas reais.<span>Negócios reais.</span></h1>
-            <p>Compre, contrate, venda e converse num app só. Todo mundo aqui confirmou o rosto no cadastro, e o seu dinheiro só chega a quem vendeu depois que você recebe.</p>
-            <div className="rz-acoes">
-              <button className="rz-btn ouro" onClick={() => onEnter('cadastro')}>Criar minha conta</button>
-              <button className="rz-btn linha" onClick={() => onEnter('entrar')}>Entrar</button>
-              <a className="rz-apk" href={APK}>Baixar o app para Android</a>
+          <section>
+            <div className="rz-selo rz-entra"><span className="rz-ponto" />Algo novo está chegando</div>
+            <h1 className="rz-entra d2">Conecte-se ao que<span className="rz-dourado">vem aí.</span></h1>
+            <div className="rz-entra d3"><Gira inicio={jaViu ? 600 : 6600} /></div>
+            <p className="rz-sub rz-entra d3">Uma rede que junta quem compra, quem vende, quem cria e quem resolve, com a Lotus, nossa inteligência artificial, pronta para achar tudo para você. Quem entra agora descobre primeiro.</p>
+            <div className="rz-acoes rz-entra d4">
+              <button className="rz-btn ouro" onClick={() => onEnter('cadastro')}>Quero entrar primeiro</button>
+              <button className="rz-btn linha" onClick={() => onEnter('entrar')}>Já tenho conta</button>
+              <a className="rz-apk" href={APK}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.4.4 0 00-.69-.4l-1.87 3.23a11.4 11.4 0 00-9.76 0L5.25 5.9a.4.4 0 00-.69.4L6.4 9.48A10.8 10.8 0 001 18h22a10.8 10.8 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z" /></svg>
+                Baixar o app
+              </a>
             </div>
-          </div>
-          <Lotus />
-        </div>
-      </section>
+          </section>
 
-      <section className="rz-sec">
-        <div className="rz-wrap">
-          <h2>O seu dia inteiro, sem trocar de app.</h2>
-          <p className="intro">Do almoço ao eletricista, da roupa nova ao apartamento para alugar. Cada área com lojas e profissionais confirmados.</p>
-          <div className="rz-areas">
-            {AREAS.map(([t, d]) => (
-              <div className="rz-area" key={t}>
-                <h3>{t}</h3>
-                <p>{d}</p>
-              </div>
-            ))}
-          </div>
+          <section className="rz-nucleo rz-entra d2" aria-hidden="true">
+            <div className="rz-anel rz-a3" />
+            <div className="rz-anel rz-a2" />
+            <div className="rz-anel rz-a1" />
+            <Lotus />
+            <div className="rz-lotus-nome"><b>Lotus</b><span>IA integrada</span></div>
+            <Orbita />
+          </section>
         </div>
-      </section>
+      </main>
 
-      <section className="rz-sec rz-escuro">
+      <footer className="rz-pe">
         <div className="rz-wrap">
-          <h2>Aqui não entra perfil falso.</h2>
-          <p className="intro">A segurança vem antes de tudo. É assim que cada compra e cada contratação fica protegida.</p>
-          <ol className="rz-passos">
-            <li>
-              <h3>Cadastro com documento</h3>
-              <p>CPF para pessoas e CNPJ para empresas. Só maiores de 18 anos.</p>
-            </li>
-            <li>
-              <h3>Rosto confirmado</h3>
-              <p>A biometria confere que você é você. Quem tenta criar outra conta é barrado.</p>
-            </li>
-            <li>
-              <h3>Pagamento protegido</h3>
-              <p>O valor fica retido pelo Realyz e só é liberado quando você confirma a entrega. Deu problema, o dinheiro volta.</p>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <section className="rz-sec rz-lotus-sec">
-        <div className="rz-wrap">
-          <div>
-            <h2>Diga Lotus.</h2>
-            <p className="intro">A assistente do Realyz entende o que você precisa, mostra as opções e só confirma quando você mandar.</p>
-          </div>
-          <div className="rz-chat" aria-label="Exemplo de conversa com a Lotus">
-            <div className="rz-fala eu">Lotus, preciso de um eletricista ainda hoje.</div>
-            <div className="rz-fala lotus"><b>Lotus</b>Achei três perto de você. O primeiro chega em uns 35 minutos e cobra R$ 150 pela visita. Quer ver os outros ou agendo esse?</div>
-            <div className="rz-fala eu">Pode agendar.</div>
-            <div className="rz-fala lotus"><b>Lotus</b>Quer que eu confirme a visita para hoje?</div>
-          </div>
-        </div>
-      </section>
-
-      <section className="rz-final">
-        <div className="rz-wrap">
-          <h2>Começando por Passo Fundo, para o Brasil inteiro.</h2>
-          <button className="rz-btn" onClick={() => onEnter('cadastro')}>Criar minha conta</button>
+          <span className="rz-slogan">Pessoas reais · Negócios reais</span>
           {/* Piloto: as vagas de pioneiro para empresas, motoboys e motoristas. */}
-          <p style={{ marginTop: 18 }}>
-            <a href="/pioneiro.html" style={{ color: '#A8843A', fontWeight: 700 }}>Tenho uma empresa: quero ser Pioneiro</a>
-            {'  ·  '}
-            <a href="/entregador.html" style={{ color: '#A8843A', fontWeight: 700 }}>Sou motoboy ou motorista</a>
-          </p>
-        </div>
-      </section>
-
-      <footer className="rz-rodape">
-        <div className="rz-wrap">
-          <img src={MARCA_ESCURA} alt="Realyz" />
-          <div>
-            realyz.com.br
-            <button onClick={() => onEnter('entrar')}>Entrar</button>
-            <a href={APK} style={{ marginLeft: 20 }}>App Android</a>
-            <a href="/termos.html" style={{ marginLeft: 20 }}>Termos</a>
-            <a href="/privacidade.html" style={{ marginLeft: 20 }}>Privacidade</a>
-          </div>
+          <span className="rz-pio"><a href="/pioneiro.html">Tenho uma empresa: quero ser Pioneiro</a>{'  ·  '}<a href="/entregador.html">Sou motoboy ou motorista</a></span>
+          <span><a href="/termos.html">Termos</a>{'  ·  '}<a href="/privacidade.html">Privacidade</a></span>
         </div>
       </footer>
     </div>

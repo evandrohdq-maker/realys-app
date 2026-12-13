@@ -68,6 +68,8 @@ import SecurityEvents from './src/components/SecurityEvents';
 import DeskShell, { useDesktop } from './src/web/DeskShell';
 import CamBubble from './src/components/CamBubble';
 import Landing from './src/web/Landing';
+import IntroApp from './src/components/IntroApp';
+import { getSavedUsers } from './src/accounts';
 import ServerSync from './src/components/ServerSync';
 import ChatServidor from './src/components/ChatServidor';
 import TelaSegura from './src/components/TelaSegura';
@@ -1229,6 +1231,12 @@ function Root() {
   setTextBoost(!!state.bigText);
   const tk = state.bigText ? ':big' : '';
   const [entrada, setEntrada] = useState(null); // site: 'entrar' | 'cadastro' depois da página de abertura
+  // APK: introdução para quem abre o app sem conta salva neste aparelho (null = ainda conferindo).
+  const [introApp, setIntroApp] = useState(Platform.OS === 'web' ? false : null);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    getSavedUsers().then((l) => setIntroApp(!(l && l.length))).catch(() => setIntroApp(false));
+  }, []);
   // Links do site: do vendedor (?pioneiro=área&v=nome → cadastro) e do titular (?titular=código → entra
   // na conta da empresa só para a biometria e o Acordo de Pioneiro).
   useEffect(() => {
@@ -1273,6 +1281,13 @@ function Root() {
           {/* Pioneiro: Acordo para assinar logo depois do cadastro (e a fatura do mês, depois do lançamento). */}
           {state.user.serverId ? <AcordoPioneiro /> : null}
         </>
+      ) : Platform.OS !== 'web' && introApp !== false ? (
+        // APK sem conta: a introdução; os botões levam para o hall de cadastro ou para Entrar.
+        introApp === null ? (
+          <View style={{ flex: 1, backgroundColor: colors.bg }} />
+        ) : (
+          <IntroApp onEnter={(m) => { setEntrada(m); setIntroApp(false); }} />
+        )
       ) : Platform.OS === 'web' && !entrada ? (
         // Site: quem chega sem conta vê a página de abertura; os botões levam para Entrar ou Cadastre-se.
         <Landing onEnter={setEntrada} />
