@@ -10,6 +10,73 @@ import FRAMES, { LIGHT } from './lotus/frames';
 
 let SK = null;
 try { SK = require('@shopify/react-native-skia'); } catch (e) { SK = null; }
+let EA = null;
+try { EA = require('expo-audio'); } catch (e) { EA = null; }
+const SOM = require('../../assets/sons/intro-universo.m4a');
+
+// Som curto da introdução (brilho cósmico, ~7 s). Baixinho e sem pausar a música de outros apps.
+function tocarSom() {
+  if (!EA || !EA.createAudioPlayer) return null;
+  try {
+    if (EA.setAudioModeAsync) EA.setAudioModeAsync({ interruptionMode: 'mixWithOthers', interruptionModeAndroid: 'duckOthers', playsInSilentMode: false }).catch(() => {});
+    const p = EA.createAudioPlayer(SOM);
+    p.volume = 0.5;
+    p.play();
+    return p;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Universo da introdução: fundo do espaço, galáxias espirais girando devagar e estrelas piscando.
+const COR_GAL = ['rgba(255,214,140,', 'rgba(180,150,255,', 'rgba(255,150,210,', 'rgba(140,200,255,'];
+function Universo({ W, H }) {
+  const [t, tick] = useState(0);
+  const dados = useMemo(() => {
+    if (!SK) return null;
+    const { vec } = SK;
+    const estrelas = Array.from({ length: Math.round((W * H) / 1500) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 0.9 + 0.3, f: Math.random() * 6.3, v: 0.5 + Math.random() * 2, c: COR_GAL[(Math.random() * 4) | 0] }));
+    const galaxias = Array.from({ length: 9 }, (_, i) => {
+      const r = i === 0 ? Math.min(W, H) * 0.42 : 14 + Math.random() * W * 0.1;
+      const bracos = 2 + ((Math.random() * 2) | 0), inclina = 0.35 + Math.random() * 0.6;
+      const pts = [];
+      for (let k = 0; k < Math.round(r * 5); k++) {
+        const d = Math.pow(Math.random(), 0.7) * r;
+        const a = ((k % bracos) / bracos) * Math.PI * 2 + (d / r) * 4.2 + (Math.random() - 0.5) * 0.5;
+        pts.push(vec(Math.cos(a) * d, Math.sin(a) * d * inclina));
+      }
+      return { pts, r, x: i === 0 ? W * 0.7 : Math.random() * W, y: i === 0 ? H * 0.3 : Math.random() * H, a: Math.random() * 6.3, va: (Math.random() < 0.5 ? -1 : 1) * (0.03 + Math.random() * 0.05), cor: COR_GAL[(Math.random() * 4) | 0] };
+    });
+    return { estrelas, galaxias };
+  }, [W, H]);
+  useEffect(() => {
+    const k = setInterval(() => tick((x) => x + 1), 50);
+    return () => clearInterval(k);
+  }, []);
+  if (!SK || !dados) return <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0A0920' }]} />;
+  const { Canvas, Rect, Circle, Points, Group, BlurMask, RadialGradient, vec } = SK;
+  const seg = t * 0.05;
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Canvas style={{ flex: 1 }}>
+        <Rect x={0} y={0} width={W} height={H}>
+          <RadialGradient c={vec(W * 0.6, H * 0.4)} r={Math.max(W, H) * 0.85} colors={['#1A1440', '#0C0B26', '#04040D']} />
+        </Rect>
+        <Circle cx={W * 0.15} cy={H * 0.2} r={W * 0.6} color="rgba(150,90,255,0.16)"><BlurMask blur={80} style="normal" /></Circle>
+        <Circle cx={W * 0.85} cy={H * 0.75} r={W * 0.55} color="rgba(255,120,190,0.12)"><BlurMask blur={80} style="normal" /></Circle>
+        <Circle cx={W * 0.4} cy={H * 0.9} r={W * 0.5} color="rgba(90,170,255,0.12)"><BlurMask blur={80} style="normal" /></Circle>
+        {dados.estrelas.map((e, i) => <Circle key={i} cx={e.x} cy={e.y} r={e.r} color={`${e.c}${(0.3 + 0.7 * Math.abs(Math.sin(e.f + seg * e.v))).toFixed(2)})`} />)}
+        {dados.galaxias.map((g, i) => (
+          <Group key={'g' + i} transform={[{ translateX: g.x }, { translateY: g.y }, { rotate: g.a + seg * g.va }]}>
+            <Circle cx={0} cy={0} r={g.r * 0.3} color={`${g.cor}0.45)`}><BlurMask blur={g.r * 0.2} style="normal" /></Circle>
+            <Circle cx={0} cy={0} r={Math.max(2, g.r * 0.06)} color="rgba(255,250,235,0.95)"><BlurMask blur={4} style="normal" /></Circle>
+            <Points points={g.pts} mode="points" color={`${g.cor}0.75)`} strokeWidth={1.4} />
+          </Group>
+        ))}
+      </Canvas>
+    </View>
+  );
+}
 
 const OURO = '#C9A24A', OURO_ESC = '#9A7424', TINTA = '#14120E', CINZA = '#5B564B', BG = '#FFFAF0';
 const CORES = ['padrao', 'roxo', 'agro']; // dourada, roxa e verde
@@ -152,6 +219,7 @@ export default function IntroApp({ onEnter }) {
   const u = Math.min(H / 800, W / 390, 1.25); // escala pelo tamanho da tela (telas pequenas encolhem tudo)
   const [fase, setFase] = useState(0); // 0..2 = frases da introdução; 3 = tela principal
   const [calmo, setCalmo] = useState(false);
+  const [fora, setFora] = useState(false); // universo já sumiu
   const frase = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
   const tela = useRef(new Animated.Value(0)).current;
   const anelLogo = useRef(new Animated.Value(0)).current;
@@ -161,6 +229,7 @@ export default function IntroApp({ onEnter }) {
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled?.().then((v) => { if (v) { setCalmo(true); pular(); } }).catch(() => {});
+    const player = tocarSom();
     const loops = [loop(anelLogo, 14000), loop(arcoLogo, 3500), loop(orbita, 60000), loop(anel1, 26000)];
     loops.forEach((l) => l.start());
     const mostra = (i, on) => Animated.timing(frase[i], { toValue: on ? 1 : 2, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
@@ -169,14 +238,17 @@ export default function IntroApp({ onEnter }) {
       setTimeout(() => { setFase(1); mostra(1, true); }, 1900), setTimeout(() => mostra(1, false), 3500),
       setTimeout(() => { setFase(2); mostra(2, true); }, 3900), setTimeout(() => pular(), 5600),
     ];
-    return () => { ts.forEach(clearTimeout); loops.forEach((l) => l.stop()); };
+    return () => {
+      ts.forEach(clearTimeout); loops.forEach((l) => l.stop());
+      try { if (player) { player.pause(); player.remove && player.remove(); } } catch (e) { /* já parou */ }
+    };
   }, []);
   const feito = useRef(false);
   const pular = () => {
     if (feito.current) return;
     feito.current = true;
     setFase(3);
-    Animated.timing(tela, { toValue: 1, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(tela, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => setFora(true));
   };
 
   const gira = (v, rev) => v.interpolate({ inputRange: [0, 1], outputRange: rev ? ['360deg', '0deg'] : ['0deg', '360deg'] });
@@ -196,14 +268,20 @@ export default function IntroApp({ onEnter }) {
 
   return (
     <View style={s.tudo}>
-      <Rede W={W} H={H} n={fase < 3 ? 46 : 30} lig={Math.min(W, H) * 0.3} ativo={!calmo} />
+      {fase === 3 ? <Rede W={W} H={H} n={30} lig={Math.min(W, H) * 0.3} ativo={!calmo} /> : null}
+      {/* Universo das frases: some devagar enquanto a tela clara aparece. */}
+      {!fora ? (
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: tela.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]} pointerEvents="none">
+          <Universo W={W} H={H} />
+        </Animated.View>
+      ) : null}
 
       {/* Introdução: três frases sobre a rede */}
       {fase < 3 ? (
         <View style={s.introCentro} pointerEvents="box-none">
           <Animated.Text style={[s.frase, fraseEstilo(0)]}>Imagine…</Animated.Text>
-          <Animated.Text style={[s.frase, fraseEstilo(1)]}>uma cidade inteira{'\n'}<Text style={s.ouro}>conectada</Text></Animated.Text>
-          <Animated.Text style={[s.frase, fraseEstilo(2)]}>num só <Text style={s.ouro}>toque.</Text></Animated.Text>
+          <Animated.Text style={[s.frase, fraseEstilo(1)]}>uma cidade inteira{'\n'}<Text style={s.ouroIntro}>conectada</Text></Animated.Text>
+          <Animated.Text style={[s.frase, fraseEstilo(2)]}>num só <Text style={s.ouroIntro}>toque.</Text></Animated.Text>
           <Pressable onPress={pular} style={s.pular} hitSlop={10} accessibilityRole="button"><Text style={s.pularTxt}>Pular</Text></Pressable>
         </View>
       ) : null}
@@ -268,10 +346,11 @@ export default function IntroApp({ onEnter }) {
 const estilos = (u) => StyleSheet.create({
   tudo: { flex: 1, backgroundColor: BG },
   introCentro: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  frase: { position: 'absolute', fontFamily: 'Sora_700Bold', fontSize: Math.round(26 * u), lineHeight: Math.round(32 * u), color: TINTA, textAlign: 'center', paddingHorizontal: 24 },
+  frase: { position: 'absolute', fontFamily: 'Sora_700Bold', fontSize: Math.round(26 * u), lineHeight: Math.round(32 * u), color: '#FFF8E8', textAlign: 'center', paddingHorizontal: 24, textShadowColor: 'rgba(255,220,150,0.45)', textShadowRadius: 14 },
   ouro: { color: OURO_ESC },
-  pular: { position: 'absolute', right: 20, bottom: 28, borderWidth: 1, borderColor: '#D9C391', borderRadius: 99, paddingHorizontal: 16, paddingVertical: 8 },
-  pularTxt: { fontFamily: 'Manrope_500Medium', fontSize: 13, color: CINZA },
+  ouroIntro: { color: '#F0CF7A' },
+  pular: { position: 'absolute', right: 20, bottom: 28, borderWidth: 1, borderColor: 'rgba(233,199,106,0.7)', borderRadius: 99, paddingHorizontal: 16, paddingVertical: 8 },
+  pularTxt: { fontFamily: 'Manrope_500Medium', fontSize: 13, color: '#FFF1C4' },
   principal: { ...StyleSheet.absoluteFillObject, paddingTop: Math.round(34 * u), paddingBottom: Math.round(14 * u), justifyContent: 'space-between' },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   anelTracejado: { position: 'absolute', borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(201,162,74,0.6)' },

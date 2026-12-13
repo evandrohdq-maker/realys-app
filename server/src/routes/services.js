@@ -12,6 +12,7 @@ import { makeRedeParceiros, REDE } from '../redeParceiros.js';
 import { makeRelatorio } from '../relatorioServico.js';
 
 const CALL_STATUS = ['Solicitado', 'Aceito', 'A caminho', 'Chegou', 'Concluído', 'Recusado', 'Cancelado'];
+import { veiculoAprovado, TIPO_DO_SERVICO } from './veiculos.js';
 const TRANSPORT = ['motorista', 'motoboy', 'frete', 'carro', 'moto', 'van'];
 // Próxima corrida: motorista terminando uma corrida com destino até 2,5 km do embarque do novo passageiro,
 // chegando em até 12 min (contando o fim da corrida atual), recebe a próxima antes de acabar.
@@ -162,6 +163,11 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     if (going && TRANSPORT.includes(p.service) && !biometria.periodicOk(user.id)) {
       db.prepare('UPDATE providers SET available = 0, updated_at = ? WHERE user_id = ?').run(now(), user.id);
       fail(403, 'Confirme seu rosto para continuar disponível. Isso é feito a cada 6 horas.', 'verificacao_periodica');
+    }
+    // Motorista e motoboy: só com o veículo aprovado (documento e fotos em Meu veículo).
+    if (going && cfg.exigirVeiculo && TIPO_DO_SERVICO[p.service] && !veiculoAprovado(db, user.id)) {
+      db.prepare('UPDATE providers SET available = 0, updated_at = ? WHERE user_id = ?').run(now(), user.id);
+      fail(403, 'Envie o documento e as fotos do seu veículo em Meu veículo. Depois de aprovado, você já pode ficar disponível.', 'veiculo_pendente');
     }
     db.prepare('UPDATE providers SET lat = ?, lng = ?, available = ?, updated_at = ? WHERE user_id = ?').run(lat, lng, going ? 1 : 0, now(), user.id);
     for (const c of db.prepare(`SELECT id, client_id FROM service_calls WHERE provider_id = ? AND status IN ('Aceito','A caminho')`).all(user.id)) {

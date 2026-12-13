@@ -2210,6 +2210,27 @@ const MIGRATIONS = [
   ALTER TABLE service_calls ADD COLUMN proxima INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE service_calls ADD COLUMN proxima_eta INTEGER;
   `,
+  // Meu veículo (motorista e motoboy): documento (CRLV), fotos guiadas e dados. Só com o veículo aprovado
+  // ele fica disponível para corridas e entregas (src/routes/veiculos.js).
+  `
+  CREATE TABLE IF NOT EXISTS veiculos (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    tipo TEXT NOT NULL,
+    modelo TEXT,
+    cor TEXT,
+    ano INTEGER,
+    placa TEXT,
+    crlv TEXT,
+    fotos TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'rascunho',
+    motivo TEXT,
+    enviado_em INTEGER,
+    decidido_em INTEGER,
+    decidido_por TEXT,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS veiculos_status ON veiculos(status);
+  `,
 ];
 
 export function openDb(file) {

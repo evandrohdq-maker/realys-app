@@ -5,6 +5,7 @@ import { videoStatus } from '../../video';
 import { ProtecaoAdmin, PedidosPlanoAdmin } from '../../components/NativoIA';
 import ContasTesteAdmin from '../../components/ContasTesteAdmin';
 import AdminPioneiros from './AdminPioneiros';
+import AdminVeiculos from './AdminVeiculos';
 import CrescimentoAdmin from '../../components/CrescimentoAdmin';
 
 // Caixa do Realyz (servidor): lucro que pode ir da conta Santander para a conta Nubank e o dinheiro
@@ -681,6 +682,8 @@ export function AdminSignups() {
       <Title sub="Biometria + consulta de CNPJ/MEI antes de liberar">Cadastros</Title>
       {/* Quem pediu vaga de Pioneiro pelo site (piloto em Passo Fundo). */}
       <AdminPioneiros />
+      {/* Motoristas e motoboys: documento e fotos do veículo para aprovar. */}
+      <AdminVeiculos />
       {state.signups.map((g) => (
         <Card key={g.id}>
           <Row style={{ justifyContent: 'space-between' }}>

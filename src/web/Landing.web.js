@@ -11,6 +11,7 @@ const CORES = ['padrao', 'roxo', 'agro']; // dourada, roxa e verde
 const IDLE = Object.fromEntries(CORES.map((c) => [c, FRAMES[c].idle.map(uri)]));
 const HALO = uri(require('../../assets/lotus/light_halo.webp'));
 const MARCA = uri(require('../../assets/logo-leao.png')); // logo do Leão de Judá
+const SOM = uri(require('../../assets/sons/intro-universo.m4a')); // brilho cósmico curto da introdução
 // APK servido pelo próprio servidor do Realyz (funciona com o repositório privado).
 const APK = 'https://api.realyz.com.br/baixar/realyz.apk';
 
@@ -105,6 +106,84 @@ function Rede({ max, dens, lig, pulso, surge, className, parar, estrelas = 0 }) 
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', tam); window.removeEventListener('mousemove', mm); };
   }, []);
   return <canvas ref={ref} className={className} aria-hidden="true" />;
+}
+
+
+// Universo da introdução: céu fundo cheio de galáxias espirais girando devagar, estrelas piscando e
+// nebulosas. Cada galáxia é desenhada uma vez numa tela pequena e depois só gira (leve para o computador).
+function Universo({ parar }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return undefined;
+    const ctx = cv.getContext('2d');
+    let W, H, raf, galaxias = [], estrelas = [];
+    const CORES = [[255, 214, 140], [180, 150, 255], [255, 150, 210], [140, 200, 255], [255, 236, 200]];
+    const galaxia = (r, cor, braços, inclina) => {
+      const g = document.createElement('canvas');
+      g.width = g.height = r * 2;
+      const c = g.getContext('2d');
+      const nucleo = c.createRadialGradient(r, r, 0, r, r, r * 0.35);
+      nucleo.addColorStop(0, 'rgba(255,250,235,0.95)'); nucleo.addColorStop(0.4, `rgba(${cor},0.45)`); nucleo.addColorStop(1, `rgba(${cor},0)`);
+      c.fillStyle = nucleo; c.beginPath(); c.arc(r, r, r * 0.35, 0, 7); c.fill();
+      const n = Math.round(r * 9);
+      for (let i = 0; i < n; i++) {
+        const b = i % braços;
+        const d = Math.pow(Math.random(), 0.7) * r * 0.95;
+        const a = (b / braços) * Math.PI * 2 + (d / r) * 4.2 + (Math.random() - 0.5) * (0.55 - (d / r) * 0.25);
+        const x = r + Math.cos(a) * d, y = r + Math.sin(a) * d * inclina;
+        const alfa = (1 - d / r) * 0.8 * Math.random();
+        c.fillStyle = Math.random() < 0.25 ? `rgba(255,255,255,${alfa})` : `rgba(${cor},${alfa})`;
+        c.fillRect(x, y, Math.random() < 0.1 ? 1.6 : 1, Math.random() < 0.1 ? 1.6 : 1);
+      }
+      return g;
+    };
+    const tam = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const area = W * H;
+      estrelas = Array.from({ length: Math.round(area / 1400) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.1 + 0.2, f: Math.random() * 6.3, v: 0.5 + Math.random() * 2, c: CORES[(Math.random() * CORES.length) | 0] }));
+      const qtd = Math.max(8, Math.round(area / 60000));
+      galaxias = Array.from({ length: qtd }, (_, i) => {
+        const r = i === 0 ? Math.min(W, H) * 0.32 : 18 + Math.random() * Math.min(W, H) * 0.09;
+        return {
+          img: galaxia(Math.round(r), CORES[(Math.random() * 4) | 0].join(','), 2 + ((Math.random() * 2) | 0), 0.35 + Math.random() * 0.6),
+          x: i === 0 ? W * 0.72 : Math.random() * W, y: i === 0 ? H * 0.42 : Math.random() * H,
+          r, a: Math.random() * 6.3, va: (Math.random() < 0.5 ? -1 : 1) * (0.02 + Math.random() * 0.05), inc: Math.random() * 6.3,
+        };
+      });
+    };
+    tam();
+    window.addEventListener('resize', tam);
+    const quadro = (t = 0) => {
+      const fundo = ctx.createRadialGradient(W * 0.6, H * 0.45, 0, W * 0.6, H * 0.45, Math.max(W, H) * 0.8);
+      fundo.addColorStop(0, '#1A1440'); fundo.addColorStop(0.45, '#0C0B26'); fundo.addColorStop(1, '#04040D');
+      ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, H);
+      // nebulosas
+      [[0.18, 0.25, 'rgba(150,90,255,0.16)'], [0.82, 0.7, 'rgba(255,120,190,0.12)'], [0.45, 0.85, 'rgba(90,170,255,0.12)'], [0.7, 0.2, 'rgba(255,200,120,0.10)']].forEach(([x, y, c], i) => {
+        const px = W * x + Math.sin(t / 9000 + i) * 30, py = H * y + Math.cos(t / 11000 + i) * 20, rr = Math.max(W, H) * 0.35;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, rr);
+        g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      });
+      for (const e of estrelas) {
+        ctx.fillStyle = `rgba(${e.c},${0.3 + 0.7 * Math.abs(Math.sin(e.f + (t / 1000) * e.v))})`;
+        ctx.fillRect(e.x, e.y, e.r * 2, e.r * 2);
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (const g of galaxias) {
+        ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(g.inc); ctx.rotate(g.a + (t / 1000) * g.va);
+        ctx.drawImage(g.img, -g.r, -g.r);
+        ctx.restore();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      if (!parar || !parar()) raf = requestAnimationFrame(quadro);
+    };
+    raf = requestAnimationFrame(quadro);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', tam); };
+  }, []);
+  return <canvas ref={ref} aria-hidden="true" />;
 }
 
 // A Lotus 3D respirando; a cor troca devagar: dourada → roxa → dourada → verde.
@@ -218,7 +297,7 @@ const CSS = `
 .rz-wrap{position:relative;z-index:2;width:100%;max-width:1200px;margin:0 auto;padding:0 clamp(16px,3vw,28px)}
 
 /* introdução */
-.rz-intro{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+.rz-intro{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;color:#FFF8E8;background:#04040D!important;
   background:radial-gradient(900px 600px at 50% 50%,#fff 0%,#FFFAF0 60%,#FBF1DA 100%);transition:opacity 1s ease,visibility 1s}
 .rz-intro.sai{opacity:0;visibility:hidden}
 .rz-intro canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -227,7 +306,10 @@ const CSS = `
 .rz-frase.on{opacity:1;transform:none;filter:none}
 .rz-frase.off{opacity:0;transform:translateY(-14px);filter:blur(6px)}
 .rz-dourado{background:linear-gradient(90deg,var(--ouro-escuro),var(--ouro-vivo) 40%,var(--ouro-escuro) 80%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;background-size:200% 100%;animation:rz-brilho 4s linear infinite}
-.rz-pular{position:absolute;bottom:24px;right:24px;background:none;border:1px solid #D9C391;color:var(--cinza);font:500 13px Manrope;padding:8px 16px;border-radius:99px;cursor:pointer}
+.rz-intro .rz-frase{text-shadow:0 0 30px rgba(255,220,150,.35)}
+.rz-intro .rz-dourado{background:linear-gradient(90deg,#E9C76A,#FFF1C4 40%,#E9C76A 80%);-webkit-background-clip:text;background-clip:text;background-size:200% 100%}
+.rz-som{position:absolute;bottom:24px;left:24px;background:rgba(255,255,255,.08);border:1px solid rgba(233,199,106,.6);color:#FFF1C4;font:600 13px Manrope;padding:8px 14px;border-radius:99px;cursor:pointer}
+.rz-pular{position:absolute;bottom:24px;right:24px;background:none;border:1px solid rgba(233,199,106,.7);color:#FFF1C4;font:500 13px Manrope;padding:8px 16px;border-radius:99px;cursor:pointer}
 
 /* topo */
 .rz-top{display:flex;align-items:center;justify-content:space-between;padding-top:clamp(8px,1.8vh,18px)}
@@ -328,21 +410,42 @@ export default function Landing({ onEnter }) {
   const [intro, setIntro] = useState(!jaViu);
   const [frase, setFrase] = useState(-1);
   const fim = useRef(jaViu);
+  const som = useRef(null);
+  const [pedeSom, setPedeSom] = useState(false); // navegador bloqueou o som automático: mostra o botão
+
+  // Som curto da introdução. O navegador só deixa tocar sozinho se a pessoa já mexeu no site;
+  // se bloquear, toca no primeiro toque/clique/tecla (ou no botão "Ativar som").
+  const tocar = () => {
+    const a = som.current;
+    if (!a || fim.current) return;
+    a.play().then(() => setPedeSom(false)).catch(() => setPedeSom(true));
+  };
+  const calar = () => {
+    const a = som.current;
+    if (!a) return;
+    const t = setInterval(() => { a.volume = Math.max(0, a.volume - 0.08); if (a.volume <= 0.01) { clearInterval(t); a.pause(); } }, 60);
+  };
 
   useEffect(() => {
     if (typeof document !== 'undefined') document.title = 'Realyz: conecte-se ao que vem aí';
     if (jaViu) return;
+    try { som.current = new window.Audio(SOM); som.current.volume = 0.55; } catch (e) { som.current = null; }
+    tocar();
+    const primeiro = () => tocar();
+    window.addEventListener('pointerdown', primeiro, { once: true });
+    window.addEventListener('keydown', primeiro, { once: true });
     const ts = [
       setTimeout(() => setFrase(0), 300), setTimeout(() => setFrase(0.5), 1500),
       setTimeout(() => setFrase(1), 1900), setTimeout(() => setFrase(1.5), 3500),
-      setTimeout(() => setFrase(2), 3900), setTimeout(() => acabar(), 6000),
+      setTimeout(() => setFrase(2), 3900), setTimeout(() => acabar(false), 6000),
     ];
-    return () => ts.forEach(clearTimeout);
+    return () => { ts.forEach(clearTimeout); window.removeEventListener('pointerdown', primeiro); window.removeEventListener('keydown', primeiro); };
   }, []);
-  const acabar = () => {
+  const acabar = (pulou) => {
     if (fim.current) return;
     fim.current = true;
-    setIntro(false);
+    setIntro(false); setPedeSom(false);
+    if (pulou === true) calar(); // pulou: o som some rápido; senão termina sozinho (ele já acaba suave)
     try { sessionStorage.setItem('realyzIntro', '1'); } catch (e) {}
   };
   const cls = (n) => 'rz-frase' + (frase === n ? ' on' : frase === n + 0.5 || frase > n + 0.5 ? (n < 2 ? ' off' : ' on') : '');
@@ -355,12 +458,12 @@ export default function Landing({ onEnter }) {
 
       {!jaViu ? (
         <div className={'rz-intro' + (intro ? '' : ' sai')} aria-hidden={!intro}>
-          <div className="rz-nebulosa" aria-hidden="true"><i /><i /><i /><i /></div>
-          <Rede max={110} dens={9000} lig={150} pulso={0.0025} surge={0.012} parar={() => fim.current} estrelas={1.3} />
+          <Universo parar={() => fim.current} />
           <div className={cls(0)}>Imagine…</div>
           <div className={cls(1)}>uma cidade inteira<br /><span className="rz-dourado">conectada</span></div>
           <div className={cls(2)}>num só <span className="rz-dourado">toque.</span></div>
-          <button className="rz-pular" onClick={acabar}>Pular</button>
+          {pedeSom ? <button className="rz-som" onClick={(e) => { e.stopPropagation(); tocar(); }}>🔊 Ativar som</button> : null}
+          <button className="rz-pular" onClick={() => acabar(true)}>Pular</button>
         </div>
       ) : null}
 

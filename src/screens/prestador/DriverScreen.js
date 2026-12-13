@@ -11,6 +11,7 @@ import { serviceTypes } from '../../data';
 import { colors, brl } from '../../theme';
 import { Screen, Title, Card, Row, Button, Stat, Section, Empty, Badge, Input, Chip, PainelHeader } from '../../components/ui';
 import ServerProviderPanel from '../../components/ServerProviderPanel';
+import { VeiculoCard } from '../../components/MeuVeiculo';
 import { conectado } from '../../serverShop';
 import AtendenteIA from '../../components/AtendenteIA';
 import { PlanosIA, PainelInteligencia } from '../../components/NativoIA';
@@ -237,6 +238,8 @@ function DriverMain({ goTo, navigate, onCadastro, secao = 'trabalhar' }) {
       <PainelHeader title={G ? 'Meus ganhos' : N ? 'Meu negócio' : 'Painel do prestador'} sub={G ? 'Quanto entrou, tarifas e destaque' : N ? 'Cadastro profissional, serviços, contratos e atendimento' : 'Chamados, GPS e pedidos perto de você'} />
       {/* Chamados de clientes de verdade, pelo servidor do Realyz (só com a conta ligada ao servidor). */}
       {T ? (<>
+      {/* Motorista e motoboy: documento e fotos do veículo; aprovado, libera ficar disponível. */}
+      {conectado(state) ? <VeiculoCard /> : null}
       <ServerProviderPanel />
       </>) : null}
       {N ? (<>
