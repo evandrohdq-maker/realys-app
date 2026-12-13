@@ -31,12 +31,19 @@ const pessoa = (name, doc, username) => call('POST', '/auth/signup', null, { kin
 const planoPago = (userId) => app.db.prepare("INSERT OR REPLACE INTO planos_conta (owner_id, plano, ciclo, status, desde, ate, pedido_em, updated_at) VALUES (?, 'realyz', 'mensal', 'ativo', ?, ?, ?, ?)").run(userId, Date.now(), Date.now() + 30 * 86400000, Date.now(), Date.now());
 const saldo = async (t) => (await call('GET', '/wallet', t)).balance;
 
+// Serviço na casa: o prestador manda o relatório, o cliente aprova e o prestador conclui com o QR.
+async function concluirPeloRelatorio(c, cli, pre) {
+  await call('POST', `/calls/${c.id}/relatorio`, pre.accessToken, { feito: 'Serviço feito e testado.' });
+  const qr = await call('POST', `/calls/${c.id}/relatorio/aprovar`, cli.accessToken);
+  await call('POST', `/calls/${c.id}/concluir`, pre.accessToken, { token: qr.token });
+}
+
 // Faz um serviço completo (visita paga e concluída) para o prestador contar como ativo.
 async function servico(cli, pre) {
   const c = await call('POST', '/calls', cli.accessToken, { providerId: pre.user.id, problem: 'Serviço' });
   await call('PATCH', `/calls/${c.id}`, pre.accessToken, { status: 'Aceito' });
   await call('POST', `/calls/${c.id}/confirmar-visita`, cli.accessToken);
-  await call('PATCH', `/calls/${c.id}`, pre.accessToken, { status: 'Concluído' });
+  await concluirPeloRelatorio(c, cli, pre);
   return c;
 }
 
@@ -163,7 +170,7 @@ test('recusas seguidas descem degraus (a partir da 2ª); concluir sobe um; outro
   // Concluir um serviço sobe só um degrau (a volta é aos poucos).
   await call('PATCH', `/calls/${c.id}`, pre.accessToken, { status: 'Aceito' });
   await call('POST', `/calls/${c.id}/confirmar-visita`, cli.accessToken);
-  await call('PATCH', `/calls/${c.id}`, pre.accessToken, { status: 'Concluído' });
+  await concluirPeloRelatorio(c, cli, pre);
   r = await call('GET', '/providers/me/rede', pre.accessToken);
   assert.deepEqual([r.degraus, r.recusasSeguidas], [1, 0]);
 });

@@ -2144,6 +2144,33 @@ const MIGRATIONS = [
   CREATE INDEX rede_uso_benef ON rede_uso(beneficiario, created_at);
   CREATE INDEX rede_uso_ref ON rede_uso(ref);
   `,
+  // Relatório do serviço: o prestador (menos transporte) finaliza mandando o relatório com fotos; o
+  // cliente aprova (ou pede ajuste) e o ok gera o QR Code de uso único que o prestador lê para concluir.
+  // Cliente longe: manda o QR pela conversa e o prestador conclui pelo botão, na conta dele.
+  `
+  CREATE TABLE service_relatorios (
+    call_id TEXT PRIMARY KEY REFERENCES service_calls(id),
+    provider_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    feito TEXT NOT NULL,
+    materiais TEXT,
+    observacoes TEXT,
+    garantia TEXT,
+    fotos TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL,           -- enviado, ajuste, aprovado, concluido
+    ajuste TEXT,
+    token TEXT,
+    token_ate INTEGER,
+    distancia INTEGER NOT NULL DEFAULT 0,
+    auto INTEGER NOT NULL DEFAULT 0,
+    envios INTEGER NOT NULL DEFAULT 1,
+    enviado_em INTEGER NOT NULL,
+    aprovado_em INTEGER,
+    concluido_em INTEGER,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX service_relatorios_cliente ON service_relatorios(client_id, status);
+  `,
   // Crescimento: quem usou o app em cada dia (horas = um bit por hora de Brasília, 0 a 23).
   `
   CREATE TABLE atividade (dia TEXT NOT NULL, user_id TEXT NOT NULL, horas INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (dia, user_id));

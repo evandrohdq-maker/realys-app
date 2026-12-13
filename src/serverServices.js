@@ -67,6 +67,8 @@ export function visitFromCall(c, provider) {
     discount: false,
     descontoParceiro: c.descontoParceiro || 0,
     outroDia: c.outroDia || null,
+    // Relatório do serviço (src/relatorioServico.js): o cliente aprova e gera o QR Code de finalização.
+    relatorio: c.relatorio || null,
     address: c.address || '',
     problem: c.problem || '',
     when: c.when || 'Assim que possível',

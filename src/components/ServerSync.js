@@ -49,6 +49,13 @@ export default function ServerSync() {
     const stop = connectEvents((e) => {
       // Chamado de serviço mudou (aceitou, recusou...) ou chegou pagamento: atualiza visitas e carteira.
       if (e.type === 'call' || e.type === 'payment') return tudo();
+      // Relatório do serviço chegou (ou o prestador corrigiu): atualiza a visita e avisa o cliente.
+      if (e.type === 'relatorio') {
+        tudo();
+        const d = e.data || {};
+        if (d.status === 'enviado' && d.provider) Alert.alert('Relatório do serviço 📋', `${d.provider} terminou o serviço e mandou o relatório. Confira em Serviços › Minhas visitas e aprove para gerar o QR Code.`);
+        return;
+      }
       if (e.type !== 'order') return;
       tudo();
       // Loja: chegou pedido novo pelo Realyz.
