@@ -109,15 +109,15 @@ function Rede({ max, dens, lig, pulso, surge, className, parar, estrelas = 0 }) 
 }
 
 
-// Universo da introdução: céu fundo cheio de galáxias espirais girando devagar, estrelas piscando e
-// nebulosas. Cada galáxia é desenhada uma vez numa tela pequena e depois só gira (leve para o computador).
+// Universo da introdução: uma galáxia espiral só, girando devagar no meio, estrelas piscando,
+// ligações entre estrelas acendendo e apagando (constelações) e nebulosas. Cada galáxia é desenhada uma vez numa tela pequena e depois só gira (leve para o computador).
 function Universo({ parar }) {
   const ref = useRef(null);
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return undefined;
     const ctx = cv.getContext('2d');
-    let W, H, raf, galaxias = [], estrelas = [];
+    let W, H, raf, galaxias = [], estrelas = [], nos = [], ligacoes = [];
     const CORES = [[255, 214, 140], [180, 150, 255], [255, 150, 210], [140, 200, 255], [255, 236, 200]];
     const galaxia = (r, cor, braços, inclina) => {
       const g = document.createElement('canvas');
@@ -126,13 +126,13 @@ function Universo({ parar }) {
       const nucleo = c.createRadialGradient(r, r, 0, r, r, r * 0.35);
       nucleo.addColorStop(0, 'rgba(255,250,235,0.95)'); nucleo.addColorStop(0.4, `rgba(${cor},0.45)`); nucleo.addColorStop(1, `rgba(${cor},0)`);
       c.fillStyle = nucleo; c.beginPath(); c.arc(r, r, r * 0.35, 0, 7); c.fill();
-      const n = Math.round(r * 9);
+      const n = Math.round(r * 24);
       for (let i = 0; i < n; i++) {
         const b = i % braços;
         const d = Math.pow(Math.random(), 0.7) * r * 0.95;
-        const a = (b / braços) * Math.PI * 2 + (d / r) * 4.2 + (Math.random() - 0.5) * (0.55 - (d / r) * 0.25);
+        const a = (b / braços) * Math.PI * 2 + (d / r) * 3.4 + (Math.random() - 0.5) * (1.1 - (d / r) * 0.5);
         const x = r + Math.cos(a) * d, y = r + Math.sin(a) * d * inclina;
-        const alfa = (1 - d / r) * 0.8 * Math.random();
+        const alfa = Math.min(1, (1 - d / r) * 1.1 * (0.3 + Math.random()));
         c.fillStyle = Math.random() < 0.25 ? `rgba(255,255,255,${alfa})` : `rgba(${cor},${alfa})`;
         c.fillRect(x, y, Math.random() < 0.1 ? 1.6 : 1, Math.random() < 0.1 ? 1.6 : 1);
       }
@@ -144,14 +144,16 @@ function Universo({ parar }) {
       cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const area = W * H;
       estrelas = Array.from({ length: Math.round(area / 1400) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.1 + 0.2, f: Math.random() * 6.3, v: 0.5 + Math.random() * 2, c: CORES[(Math.random() * CORES.length) | 0] }));
-      const qtd = Math.max(8, Math.round(area / 60000));
-      galaxias = Array.from({ length: qtd }, (_, i) => {
-        const r = i === 0 ? Math.min(W, H) * 0.32 : 18 + Math.random() * Math.min(W, H) * 0.09;
-        return {
-          img: galaxia(Math.round(r), CORES[(Math.random() * 4) | 0].join(','), 2 + ((Math.random() * 2) | 0), 0.35 + Math.random() * 0.6),
-          x: i === 0 ? W * 0.72 : Math.random() * W, y: i === 0 ? H * 0.42 : Math.random() * H,
-          r, a: Math.random() * 6.3, va: (Math.random() < 0.5 ? -1 : 1) * (0.02 + Math.random() * 0.05), inc: Math.random() * 6.3,
-        };
+      const r = Math.min(W, H) * 0.46;
+      galaxias = [{
+        img: galaxia(Math.round(r), '200,170,255', 2, 0.55), x: W * 0.5, y: H * 0.5, r, a: 0, va: 0.035, inc: -0.4,
+      }];
+      // estrelas que se ligam: cada uma com as 2 vizinhas mais perto; a ligação acende e apaga
+      nos = Array.from({ length: Math.round(Math.min(70, area / 16000)) }, () => ({ x: Math.random() * W, y: Math.random() * H, f: Math.random() * 6.3, c: CORES[(Math.random() * CORES.length) | 0] }));
+      ligacoes = [];
+      nos.forEach((a, i) => {
+        nos.map((b, j) => [j, Math.hypot(a.x - b.x, a.y - b.y)]).filter(([j]) => j !== i).sort((x, y) => x[1] - y[1]).slice(0, 2)
+          .forEach(([j, d]) => { if (d < Math.min(W, H) * 0.28 && !ligacoes.some((l) => l.a === j && l.b === i)) ligacoes.push({ a: i, b: j, f: Math.random() * 6.3, v: 0.6 + Math.random() * 1.2 }); });
       });
     };
     tam();
@@ -170,6 +172,22 @@ function Universo({ parar }) {
       for (const e of estrelas) {
         ctx.fillStyle = `rgba(${e.c},${0.3 + 0.7 * Math.abs(Math.sin(e.f + (t / 1000) * e.v))})`;
         ctx.fillRect(e.x, e.y, e.r * 2, e.r * 2);
+      }
+      // ligações entre estrelas, piscando
+      const seg = t / 1000;
+      ctx.lineWidth = 1;
+      for (const l of ligacoes) {
+        const a = nos[l.a], b = nos[l.b];
+        const al = Math.pow(Math.max(0, Math.sin(l.f + seg * l.v)), 3) * 0.7;
+        if (al < 0.02) continue;
+        ctx.strokeStyle = `rgba(240,207,122,${al})`;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      for (const n of nos) {
+        const al = 0.45 + 0.55 * Math.abs(Math.sin(n.f + seg * 1.3));
+        const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, 6);
+        g.addColorStop(0, `rgba(255,255,255,${al})`); g.addColorStop(0.3, `rgba(${n.c},${al * 0.8})`); g.addColorStop(1, `rgba(${n.c},0)`);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, 6, 0, 7); ctx.fill();
       }
       ctx.globalCompositeOperation = 'lighter';
       for (const g of galaxias) {

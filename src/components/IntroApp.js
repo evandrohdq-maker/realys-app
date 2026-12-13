@@ -28,7 +28,8 @@ function tocarSom() {
   }
 }
 
-// Universo da introdução: fundo do espaço, galáxias espirais girando devagar e estrelas piscando.
+// Universo da introdução: uma galáxia espiral só, girando no meio, estrelas piscando e ligações entre
+// estrelas acendendo e apagando (constelações).
 const COR_GAL = ['rgba(255,214,140,', 'rgba(180,150,255,', 'rgba(255,150,210,', 'rgba(140,200,255,'];
 function Universo({ W, H }) {
   const [t, tick] = useState(0);
@@ -36,25 +37,28 @@ function Universo({ W, H }) {
     if (!SK) return null;
     const { vec } = SK;
     const estrelas = Array.from({ length: Math.round((W * H) / 1500) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 0.9 + 0.3, f: Math.random() * 6.3, v: 0.5 + Math.random() * 2, c: COR_GAL[(Math.random() * 4) | 0] }));
-    const galaxias = Array.from({ length: 9 }, (_, i) => {
-      const r = i === 0 ? Math.min(W, H) * 0.42 : 14 + Math.random() * W * 0.1;
-      const bracos = 2 + ((Math.random() * 2) | 0), inclina = 0.35 + Math.random() * 0.6;
-      const pts = [];
-      for (let k = 0; k < Math.round(r * 5); k++) {
-        const d = Math.pow(Math.random(), 0.7) * r;
-        const a = ((k % bracos) / bracos) * Math.PI * 2 + (d / r) * 4.2 + (Math.random() - 0.5) * 0.5;
-        pts.push(vec(Math.cos(a) * d, Math.sin(a) * d * inclina));
-      }
-      return { pts, r, x: i === 0 ? W * 0.7 : Math.random() * W, y: i === 0 ? H * 0.3 : Math.random() * H, a: Math.random() * 6.3, va: (Math.random() < 0.5 ? -1 : 1) * (0.03 + Math.random() * 0.05), cor: COR_GAL[(Math.random() * 4) | 0] };
+    const r = Math.min(W, H) * 0.48;
+    const pts = [];
+    for (let k = 0; k < Math.round(r * 9); k++) {
+      const d = Math.pow(Math.random(), 0.7) * r;
+      const a = ((k % 2) / 2) * Math.PI * 2 + (d / r) * 3.4 + (Math.random() - 0.5) * (1.1 - (d / r) * 0.5);
+      pts.push(vec(Math.cos(a) * d, Math.sin(a) * d * 0.55));
+    }
+    const galaxias = [{ pts, r, x: W * 0.5, y: H * 0.42, a: -0.4, va: 0.035, cor: 'rgba(200,170,255,' }];
+    const nos = Array.from({ length: 34 }, () => ({ x: Math.random() * W, y: Math.random() * H, f: Math.random() * 6.3, c: COR_GAL[(Math.random() * 4) | 0] }));
+    const ligacoes = [];
+    nos.forEach((a, i) => {
+      nos.map((b, j) => [j, Math.hypot(a.x - b.x, a.y - b.y)]).filter(([j]) => j !== i).sort((x, y) => x[1] - y[1]).slice(0, 2)
+        .forEach(([j, d]) => { if (d < W * 0.4 && !ligacoes.some((l) => l.a === j && l.b === i)) ligacoes.push({ a: i, b: j, f: Math.random() * 6.3, v: 0.6 + Math.random() * 1.2 }); });
     });
-    return { estrelas, galaxias };
+    return { estrelas, galaxias, nos, ligacoes };
   }, [W, H]);
   useEffect(() => {
     const k = setInterval(() => tick((x) => x + 1), 50);
     return () => clearInterval(k);
   }, []);
   if (!SK || !dados) return <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0A0920' }]} />;
-  const { Canvas, Rect, Circle, Points, Group, BlurMask, RadialGradient, vec } = SK;
+  const { Canvas, Rect, Circle, Points, Group, BlurMask, RadialGradient, Line, vec } = SK;
   const seg = t * 0.05;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -66,6 +70,14 @@ function Universo({ W, H }) {
         <Circle cx={W * 0.85} cy={H * 0.75} r={W * 0.55} color="rgba(255,120,190,0.12)"><BlurMask blur={80} style="normal" /></Circle>
         <Circle cx={W * 0.4} cy={H * 0.9} r={W * 0.5} color="rgba(90,170,255,0.12)"><BlurMask blur={80} style="normal" /></Circle>
         {dados.estrelas.map((e, i) => <Circle key={i} cx={e.x} cy={e.y} r={e.r} color={`${e.c}${(0.3 + 0.7 * Math.abs(Math.sin(e.f + seg * e.v))).toFixed(2)})`} />)}
+        {dados.ligacoes.map((l, i) => {
+          const a = dados.nos[l.a], b = dados.nos[l.b];
+          const al = Math.pow(Math.max(0, Math.sin(l.f + seg * l.v)), 3) * 0.7;
+          return al < 0.02 ? null : <Line key={'l' + i} p1={vec(a.x, a.y)} p2={vec(b.x, b.y)} color={`rgba(240,207,122,${al.toFixed(2)})`} strokeWidth={1} />;
+        })}
+        {dados.nos.map((n, i) => (
+          <Circle key={'n' + i} cx={n.x} cy={n.y} r={2.2} color={`${n.c}${(0.5 + 0.5 * Math.abs(Math.sin(n.f + seg * 1.3))).toFixed(2)})`}><BlurMask blur={2} style="solid" /></Circle>
+        ))}
         {dados.galaxias.map((g, i) => (
           <Group key={'g' + i} transform={[{ translateX: g.x }, { translateY: g.y }, { rotate: g.a + seg * g.va }]}>
             <Circle cx={0} cy={0} r={g.r * 0.3} color={`${g.cor}0.45)`}><BlurMask blur={g.r * 0.2} style="normal" /></Circle>
