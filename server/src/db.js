@@ -2123,6 +2123,27 @@ const MIGRATIONS = [
   ALTER TABLE orders ADD COLUMN desconto_prestador INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE companies ADD COLUMN desconto_prestador_aceite_at INTEGER;
   `,
+  // Rede de Parceiros Realyz: empresas e prestadores dão 10% entre si (só pagando pelo Realyz).
+  // Prestador entra na rede (com plano pago e ativo); recusas seguidas descem degraus na busca e cada
+  // serviço concluído sobe um. "Agenda cheia": o prestador sugere outro dia em vez de recusar.
+  `
+  ALTER TABLE providers ADD COLUMN rede_parceiros INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE providers ADD COLUMN rede_aceite_at INTEGER;
+  ALTER TABLE providers ADD COLUMN recusas_seguidas INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE providers ADD COLUMN degraus INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE service_calls ADD COLUMN desconto_rede INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE service_calls ADD COLUMN outro_dia TEXT;
+  CREATE TABLE rede_uso (
+    id TEXT PRIMARY KEY,
+    beneficiario TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    origem TEXT NOT NULL,
+    cents INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX rede_uso_benef ON rede_uso(beneficiario, created_at);
+  CREATE INDEX rede_uso_ref ON rede_uso(ref);
+  `,
 ];
 
 export function openDb(file) {

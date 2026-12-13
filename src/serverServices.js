@@ -28,6 +28,9 @@ export const providerFromServer = (p) => forClients({
   visitFeeCheia: p.visitFee || undefined,
   visitFeeFiel: p.visitFeeFiel != null ? p.visitFeeFiel : null,
   clienteFiel: !!p.clienteFiel,
+  // Rede de Parceiros: o prestador é Parceiro Realyz e quanto você ganha (10% ou 0).
+  parceiroRealyz: !!p.parceiroRealyz,
+  descontoParceiro: p.descontoParceiro || 0,
   historico: p.historico || null,
   vehicle: p.vehicle || null,
   rating: p.ratingCount ? p.rating : 5,
@@ -62,6 +65,8 @@ export function visitFromCall(c, provider) {
     serviceLabel: c.service,
     fee: c.visitFee,
     discount: false,
+    descontoParceiro: c.descontoParceiro || 0,
+    outroDia: c.outroDia || null,
     address: c.address || '',
     problem: c.problem || '',
     when: c.when || 'Assim que possível',
@@ -94,6 +99,14 @@ export async function acaoVisita(dispatch, v, acao) {
   const c = await api('POST', `/calls/${v.serverId}/${path}`);
   dispatch({ type: 'SERVER_VISITS_SYNC', visits: [visitFromCall(c, v.provider)] });
   carregarCarteira(dispatch).catch(() => {});
+}
+
+// Agenda cheia: o prestador sugeriu outro dia. O cliente aceita (fica agendado e o prestador confirma)
+// ou não (cancela e a taxa de visita volta).
+export async function responderOutroDia(dispatch, v, aceito) {
+  const c = await api('POST', `/calls/${v.serverId}/outro-dia/resposta`, { aceito });
+  dispatch({ type: 'SERVER_VISITS_SYNC', visits: [visitFromCall(c, v.provider)] });
+  if (!aceito) carregarCarteira(dispatch).catch(() => {});
 }
 
 // Chamados do cliente: atualiza o status das visitas (aceitou, recusou...).

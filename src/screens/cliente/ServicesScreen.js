@@ -296,6 +296,8 @@ export default function ServicesScreen({ explore, navigate }) {
     if (teamOf(p)) badges.push([`Equipe ${teamOf(p).name}`, colors.gold]);
     if (isNewProvider(p)) badges.push(['Novo no Realyz', colors.violet]);
     if (temSeloNota(p)) badges.push(['Nota emitida', colors.success]);
+    if (p.descontoParceiro) badges.push([`−${p.descontoParceiro}% Parceiro Realyz`, colors.success]);
+    else if (p.parceiroRealyz) badges.push(['Parceiro Realyz', colors.gold]);
     if (nearestP && p.id === nearestP.id) badges.push(['Mais perto', colors.accent]);
     if (p.id === bestId && sort !== 'rank') badges.push(['Melhor nota', colors.accent]);
     if (p.id === cheapestId && byDist.length > 1) badges.push(['Menor preço', colors.success]);

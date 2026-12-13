@@ -1,7 +1,9 @@
 // Painel do prestador: chamados de clientes de verdade, pelo servidor do Realyz.
 // 1. Cadastro: tipo de serviço, o que faz, preço e taxa de visita (o prestador define).
 // 2. Ficar disponível: o app manda a posição do GPS e o prestador aparece para quem está perto.
-// 3. Chamados: aceitar ou recusar (recusar devolve a taxa ao cliente e não pune), a caminho, chegou, concluído.
+// 3. Chamados: aceitar, recusar ou "agenda cheia · sugerir outro dia", a caminho, chegou, concluído.
+//    Recusas seguidas (a partir da 2ª) descem um degrau na busca; cada serviço concluído sobe um.
+// 4. Rede de Parceiros Realyz: 10% entre prestadores e empresas da rede (com plano pago e ativo).
 // Aceitar e concluir pedem a confirmação do rosto quando o servidor exige.
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Alert, TouchableOpacity, StyleSheet, Linking } from 'react-native';
@@ -30,6 +32,8 @@ export default function ServerProviderPanel() {
   const on = conectado(state);
   const [perfil, setPerfil] = useState(undefined); // undefined = carregando; null = ainda não cadastrado
   const [calls, setCalls] = useState([]);
+  const [outroDe, setOutroDe] = useState(null); // chamado em que está sugerindo outro dia
+  const [outroTxt, setOutroTxt] = useState('');
   const [face, setFace] = useState(null);
   // A profissão principal vem do perfil (escolhida no cadastro); as outras só pelo botão "Adicionar outra profissão".
   const profDoPerfil = () => {
@@ -132,6 +136,26 @@ export default function ServerProviderPanel() {
       Alert.alert('Chamado não atualizado', e.message);
     }
   };
+
+  // Agenda cheia: em vez de recusar, sugere outro dia (não conta como recusa).
+  const sugerirOutroDia = async (c) => {
+    if (outroTxt.trim().length < 3) return Alert.alert('Outro dia', 'Escreva o dia e o horário, por exemplo: Sexta às 14h.');
+    try {
+      const call = await api('POST', `/calls/${c.id}/outro-dia`, { quando: outroTxt.trim() });
+      setCalls((l) => l.map((x) => (x.id === call.id ? call : x)));
+      setOutroDe(null);
+      setOutroTxt('');
+      Alert.alert('Sugestão enviada', 'O cliente vai responder. Quando ele aceitar, é só confirmar o chamado.');
+    } catch (e) {
+      Alert.alert('Não deu para sugerir', e.message);
+    }
+  };
+  const recusar = (c) =>
+    Alert.alert('Recusar o chamado?', 'A partir da 2ª recusa seguida, você desce um degrau na lista de próximos (cada serviço concluído sobe um). Se for agenda cheia, sugira outro dia: não conta como recusa.', [
+      { text: 'Voltar', style: 'cancel' },
+      { text: 'Sugerir outro dia', onPress: () => setOutroDe(c.id) },
+      { text: 'Recusar', style: 'destructive', onPress: () => mudar(c, 'Recusado') },
+    ]);
 
   const abertos = calls.filter((c) => !['Concluído', 'Recusado', 'Cancelado'].includes(c.status));
   // O formulário segue a profissão: só as cobranças e os campos dela.
@@ -272,6 +296,7 @@ export default function ServerProviderPanel() {
         <Text style={{ color: colors.muted }}>Carregando…</Text>
       )}
 
+      {perfil ? <RedeParceiros /> : null}
       {calls.length ? <Text style={{ fontWeight: '700', color: colors.text, marginTop: 14 }}>{abertos.length ? `${abertos.length} em andamento` : 'Últimos chamados'}</Text> : null}
       {calls.slice(0, 15).map((c) => (
         <View key={c.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border, marginTop: 6 }}>
@@ -294,10 +319,27 @@ export default function ServerProviderPanel() {
               {c.status === 'Solicitado' ? (
                 <>
                   <View style={{ width: 8 }} />
-                  <Button small variant="light" title="Recusar" onPress={() => mudar(c, 'Recusado')} />
+                  <Button small variant="light" title="Recusar" onPress={() => recusar(c)} />
                 </>
               ) : null}
             </Row>
+          ) : null}
+          {c.status === 'Solicitado' && c.outroDia ? <Text style={{ color: colors.primaryDark, fontSize: 12.5, fontWeight: '700', marginTop: 4 }}>📅 Você sugeriu: {c.outroDia}. Aguardando o cliente.</Text> : null}
+          {c.status === 'Solicitado' && !c.outroDia ? (
+            outroDe === c.id ? (
+              <View style={{ marginTop: 6 }}>
+                <TextInput value={outroTxt} onChangeText={setOutroTxt} placeholder="Dia e horário (ex.: Sexta às 14h)" placeholderTextColor={colors.muted} maxLength={60} style={{ backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 8, color: colors.text }} />
+                <Row style={{ marginTop: 6 }}>
+                  <Button small title="Enviar sugestão" onPress={() => sugerirOutroDia(c)} />
+                  <View style={{ width: 8 }} />
+                  <Button small variant="light" title="Cancelar" onPress={() => setOutroDe(null)} />
+                </Row>
+              </View>
+            ) : (
+              <TouchableOpacity onPress={() => setOutroDe(c.id)} style={{ marginTop: 6, minHeight: 32, justifyContent: 'center' }} accessibilityRole="button">
+                <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 12.5 }}>📅 Agenda cheia · sugerir outro dia</Text>
+              </TouchableOpacity>
+            )
           ) : null}
         </View>
       ))}
@@ -314,6 +356,50 @@ export default function ServerProviderPanel() {
         onClose={() => setFace(null)}
       />
     </Card>
+  );
+}
+
+// Rede de Parceiros Realyz (prestador): dá 10% para prestadores e empresas da rede e ganha 10% com eles
+// (outros prestadores, corridas, entregas e lojas parceiras), sempre pagando pelo Realyz. Vale com o
+// plano pago e ativo (serviço concluído nos últimos 30 dias). Também mostra os degraus na busca.
+function RedeParceiros() {
+  const [st, setSt] = useState(null);
+  const load = () => api('GET', '/providers/me/rede').then(setSt).catch(() => setSt(null));
+  useEffect(() => {
+    load();
+  }, []);
+  if (!st) return null;
+  const salvar = async (ligar, aceiteRegra) => {
+    try {
+      await api('PUT', '/providers/me/rede', { ligar, ...(aceiteRegra ? { aceiteRegra: true } : {}) });
+      load();
+    } catch (e) {
+      Alert.alert('Não foi possível mudar', e.message);
+    }
+  };
+  const entrar = () =>
+    Alert.alert(
+      'Rede de Parceiros Realyz',
+      'Regra da rede:\n\n• Você dá 10% de desconto para prestadores e empresas da rede, já no valor da visita, da corrida ou do serviço pago pelo Realyz.\n• Você ganha 10% com eles: outros prestadores, corridas, entregas e compras nas lojas parceiras (já no pedido e na nota).\n• Vale com o plano pago em dia e trabalhando: pelo menos 1 serviço concluído pelo Realyz nos últimos 30 dias.\n• O desconto sai da parte de quem vende. A taxa do Realyz continua sobre o valor cheio.\n• Você usa até R$ 100 de desconto por mês.\n• Pode sair quando quiser.',
+      [{ text: 'Voltar', style: 'cancel' }, { text: 'Aceito a regra', onPress: () => salvar(true, true) }],
+    );
+  const falta = !st.ligado ? null : !st.planoPago ? 'Falta o plano pago (Realyz ou Pro) para valer.' : !st.ativo ? 'Falta concluir um serviço pelo Realyz (nos últimos 30 dias) para valer.' : null;
+  return (
+    <View style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border, marginTop: 10 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={{ fontWeight: '800', color: colors.text, flex: 1 }}>🤝 Rede de Parceiros Realyz</Text>
+        <Badge label={st.vale ? 'Valendo · 10%' : st.ligado ? 'Ligado' : 'Fora da rede'} color={st.vale ? colors.success : st.ligado ? colors.primary : colors.muted} />
+      </Row>
+      <Text style={{ color: colors.muted, fontSize: 12.5, marginTop: 2 }}>
+        Dê 10% e ganhe 10% com prestadores, motoboys, motoristas e lojas da rede, pagando pelo Realyz.
+      </Text>
+      {falta ? <Text style={{ color: colors.primaryDark, fontSize: 12.5, fontWeight: '700', marginTop: 4 }}>{falta}</Text> : null}
+      {st.vale ? <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 4 }}>Desconto que você ainda usa este mês: {brl(st.restanteCents / 100)} de {brl(st.limiteCents / 100)}</Text> : null}
+      {st.degraus ? <Text style={{ color: colors.danger, fontSize: 12.5, marginTop: 4 }}>Você está {st.degraus} {st.degraus === 1 ? 'degrau' : 'degraus'} abaixo na lista de próximos por recusas seguidas. Cada serviço concluído sobe um.</Text> : null}
+      <Row style={{ marginTop: 8 }}>
+        {st.ligado ? <Button small variant="light" title="Sair da rede" onPress={() => salvar(false)} /> : <Button small title="Entrar na rede (10%)" onPress={entrar} />}
+      </Row>
+    </View>
   );
 }
 

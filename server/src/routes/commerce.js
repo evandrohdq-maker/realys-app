@@ -14,8 +14,10 @@ const ORDER_STATUS = ['Recebido', 'Preparando', 'A caminho', 'Entregue', 'Cancel
 export const INDICACAO = { pct: 2, minCents: 50, extraLojaPct: 5 };
 
 import { makeNotaServico, NOTA } from '../notaServico.js';
+import { makeRedeParceiros, REDE } from '../redeParceiros.js';
 export default function commerceRoutes(r, deps) {
   const notaServico = makeNotaServico(deps.db);
+  const rede = deps.rede || makeRedeParceiros(deps.db, { planos: deps.planos });
   const { db, cfg, wallet, hub, biometria, fiscal, protecao, teleGratis, lojaPlano, crm, freteNacional } = deps;
   const companyOf = (userId) => db.prepare('SELECT * FROM companies WHERE owner_id = ?').get(userId);
   const myCompany = (user) => {
@@ -131,10 +133,11 @@ export default function commerceRoutes(r, deps) {
     }
     // Bônus de indicação da loja: 0 (desligado) ou 5% a mais para quem indicar os produtos dela.
     if (body.indicacaoExtra !== undefined) f.indicacao_extra_pct = body.indicacaoExtra ? INDICACAO.extraLojaPct : 0;
-    // Parceira do prestador: 0 (desligado) ou de 5% a 10% de desconto para prestador com nota de serviço.
+    // Parceiro Realyz (Rede de Parceiros): 0 (fora) ou 10% (dentro). A loja dá 10% para prestadores
+    // ativos e empresas da rede (e para prestador com nota de serviço) e recebe 10% deles.
     if (body.descontoPrestador !== undefined) {
       const v = Math.round(Number(body.descontoPrestador) || 0);
-      if (v && (v < NOTA.pctMin || v > NOTA.pctMax)) fail(400, `O desconto do prestador vai de ${NOTA.pctMin}% a ${NOTA.pctMax}%.`);
+      if (v && v !== REDE.pct) fail(400, `O desconto da Rede de Parceiros é de ${REDE.pct}%.`);
       // Ao entrar no programa, a loja aceita a regra (o desconto sai da parte dela; a comissão do
       // Realyz é sobre o preço cheio; até R$ 100 por prestador no mês). O aceite fica registrado.
       if (v && !c.desconto_prestador_pct) {
@@ -347,9 +350,12 @@ export default function commerceRoutes(r, deps) {
         // Frete nacional: fica no Realyz, que compra a etiqueta da transportadora para a loja postar.
         const fr = fretes.get(companyId) || null;
         const frete = fr ? fr.precoCents : 0;
-        // Desconto do prestador: sai da parte da loja; a comissão do Realyz segue sobre o preço cheio.
-        const desc = g.descPct && descRestante > 0 ? Math.min(descRestante, Math.round((total * g.descPct) / 100)) : 0;
-        descRestante -= desc;
+        // Desconto da Rede de Parceiros (10%) ou, para prestador com nota de serviço, o desconto da nota.
+        // Não somam: vale um só. Sai da parte da loja; a comissão do Realyz segue sobre o preço cheio.
+        const dr = rede.calcular({ compradorId: user.id, vendedorNaRede: g.descPct > 0, vendedorUserId: g.owner, vendedorCompanyId: companyId, valorCents: total });
+        const descNota = !dr.cents && g.descPct && descRestante > 0 ? Math.min(descRestante, Math.round((total * g.descPct) / 100)) : 0;
+        descRestante -= descNota;
+        const desc = dr.cents || descNota;
         // O cliente paga os produtos + a taxa de proteção + o frete; a loja recebe só os produtos (menos a comissão).
         const { fromGift, fromWallet } = wallet.pay(user.id, total - desc + prot + frete, 'Compras', `Pedido em ${g.name}`, id);
         wallet.move(g.owner, 'saldo', total - fee - desc, 'Vendas', `Venda para ${user.name} (pedido ${id})${desc ? ' · desconto do prestador' : ''}`, id);
@@ -359,6 +365,7 @@ export default function commerceRoutes(r, deps) {
         const t = now();
         db.prepare('INSERT INTO orders (id, buyer_id, company_id, total, from_gift, from_wallet, fee, protection, address, status, created_at, updated_at, dest_lat, dest_lng) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, user.id, companyId, total, fromGift, fromWallet, fee, prot, address, 'Recebido', t, t, destino ? destino.lat : null, destino ? destino.lng : null);
         if (desc) db.prepare('UPDATE orders SET desconto_prestador = ? WHERE id = ?').run(desc, id);
+        if (dr.cents) rede.registrar(dr.m, id, 'pedido', dr.cents, t);
         if (fr) db.prepare('UPDATE orders SET frete = ?, frete_servico = ?, frete_nome = ?, frete_prazo = ?, cep_destino = ?, destino = ?, frete_pacotes = ? WHERE id = ?').run(frete, fr.id, fr.nome, fr.prazoDias, cepDestino, destinoEnd, JSON.stringify(fr.pacotes || []), id);
         if (fr && fr.agencia) db.prepare('UPDATE orders SET frete_agencia = ? WHERE id = ?').run(fr.agencia, id);
         // Indicação: guarda quem indicou (o dono da loja não ganha indicação da própria venda).
@@ -435,6 +442,7 @@ export default function commerceRoutes(r, deps) {
     tx(db, () => {
       if (body.status === 'Cancelado') {
         wallet.move(c.owner_id, 'saldo', -(o.total - o.fee - (o.desconto_prestador || 0)), 'Vendas', `Pedido ${o.id} cancelado`, o.id);
+        rede.estornar(o.id, 'pedido');
         if (o.fee) wallet.move('realys', 'saldo', -o.fee, 'Comissão', `Pedido ${o.id} cancelado`, o.id);
         // Cancelado pela loja: a taxa de proteção também volta para o cliente (já está dentro do from_gift/from_wallet).
         if (o.protection) wallet.move('realys', 'saldo', -o.protection, 'Proteção', `Pedido ${o.id} cancelado`, o.id);
@@ -600,6 +608,7 @@ export default function commerceRoutes(r, deps) {
     const toGift = Math.min(o.from_gift, back); // créditos de presente voltam como presente (não viram saque)
     tx(db, () => {
       wallet.move(c.owner_id, 'saldo', -(o.total - o.fee - (o.desconto_prestador || 0)), 'Vendas', `Pedido ${o.id} cancelado pelo cliente`, o.id);
+      rede.estornar(o.id, 'pedido');
       if (o.frete) wallet.move('realys', 'saldo', -o.frete, 'Frete', `Pedido ${o.id} cancelado pelo cliente (frete devolvido)`, o.id);
       if (toGift) wallet.move(o.buyer_id, 'presente', toGift, 'Estorno', `Pedido ${o.id} cancelado (taxas retidas)`, o.id);
       if (back - toGift) wallet.move(o.buyer_id, 'saldo', back - toGift, 'Estorno', `Pedido ${o.id} cancelado (taxas retidas)`, o.id);

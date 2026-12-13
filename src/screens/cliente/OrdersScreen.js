@@ -28,6 +28,7 @@ import { ChatModal } from './home/Social';
 import { useShows } from '../../artistShows';
 import { sincronizarPedidos } from '../../serverShows';
 import { conectado } from '../../serverShop';
+import { responderOutroDia } from '../../serverServices';
 import { ShowPedidoCard } from '../../components/ArtistBooking';
 import { lateContact, foodLateRefund, canCancel, cancelInfo, pedidoDeComida } from '../../orderContact';
 
@@ -416,7 +417,7 @@ export default function OrdersScreen({ navigate, explore }) {
   }, []);
   // Aguardando retorno: chamados e pedidos que o cliente fez e ainda esperam a resposta do outro lado.
   const waiting = [
-    ...(state.visits || []).filter((v) => v.status === 'aguardando').map((v) => ({ id: v.id, at: v.at || 0, icon: 'construct-outline', title: `${v.serviceLabel} · ${v.provider.name}`, text: `Chamado enviado para ${v.when ? v.when.toLowerCase() : 'assim que possível'}. Aguardando ${v.provider.name.split(' ')[0]} aceitar.`, note: `Taxa de visita de ${brl(v.fee)} reservada. Se recusar, o valor volta na hora.` })),
+    ...(state.visits || []).filter((v) => v.status === 'aguardando').map((v) => ({ id: v.id, at: v.at || 0, icon: 'construct-outline', title: `${v.serviceLabel} · ${v.provider.name}`, text: v.outroDia ? `${v.provider.name.split(' ')[0]} está com a agenda cheia e sugeriu outro dia: ${v.outroDia}.` : `Chamado enviado para ${v.when ? v.when.toLowerCase() : 'assim que possível'}. Aguardando ${v.provider.name.split(' ')[0]} aceitar.`, note: `Taxa de visita de ${brl(v.fee)} reservada${v.descontoParceiro ? ` (com ${brl(v.descontoParceiro)} de desconto Parceiro Realyz)` : ''}. Se recusar, o valor volta na hora.`, outroDia: v.outroDia ? v : null })),
     ...Object.keys(state.negRequests || {}).filter((id) => state.negRequests[id] === 'aguardando').map((id) => { const l = listings.find((x) => x.id === id) || {}; return { id: 'neg' + id, at: 0, icon: 'pricetag-outline', title: l.title || 'Anúncio', text: `Interesse enviado. Aguardando ${l.who || 'o anunciante'} liberar a conversa.`, note: 'Você não paga nada por isso.' }; }),
     ...(state.onlineAppts || []).filter((x) => x.status === 'aguardando').map((x) => ({ id: x.id, at: x.at || 0, icon: 'videocam-outline', title: `${x.label || 'Atendimento online'} · ${x.p.name}`, text: `Agendamento pedido para ${x.when}. Aguardando ${x.p.name.split(' ')[0]} confirmar.`, note: 'Atendimento por chamada de vídeo aqui no Realyz. O valor só é repassado depois do atendimento.', online: x })),
     ...(state.reverseRequests || []).filter((r) => r.status === 'aberto' && !r.offers.length).map((r) => ({ id: r.id, at: r.at || 0, icon: 'megaphone-outline', title: r.title || r.text || 'Pedido publicado', text: 'Pedido publicado. Aguardando as primeiras propostas.', note: 'As propostas chegam na aba Propostas.' })),
@@ -540,6 +541,13 @@ export default function OrdersScreen({ navigate, explore }) {
               </Row>
               <Text style={{ color: colors.text, fontSize: 13, marginTop: 8 }}>{w.text}</Text>
               <Text style={{ color: colors.muted, fontSize: 12, marginTop: 3 }}>{w.note}</Text>
+              {w.outroDia ? (
+                <Row style={{ marginTop: 10 }}>
+                  <Button small title="Aceitar o novo dia" onPress={() => responderOutroDia(dispatch, w.outroDia, true).catch((e) => Alert.alert('Não deu para responder', e.message))} />
+                  <View style={{ width: 8 }} />
+                  <Button small variant="light" title="Não serve" onPress={() => responderOutroDia(dispatch, w.outroDia, false).catch((e) => Alert.alert('Não deu para responder', e.message))} />
+                </Row>
+              ) : null}
               {w.online ? (
                 <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>
                   <TouchableOpacity onPress={() => dispatch({ type: 'ONLINE_CANCEL', id: w.online.id })} accessibilityLabel="Cancelar agendamento">
