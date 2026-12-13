@@ -4,7 +4,7 @@
 #   POST /embed     { image: base64 }  -> { embedding: [512 floats] | null, faces: n }
 #   POST /liveness  { image: base64 }  -> { live: bool, score: float }
 #   POST /scan      { videos: [b64, b64], photos: [b64, b64] }
-#                   -> { live, movement, embedding: [512] | null, faces }
+#                   -> { live, movement, embedding: [512] | null, faces, multi }  (multi: mais de um rosto numa foto)
 #                   Scan completo: 2 vídeos de 3 s (movimento e prova de vida) + 2 fotos (aproximado e afastado).
 #
 # Variáveis:
@@ -150,7 +150,9 @@ def read_video_frames(raw, max_frames=12):
     import cv2
     import numpy as np
     import tempfile
-    with tempfile.NamedTemporaryFile(suffix='.mp4', delete=True) as f:
+    # Celular manda MP4; o site (navegador) pode mandar WebM, que começa com a marca EBML 1A 45 DF A3.
+    sufixo = '.webm' if raw[:4] == b'\x1a\x45\xdf\xa3' else '.mp4'
+    with tempfile.NamedTemporaryFile(suffix=sufixo, delete=True) as f:
         f.write(raw)
         f.flush()
         cap = cv2.VideoCapture(f.name)
@@ -183,14 +185,18 @@ def scan(videos, photos):
         lives = [b'IMPRESSA' not in p for p in photos]
         mov = [0.0 if b'PARADA' in v else 5.0 for v in videos]
         emb = np.mean([stub_embedding(p) for p in photos], axis=0)
-        return {'live': all(lives), 'movement': max(mov) >= MOVE_MIN, 'embedding': emb.tolist(), 'faces': len(photos)}
+        return {'live': all(lives), 'movement': max(mov) >= MOVE_MIN, 'embedding': emb.tolist(), 'faces': len(photos),
+                'multi': any(b'DUAS-PESSOAS' in p for p in photos)}
     lives = []
     embs = []
+    multi = False  # mais de um rosto em alguma foto: o scan é de uma pessoa só
     for raw in photos:
         img = decode_image(base64.b64encode(raw).decode())
         live, _ = liveness(img)
         lives.append(live)
-        e, _ = embed(img)
+        e, n = embed(img)
+        if n > 1:
+            multi = True
         if e:
             embs.append(np.array(e, dtype=np.float32))
     movs = [movement_of(v) for v in videos]
@@ -198,7 +204,7 @@ def scan(videos, photos):
     if embs:
         m = np.mean(embs, axis=0)
         media = (m / (np.linalg.norm(m) or 1.0)).tolist()
-    return {'live': len(lives) == 2 and all(lives), 'movement': max(movs) >= MOVE_MIN, 'embedding': media, 'faces': len(embs)}
+    return {'live': len(lives) == 2 and all(lives), 'movement': max(movs) >= MOVE_MIN, 'embedding': media, 'faces': len(embs), 'multi': multi}
 
 
 class Handler(BaseHTTPRequestHandler):

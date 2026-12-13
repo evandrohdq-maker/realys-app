@@ -15,6 +15,7 @@ import { File } from 'expo-file-system';
 import * as Speech from 'expo-speech';
 import { colors } from '../theme';
 import { useScreenSharePause } from '../screenShare';
+import FaceGuide from './FaceGuide';
 
 let FaceDetection = null;
 try { FaceDetection = require('@react-native-ml-kit/face-detection').default; } catch (e) { FaceDetection = null; }
@@ -25,7 +26,7 @@ const ACERTOS_SEGUIDOS = 2; // quantas checagens boas seguidas antes de capturar
 
 // Tamanho do rosto (largura do rosto / largura da imagem) esperado em cada etapa.
 const ETAPAS = [
-  { fase: 'perto', titulo: 'Foto 1 de 2 · de perto', pedido: 'Centralize seu rosto no círculo', min: 0.42, max: 0.72 },
+  { fase: 'perto', titulo: 'Foto 1 de 2 · de perto', pedido: 'Encaixe seu rosto no contorno', min: 0.42, max: 0.72 },
   { fase: 'longe', titulo: 'Foto 2 de 2 · mais ampla', pedido: 'Agora afaste um pouco o celular do rosto', min: 0.22, max: 0.38 },
 ];
 
@@ -45,7 +46,7 @@ function avaliar(face, img, etapa) {
   if (Math.abs(face.rotationY || 0) > 15 || Math.abs(face.rotationZ || 0) > 12) return { ok: false, dica: 'Olhe de frente para a câmera' };
   if (tam < etapa.min) return { ok: false, dica: etapa.fase === 'perto' ? 'Aproxime um pouco o rosto' : 'Aproxime só um pouquinho' };
   if (tam > etapa.max) return { ok: false, dica: etapa.fase === 'perto' ? 'Afaste só um pouquinho' : 'Afaste mais um pouco o celular' };
-  if (Math.abs(cx - 0.5) > 0.12) return { ok: false, dica: 'Centralize o rosto no círculo' };
+  if (Math.abs(cx - 0.5) > 0.12) return { ok: false, dica: 'Centralize o rosto no contorno' };
   if (cy < 0.32) return { ok: false, dica: 'Levante um pouco o celular' };
   if (cy > 0.6) return { ok: false, dica: 'Abaixe um pouco o celular' };
   return { ok: true, dica: 'Perfeito! Segure assim…' };
@@ -106,7 +107,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
         const faces = await FaceDetection.detect(p.uri, { performanceMode: 'fast', landmarkMode: 'none', contourMode: 'none', classificationMode: 'none', minFaceSize: 0.1 });
         if (!faces || faces.length === 0) {
           seguidos = 0; setCerto(false);
-          setDica(Date.now() - inicio > 15000 ? 'Não achei seu rosto. Procure um lugar mais iluminado' : 'Posicione seu rosto no círculo');
+          setDica(Date.now() - inicio > 15000 ? 'Não achei seu rosto. Procure um lugar mais iluminado' : 'Posicione seu rosto no contorno');
         } else if (faces.length > 1) {
           seguidos = 0; setCerto(false); setDica('Só uma pessoa na câmera, por favor');
         } else {
@@ -186,10 +187,9 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
           {permission && permission.granted ? (
             <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="front" mode="video" mute onCameraReady={aoAbrirCamera} />
           ) : null}
-          <Animated.View
-            pointerEvents="none"
-            style={[styles.guide, e.fase === 'longe' && styles.guideLonge, { borderColor: corGuia, transform: [{ scale: certo ? 1 : pulso }] }]}
-          />
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ scale: certo ? 1 : pulso }] }]}>
+            <FaceGuide cor={corGuia} longe={e.fase === 'longe'} />
+          </Animated.View>
           {gravando ? <View style={styles.rec}><View style={styles.recDot} /><Text style={styles.recText}>gravando</Text></View> : null}
         </View>
 

@@ -28,7 +28,12 @@ const loop = (v, ms, ease = Easing.linear) => Animated.loop(Animated.timing(v, {
 
 // Rede de pontos se ligando (Skia). Sem Skia, fica só o fundo claro.
 function Rede({ W, H, n, lig, ativo = true }) {
-  const [, tick] = useState(0);
+  const [t, tick] = useState(0);
+  // céu de galáxia clara: estrelinhas coloridas que piscam
+  const ceu = useMemo(() => Array.from({ length: Math.round((W * H) / 5000) }, () => ({
+    x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + 0.5, f: Math.random() * 6.28, v: 0.6 + Math.random() * 1.4,
+    c: ['255,200,100', '180,140,255', '255,150,200', '130,185,255'][(Math.random() * 4) | 0],
+  })), [W, H]);
   const nos = useMemo(() => Array.from({ length: n }, () => ({
     x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.7, vy: (Math.random() - 0.5) * 0.7, r: Math.random() * 1.5 + 1.2,
   })), [W, H, n]);
@@ -45,7 +50,8 @@ function Rede({ W, H, n, lig, ativo = true }) {
     return () => clearInterval(t);
   }, [nos, ativo]);
   if (!SK) return null;
-  const { Canvas, Line, Circle, vec } = SK;
+  const { Canvas, Line, Circle, vec, BlurMask } = SK;
+  const seg = t * 0.05;
   const linhas = [];
   for (let i = 0; i < nos.length; i++) {
     for (let j = i + 1; j < nos.length; j++) {
@@ -56,6 +62,12 @@ function Rede({ W, H, n, lig, ativo = true }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Canvas style={{ flex: 1 }}>
+        {/* nebulosas: lilás, dourada, rosa e azul-céu, bem suaves */}
+        <Circle cx={W * 0.1} cy={H * 0.12} r={W * 0.55} color="rgba(190,150,255,0.28)"><BlurMask blur={70} style="normal" /></Circle>
+        <Circle cx={W * 0.95} cy={H * 0.38} r={W * 0.5} color="rgba(255,206,110,0.30)"><BlurMask blur={70} style="normal" /></Circle>
+        <Circle cx={W * 0.3} cy={H * 0.92} r={W * 0.5} color="rgba(255,160,205,0.22)"><BlurMask blur={70} style="normal" /></Circle>
+        <Circle cx={W * 0.85} cy={H * 0.85} r={W * 0.35} color="rgba(140,195,255,0.2)"><BlurMask blur={60} style="normal" /></Circle>
+        {ceu.map((e, i) => <Circle key={'e' + i} cx={e.x} cy={e.y} r={e.r} color={`rgba(${e.c},${(0.3 + 0.7 * Math.abs(Math.sin(e.f + seg * e.v))).toFixed(2)})`} />)}
         {linhas}
         {nos.map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={p.r} color="rgba(176,134,48,0.75)" />)}
       </Canvas>

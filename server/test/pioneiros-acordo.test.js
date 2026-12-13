@@ -109,3 +109,15 @@ test('acordo de pioneiro: do cadastro à fatura', async () => {
   const lista = await ok('admin ver a lista', 'GET', '/admin/pioneiros', { who: 'adm' });
   assert.ok(lista.lista[0].acordoCodigo);
 });
+
+test('entregador marca motoboy ou motorista no começo do termo', async () => {
+  const e = await ok('motoboy se cadastrar', 'POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Moto Teste', doc: '123.456.781-43', username: 'mototeste', email: 'moto@teste.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: TERMO_ADESAO_VERSAO } });
+  keep('moto', e);
+  let s = await ok('entrar como motoboy', 'POST', '/pioneiros/entrar', { who: 'moto', body: { area: 'motoboy' } });
+  assert.equal(s.pioneiro.area, 'motoboy');
+  s = await ok('trocar para motorista', 'POST', '/pioneiros/meu/area', { who: 'moto', body: { area: 'motorista' } });
+  assert.equal(s.pioneiro.area, 'motorista');
+  assert.match(JSON.stringify(s.acordo.clausulas), /motoristas/);
+  assert.equal((await api('POST', '/pioneiros/meu/area', { who: 'moto', body: { area: 'food' } })).status, 400);
+  assert.equal((await api('POST', '/pioneiros/meu/area', { who: 'emp', body: { area: 'motoboy' } })).status, 400);
+});

@@ -36,7 +36,7 @@ const fakeMatcher = {
     const e = await this.embed(photos[0]);
     const e2 = await this.embed(photos[1]);
     const media = e && e2 ? Array.from(e).map((x, i) => (x + e2[i]) / 2) : null;
-    return { live, movement, embedding: media, faces: 2 };
+    return { live, movement, embedding: media, faces: 2, multi: txt.includes('DUAS-PESSOAS') };
   },
   async docQuality(buf) {
     const t = buf.toString();
@@ -49,9 +49,9 @@ const fakeMatcher = {
 
 // Scan: 2 vídeos de 3 s + 2 fotos (aproximado e afastado), em base64, como o app envia.
 const b64 = (t) => Buffer.from(t).toString('base64');
-const scanBody = (tag, { parada = false, impressa = false } = {}) => ({
+const scanBody = (tag, { parada = false, impressa = false, duas = false } = {}) => ({
   videos: [b64(parada ? `${tag} PARADA` : `${tag} MOVIMENTO`), b64(parada ? `${tag} PARADA` : `${tag} MOVIMENTO`)],
-  photos: [b64(`${tag} MOV=0.1${impressa ? ' IMPRESSA' : ''}`), b64(`${tag} MOV=0.3${impressa ? ' IMPRESSA' : ''}`)],
+  photos: [b64(`${tag} MOV=0.1${impressa ? ' IMPRESSA' : ''}`), b64(`${tag} MOV=0.3${impressa ? ' IMPRESSA' : ''}${duas ? ' DUAS-PESSOAS' : ''}`)],
 });
 
 let app, base, dir;
@@ -336,6 +336,8 @@ test('scan do dia a dia: movimento e rosto certo verificam; vídeo parado e rost
   assert.equal(impressa.data.code, 'prova_de_vida');
   const r3 = await api('POST', '/biometria/verificar-scan?purpose=periodica', { who: 'moto', body: scanBody('ROSTO-B') });
   assert.equal(r3.data.code, 'rosto_nao_confere');
+  const duas = await api('POST', '/biometria/verificar-scan?purpose=periodica', { who: 'moto', body: scanBody('ROSTO-A', { duas: true }) });
+  assert.equal(duas.data.code, 'mais_de_um_rosto');
   const incompleto = await api('POST', '/biometria/verificar-scan?purpose=periodica', { who: 'moto', body: { videos: [b64('x')], photos: [b64('y')] } });
   assert.equal(incompleto.status, 400);
 });
@@ -363,4 +365,13 @@ test('cadastro por scan: o scan não é guardado; cadastro aprovado com document
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.status, 'aprovado');
   assert.equal((await api('GET', `/media/${doc}`)).status, 404); // documento apagado depois da decisão
+});
+
+test('cadastro por scan com duas pessoas na câmera é recusado', async () => {
+  await person('rui', '123.456.781-43', 'ruimoto');
+  await api('POST', '/biometria/consentimento', { who: 'rui', body: { version: CONSENT_VERSION } });
+  const doc = await upload('rui', 'ROSTO-E documento');
+  const duas = await api('POST', '/biometria/envio-scan', { who: 'rui', body: { ...scanBody('ROSTO-E', { duas: true }), doc, documento: DOC } });
+  assert.equal(duas.data.status, 'recusado', JSON.stringify(duas.data));
+  assert.match(duas.data.reason, /mais de uma pessoa/);
 });

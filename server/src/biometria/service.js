@@ -205,6 +205,7 @@ export function makeBiometria({ db, cfg, matcher, cipher }) {
     if (NEEDS_CALL.includes(purpose) && !callId) fail(400, 'Informe o chamado ou o pedido da verificação.');
     if (!matcher.ready) fail(503, 'Verificação facial indisponível agora. Tente em instantes.', 'servico_fora');
     const res = await matcher.scan(scan);
+    if (res.multi) fail(403, 'Apareceu mais de uma pessoa na câmera. Faça o scan sozinho, só com o seu rosto.', 'mais_de_um_rosto');
     if (!res.live) fail(403, 'Não confirmamos que é uma pessoa real na câmera. Tente de novo, com boa luz.', 'prova_de_vida');
     if (!res.movement) fail(403, 'Não detectamos movimento. Faça o scan com o rosto na câmera.', 'prova_de_vida');
     if (!res.embedding) fail(403, 'Não conseguimos ver seu rosto com clareza. Centralize o rosto no círculo.', 'rosto_nao_confere');
@@ -262,6 +263,8 @@ export function makeBiometria({ db, cfg, matcher, cipher }) {
     const res = await matcher.scan(scan);
     checks.prova_de_vida = !!res.live;
     checks.movimento = !!res.movement;
+    checks.mais_de_um_rosto = !!res.multi;
+    if (res.multi) return { status: 'recusado', reason: 'Apareceu mais de uma pessoa na câmera. Faça o scan sozinho, só com o seu rosto.' };
     if (!res.live) return { status: 'recusado', reason: 'Prova de vida não confirmada. Faça o scan de novo, com boa luz.' };
     if (!res.movement) return { status: 'recusado', reason: 'Não detectamos movimento no scan. Faça de novo, com o rosto na câmera.' };
     if (!res.embedding) return { status: 'em_analise', reason: 'Rosto não encontrado com clareza. Revisão manual.' };

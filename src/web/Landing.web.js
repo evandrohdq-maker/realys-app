@@ -34,26 +34,38 @@ const ICONES = {
 const calmo = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Rede de pontos dourados se ligando, com luzinhas correndo pelas linhas.
-function Rede({ max, dens, lig, pulso, surge, className, parar }) {
+function Rede({ max, dens, lig, pulso, surge, className, parar, estrelas = 0 }) {
   const ref = useRef(null);
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
     const ctx = cv.getContext('2d');
-    let W, H, nos = [], pulsos = [], raf, mouse = { x: -999, y: -999 };
+    let W, H, nos = [], pulsos = [], ceu = [], raf, mouse = { x: -999, y: -999 };
+    const TONS = ['255,214,120', '196,160,255', '255,170,210', '150,200,255', '255,236,180'];
     const tam = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const n = Math.round(Math.min(max, (W * H) / dens));
+      ceu = Array.from({ length: Math.round((W * H) / 9000 * estrelas) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.3 + 0.4, f: Math.random() * 6.28, v: 0.6 + Math.random() * 1.6, c: TONS[(Math.random() * TONS.length) | 0], cruz: Math.random() < 0.06 }));
       nos = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35, r: Math.random() * 1.6 + 1.1, v: surge ? 0 : 1 }));
     };
     const mm = (e) => { mouse = { x: e.clientX, y: e.clientY }; };
     tam();
     window.addEventListener('resize', tam);
     window.addEventListener('mousemove', mm);
-    const quadro = () => {
+    const quadro = (t = 0) => {
       ctx.clearRect(0, 0, W, H);
+      // céu de galáxia: estrelinhas coloridas piscando
+      for (const e of ceu) {
+        const a = 0.35 + 0.65 * Math.abs(Math.sin(e.f + (t / 1000) * e.v));
+        ctx.fillStyle = `rgba(${e.c},${a})`;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, 7); ctx.fill();
+        if (e.cruz) {
+          ctx.strokeStyle = `rgba(${e.c},${a * 0.7})`; ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.moveTo(e.x - 6 * a, e.y); ctx.lineTo(e.x + 6 * a, e.y); ctx.moveTo(e.x, e.y - 6 * a); ctx.lineTo(e.x, e.y + 6 * a); ctx.stroke();
+        }
+      }
       for (const p of nos) {
         p.x += p.vx; p.y += p.vy;
         if (p.x < 0 || p.x > W) p.vx *= -1;
@@ -194,6 +206,15 @@ const CSS = `
 .rz *{box-sizing:border-box}
 .rz a{color:inherit}
 .rz-fundo{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+/* galáxia clara: nuvens de nebulosa lilás, dourada, rosa e azul-céu derivando devagar */
+.rz-nebulosa{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.rz-intro .rz-nebulosa{z-index:0}
+.rz-nebulosa i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;animation:rz-deriva 28s ease-in-out infinite alternate}
+.rz-nebulosa i:nth-child(1){width:52vw;height:42vw;left:-12vw;top:-14vw;background:radial-gradient(circle,rgba(190,150,255,.55),rgba(190,150,255,0) 70%)}
+.rz-nebulosa i:nth-child(2){width:46vw;height:40vw;right:-8vw;top:8vh;background:radial-gradient(circle,rgba(255,206,110,.6),rgba(255,206,110,0) 70%);animation-duration:34s}
+.rz-nebulosa i:nth-child(3){width:40vw;height:34vw;left:22vw;bottom:-16vw;background:radial-gradient(circle,rgba(255,160,205,.45),rgba(255,160,205,0) 70%);animation-duration:40s}
+.rz-nebulosa i:nth-child(4){width:30vw;height:26vw;right:18vw;bottom:-6vw;background:radial-gradient(circle,rgba(140,195,255,.4),rgba(140,195,255,0) 70%);animation-duration:31s}
+@keyframes rz-deriva{0%{transform:translate(0,0) scale(1)}100%{transform:translate(4vw,3vh) scale(1.12)}}
 .rz-wrap{position:relative;z-index:2;width:100%;max-width:1200px;margin:0 auto;padding:0 clamp(16px,3vw,28px)}
 
 /* introdução */
@@ -230,7 +251,7 @@ const CSS = `
 .rz-selo{display:inline-flex;align-items:center;gap:8px;font:700 11px Manrope;letter-spacing:.14em;text-transform:uppercase;color:var(--ouro-escuro);
   background:rgba(255,255,255,.75);border:1px solid #ECDCB4;padding:7px 12px;border-radius:99px}
 .rz-ponto{width:7px;height:7px;border-radius:50%;background:var(--ouro-vivo);animation:rz-pulso 1.8s infinite}
-.rz h1{font:800 clamp(30px,min(4.6vw,7.4vh),64px)/1 Unbounded,sans-serif;letter-spacing:-.02em;margin:clamp(10px,2vh,18px) 0 clamp(8px,1.6vh,14px)}
+.rz h1{font:800 clamp(28px,min(4vw,6.6vh),56px)/1.02 Unbounded,sans-serif;letter-spacing:-.02em;margin:clamp(10px,2vh,18px) 0 clamp(8px,1.6vh,14px)}
 .rz h1 .rz-dourado{display:block}
 .rz-gira{font:500 clamp(14px,min(1.6vw,2.4vh),19px) Unbounded,sans-serif;color:var(--cinza);min-height:1.5em;margin-bottom:clamp(8px,1.6vh,14px)}
 .rz-gira b{color:var(--tinta);font-weight:700}
@@ -329,11 +350,13 @@ export default function Landing({ onEnter }) {
   return (
     <div className={'rz' + (intro ? '' : ' vis')}>
       <style>{CSS}</style>
-      <Rede className="rz-fundo" max={70} dens={22000} lig={130} pulso={0.0008} surge={0} />
+      <div className="rz-nebulosa" aria-hidden="true"><i /><i /><i /><i /></div>
+      <Rede className="rz-fundo" max={70} dens={22000} lig={130} pulso={0.0008} surge={0} estrelas={1} />
 
       {!jaViu ? (
         <div className={'rz-intro' + (intro ? '' : ' sai')} aria-hidden={!intro}>
-          <Rede max={110} dens={9000} lig={150} pulso={0.0025} surge={0.012} parar={() => fim.current} />
+          <div className="rz-nebulosa" aria-hidden="true"><i /><i /><i /><i /></div>
+          <Rede max={110} dens={9000} lig={150} pulso={0.0025} surge={0.012} parar={() => fim.current} estrelas={1.3} />
           <div className={cls(0)}>Imagine…</div>
           <div className={cls(1)}>uma cidade inteira<br /><span className="rz-dourado">conectada</span></div>
           <div className={cls(2)}>num só <span className="rz-dourado">toque.</span></div>

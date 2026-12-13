@@ -74,6 +74,7 @@ export default function AcordoPioneiro() {
   const insets = useSafeAreaInsets();
   const me = state.user && state.user.serverId;
   const [s, setS] = useState(null); // situação do pioneiro (servidor)
+  const [marcou, setMarcou] = useState(false); // entregador: marcou motoboy ou motorista no começo do termo
   const [aberto, setAberto] = useState(false);
   const [modo, setModo] = useState('escolher'); // escolher | aqui | longe | pronto
   const [bio, setBio] = useState(null);
@@ -261,8 +262,38 @@ export default function AcordoPioneiro() {
 
                 {erro ? <Text style={st.erro}>{erro}</Text> : null}
 
-                {modo === 'escolher' ? (
+                {/* Motoboy ou motorista: ele assinala antes de tudo (o termo muda conforme a escolha). */}
+                {!empresa && modo === 'escolher' ? (
                   <View style={[st.card, soft]}>
+                    <Text style={st.ct}>Você vai trabalhar como</Text>
+                    <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+                      {[['motoboy', 'Motoboy', 'bicycle-outline'], ['motorista', 'Motorista', 'car-outline']].map(([id, nome, ic]) => {
+                        const on = marcou && s.pioneiro.area === id;
+                        return (
+                          <TouchableOpacity
+                            key={id}
+                            style={[st.opcao, on && st.opcaoOn]}
+                            accessibilityRole="radio"
+                            accessibilityState={{ selected: on }}
+                            onPress={async () => {
+                              setErro('');
+                              try {
+                                if (s.pioneiro.area !== id) setS(await api('POST', '/pioneiros/meu/area', { area: id }));
+                                setMarcou(true);
+                              } catch (e) { setErro(e.message); }
+                            }}
+                          >
+                            <Ionicons name={on ? 'checkmark-circle' : ic} size={20} color={on ? colors.onPrimary : colors.primaryDark} />
+                            <Text style={[st.opcaoT, on && { color: colors.onPrimary }]}>{nome}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : null}
+
+                {modo === 'escolher' ? (
+                  <View style={[st.card, soft, !empresa && !marcou && { opacity: 0.45 }]} pointerEvents={!empresa && !marcou ? 'none' : 'auto'}>
                     <Text style={st.ct}>{empresa ? 'Quem assina é o titular do CNPJ' : 'Assinatura com o seu rosto'}</Text>
                     <Text style={st.p}>{empresa ? 'A assinatura é feita com a confirmação do rosto e do documento do dono da empresa.' : 'Confirme o seu rosto para assinar o termo.'}</Text>
                     <TouchableOpacity style={st.btn} onPress={() => setModo('aqui')}>
@@ -379,6 +410,9 @@ const st = StyleSheet.create({
   btnT: { color: colors.onPrimary, fontWeight: '800', fontSize: 15, marginLeft: 8 },
   btn2: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 24, paddingVertical: 12, marginTop: 10, borderWidth: 1.5, borderColor: colors.primary, alignSelf: 'stretch' },
   btn2T: { color: colors.primaryDark, fontWeight: '800', fontSize: 14.5, marginLeft: 7 },
+  opcao: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: colors.primary, borderRadius: 14, paddingVertical: 14 },
+  opcaoOn: { backgroundColor: colors.primary },
+  opcaoT: { color: colors.primaryDark, fontWeight: '800', fontSize: 15 },
   link: { color: colors.primaryDark, fontWeight: '800' },
   input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 14, paddingHorizontal: 14, height: 46, marginTop: 12, color: colors.text, fontSize: 15, backgroundColor: '#fff' },
   aguardando: { flexDirection: 'row', alignItems: 'center', marginTop: 16, backgroundColor: colors.cardAlt, borderRadius: 14, padding: 12 },

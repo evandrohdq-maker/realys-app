@@ -225,6 +225,21 @@ export default function pioneirosRoutes(r, { db, cfg, limitLogin, wallet, biomet
     return p ? situacao(p) : { pioneiro: null };
   });
 
+  // Entregador escolhe no começo do termo se é motoboy ou motorista (antes de assinar; dá para trocar até lá).
+  r.post('/pioneiros/meu/area', ({ body, user }) => {
+    const p = doUsuario(souEu(user));
+    if (!p) fail(404, 'Esta conta não tem vaga de pioneiro.');
+    if (AREA[p.area].grupo !== 'entregador') fail(400, 'Só motoboys e motoristas escolhem aqui.');
+    if (p.acordo_em) fail(409, 'O termo já foi assinado.');
+    const area = oneOf(body && body.area, 'a área', ['motoboy', 'motorista']);
+    if (area !== p.area) {
+      const a = contar().find((x) => x.id === area);
+      if (a.restantes <= 0) fail(409, `As ${a.meta} vagas de "${a.label}" já foram preenchidas.`, 'vagas');
+      db.prepare('UPDATE pioneiros SET area = ?, updated_at = ? WHERE id = ?').run(area, now(), p.id);
+    }
+    return situacao(db.prepare('SELECT * FROM pioneiros WHERE id = ?').get(p.id));
+  });
+
   // Assinar o acordo com o rosto. Rosto já aprovado: confere de novo agora (verificação "contrato").
   // Rosto acabou de ser enviado (em análise): a assinatura fica registrada com o envio do cadastro.
   r.post('/pioneiros/meu/assinar', ({ body, user }) => {
