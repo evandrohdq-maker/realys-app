@@ -39,6 +39,7 @@ export const stores = [
   {
     id: 'e3',
     name: 'Moda Brasil',
+    descontoPrestador: 10, // Parceira do prestador (exemplo)
     category: 'Roupas',
     city: 'Belo Horizonte - MG',
     rating: 4.6,
@@ -51,6 +52,7 @@ export const stores = [
   {
     id: 'e4',
     name: 'Tech Center',
+    descontoPrestador: 5, // Parceira do prestador (exemplo)
     category: 'Eletrônicos',
     city: 'Curitiba - PR',
     rating: 4.7,

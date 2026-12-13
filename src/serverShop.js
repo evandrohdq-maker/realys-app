@@ -56,6 +56,7 @@ function storesFrom(list) {
     else cur.shopVotes++;
     if (p.classe === 'mercado' || p.secao) cur.market = true;
     if (p.sponsored) cur.sponsored = true;
+    if (p.descontoPrestador) cur.descontoPrestador = p.descontoPrestador;
     if (!cur.cover && p.photo) cur.cover = fullUrl(p.photo);
     map.set(id, cur);
   }
@@ -78,6 +79,13 @@ export async function carregarCatalogo(dispatch) {
   }
   const list = await api('GET', '/products');
   dispatch({ type: 'SERVER_CATALOG', products: list.map(productFromServer), stores: storesFrom(list) });
+}
+
+// Desconto do prestador nas lojas parceiras (nota de serviço): quanto ainda pode usar no mês.
+export async function carregarDescontoPrestador(dispatch) {
+  if (!serverOn()) return;
+  const info = await api('GET', '/me/desconto-prestador').catch(() => null);
+  if (info) dispatch({ type: 'DESCONTO_PRESTADOR_SRV', info });
 }
 
 export async function carregarCarteira(dispatch) {
@@ -195,6 +203,7 @@ export async function finalizarCompra(state, dispatch, { address, cep, frete, en
       api('GET', '/food/tele-gratis').then((st) => dispatch({ type: 'TELE_GRATIS_SERVER', status: st })).catch(() => {});
       dispatch({ type: 'SERVER_ORDERS_PLACED', productIds: srvLines.map((c) => c.productId), orders: r.orders.map((o) => orderFromServer({ ...o, items: itemsOf(state, srvLines, o.company) })) });
       carregarCarteira(dispatch).catch(() => {});
+      carregarDescontoPrestador(dispatch).catch(() => {});
       carregarCatalogo(dispatch).catch(() => {}); // estoque novo
     } catch (e) {
       return { ok: false, message: e.message || 'Não foi possível finalizar a compra. Tente de novo.' };

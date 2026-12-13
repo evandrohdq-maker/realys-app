@@ -28,7 +28,7 @@ import { canSync, payloadOf, pullProfile, pushProfile, uploadLocalPhotos, upload
 import { publicar } from './serverSocial';
 import { isServerId } from './serverShop';
 import { aplicarVitrine, VITRINE_ACOES } from './vitrineDemo';
-import { NOTA_BONUS } from './notaServico';
+import { NOTA_BONUS, usoDoMes } from './notaServico';
 import { pointsFor, pointOffer, giftPoints, initialPoints, promoDiscount, POINT_RULES, watchedToday } from './rewards';
 import { initialLoyalty, onDelivered } from './loyalty';
 import { conversations as initialConversations, communityPosts as initialCommunityPosts } from './homeData';
@@ -688,7 +688,7 @@ function baseReducer(state, a) {
       const lines = localCart.map((c) => ({ ...c, product: state.products.find((p) => p.id === c.productId) })).filter((l) => l.product);
       const total = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
       // Créditos promocionais dos parceiros: descontam sozinhos nas compras daquela loja.
-      const { off: promoOff, used: promoUsed } = promoDiscount(state, lines);
+      const { off: promoOff, used: promoUsed, prestador: descPrest } = promoDiscount(state, lines);
       // Taxa de proteção Realyz (R$ 0,99, isenta para Score Diamante): vai para o Realyz.
       const protection = lines.length ? protectionFee(state) : 0;
       // Tele do Food: o cliente paga, ou é grátis pelo restaurante ou pela primeira tele do Realyz.
@@ -718,6 +718,7 @@ function baseReducer(state, a) {
         wallet: +(state.wallet - (charged - fromGift)).toFixed(2),
         cart: keepCart,
         promoCredits: (state.promoCredits || []).map((pc) => (promoUsed[pc.id] ? { ...pc, used: true } : pc)),
+        descontoPrestadorUsado: !real && descPrest ? usoDoMes(state, descPrest) : state.descontoPrestadorUsado,
         giftCredits: +(state.giftCredits - fromGift).toFixed(2),
         gifts: fromGift ? [{ id: newId('gu'), dir: 'usado', amount: fromGift, desc: storeNames.join(', '), at: Date.now() }, ...state.gifts] : state.gifts,
         products: state.products.map((p) => {
@@ -2259,6 +2260,14 @@ function baseReducer(state, a) {
         boosts: [boost, ...(state.boosts || [])],
       };
     }
+    // Pontos da nota de serviço registrada pelo servidor (os pontos ficam no aparelho, como os demais).
+    case 'NOTA_PONTOS': {
+      const t = Date.now();
+      return { ...state, points: state.points + NOTA_BONUS.points, pointsLog: [{ id: newId('pt'), points: NOTA_BONUS.points, desc: 'Nota de serviço registrada', at: t }, ...state.pointsLog] };
+    }
+    // Desconto do prestador vindo do servidor (GET /me/desconto-prestador).
+    case 'DESCONTO_PRESTADOR_SRV':
+      return { ...state, descontoPrestadorSrv: a.info };
     // O prestador também avalia o cliente.
     case 'PROVIDER_RATE_CLIENT':
       return { ...state, myVisits: state.myVisits.map((x) => (x.id === a.id ? { ...x, clientStars: a.stars, clientText: a.text || '' } : x)) };

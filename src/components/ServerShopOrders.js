@@ -224,6 +224,53 @@ function BonusIndicacao() {
   );
 }
 
+// Parceira do prestador: a loja escolhe dar de 5% a 10% de desconto para prestadores que emitem nota
+// de serviço pelo Realyz. Sai da parte da loja (a taxa do Realyz é sobre o preço cheio); cada prestador
+// usa até R$ 100 de desconto por mês. Em troca, a loja ganha selo e destaque para os prestadores.
+function DescontoPrestador() {
+  const [pct, setPct] = useState(null);
+  useEffect(() => {
+    api('GET', '/companies/me').then((c) => setPct(c ? c.descontoPrestador || 0 : null)).catch(() => setPct(null));
+  }, []);
+  if (pct === null) return null;
+  const escolher = (v) => {
+    if (v && !pct) {
+      return Alert.alert(
+        'Parceira do prestador',
+        `Regra do programa:\n\n• Prestadores que registram nota de serviço pelo Realyz compram na sua loja com ${v}% de desconto.\n• O desconto sai da sua parte da venda. A taxa do Realyz continua sobre o preço cheio.\n• Cada prestador usa até R$ 100 de desconto por mês.\n• Você pode sair ou mudar o percentual quando quiser; vale para os próximos pedidos.\n\nEm troca, sua loja ganha o selo "Parceira do prestador".`,
+        [{ text: 'Voltar', style: 'cancel' }, { text: 'Aceito a regra', onPress: () => salvar(v, true) }],
+      );
+    }
+    return salvar(v, false);
+  };
+  const salvar = async (v, aceiteRegra) => {
+    try {
+      const c = await api('PATCH', '/companies/me', { descontoPrestador: v, ...(aceiteRegra ? { aceiteRegra: true } : {}) });
+      setPct(c.descontoPrestador || 0);
+    } catch (e) {
+      Alert.alert('Não foi possível mudar', e.message);
+    }
+  };
+  return (
+    <View style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={{ fontWeight: '700', color: colors.text, flex: 1 }}>🧾 Parceira do prestador</Text>
+        <Badge label={pct ? `${pct}% ligado` : 'Desligado'} color={pct ? colors.success : colors.muted} />
+      </Row>
+      <Text style={{ color: colors.muted, fontSize: 12 }}>
+        Prestadores que emitem nota de serviço pelo Realyz compram com o seu desconto (até R$ 100 por mês cada). O desconto sai da sua parte; em troca, sua loja ganha selo e destaque para eles. Mercado e comida: só se você quiser.
+      </Text>
+      <Row style={{ marginTop: 6, flexWrap: 'wrap' }}>
+        {[0, 5, 7, 10].map((v) => (
+          <TouchableOpacity key={v} onPress={() => escolher(v)} accessibilityRole="button" accessibilityState={{ selected: pct === v }} style={{ paddingHorizontal: 12, minHeight: 32, justifyContent: 'center', borderRadius: 16, borderWidth: 1, borderColor: pct === v ? colors.primary : colors.border, marginRight: 6, marginBottom: 4 }}>
+            <Text style={{ color: pct === v ? colors.primaryDark : colors.text, fontWeight: '700', fontSize: 12.5 }}>{v ? `${v}%` : 'Não participar'}</Text>
+          </TouchableOpacity>
+        ))}
+      </Row>
+    </View>
+  );
+}
+
 const NEXT = { Recebido: 'Preparando', Preparando: 'A caminho', 'A caminho': 'Entregue' };
 const LABEL = { Preparando: 'Aceitar e preparar', 'A caminho': 'Saiu para entrega', Entregue: 'Marcar entregue' };
 
@@ -285,6 +332,7 @@ export default function ServerShopOrders() {
       </Row>
       <EnvioDaLoja />
       <BonusIndicacao />
+      <DescontoPrestador />
       {list === null ? <Text style={{ color: colors.muted }}>Carregando…</Text> : null}
       {list && !list.length ? <Text style={{ color: colors.muted }}>Nenhum pedido ainda. Os produtos que você publica aparecem na Loja e na Comida para todos.</Text> : null}
       {(list || []).slice(0, 20).map((o) => (

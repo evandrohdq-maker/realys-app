@@ -19,7 +19,7 @@ import { protectionFee, PROTECTION_TEXT } from '../guarantee';
 import { teleDoCarrinho } from '../teleGratis';
 import { isFoodStore } from '../data';
 import MusicCart, { musicCartCount } from './MusicCart';
-import { finalizarCompra, aPagar, conectado } from '../serverShop';
+import { finalizarCompra, aPagar, conectado, carregarDescontoPrestador } from '../serverShop';
 import { api } from '../api';
 
 const NIGHT = '#0B1124';
@@ -30,6 +30,7 @@ export default function CartSheet({ onOrders }) {
   const real = conectado(state);
   useEffect(() => {
     if (real && state.cartOpen) api('GET', '/food/tele-gratis').then((st) => dispatch({ type: 'TELE_GRATIS_SERVER', status: st })).catch(() => {});
+    if (real && state.cartOpen) carregarDescontoPrestador(dispatch).catch(() => {});
   }, [real, state.cartOpen]);
   const insets = useSafeAreaInsets();
   if (!state.cartOpen) return null;
@@ -148,7 +149,7 @@ export default function CartSheet({ onOrders }) {
                 ) : null}
                 {promo.prestador > 0 ? (
                   <View style={styles.sumRow}>
-                    <Text style={styles.sumLabel}>🧾 Desconto do prestador (10%)</Text>
+                    <Text style={styles.sumLabel}>🧾 Desconto do prestador</Text>
                     <Text style={[styles.sumValue, { color: '#7BE0B0' }]}>− {brl(promo.prestador)}</Text>
                   </View>
                 ) : null}

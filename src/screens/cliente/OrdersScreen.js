@@ -7,7 +7,7 @@ import { View, TouchableOpacity, StyleSheet, Alert, Linking } from 'react-native
 import { Text } from '../../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore, cartTotal, storeOf } from '../../store';
-import { finalizarCompra, aPagar, cancelarPedido, atualizarRastreio } from '../../serverShop';
+import { finalizarCompra, aPagar, cancelarPedido, atualizarRastreio, carregarDescontoPrestador } from '../../serverShop';
 import MusicCart from '../../components/MusicCart';
 import FreteNacional from '../../components/FreteNacional';
 import { MeusEnderecos, principal, resumo } from '../../components/Enderecos';
@@ -173,6 +173,10 @@ function CartTab({ onPaid }) {
   const [freteSel, setFreteSel] = useState({ cep: '', frete: {}, total: 0 });
   const [addEndereco, setAddEndereco] = useState(false);
   const semEndereco = !(state.enderecos || []).length;
+  const realConta = conectado(state);
+  useEffect(() => {
+    if (realConta) carregarDescontoPrestador(dispatch).catch(() => {});
+  }, [realConta]);
   const lines = state.cart.map((c) => ({ ...c, p: state.products.find((x) => x.id === c.productId) })).filter((l) => l.p);
   const songs = (state.musicCart || []).length;
   if (!lines.length && !songs) return <Empty text="Seu carrinho está vazio. Adicione produtos na Loja, na Comida ou pela Lotus." />;
@@ -286,7 +290,7 @@ function CartTab({ onPaid }) {
         ) : null}
         {promo.prestador > 0 ? (
           <Row style={styles.sumRow}>
-            <Text style={styles.sumLabel}>🧾 Desconto do prestador (10%)</Text>
+            <Text style={styles.sumLabel}>🧾 Desconto do prestador</Text>
             <Text style={[styles.sumValue, { color: colors.success }]}>− {brl(promo.prestador)}</Text>
           </Row>
         ) : null}

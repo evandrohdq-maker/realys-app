@@ -7,6 +7,7 @@ import { fail, newId, now, str, money, int, coord, toReais } from '../http.js';
 import { tx } from '../db.js';
 import { verifyToken } from '../auth.js';
 import { publicName } from '../providerName.js';
+import { makeNotaServico, validarNota, NOTA } from '../notaServico.js';
 
 const CALL_STATUS = ['Solicitado', 'Aceito', 'A caminho', 'Chegou', 'Concluído', 'Recusado', 'Cancelado'];
 const TRANSPORT = ['motorista', 'motoboy', 'frete', 'carro', 'moto', 'van'];
@@ -44,6 +45,7 @@ export function distanceKm(lat1, lng1, lat2, lng2) {
 }
 
 export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biometria, fiscal, taxaPioneiro }) {
+  const notaServico = makeNotaServico(db);
   // Para o cliente, o prestador aparece só com o primeiro nome e a inicial do sobrenome
   // ("Carlos L."): ele não acha o prestador pelo nome completo para contratar por fora.
   // Histórico do cliente com o prestador: serviços concluídos pelo Realyz (a visita confirmada conta).
@@ -70,6 +72,8 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
       clienteFiel: pv.fiel,
       historico: hist,
       id: p.user_id, name: own ? u.name : publicName(u.name), fullName: own ? u.name : undefined, photo: u.photo, service: p.service, outros: JSON.parse(p.outros || '[]'), functions: JSON.parse(p.functions), price: toReais(p.price), priceUnit: p.price_unit,
+      // Nota de serviço pelo Realyz: selo e 1 h no topo da lista de próximos.
+      seloNota: notaServico.notas90(p.user_id) > 0, notaBoost: !!(p.nota_boost_until && p.nota_boost_until > now()),
       available: !!p.available, vehicle: p.vehicle, visitFee: toReais(p.visit_fee || 0), rating: +p.rating.toFixed(1), ratingCount: p.rating_count,
       distanceKm: km == null ? null : +km.toFixed(1), etaMin: km == null ? null : Math.max(3, Math.round(km * (TRANSPORT.includes(p.service) ? 4 : 6))),
     };
@@ -171,7 +175,8 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     const rows = db.prepare(`SELECT p.* FROM providers p JOIN users u ON u.id = p.user_id WHERE p.lat IS NOT NULL AND u.status = 'ativo' AND ((p.available = 1 AND p.updated_at > ?) OR (p.auto_horario = 1 AND p.updated_at > ?)) ${query.service ? 'AND (p.service = ? OR EXISTS (SELECT 1 FROM json_each(p.outros) WHERE value = ?))' : ''}`)
       .all(...(query.service ? [fresh, dia, String(query.service).toLowerCase(), String(query.service).toLowerCase()] : [fresh, dia]))
       .filter((p) => (p.available === 1 && p.updated_at > fresh) || (emHorario(lerHorario(p)) && (!TRANSPORT.includes(p.service) || biometria.periodicOk(p.user_id))));
-    const todos = rows.map((p) => providerView(p, from, { viewer: user })).sort((a, b) => a.distanceKm - b.distanceKm);
+    // Quem está com o boost da nota de serviço vem primeiro; o resto, do mais perto para o mais longe.
+    const todos = rows.map((p) => providerView(p, from, { viewer: user })).sort((a, b) => (b.notaBoost ? 1 : 0) - (a.notaBoost ? 1 : 0) || a.distanceKm - b.distanceKm);
     // Quem já atendeu este cliente pelo Realyz entra na lista mesmo fora dos mais perto (marcado com o histórico).
     const lista = todos.slice(0, max);
     todos.slice(max).filter((p) => p.historico).forEach((p) => lista.push(p));
@@ -188,7 +193,8 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
   }, { auth: false });
 
   // ── Chamados ──
-  const callView = (c) => ({ visitFee: toReais(c.visit_fee || 0), visitFeeCheia: toReais(c.visit_fee_cheia || c.visit_fee || 0), clienteFiel: !!c.fiel, visitState: c.visit_state || null, problem: c.problem || '', rideFee: toReais(c.ride_fee || 0), id: c.id, clientId: c.client_id, client: userById(c.client_id).name, providerId: c.provider_id, provider: publicName(userById(c.provider_id).name), service: c.service, address: c.address, when: c.when_text, status: c.status, createdAt: c.created_at, updatedAt: c.updated_at });
+  const notaDe = (id) => db.prepare('SELECT chave, tipo, created_at FROM service_notas WHERE call_id = ?').get(id);
+  const callView = (c) => ({ nota: (() => { const n = notaDe(c.id); return n ? { chave: n.chave, tipo: n.tipo, at: n.created_at } : null; })(), visitFee: toReais(c.visit_fee || 0), visitFeeCheia: toReais(c.visit_fee_cheia || c.visit_fee || 0), clienteFiel: !!c.fiel, visitState: c.visit_state || null, problem: c.problem || '', rideFee: toReais(c.ride_fee || 0), id: c.id, clientId: c.client_id, client: userById(c.client_id).name, providerId: c.provider_id, provider: publicName(userById(c.provider_id).name), service: c.service, address: c.address, when: c.when_text, status: c.status, createdAt: c.created_at, updatedAt: c.updated_at });
 
   // O cliente chama agora ou agenda ("amanhã às 9h"). Só depois que confirmou no app.
   r.post('/calls', ({ body, user }) => {
@@ -308,6 +314,39 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     });
     hub.send(provider.id, 'payment', { callId: c.id, amount: toReais(amount - fee), from: user.name });
     return { amount: toReais(amount), fee: toReais(fee), fromGift: toReais(paid.fromGift), fromWallet: toReais(paid.fromWallet) };
+  });
+
+  // Nota de serviço: o prestador registra a NFS-e de um serviço concluído pelo Realyz.
+  // Ganha selo, 1 h no topo da lista de próximos e o desconto nas lojas parceiras por 90 dias.
+  r.post('/calls/:id/nota', ({ params, body, user }) => {
+    const c = db.prepare('SELECT * FROM service_calls WHERE id = ? AND provider_id = ?').get(params.id, user.id);
+    if (!c) fail(404, 'Chamado não encontrado.');
+    if (c.status !== 'Concluído') fail(409, 'Registre a nota depois de concluir o serviço.');
+    // Só serviço que passou pelo Realyz: visita paga e liberada, ou pagamento do serviço pelo app.
+    const pago = c.visit_state === 'liberada' || db.prepare("SELECT 1 FROM ledger WHERE user_id = ? AND ref = ? AND amount > 0 LIMIT 1").get(user.id, c.id);
+    if (!pago) fail(409, 'A nota dá bônus só em serviço pago pelo Realyz.');
+    if (notaDe(c.id)) fail(409, 'Esse serviço já tem nota registrada.');
+    const u = db.prepare('SELECT doc FROM users WHERE id = ?').get(user.id);
+    const docs = [u && u.doc, ...db.prepare("SELECT cnpj FROM perfis_trabalho WHERE owner_id = ? AND status = 'ativo'").all(user.id).map((x) => x.cnpj)];
+    const n = validarNota(body.chave, { docs, desde: c.created_at });
+    if (!n) fail(400, 'Digite a chave de acesso da NFS-e (50 posições) ou o número da nota.');
+    if (n.erro) fail(400, n.erro);
+    if (db.prepare('SELECT 1 FROM service_notas WHERE provider_id = ? AND chave = ?').get(user.id, n.chave)) fail(409, 'Essa nota já foi usada em outro serviço.');
+    const t = now();
+    tx(db, () => {
+      db.prepare('INSERT INTO service_notas (id, call_id, provider_id, chave, tipo, created_at) VALUES (?,?,?,?,?,?)').run(newId('nt'), c.id, user.id, n.chave, n.tipo, t);
+      const p = db.prepare('SELECT nota_boost_until FROM providers WHERE user_id = ?').get(user.id);
+      const desde = p && p.nota_boost_until > t ? p.nota_boost_until : t;
+      db.prepare('UPDATE providers SET nota_boost_until = ? WHERE user_id = ?').run(desde + NOTA.boostMs, user.id);
+    });
+    const p = db.prepare('SELECT nota_boost_until FROM providers WHERE user_id = ?').get(user.id);
+    return { call: callView(db.prepare('SELECT * FROM service_calls WHERE id = ?').get(c.id)), boostAte: p ? p.nota_boost_until : null, desconto: notaServico.situacao(user.id) };
+  }, { status: 201 });
+
+  // Situação do desconto do prestador nas lojas parceiras (quanto ainda pode usar no mês).
+  r.get('/me/desconto-prestador', ({ user }) => {
+    const s = notaServico.situacao(user.id);
+    return { ...s, usadoMes: toReais(s.usadoMesCents), limiteMes: toReais(s.limiteMesCents), restante: toReais(s.restanteCents) };
   });
 
   // ── Avaliações: depois de pedido entregue ou serviço concluído ──
