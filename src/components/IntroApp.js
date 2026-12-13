@@ -44,7 +44,8 @@ function Universo({ W, H }) {
       const a = ((k % 2) / 2) * Math.PI * 2 + (d / r) * 3.4 + (Math.random() - 0.5) * (1.1 - (d / r) * 0.5);
       pts.push(vec(Math.cos(a) * d, Math.sin(a) * d * 0.55));
     }
-    const galaxias = [{ pts, r, x: W * 0.5, y: H * 0.42, a: -0.4, va: 0.035, cor: 'rgba(200,170,255,' }];
+    // a Lotus é o centro da galáxia: sem miolo de luz, os braços dourados e lilás saem da flor
+    const galaxias = [{ pts, r, x: W * 0.5, y: H * 0.42, a: -0.4, va: 0.035, cor: 'rgba(240,200,110,', semNucleo: true }];
     const nos = Array.from({ length: 34 }, () => ({ x: Math.random() * W, y: Math.random() * H, f: Math.random() * 6.3, c: COR_GAL[(Math.random() * 4) | 0] }));
     const ligacoes = [];
     nos.forEach((a, i) => {
@@ -80,9 +81,9 @@ function Universo({ W, H }) {
         ))}
         {dados.galaxias.map((g, i) => (
           <Group key={'g' + i} transform={[{ translateX: g.x }, { translateY: g.y }, { rotate: g.a + seg * g.va }]}>
-            <Circle cx={0} cy={0} r={g.r * 0.3} color={`${g.cor}0.45)`}><BlurMask blur={g.r * 0.2} style="normal" /></Circle>
-            <Circle cx={0} cy={0} r={Math.max(2, g.r * 0.06)} color="rgba(255,250,235,0.95)"><BlurMask blur={4} style="normal" /></Circle>
-            <Points points={g.pts} mode="points" color={`${g.cor}0.75)`} strokeWidth={1.4} />
+            {!g.semNucleo ? <Circle cx={0} cy={0} r={g.r * 0.3} color={`${g.cor}0.45)`}><BlurMask blur={g.r * 0.2} style="normal" /></Circle> : null}
+            <Points points={g.pts.filter((_, k) => k % 2 === 0)} mode="points" color={`${g.cor}0.8)`} strokeWidth={1.4} />
+            <Points points={g.pts.filter((_, k) => k % 2 === 1)} mode="points" color="rgba(190,160,255,0.75)" strokeWidth={1.3} />
           </Group>
         ))}
       </Canvas>
@@ -274,6 +275,7 @@ export default function IntroApp({ onEnter }) {
   const LOGO = Math.round(56 * u);
   const NUC = Math.round(Math.min(W * 0.7, H * 0.34));
   const FLOR = Math.round(NUC * 0.38);
+  const FLOR_INTRO = Math.round(Math.min(W * 0.42, H * 0.22));
   const BOLA = Math.round(Math.max(32, NUC * 0.12));
   const R = NUC * 0.43;
   const s = estilos(u);
@@ -291,6 +293,10 @@ export default function IntroApp({ onEnter }) {
       {/* Introdução: três frases sobre a rede */}
       {fase < 3 ? (
         <View style={s.introCentro} pointerEvents="box-none">
+          {/* A Lotus no centro da galáxia */}
+          <View style={{ position: 'absolute', top: H * 0.42 - FLOR_INTRO / 2, left: W / 2 - FLOR_INTRO / 2 }} pointerEvents="none">
+            <Lotus size={FLOR_INTRO} />
+          </View>
           <Animated.Text style={[s.frase, fraseEstilo(0)]}>Imagine…</Animated.Text>
           <Animated.Text style={[s.frase, fraseEstilo(1)]}>uma cidade inteira{'\n'}<Text style={s.ouroIntro}>conectada</Text></Animated.Text>
           <Animated.Text style={[s.frase, fraseEstilo(2)]}>num só <Text style={s.ouroIntro}>toque.</Text></Animated.Text>
@@ -357,7 +363,7 @@ export default function IntroApp({ onEnter }) {
 
 const estilos = (u) => StyleSheet.create({
   tudo: { flex: 1, backgroundColor: BG },
-  introCentro: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  introCentro: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingTop: '40%' },
   frase: { position: 'absolute', fontFamily: 'Sora_700Bold', fontSize: Math.round(26 * u), lineHeight: Math.round(32 * u), color: '#FFF8E8', textAlign: 'center', paddingHorizontal: 24, textShadowColor: 'rgba(255,220,150,0.45)', textShadowRadius: 14 },
   ouro: { color: OURO_ESC },
   ouroIntro: { color: '#F0CF7A' },

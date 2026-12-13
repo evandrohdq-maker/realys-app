@@ -119,13 +119,13 @@ function Universo({ parar }) {
     const ctx = cv.getContext('2d');
     let W, H, raf, galaxias = [], estrelas = [], nos = [], ligacoes = [];
     const CORES = [[255, 214, 140], [180, 150, 255], [255, 150, 210], [140, 200, 255], [255, 236, 200]];
-    const galaxia = (r, cor, braços, inclina) => {
+    const galaxia = (r, cor, braços, inclina, semNucleo) => {
       const g = document.createElement('canvas');
       g.width = g.height = r * 2;
       const c = g.getContext('2d');
       const nucleo = c.createRadialGradient(r, r, 0, r, r, r * 0.35);
       nucleo.addColorStop(0, 'rgba(255,250,235,0.95)'); nucleo.addColorStop(0.4, `rgba(${cor},0.45)`); nucleo.addColorStop(1, `rgba(${cor},0)`);
-      c.fillStyle = nucleo; c.beginPath(); c.arc(r, r, r * 0.35, 0, 7); c.fill();
+      if (!semNucleo) { c.fillStyle = nucleo; c.beginPath(); c.arc(r, r, r * 0.35, 0, 7); c.fill(); }
       const n = Math.round(r * 24);
       for (let i = 0; i < n; i++) {
         const b = i % braços;
@@ -133,7 +133,8 @@ function Universo({ parar }) {
         const a = (b / braços) * Math.PI * 2 + (d / r) * 3.4 + (Math.random() - 0.5) * (1.1 - (d / r) * 0.5);
         const x = r + Math.cos(a) * d, y = r + Math.sin(a) * d * inclina;
         const alfa = Math.min(1, (1 - d / r) * 1.1 * (0.3 + Math.random()));
-        c.fillStyle = Math.random() < 0.25 ? `rgba(255,255,255,${alfa})` : `rgba(${cor},${alfa})`;
+        const sorte = Math.random();
+        c.fillStyle = sorte < 0.22 ? `rgba(255,255,255,${alfa})` : sorte < 0.5 ? `rgba(190,160,255,${alfa})` : `rgba(${cor},${alfa})`;
         c.fillRect(x, y, Math.random() < 0.1 ? 1.6 : 1, Math.random() < 0.1 ? 1.6 : 1);
       }
       return g;
@@ -146,7 +147,8 @@ function Universo({ parar }) {
       estrelas = Array.from({ length: Math.round(area / 1400) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.1 + 0.2, f: Math.random() * 6.3, v: 0.5 + Math.random() * 2, c: CORES[(Math.random() * CORES.length) | 0] }));
       const r = Math.min(W, H) * 0.46;
       galaxias = [{
-        img: galaxia(Math.round(r), '200,170,255', 2, 0.55), x: W * 0.5, y: H * 0.5, r, a: 0, va: 0.035, inc: -0.4,
+        // a Lotus é o centro da galáxia: os braços saem dela (sem o miolo de luz, que é a própria flor)
+        img: galaxia(Math.round(r), '240,200,110', 2, 0.55, true), x: W * 0.5, y: H * 0.42, r, a: 0, va: 0.035, inc: -0.4,
       }];
       // estrelas que se ligam: cada uma com as 2 vizinhas mais perto; a ligação acende e apaga
       nos = Array.from({ length: Math.round(Math.min(70, area / 16000)) }, () => ({ x: Math.random() * W, y: Math.random() * H, f: Math.random() * 6.3, c: CORES[(Math.random() * CORES.length) | 0] }));
@@ -202,6 +204,23 @@ function Universo({ parar }) {
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', tam); };
   }, []);
   return <canvas ref={ref} aria-hidden="true" />;
+}
+
+// A Lotus no centro da galáxia, na introdução (dourada, respirando, com luz em volta).
+function LotusIntro() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (calmo()) return undefined;
+    let j = 0, dir = 1;
+    const t = setInterval(() => { j += dir; if (j === IDLE.padrao.length - 1 || j === 0) dir = -dir; setI(j); }, 170);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="rz-intro-lotus" aria-hidden="true">
+      <img className="rz-halo" src={HALO} alt="" />
+      <img src={IDLE.padrao[i]} alt="" />
+    </div>
+  );
 }
 
 // A Lotus 3D respirando; a cor troca devagar: dourada → roxa → dourada → verde.
@@ -324,7 +343,11 @@ const CSS = `
 .rz-frase.on{opacity:1;transform:none;filter:none}
 .rz-frase.off{opacity:0;transform:translateY(-14px);filter:blur(6px)}
 .rz-dourado{background:linear-gradient(90deg,var(--ouro-escuro),var(--ouro-vivo) 40%,var(--ouro-escuro) 80%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;background-size:200% 100%;animation:rz-brilho 4s linear infinite}
-.rz-intro .rz-frase{text-shadow:0 0 30px rgba(255,220,150,.35)}
+.rz-intro .rz-frase{text-shadow:0 0 30px rgba(255,220,150,.35);top:66%}
+.rz-intro-lotus{--t:min(26vh,34vw);position:absolute;left:calc(50% - var(--t) / 2);top:calc(42% - var(--t) / 2);width:var(--t);height:var(--t);animation:rz-lotus-in 1.6s ease-out both,rz-respira 4.5s ease-in-out 1.6s infinite}
+.rz-intro-lotus img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.rz-intro-lotus .rz-halo{transform:scale(1.55);opacity:.45;filter:sepia(.6) saturate(2)}
+@keyframes rz-lotus-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 .rz-intro .rz-dourado{background:linear-gradient(90deg,#E9C76A,#FFF1C4 40%,#E9C76A 80%);-webkit-background-clip:text;background-clip:text;background-size:200% 100%}
 .rz-som{position:absolute;bottom:24px;left:24px;background:rgba(255,255,255,.08);border:1px solid rgba(233,199,106,.6);color:#FFF1C4;font:600 13px Manrope;padding:8px 14px;border-radius:99px;cursor:pointer}
 .rz-pular{position:absolute;bottom:24px;right:24px;background:none;border:1px solid rgba(233,199,106,.7);color:#FFF1C4;font:500 13px Manrope;padding:8px 16px;border-radius:99px;cursor:pointer}
@@ -477,6 +500,7 @@ export default function Landing({ onEnter }) {
       {!jaViu ? (
         <div className={'rz-intro' + (intro ? '' : ' sai')} aria-hidden={!intro}>
           <Universo parar={() => fim.current} />
+          <LotusIntro />
           <div className={cls(0)}>Imagine…</div>
           <div className={cls(1)}>uma cidade inteira<br /><span className="rz-dourado">conectada</span></div>
           <div className={cls(2)}>num só <span className="rz-dourado">toque.</span></div>
