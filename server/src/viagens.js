@@ -1,11 +1,25 @@
 // Fotos da área "Inspire-se" em Viagens (destinos e aventuras).
 // Vêm da Wikipédia (a foto principal do artigo) e o crédito, do Wikimedia Commons: autor e licença.
 // Só entram fotos com licença livre que deixa usar num app com propaganda (CC BY, CC BY-SA, CC0,
-// domínio público), sempre com o crédito. Nada é baixado para o servidor: o app mostra a foto pelo
-// endereço do Commons. Fica guardado 7 dias na memória (e num arquivo), para não perguntar toda hora.
-import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+// domínio público), sempre com o crédito. A foto é BAIXADA UMA VEZ e fica guardada no nosso servidor
+// (data/viagens/<id>.jpg); o app mostra pelo endereço do Realyz (/viagens/foto/<id>.jpg), sem depender
+// do site de fora (o celular às vezes não carregava a foto direto do Commons). O crédito continua.
+import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { buscarJson as buscarJsonPadrao, licencaAberta } from './acervoFontes.js';
+import { buscarJson as buscarJsonPadrao, licencaAberta, fetchOuCurl, UA } from './acervoFontes.js';
+
+// Baixa a foto (bytes) do Commons. Só aceita imagem de verdade (jpeg/png/webp) e até 8 MB.
+export async function baixarFotoPadrao(url) {
+  const res = await fetchOuCurl(url, { headers: { 'User-Agent': UA, Accept: 'image/*' }, signal: AbortSignal.timeout(20000), timeoutMs: 20000 });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const tipo = String(res.headers.get('content-type') || '');
+  if (!/^image\/(jpeg|png|webp)/.test(tipo)) throw new Error('não é foto');
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length < 2000 || buf.length > 8 * 1024 * 1024) throw new Error('tamanho estranho');
+  return buf;
+}
+// Nome seguro do arquivo guardado (só o id do cartão).
+export const arquivoGuardado = (id) => (/^[a-z0-9_-]{1,40}$/i.test(String(id)) ? `${id}.jpg` : null);
 
 const DIA = 24 * 3600000;
 const semHtml = (t) => String(t || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -46,12 +60,31 @@ export const ARTIGOS_VIAGENS = {
   bike: ['Mountain bike', 'Mountain biking'],
 };
 
-export function makeViagens({ cfg = {}, buscar = buscarJsonPadrao, agora = () => Date.now() } = {}) {
+export function makeViagens({ cfg = {}, buscar = buscarJsonPadrao, baixar = baixarFotoPadrao, agora = () => Date.now() } = {}) {
   const cache = new Map(); // artigo → { ate, valor }
   const arquivo = cfg.dataDir ? join(cfg.dataDir, 'viagens-fotos.json') : null;
+  const pastaFotos = cfg.dataDir ? join(cfg.dataDir, 'viagens') : null;
+  const caminhoFoto = (id) => (pastaFotos && arquivoGuardado(id) ? join(pastaFotos, arquivoGuardado(id)) : null);
+  // Guarda a foto no servidor (uma vez só). Devolve o endereço do Realyz, ou null se não deu.
+  const guardarFoto = async (id, url) => {
+    const destino = caminhoFoto(id);
+    if (!destino) return null;
+    try {
+      if (!existsSync(destino) || statSync(destino).size < 2000) {
+        const buf = await baixar(url);
+        mkdirSync(pastaFotos, { recursive: true });
+        writeFileSync(destino + '.tmp', buf);
+        renameSync(destino + '.tmp', destino);
+      }
+      return `/viagens/foto/${arquivoGuardado(id)}?v=${Math.round(statSync(destino).mtimeMs / 1000)}`;
+    } catch (e) {
+      return null;
+    }
+  };
   if (arquivo) {
     try {
-      for (const [k, v] of JSON.parse(readFileSync(arquivo, 'utf8'))) if (v && v.ate > agora()) cache.set(k, v);
+      // Guardadas antes de as fotos ficarem no servidor (sem o campo "guardada"): busca de novo, para baixar.
+      for (const [k, v] of JSON.parse(readFileSync(arquivo, 'utf8'))) if (v && v.ate > agora() && (!v.valor || 'guardada' in v.valor)) cache.set(k, v);
     } catch (e) {}
   }
   let salvar = null;
@@ -69,7 +102,7 @@ export function makeViagens({ cfg = {}, buscar = buscarJsonPadrao, agora = () =>
   };
 
   // Um artigo: tenta cada nome (português e depois inglês) até achar um com foto de licença livre.
-  const umaFoto = async (nomes) => {
+  const umaFoto = async (nomes, id) => {
     for (const nome of nomes) {
       for (const lang of ['pt', 'en']) {
         try {
@@ -89,8 +122,11 @@ export function makeViagens({ cfg = {}, buscar = buscarJsonPadrao, agora = () =>
           const v = (k) => (meta[k] && meta[k].value) || '';
           const licenca = licencaAberta(v('LicenseUrl'), v('LicenseShortName'));
           if (!licenca) continue;
+          const original = ii.thumburl || ii.url;
+          const nossa = await guardarFoto(id, original);
           return {
-            foto: ii.thumburl || ii.url,
+            foto: nossa || original, // a nossa cópia; se não deu para baixar agora, o endereço do Commons
+            guardada: !!nossa,
             autor: semHtml(v('Artist')).slice(0, 80) || 'Autor no Wikimedia Commons',
             licenca,
             fonte: ii.descriptionurl || `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`,
@@ -104,9 +140,11 @@ export function makeViagens({ cfg = {}, buscar = buscarJsonPadrao, agora = () =>
   const andando = new Map();
   const foto = async (chave, nomes) => {
     const c = cache.get(chave);
+    // Já guardada no servidor: vale para sempre (não depende mais do Commons).
+    if (c && c.valor && c.valor.guardada && caminhoFoto(chave) && existsSync(caminhoFoto(chave))) return c.valor;
     if (c && c.ate > agora()) return c.valor;
     if (andando.has(chave)) return andando.get(chave);
-    const p = umaFoto(nomes)
+    const p = umaFoto(nomes, chave)
       .then((valor) => {
         // Sem foto: tenta de novo em 1 dia (pode ter sido a Wikipédia fora do ar).
         cache.set(chave, { ate: agora() + (valor ? 7 * DIA : DIA), valor });
@@ -133,5 +171,5 @@ export function makeViagens({ cfg = {}, buscar = buscarJsonPadrao, agora = () =>
   };
 
   const todas = () => fotos(Object.entries(ARTIGOS_VIAGENS).map(([id, artigos]) => ({ id, artigos })));
-  return { fotos, todas };
+  return { fotos, todas, caminhoFoto };
 }

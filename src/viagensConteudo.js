@@ -1,5 +1,5 @@
 // Viagens › Inspire-se: destinos, aventuras e motivos para viajar (textos do Realyz).
-// As fotos vêm do servidor (/viagens/fotos), pelo mesmo id, da Wikipédia/Commons com o crédito.
+// As fotos vêm do servidor (/viagens/fotos), pelo mesmo id: tiradas do Commons com o crédito e guardadas no servidor do Realyz.
 // Sem foto (sem internet ou sem licença livre): o cartão mostra o ícone, sem quebrar a tela.
 import { api } from './api';
 
@@ -23,6 +23,12 @@ export const DESTINOS = [
     epoca: 'O ano todo. Dias secos e de céu limpo dão as melhores vistas; no inverno faz muito frio e a neblina é comum.',
     dica: 'Vá cedo, confira a previsão do tempo e leve casaco mesmo no verão: a serra muda rápido.',
     cidade: 'Cambará do Sul',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'Quem chega pela primeira vez à borda do Itaimbezinho costuma ficar em silêncio. O chão simplesmente acaba, e lá embaixo corre o Rio do Boi, entre paredões de rocha vulcânica que se formaram há milhões de anos. Em dias de neblina, as nuvens entram no cânion e parecem um mar branco; quando abrem, aparecem as cachoeiras caindo direto no vazio.',
+      'Cambará do Sul é a porta de entrada. A cidade é pequena, fria e acolhedora, com pousadas de lareira, comida campeira e queijo serrano. Do centro, estradas de chão levam ao Parque Nacional de Aparados da Serra (Itaimbezinho) e ao Parque Nacional da Serra Geral (Fortaleza), onde o mirante, em dia limpo, deixa ver o litoral lá longe.',
+      'O passeio combina com quem gosta de caminhar sem pressa. As trilhas da borda são tranquilas e bem marcadas; a do Rio do Boi, por dentro do cânion, é mais puxada, atravessa o rio várias vezes e é feita com guia. Para quem é do Rio Grande do Sul, é uma das viagens mais bonitas que dá para fazer de carro num fim de semana.',
+    ],
   },
   {
     id: 'canela',
@@ -43,6 +49,12 @@ export const DESTINOS = [
     epoca: 'Inverno para o frio e o fondue; novembro a janeiro para as luzes de Natal.',
     dica: 'Nas férias de julho e no Natal a cidade lota: reserve a hospedagem com antecedência.',
     cidade: 'Gramado',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'Gramado e Canela vivem do encanto da serra: casas de madeira com jeito europeu, canteiros de hortênsias, cheiro de chocolate pelas ruas e noites frias que pedem fondue. As duas cidades ficam a poucos minutos uma da outra e se completam: Gramado é mais charmosa e movimentada; Canela, mais ligada à natureza.',
+      'Em Canela, a estrela é a Cascata do Caracol, que despenca no meio da mata e pode ser vista de mirantes e de uma escadaria para quem tem fôlego. Em Gramado, o passeio clássico é a volta pelo Lago Negro, a Rua Coberta e as lojas do centro, com parada obrigatória nas fábricas de chocolate e cafés coloniais.',
+      'O calendário ajuda a escolher a data. No inverno o frio é o grande atrativo; em agosto acontece o Festival de Cinema; e do fim do ano até janeiro o Natal Luz enche as ruas de luzes e espetáculos. Nessas épocas a procura é enorme, então vale garantir a hospedagem cedo.',
+    ],
   },
   {
     id: 'vinhedos',
@@ -63,6 +75,12 @@ export const DESTINOS = [
     epoca: 'De janeiro a março é a vindima, a época da colheita da uva, com festas e colheita aberta ao público.',
     dica: 'Quem vai degustar não dirige: vá de passeio com transfer ou chame um motorista.',
     cidade: 'Bento Gonçalves',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'O Vale dos Vinhedos, entre Bento Gonçalves, Garibaldi e Monte Belo do Sul, é a paisagem da imigração italiana no Sul: morros cobertos de parreiras, cantinas de pedra e famílias que fazem vinho há gerações. Foi a primeira região do Brasil a ganhar indicação de procedência para os seus vinhos.',
+      'O passeio é feito devagar, de vinícola em vinícola, com degustações, conversa com os produtores e almoço farto de comida italiana: sopa de capeletti, galeto, polenta e massas caseiras. Há opções para todos os bolsos, das grandes vinícolas às pequenas cantinas familiares.',
+      'Na época da vindima, a colheita da uva, as vinícolas fazem festas e algumas deixam o visitante participar da pisa. Uma dica importante: quem vai degustar não dirige. Vale combinar um motorista, um passeio guiado ou ficar hospedado no próprio vale.',
+    ],
   },
   {
     id: 'rastro',
@@ -83,6 +101,12 @@ export const DESTINOS = [
     epoca: 'Inverno para geada (e quem sabe neve); primavera e verão para cachoeiras e céu aberto.',
     dica: 'A estrada tem neblina e curvas fechadas: dirija de dia e com calma.',
     cidade: 'Urubici',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'A Serra Catarinense tem algumas das paisagens mais altas e frias do Brasil. Urubici é a base para conhecer a região: dali saem os caminhos para o Morro da Igreja, a Pedra Furada, cachoeiras escondidas no campo e a famosa Serra do Rio do Rastro, com sua estrada de curvas descendo a encosta.',
+      'No inverno, as madrugadas podem ter geada forte e, em alguns anos, até neve, o que atrai gente de todo o país. No resto do ano, o que encanta são os campos de altitude, o céu muito limpo à noite e o silêncio. O mirante da Serra do Rio do Rastro, ao entardecer, é um espetáculo à parte.',
+      'As estradas de serra pedem atenção: neblina, pista molhada e curvas fechadas são comuns. Viaje com calma, de dia, e leve roupa de frio de verdade, mesmo fora do inverno. A região também é ótima para cavalgadas, trilhas e para provar a culinária serrana com pinhão.',
+    ],
   },
   {
     id: 'floripa',
@@ -103,6 +127,12 @@ export const DESTINOS = [
     epoca: 'Verão para praia; outono e primavera para trilhas com menos gente e preços menores.',
     dica: 'No verão o trânsito na ilha é pesado: fique perto das praias que quer conhecer.',
     cidade: 'Florianópolis',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'Florianópolis é uma ilha com mais de quarenta praias, e cada canto tem um jeito: praias de onda para o surfe, enseadas calmas para crianças, dunas, lagoas e trilhas que levam a praias que só se alcançam a pé ou de barco.',
+      'No norte ficam as praias mais agitadas e de água mais morna; no leste, Joaquina e Mole são famosas pelo surfe e pelas dunas, onde se pratica sandboard; a Lagoa da Conceição concentra bares, restaurantes e esportes na água; e o sul guarda a parte mais tranquila, com o Ribeirão da Ilha e suas ostras, herança dos açorianos.',
+      'A ilha é ótima no verão, mas fica cheia e o trânsito pesa. Na primavera e no outono o clima ainda é bom, os preços caem e as trilhas ficam mais agradáveis. Escolher a hospedagem perto das praias que você quer conhecer economiza muito tempo.',
+    ],
   },
   {
     id: 'iguacu',
@@ -123,6 +153,12 @@ export const DESTINOS = [
     epoca: 'O ano todo. No verão as quedas costumam ter mais água; no inverno, o passeio é mais fresco.',
     dica: 'Leve capa de chuva e documento com foto para cruzar para o lado argentino.',
     cidade: 'Foz do Iguaçu',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'As Cataratas do Iguaçu são um conjunto de centenas de quedas d\'água na divisa do Brasil com a Argentina, cercadas de mata atlântica. O barulho, o vento e a névoa da água chegam antes da vista, e a Garganta do Diabo, o ponto onde o rio despenca com mais força, é inesquecível.',
+      'Do lado brasileiro, o Parque Nacional do Iguaçu oferece a vista panorâmica, com uma trilha que termina numa passarela sobre a água. Do lado argentino, as passarelas passam por cima e por dentro das quedas, numa experiência mais próxima. Vale reservar um dia para cada lado.',
+      'Foz do Iguaçu tem ainda o passeio de barco que chega perto das quedas, o Parque das Aves e a Usina de Itaipu. Leve capa de chuva ou roupa que possa molhar, e documento de identidade para cruzar a fronteira.',
+    ],
   },
   {
     id: 'bonito',
@@ -143,6 +179,12 @@ export const DESTINOS = [
     epoca: 'O ano todo. Na época de chuva alguns rios ficam menos transparentes.',
     dica: 'Os passeios têm vagas limitadas por dia: reserve pela agência antes de chegar.',
     cidade: 'Bonito',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'Bonito ficou famosa pela água tão transparente que parece não existir. Nos rios da região, cheios de peixes, a flutuação com máscara e snorkel deixa a sensação de voar sobre o fundo. Grutas, cachoeiras e lagos azuis completam o roteiro.',
+      'Um destaque é a Gruta do Lago Azul, com um lago de cor intensa no fundo da caverna, iluminado pelo sol em certas épocas do ano. Há também o Abismo Anhumas, para quem encara descer de rapel até um lago subterrâneo, e várias cachoeiras com trilhas fáceis.',
+      'Bonito é um exemplo de turismo organizado: os passeios têm número limitado de visitantes e são feitos com guias credenciados, o que protege a natureza. Por isso é preciso reservar com antecedência e seguir as regras, como não usar protetor solar antes de entrar nos rios.',
+    ],
   },
   {
     id: 'chapada',
@@ -163,6 +205,12 @@ export const DESTINOS = [
     epoca: 'De abril a outubro chove menos e as trilhas ficam mais fáceis.',
     dica: 'As trilhas mais longas são feitas com guia local: é mais seguro e ajuda quem vive lá.',
     cidade: 'Lençóis',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'A Chapada Diamantina, no coração da Bahia, é um paraíso para quem gosta de caminhar. Serras, cânions, cachoeiras, poços de água azul e cavernas se espalham por uma região enorme, e as cidades históricas lembram o tempo do garimpo de diamantes.',
+      'Lençóis é a cidade mais procurada para se hospedar. Entre os passeios mais conhecidos estão o Morro do Pai Inácio, com o pôr do sol mais famoso da região, a Cachoeira da Fumaça, o Poço Encantado e o Poço Azul, além de travessias de vários dias como a do Vale do Pati.',
+      'As distâncias entre os atrativos são grandes e muitas trilhas exigem preparo. O ideal é ficar pelo menos alguns dias e contratar guias locais, que conhecem os caminhos, as condições dos rios e as histórias da região.',
+    ],
   },
   {
     id: 'lencois',
@@ -183,6 +231,12 @@ export const DESTINOS = [
     epoca: 'De junho a setembro as lagoas costumam estar mais cheias.',
     dica: 'Vá com guia credenciado, leve muita água e protetor solar: na duna não tem sombra.',
     cidade: 'Barreirinhas',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'Os Lençóis Maranhenses parecem outro planeta: dunas brancas até onde a vista alcança e, entre elas, lagoas de água doce verde e azul que se formam com a chuva. A paisagem muda ao longo do ano, porque as lagoas enchem na estação chuvosa e vão secando depois.',
+      'Barreirinhas é a principal porta de entrada. De lá saem os passeios de veículo 4x4 até as lagoas mais famosas, como a Lagoa Azul e a Lagoa Bonita, e os passeios de barco pelo Rio Preguiças até a vila de Caburé e o farol de Mandacaru.',
+      'A melhor época para ver as lagoas cheias costuma ser do meio para o fim do ano, depois das chuvas. Não há sombra nas dunas: leve água, chapéu e protetor solar, e respeite as regras do parque, que protege um ambiente muito frágil.',
+    ],
   },
   {
     id: 'jalapao',
@@ -203,6 +257,12 @@ export const DESTINOS = [
     epoca: 'De maio a setembro, na seca, as estradas ficam melhores.',
     dica: 'Estradas de areia e distâncias longas: vá de 4x4 com guia da região.',
     cidade: 'Mateiros',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'O Jalapão, no leste do Tocantins, é uma das regiões mais isoladas e surpreendentes do Brasil. Areia dourada, chapadas, rios de água cristalina e um cerrado imenso formam uma paisagem para quem gosta de aventura de verdade.',
+      'Os fervedouros são a grande atração: nascentes onde a água sobe com tanta força que ninguém afunda, por mais que tente. O roteiro inclui ainda as Dunas do Jalapão, a Cachoeira da Velha, a Serra do Espírito Santo e as comunidades que fazem artesanato com o capim-dourado.',
+      'As estradas são de areia e cascalho, então o passeio é feito em veículo 4x4, quase sempre com agência e guia. A estrutura é simples, as distâncias são longas e o sinal de celular é raro: planejar bem faz toda a diferença.',
+    ],
   },
   {
     id: 'noronha',
@@ -223,6 +283,12 @@ export const DESTINOS = [
     epoca: 'O ano todo.',
     dica: 'Há uma taxa ambiental cobrada por dia de estadia e o ingresso do parque: coloque no orçamento.',
     cidade: 'Fernando de Noronha',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'Fernando de Noronha é um arquipélago no meio do Atlântico, com algumas das praias mais bonitas do mundo e uma vida marinha impressionante. Golfinhos, tartarugas e peixes coloridos fazem parte do dia a dia de quem mergulha ou faz snorkel.',
+      'A Baía do Sancho, cercada por falésias, é sempre citada entre as praias mais lindas do planeta. O Mirante dos Golfinhos, a Baía dos Porcos e o Morro Dois Irmãos estão entre os cenários mais fotografados. Há passeios de barco, trilhas guiadas e mergulho com cilindro para todos os níveis.',
+      'Por ser área protegida, a ilha cobra uma taxa diária de preservação de cada visitante, além do ingresso do parque nacional. O número de visitantes é controlado e a hospedagem é concorrida: reserve com antecedência e coloque essas taxas na conta da viagem.',
+    ],
   },
   {
     id: 'rio',
@@ -243,6 +309,12 @@ export const DESTINOS = [
     epoca: 'O ano todo; o inverno é mais seco e bom para trilhas.',
     dica: 'Faça as trilhas com guia ou em grupo e volte antes de escurecer.',
     cidade: 'Rio de Janeiro',
+    // Reportagem do Realyz (texto próprio).
+    materia: [
+      'O Rio de Janeiro junta, numa só cidade, praia, montanha, floresta e muita história. Poucos lugares do mundo têm uma paisagem tão marcante, e quase todo passeio termina com uma vista de cartão-postal.',
+      'Os clássicos não decepcionam: o bondinho do Pão de Açúcar ao entardecer, o Cristo Redentor no alto do Corcovado, as praias de Copacabana e Ipanema e a Floresta da Tijuca, uma das maiores florestas urbanas do mundo. Para quem gosta de trilha, morros como o Dois Irmãos e a Pedra da Gávea oferecem vistas incríveis.',
+      'No centro, a cidade mostra o lado histórico, com o Theatro Municipal, a Escadaria Selarón e a região do Porto Maravilha. Como em qualquer cidade grande, vale andar atento, usar transporte de confiança e preferir passeios guiados nas trilhas.',
+    ],
   },
 ];
 

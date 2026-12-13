@@ -40,3 +40,39 @@ test('foto com licença livre vem com autor e licença; licença fechada fica de
   await v.fotos([{ id: 'a', artigos: ['Aberta'] }]);
   assert.equal(pedidos.length, antes, 'guardada: não pergunta de novo');
 });
+
+test('a foto é baixada uma vez, guardada no servidor e entregue pelo endereço do Realyz', async () => {
+  const { mkdtempSync, existsSync, readFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dataDir = mkdtempSync(join(tmpdir(), 'viagens-'));
+  const buscar = async (u) => {
+    if (u.includes('/summary/')) return resumo('Aberta.jpg');
+    return meta('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0');
+  };
+  let baixadas = 0;
+  const baixar = async () => (baixadas++, Buffer.alloc(5000, 1));
+  const v = makeViagens({ cfg: { dataDir }, buscar, baixar });
+  const r = await v.fotos([{ id: 'aparados', artigos: ['Aberta'] }]);
+  assert.match(r.aparados.foto, /^\/viagens\/foto\/aparados\.jpg\?v=\d+$/);
+  assert.equal(r.aparados.guardada, true);
+  assert.equal(r.aparados.autor, 'Fulano', 'o crédito continua');
+  assert.ok(existsSync(join(dataDir, 'viagens', 'aparados.jpg')));
+  assert.equal(readFileSync(join(dataDir, 'viagens', 'aparados.jpg')).length, 5000);
+  // Outro servidor (reiniciado) com a foto já guardada: não baixa de novo.
+  const v2 = makeViagens({ cfg: { dataDir }, buscar, baixar });
+  await v2.fotos([{ id: 'aparados', artigos: ['Aberta'] }]);
+  assert.equal(baixadas, 1);
+  assert.equal(v.caminhoFoto('../x'), null, 'nome de arquivo inseguro não passa');
+});
+
+test('se não der para baixar, usa o endereço do Commons (a tela não fica sem foto)', async () => {
+  const buscar = async (u) => (u.includes('/summary/') ? resumo('Aberta.jpg') : meta('CC0', 'https://creativecommons.org/publicdomain/zero/1.0'));
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const v = makeViagens({ cfg: { dataDir: mkdtempSync(join(tmpdir(), 'viagens-')) }, buscar, baixar: async () => { throw new Error('fora do ar'); } });
+  const r = await v.fotos([{ id: 'rio', artigos: ['Aberta'] }]);
+  assert.equal(r.rio.foto, 'https://upload.wikimedia.org/thumb/x.jpg');
+  assert.equal(r.rio.guardada, false);
+});

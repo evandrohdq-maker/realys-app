@@ -50,6 +50,35 @@ const idade = (iso, em) => {
 const RES_VAZIA = { pais: 'BR', cep: '', cidade: '', uf: '', cidadeIbge: '', logradouro: '', numero: '', bairro: '' };
 const ACOMP_VAZIO = { nome: '', docTipo: 'CPF', docNumero: '', nascimento: '', genero: 'NAOINFORMADO', nacionalidade: 'BR', mesmoEndereco: true, residencia: { ...RES_VAZIA }, menor: false, usuario: '' };
 
+// Barra de abas de Viagens: fica presa no topo enquanto a pessoa rola; tocar leva direto à parte.
+const ALTURA_ABAS = 44;
+const ABAS = [
+  { key: 'destinos', label: 'Destinos', icon: 'compass-outline' },
+  { key: 'aventuras', label: 'Aventuras', icon: 'trail-sign-outline' },
+  { key: 'hospedagem', label: 'Hospedagem', icon: 'bed-outline' },
+  { key: 'passeios', label: 'Passeios', icon: 'map-outline' },
+  { key: 'reservas', label: 'Reservas', icon: 'calendar-outline' },
+];
+const ABAS_SEM_HOSPEDAGEM = ABAS.filter((a) => a.key === 'destinos' || a.key === 'aventuras' || a.key === 'hospedagem');
+
+function BarraAbas({ abas, ativa, onIr }) {
+  return (
+    <View style={st.abasFundo}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>
+        {abas.map((a) => {
+          const on = a.key === ativa;
+          return (
+            <TouchableOpacity key={a.key} onPress={() => onIr(a.key)} style={[st.aba, on && st.abaOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={a.label}>
+              <Ionicons name={a.icon} size={14} color={on ? colors.text : colors.muted} />
+              <Text style={[st.abaT, on && st.abaTOn]}>{a.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function HospedagemScreen({ navigate, explore }) {
   const { state } = useStore();
   const [cidade, setCidade] = useState('Passo Fundo');
@@ -86,9 +115,36 @@ export default function HospedagemScreen({ navigate, explore }) {
   // Inspire-se: "Onde ficar em <cidade>" preenche a busca de hospedagem e desce até ela.
   const rolagem = useRef(null);
   const ondeFicarY = useRef(0);
+  // Barra de abas de Viagens: onde começa cada parte da página (y dentro da rolagem).
+  const secoes = useRef({});
+  const inspiracaoY = useRef(0);
+  const [abaAtiva, setAbaAtiva] = useState(hospedagemOn() ? 'hospedagem' : 'destinos');
+  const marcar = (nome, y) => (secoes.current[nome] = y);
+  const yDe = (nome) => {
+    if (nome === 'destinos' || nome === 'aventuras') return inspiracaoY.current + (secoes.current[nome] || 0);
+    if (nome === 'hospedagem') return ondeFicarY.current;
+    return secoes.current[nome] || 0;
+  };
+  const irPara = (nome) => {
+    setAbaAtiva(nome);
+    const y = Math.max(0, yDe(nome) - ALTURA_ABAS - 6);
+    rolagem.current && rolagem.current.scrollTo && rolagem.current.scrollTo({ y, animated: true });
+  };
+  // Rolando: a aba da parte que está na tela fica marcada.
+  const aoRolar = (abas) => (e) => {
+    const y = e.nativeEvent.contentOffset.y + ALTURA_ABAS + 30;
+    let atual = abas[0].key;
+    let melhor = -1;
+    for (const a of abas) {
+      const ya = yDe(a.key);
+      if (ya <= y && ya > melhor) (melhor = ya), (atual = a.key);
+    }
+    if (atual !== abaAtiva) setAbaAtiva(atual);
+  };
   const guiaPasseio = (PASSEIOS.find((t) => /guia/i.test(t.label)) || PASSEIOS[0] || {}).key;
   const inspiracao = (
     <ViagensInspiracao
+      onSecao={marcar}
       onOndeFicar={(c) => {
         setCidade(c);
         setAberto(null);
@@ -101,9 +157,10 @@ export default function HospedagemScreen({ navigate, explore }) {
 
   if (!hospedagemOn()) {
     return (
-      <Screen scrollRef={rolagem}>
+      <Screen scrollRef={rolagem} stickyHeaderIndices={[1]} onScroll={aoRolar(ABAS_SEM_HOSPEDAGEM)}>
         <Title sub="Destinos, aventuras e onde ficar">Viagens</Title>
-        {inspiracao}
+        <BarraAbas abas={ABAS_SEM_HOSPEDAGEM} ativa={abaAtiva} onIr={irPara} />
+        <View onLayout={(e) => (inspiracaoY.current = e.nativeEvent.layout.y)}>{inspiracao}</View>
         <View onLayout={(e) => (ondeFicarY.current = e.nativeEvent.layout.y)}>
           <SuaMarcaAqui />
         </View>
@@ -125,9 +182,11 @@ export default function HospedagemScreen({ navigate, explore }) {
   }
 
   const ativas = reservas.filter((r) => ['confirmada', 'hospedado'].includes(r.status));
+  const abas = ABAS.filter((a) => (a.key === 'reservas' ? ativas.length > 0 : a.key === 'passeios' ? PASSEIOS.length > 0 : true));
   return (
-    <Screen scrollRef={rolagem}>
+    <Screen scrollRef={rolagem} stickyHeaderIndices={[1]} onScroll={aoRolar(abas)}>
       <Title sub="Destinos, aventuras, hospedagem e passeios. Todo hóspede é verificado por rosto">Viagens</Title>
+      <BarraAbas abas={abas} ativa={abaAtiva} onIr={irPara} />
 
       {/* A busca de hospedagem fica no topo, com os filtros; o Inspire-se vem depois. */}
       <Text style={st.h} onLayout={(e) => (ondeFicarY.current = e.nativeEvent.layout.y)}>Onde ficar</Text>
@@ -171,7 +230,7 @@ export default function HospedagemScreen({ navigate, explore }) {
       {lista && !lista.length && !erro ? <SuaMarcaAqui cidade={cidade} /> : null}
 
       {ativas.length ? (
-        <View style={{ marginBottom: 14 }}>
+        <View style={{ marginBottom: 14 }} onLayout={(e) => marcar('reservas', e.nativeEvent.layout.y)}>
           <Text style={st.h}>Minhas reservas</Text>
           {ativas.map((r) => (
             <MinhaReserva key={r.id} r={r} onMudou={carregarReservas} />
@@ -181,7 +240,7 @@ export default function HospedagemScreen({ navigate, explore }) {
 
       {/* Passeios: guias e passeios são contratados como serviço (visita, GPS e avaliação). */}
       {PASSEIOS.length ? (
-        <View style={{ marginBottom: 14 }}>
+        <View style={{ marginBottom: 14 }} onLayout={(e) => marcar('passeios', e.nativeEvent.layout.y)}>
           <Text style={st.h}>Passeios</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {PASSEIOS.map((t) => (
@@ -194,7 +253,7 @@ export default function HospedagemScreen({ navigate, explore }) {
         </View>
       ) : null}
 
-      {inspiracao}
+      <View onLayout={(e) => (inspiracaoY.current = e.nativeEvent.layout.y)}>{inspiracao}</View>
     </Screen>
   );
 }
@@ -511,8 +570,15 @@ function Marca({ on, label, onPress }) {
 }
 
 const st = StyleSheet.create({
-  h: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 14, marginBottom: 6 },
+  // flexShrink 0: o título não pode ser espremido pelo cartão de busca logo abaixo (ficava cortado no APK).
+  h: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 14, marginBottom: 6, flexShrink: 0 },
   linha: { flexDirection: 'row', alignItems: 'center' },
+  // Fundo da cor da página: ao ficar presa no topo, a barra cobre o que passa por baixo.
+  abasFundo: { height: ALTURA_ABAS, justifyContent: 'center', backgroundColor: colors.bg, marginHorizontal: -18, paddingHorizontal: 18, marginBottom: 4 },
+  aba: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginRight: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  abaOn: { backgroundColor: colors.gold || '#E3C26F', borderColor: colors.gold || '#E3C26F' },
+  abaT: { color: colors.muted, fontWeight: '700', fontSize: 12.5, marginLeft: 5 },
+  abaTOn: { color: colors.text },
   busca: { backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 14 },
   buscaIn: { flex: 1, color: colors.text, paddingVertical: 6, marginLeft: 6, fontWeight: '700' },
   datas: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 6 },
