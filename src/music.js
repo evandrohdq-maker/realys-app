@@ -235,6 +235,13 @@ export function registrarGosto(estilo) {
   data = { ...data, gostos: g }; // sem emit: não precisa redesenhar a tela por isso
   save();
 }
+// Músicas salvas para usar nos Registros (o marcador da lista, como no Instagram). Fica no celular.
+export const musicasSalvas = () => data.salvasRegistro || [];
+export const musicaSalva = (id) => (data.salvasRegistro || []).includes(id);
+export function alternarMusicaSalva(id) {
+  const l = data.salvasRegistro || [];
+  set({ salvasRegistro: l.includes(id) ? l.filter((x) => x !== id) : [id, ...l] });
+}
 export const estilosDoCliente = () =>
   Object.entries(data.gostos || {})
     .sort((a, b) => b[1] - a[1])

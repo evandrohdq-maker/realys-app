@@ -161,8 +161,8 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
   // Vídeo sem a duração salva (veio do servidor): usa a que o player descobre ao carregar.
   const [vidSecs, setVidSecs] = useState({});
   const secsOf = (it) => it.secs || vidSecs[it.id] || STORY_VIDEO_MAX_S;
-  // Foto ou texto com música: fica o tempo do trecho escolhido (5, 10 ou 15 s).
-  const dur = cur && cur.video ? Math.min(STORY_VIDEO_MAX_S, secsOf(cur)) * 1000 : cur && cur.music && cur.music.len ? Math.min(15, cur.music.len) * 1000 : STORY_MS;
+  // Foto ou texto com música: fica o tempo do clipe escolhido na roda de duração (até 30 s).
+  const dur = cur && cur.video ? Math.min(STORY_VIDEO_MAX_S, secsOf(cur)) * 1000 : cur && cur.music && cur.music.len ? Math.min(STORY_VIDEO_MAX_S, cur.music.len) * 1000 : STORY_MS;
 
   useEffect(() => {
     if (visible && group) onSeen && onSeen(group.id);
@@ -238,7 +238,7 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
             <StoryVideo
               key={item.id}
               uri={item.video}
-              muted={!!item.music}
+              muted={!!item.music && !item.music.somVideo}
               paused={paused || typing || covered}
               style={StyleSheet.absoluteFill}
               onDuration={(d) => !item.secs && setVidSecs((v) => (v[item.id] ? v : { ...v, [item.id]: Math.ceil(d) }))}
@@ -497,8 +497,12 @@ export function StoryComposer({ visible, onClose, onPublish }) {
   const publish = () => {
     if (!ready) return;
     const item = { id: 'me' + Date.now(), at: Date.now(), text: text.trim(), bg: bg || STORY_PLAIN, time: 'agora', views: 0 };
-    // O trecho da música acompanha o vídeo (mesmo tamanho), mesmo se o vídeo foi trocado depois.
-    if (music) item.music = media && media.kind === 'video' && media.secs ? { ...music, len: Math.min(STORY_VIDEO_MAX_S, media.secs) } : music;
+    // O trecho da música é o que a pessoa escolheu na duração; se trocou o vídeo depois por um mais
+    // curto, o trecho não passa do tamanho do vídeo. Foto não usa o "som do vídeo".
+    if (music) {
+      const vid = media && media.kind === 'video' && media.secs ? Math.min(STORY_VIDEO_MAX_S, media.secs) : 0;
+      item.music = vid ? { ...music, len: Math.min(music.len || vid, vid) } : { ...music, somVideo: undefined };
+    }
     if (media && media.kind === 'image') Object.assign(item, { image: smoothUri || media.uri, effect });
     if (media && media.kind === 'video') Object.assign(item, { video: media.uri, secs: media.secs, effect });
     const go = async () => {
@@ -522,7 +526,7 @@ export function StoryComposer({ visible, onClose, onPublish }) {
   return (
     <Modal visible={visible} animationType="slide" transparent={deskBox} onRequestClose={onClose}><StoryFrame bg={media ? '#000' : bg || STORY_PLAIN}><KeyboardLift style={{ flex: 1 }}>
       <View style={{ flex: 1, backgroundColor: media ? '#000' : bg || STORY_PLAIN }}>
-        {media && media.kind === 'video' && EV ? <View style={StyleSheet.absoluteFill}><StoryVideo key={media.uri} uri={media.uri} loop muted={!!music} paused={false} style={StyleSheet.absoluteFill} /><StoryEffectOverlay effect={effect} /></View> : null}
+        {media && media.kind === 'video' && EV ? <View style={StyleSheet.absoluteFill}><StoryVideo key={media.uri} uri={media.uri} loop muted={!!music && !music.somVideo} paused={false} style={StyleSheet.absoluteFill} /><StoryEffectOverlay effect={effect} /></View> : null}
         {visible && music && !picking ? <StoryMusicPlayer music={music} paused={false} /> : null}
         {media && media.kind === 'image' ? <View style={StyleSheet.absoluteFill}><StoryPhoto uri={smoothUri || media.uri} extra={fx} /><StoryEffectOverlay effect={effect} onImage /></View> : null}
         <View style={[styles.composerTop, { paddingTop: insets.top + 10 }]}>
