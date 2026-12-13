@@ -54,26 +54,27 @@ export const LIVE_GIFTS = [
 export const LIVE_GIFT_QTY = [1, 5, 10];
 export const LIVE_CONVERT_MIN = 10; // mínimo de créditos de live para converter em moeda Realyz
 
-// Saque do que a pessoa RECEBEU de presente (créditos de presente + créditos de live).
-// Cada R$ 1 recebido em créditos = 100 pontos de saque. Do valor dos presentes que o fã pagou:
-//   - saque normal, a partir de 50.000 pontos: o streamer fica com 70% (o Realyz com 30%; no TikTok o criador fica com ~50%);
-//   - saque antecipado, a partir de 10.000 pontos: fica com 63% (perde 10% do que receberia).
-// Os 10% do presente já saíram quando ele foi enviado; o resto da parte do Realyz sai no saque.
+// Saque do que a pessoa RECEBEU de presente (créditos de presente + créditos de live), mostrado em reais.
+// O fã paga o presente; o Realyz retém 10% no envio. No saque, o criador fica com 75% do que os fãs pagaram.
+//   - pagamento mensal automático: o que entrou até o fim do mês é pago por Pix no dia 15 do mês seguinte,
+//     sem pedir; abaixo de R$ 50 acumula para o mês seguinte;
+//   - saque antecipado, a partir de R$ 1.000 em presentes recebidos: saca na hora e perde 15% (63,75%).
+// O Pix vai para a chave cadastrada ou, sem chave, para o CNPJ (receber presentes exige CNPJ).
 // Pontos que a PLATAFORMA dá (avaliar, assistir, comprar, mandar presente) nunca viram saque.
-export const CASHOUT_POINTS_PER_REAL = 100;
-export const CASHOUT_MIN_POINTS = 50000;
-export const CASHOUT_EARLY_MIN_POINTS = 10000;
-export const CASHOUT_KEEP_PCT = 70; // do valor dos presentes, no saque normal
-export const CASHOUT_EARLY_KEEP_PCT = 63; // no saque antecipado (70% menos 10% dele)
+export const CASHOUT_KEEP_PCT = 75; // do valor dos presentes, no pagamento mensal
+export const CASHOUT_EARLY_LOSS_PCT = 15;
+export const CASHOUT_EARLY_KEEP_PCT = +((CASHOUT_KEEP_PCT * (100 - CASHOUT_EARLY_LOSS_PCT)) / 100).toFixed(2); // 63,75
+export const CASHOUT_MONTHLY_MIN = 50; // R$ líquidos para o pagamento do dia 15
+export const CASHOUT_EARLY_MIN = 1000; // R$ em presentes recebidos para antecipar
+export const CASHOUT_PAY_DAY = 15;
 export const receivedPool = (state) => +((state.giftCredits || 0) + (state.liveCredits || 0)).toFixed(2);
-export const cashoutPoints = (state) => Math.floor(receivedPool(state) * CASHOUT_POINTS_PER_REAL);
 export const cashoutQuote = (state, early = false) => {
   const gross = receivedPool(state); // créditos (90% do que os fãs pagaram)
   const giftValue = gross / (1 - GIFT_FEE_PCT / 100); // o que os fãs pagaram nos presentes
   const keep = early ? CASHOUT_EARLY_KEEP_PCT : CASHOUT_KEEP_PCT;
   const net = +((giftValue * keep) / 100).toFixed(2);
-  const points = cashoutPoints(state);
-  return { points, gross, giftValue: +giftValue.toFixed(2), keep, fee: +(gross - net).toFixed(2), net, early, ok: points >= (early ? CASHOUT_EARLY_MIN_POINTS : CASHOUT_MIN_POINTS) };
+  const ok = early ? giftValue >= CASHOUT_EARLY_MIN : net >= CASHOUT_MONTHLY_MIN;
+  return { gross, giftValue: +giftValue.toFixed(2), keep, fee: +(gross - net).toFixed(2), net, early, ok };
 };
 export const liveGiftOf = (key) => LIVE_GIFTS.find((g) => g.key === key) || LIVE_GIFTS[0];
 export const liveGiftCost = (gift, qty = 1) => {

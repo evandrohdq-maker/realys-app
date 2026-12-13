@@ -20,7 +20,7 @@
 import { TAXAS } from '../taxas';
 import { TERMO_ADESAO, TERMO_EMPRESA } from '../termoAdesao';
 import { POINT_VALUE, EARN_PCT, POINTS_PER_RATING, POINT_RULES } from '../rewards';
-import { GIFT_FEE_PCT, GIFT_MIN, GIFT_MAX, CASHOUT_MIN_POINTS, CASHOUT_EARLY_MIN_POINTS, CASHOUT_KEEP_PCT, CASHOUT_EARLY_KEEP_PCT, CASHOUT_POINTS_PER_REAL } from '../gifts';
+import { GIFT_FEE_PCT, GIFT_MIN, GIFT_MAX, CASHOUT_KEEP_PCT, CASHOUT_EARLY_LOSS_PCT, CASHOUT_MONTHLY_MIN, CASHOUT_EARLY_MIN, CASHOUT_PAY_DAY } from '../gifts';
 import { GUARANTEE_DAYS, GUARANTEE_ANSWER_HOURS } from '../guarantee';
 import { encode, likeness } from './lotusLM';
 import { FAQ } from '../supportFaq';
@@ -141,8 +141,7 @@ const ENTRIES = () => [
     a: `Você manda de ${brl(GIFT_MIN)} a ${brl(GIFT_MAX)} da sua carteira para um amigo, um prestador ou um criador, e a pessoa recebe direto, sem precisar aceitar. O Realyz fica com ${GIFT_FEE_PCT}% de dentro do valor (você não paga a mais) e você ganha pontos de volta. O presente vira crédito para usar dentro do app.` },
   { id: 'saque-live', topic: 'pagamento', q: 'Como o criador saca os presentes das lives?', ex: ['sacar presentes da live', 'quanto o streamer recebe', 'ganhar dinheiro com live', 'saque antecipado', 'pontos de saque'],
     a: (s) => {
-      const pts = s ? Math.floor(((s.giftCredits || 0) + (s.liveCredits || 0)) * CASHOUT_POINTS_PER_REAL) : 0;
-      return `O que você recebe em presentes vira pontos de saque (R$ 1 = ${CASHOUT_POINTS_PER_REAL} pontos). Com ${n0(CASHOUT_MIN_POINTS)} pontos você saca e fica com ${CASHOUT_KEEP_PCT}% do que os fãs pagaram; o saque antecipado sai a partir de ${n0(CASHOUT_EARLY_MIN_POINTS)} pontos, com ${CASHOUT_EARLY_KEEP_PCT}%. Pede verificação do rosto e Pix no seu nome.` + (pts ? ` Hoje você tem ${n0(pts)} pontos de saque.` : '');
+      return `Dos presentes que os fãs pagam, você fica com ${CASHOUT_KEEP_PCT}%. O pagamento é automático: o que entrou no mês cai por Pix no dia ${CASHOUT_PAY_DAY} do mês seguinte, no seu CNPJ ou na chave que você cadastrar; abaixo de ${n0(CASHOUT_MONTHLY_MIN)} reais acumula. A partir de ${n0(CASHOUT_EARLY_MIN)} reais em presentes você pode antecipar, perdendo ${CASHOUT_EARLY_LOSS_PCT}%.`;
     } },
   { id: 'live', topic: 'outro', q: 'Como faço uma live?', ex: ['abrir uma live', 'transmitir ao vivo', 'transmitir jogo do celular', 'live de gamer', 'quem pode assistir live'],
     a: 'Em Lives, toque para abrir a sua. Dá para transmitir como gamer (a tela do celular), jogar com o time pela própria plataforma e receber presentes. Para assistir é preciso ter conta Realyz.' },

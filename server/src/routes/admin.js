@@ -98,7 +98,12 @@ export default function adminRoutes(r, { db, wallet, hub, publicUser, cobrancas,
     if (!w) fail(404, 'Saque pendente não encontrado.');
     tx(db, () => {
       db.prepare('UPDATE withdrawals SET status = ?, decided_at = ? WHERE id = ?').run(status, now(), w.id);
-      if (status === 'recusado') wallet.move(w.user_id, 'saldo', w.amount, 'Saque', 'Saque recusado: valor devolvido', w.id);
+      if (status === 'recusado' && (w.kind || 'saldo') === 'saldo') wallet.move(w.user_id, 'saldo', w.amount, 'Saque', 'Saque recusado: valor devolvido', w.id);
+      // Pix dos presentes que não foi: os créditos voltam inteiros e entram no próximo pagamento.
+      if (status === 'recusado' && w.kind && w.kind !== 'saldo' && w.bruto) {
+        wallet.move(w.user_id, 'live', w.bruto, 'Saque', 'Pix não concluído: volta para o próximo pagamento', w.id);
+        if (w.bruto - w.amount > 0) wallet.move('realys', 'saldo', -(w.bruto - w.amount), 'Saque de presentes', `Estorno da parte do Realyz no saque ${w.id}`, w.id);
+      }
     });
     hub.send(w.user_id, 'withdrawal', { id: w.id, status, amount: toReais(w.amount) });
     return { status };

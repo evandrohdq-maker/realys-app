@@ -1,13 +1,13 @@
 // Termo de adesão do Realyz. Aceito no primeiro acesso (cadastro). Quando o texto mudar, a versão muda,
 // e quem já aceitou é convidado a aceitar de novo.
-export const TERMO_ADESAO_VERSAO = '2026-12-adesao-v24';
+export const TERMO_ADESAO_VERSAO = '2026-12-adesao-v25';
 
 // Itens 1 a 13 tratam da conta e da biometria; 14 em diante, das regras de cada serviço, das taxas,
 // da Lotus e do conteúdo. Texto a ser revisado por advogado antes do lançamento oficial.
 export const TERMO_ADESAO = {
   versao: TERMO_ADESAO_VERSAO,
   titulo: 'Termo de Adesão ao aplicativo Realyz',
-  atualizado: '12 de dezembro de 2026',
+  atualizado: '13 de dezembro de 2026',
   itens: [
     {
       titulo: '1. Objeto',
@@ -95,7 +95,7 @@ export const TERMO_ADESAO = {
     },
     {
       titulo: '21. Presentes, transmissões e saque dos criadores',
-      texto: 'Nas transmissões e publicações, as pessoas podem enviar presentes pagos aos criadores. O Realyz retém 10% de cada presente no envio. O que o criador recebe em presentes vira pontos de saque (R$ 1 = 100 pontos de saque), que são diferentes dos pontos de presente da plataforma. Saque normal: a partir de 50.000 pontos de saque, o criador recebe 70% do valor que os fãs pagaram nos presentes. Saque antecipado: a partir de 10.000 pontos de saque, o criador recebe 63% desse valor (10% a menos do que receberia, pela antecipação). O saque exige verificação facial e conta bancária ou chave Pix no nome do titular. Presentes ligados a fraude, estorno ou conteúdo proibido podem ser bloqueados e não entram no saque.',
+      texto: 'Nas transmissões e publicações, as pessoas podem enviar presentes pagos aos criadores. Para receber presentes, o criador precisa ter o perfil de trabalho com CNPJ (MEI vale). O Realyz retém 10% de cada presente no envio e, no pagamento, o criador fica com 75% do valor que os fãs pagaram nos presentes. Pagamento mensal: o que o criador recebeu até o último dia do mês é pago automaticamente, sem precisar pedir, por Pix no dia 15 do mês seguinte; valores abaixo de R$ 50 acumulam para o mês seguinte. Saque antecipado: a partir de R$ 1.000 em presentes recebidos, o criador pode sacar na hora, perdendo 15% do que receberia (fica com 63,75% do valor pago pelos fãs). O Pix vai para a chave cadastrada pelo criador no próprio nome ou, se ele não cadastrar nenhuma, para o CNPJ do perfil de trabalho. Se o Pix não for concluído, o valor não fica com o Realyz: continua registrado em nome do criador e entra no pagamento seguinte. O saque antecipado exige verificação facial. Os créditos de transmissão também podem ser usados dentro do Realyz, como créditos de compra. Os pontos de bonificação da plataforma (por avaliar, comprar, assistir etc.) são diferentes: valem só para boosts e anúncios e nunca viram dinheiro. Presentes ligados a fraude, estorno ou conteúdo proibido podem ser bloqueados e não entram no pagamento.',
     },
     {
       titulo: '22. Date (Encontros) e assinatura Date+',
