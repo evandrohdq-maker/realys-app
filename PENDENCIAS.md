@@ -25,9 +25,13 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] **Ligar o Google**: no Google Cloud (projeto do Firebase realyz-70ae7) › APIs e serviços ›
       Credenciais › Criar ID do cliente OAuth: (1) "Aplicativo da Web", origens https://realyz.com.br e
       https://www.realyz.com.br; (2) "Android", pacote com.realys.app + SHA-1 da chave que assina o APK
-      (ver com `keytool -list -v` no APK ou em Play Console › Integridade do app). Colar o ID Web em
+      (o APK de hoje, demo-611, é assinado com SHA-1 5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25,
+      que é a chave de testes padrão do Expo). Colar o ID Web em
       GOOGLE_WEB_CLIENT_ID no .env do servidor e reiniciar. O app pega o ID do servidor sozinho.
 - [ ] Testar no celular: Continuar com Google (conta nova e conta que já existia com o mesmo e-mail).
+- [ ] **Chave própria para assinar o APK**: hoje o APK sai assinado com a chave de testes padrão (pública).
+      Antes do lançamento, criar a chave do Realyz (guardada como segredo no GitHub) e, ao trocar, cadastrar
+      o SHA-1 novo no client ID Android do Google. Quem já tem o app instala de novo uma vez.
 
 ## Repositório privado: site e APK no próprio servidor (preparado em 23/11/2026)
 
