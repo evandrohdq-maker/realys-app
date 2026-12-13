@@ -115,14 +115,17 @@ test('anúncio no lugar certo: classe, área por cidade e raio, idade e interess
   // Mas procurando comida, aparece (a pessoa está procurando aquilo).
   assert.ok((await ids('lugar=comida')).includes(outraComida.id));
 
-  // O interesse vale só 2 dias: depois disso, o anúncio filtrado por interesse some.
+  // O interesse vale um dia sim, um dia não, um dia sim; para; e volta 1 dia quando completa uma semana.
   const filtro2 = await call('POST', '/turbinar', rest.accessToken, { alvo: 'c5', classe: 'pets', objetivo: 'cliques', porDia: 5, dias: 1, publico: 'filtrado', interesses: ['hospedagem'] });
-  assert.ok((await ids('lugar=inicio')).includes(filtro2.id));
-  app.db.prepare('UPDATE interesses SET at = ? WHERE user_id = ?').run(Date.now() - 3 * 86400000, ver.user.id);
-  assert.ok(!(await ids('lugar=inicio')).includes(filtro2.id));
-  // Uma semana depois: volta por 1 dia (a lembrada) e some de novo.
-  app.db.prepare('UPDATE interesses SET at = ? WHERE user_id = ?').run(Date.now() - 7.5 * 86400000, ver.user.id);
-  assert.ok((await ids('lugar=inicio')).includes(filtro2.id));
-  app.db.prepare('UPDATE interesses SET at = ? WHERE user_id = ?').run(Date.now() - 9 * 86400000, ver.user.id);
-  assert.ok(!(await ids('lugar=inicio')).includes(filtro2.id));
+  const quando = async (dias) => {
+    app.db.prepare('UPDATE interesses SET at = ? WHERE user_id = ?').run(Date.now() - dias * 86400000, ver.user.id);
+    return (await ids('lugar=inicio')).includes(filtro2.id);
+  };
+  assert.equal(await quando(0.5), true); // dia 0: sim
+  assert.equal(await quando(1.5), false); // dia 1: não
+  assert.equal(await quando(2.5), true); // dia 2: sim
+  assert.equal(await quando(3.5), false); // dias 3 a 6: para
+  assert.equal(await quando(5.5), false);
+  assert.equal(await quando(7.5), true); // dia 7: a lembrada
+  assert.equal(await quando(9), false); // depois: some
 });

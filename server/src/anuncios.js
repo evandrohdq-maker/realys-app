@@ -10,9 +10,10 @@
 //   - sem anúncio: Notícias, carrinho, pagamento, conversas, biometria, socorro e corrida em andamento.
 // Público: aberto (toda a rede na área escolhida) ou filtrado (idade e interesses).
 // Área: cidade + raio em km (até 15 km, e só dentro daquela cidade). Até 5 áreas.
-// Interesses: o Realyz anota as classes que cada pessoa procura. O interesse vale nos 2 primeiros dias,
-// para, e volta só por 1 dia quando completa uma semana (uma lembrada). Depois disso, some (não fica
-// uma semana inteira mostrando o mesmo assunto, como no Instagram).
+// Interesses: o Realyz anota as classes que cada pessoa procura. O interesse vale um dia sim, um dia
+// não, um dia sim (dias 0 e 2 depois da última procura), para, e volta por 1 dia quando completa uma
+// semana (dia 7, a lembrada). Depois disso, some (não fica a semana inteira no mesmo assunto, como
+// no Instagram). Procurou de novo: o ciclo recomeça.
 // Variedade: nos lugares de passeio, no máximo 1 anúncio de cada classe por pessoa a cada 24 h, e
 // nunca dois da mesma classe seguidos. Nos lugares de procura (a pessoa está procurando aquilo), vale
 // a classe do assunto. Cada pessoa vê o mesmo anúncio uma vez só.
@@ -48,8 +49,7 @@ export const SEM_ANUNCIO = ['carrinho', 'pagamento', 'conversa', 'biometria', 's
 export const RAIO_MAX_KM = 15;
 export const MAX_AREAS = 5;
 const DIA = 86400000;
-export const INTERESSE_DIAS = 2;
-export const LEMBRETE_DIA = 7; // a lembrada: do 7º ao 8º dia depois da última procura
+export const DIAS_DO_INTERESSE = [0, 2, 7]; // dias (contados da última procura) em que o interesse vale
 
 // Nome de cidade comparável: sem acento, minúsculo, sem espaços sobrando.
 export const cidadeChave = (s) =>
@@ -121,8 +121,9 @@ export function makeAnuncios(db) {
   const interessesDe = (userId, t = Date.now()) =>
     new Set(
       db
-        .prepare('SELECT classe FROM interesses WHERE user_id = ? AND n >= 1 AND (at > ? OR (at <= ? AND at > ?))')
-        .all(userId, t - INTERESSE_DIAS * DIA, t - LEMBRETE_DIA * DIA, t - (LEMBRETE_DIA + 1) * DIA)
+        .prepare('SELECT classe, at FROM interesses WHERE user_id = ? AND n >= 1 AND at > ?')
+        .all(userId, t - (Math.max(...DIAS_DO_INTERESSE) + 1) * DIA)
+        .filter((x) => DIAS_DO_INTERESSE.includes(Math.floor((t - x.at) / DIA)))
         .map((x) => x.classe),
     );
   // Procurou num lugar de procura: anota o interesse (uma vez por dia e classe).
