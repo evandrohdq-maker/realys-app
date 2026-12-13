@@ -23,6 +23,10 @@ const SEGS = [
 ];
 const VALIDITY = ['hoje', 'amanhã', 'sexta', '7 dias', '30 dias'];
 const EMOJIS = ['📦', '🥫', '🧀', '🥩', '🍷', '🧴', '🧻', '🥤', '🍞', '🛠️'];
+// Ficha do produto (para a empresa comparar e comprar com segurança).
+const TIPOS = ['Alimentos', 'Bebidas', 'Hortifrúti', 'Carnes e frios', 'Laticínios', 'Padaria e confeitaria', 'Limpeza', 'Higiene e beleza', 'Descartáveis e embalagens', 'Utensílios', 'Ferramentas e construção', 'Eletrônicos', 'Vestuário', 'Outros'];
+const EMBALAGENS = ['Unidade', 'Caixa', 'Fardo', 'Pacote', 'Saco', 'Kg', 'Litro', 'Galão', 'Pallet'];
+const ENTREGA = ['No mesmo dia', '1 a 2 dias', '3 a 5 dias', 'Até 10 dias', 'Sob consulta'];
 
 export default function SupplierScreen() {
   const { state, dispatch } = useStore();
@@ -43,25 +47,8 @@ export default function SupplierScreen() {
   return (
     <Screen>
       <Title sub={`${me.name || 'Fornecedor'} · atacado B2B`}>Painel do fornecedor</Title>
-      {/* Em destaque: cadastrar os produtos do fornecedor */}
-      <TouchableOpacity style={styles.hero} activeOpacity={0.9} onPress={() => (setSeg('produtos'), setForm('novo'))} accessibilityLabel="Adicionar produto">
-        <View style={styles.heroIcon}>
-          <Ionicons name="add" size={28} color={colors.onPrimary} />
-        </View>
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.heroTitle} numberOfLines={1}>Adicionar produto</Text>
-          <Text style={styles.heroSub} numberOfLines={2}>Fotos, vídeo, preço de atacado e promoção. Aparece na sua vitrine para todas as empresas.</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.primaryDark} />
-      </TouchableOpacity>
-      <OpenRequests kind="b2b" />
-
-      <Row style={{ marginHorizontal: -4, marginBottom: 14 }}>
-        <Stat label="Negócios fechados" value={brl(closed)} color={colors.success} />
-        <Stat label="Pedem sua resposta" value={String(waiting)} color={colors.accent} />
-      </Row>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 14 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
+      {/* Menu do fornecedor no topo: tudo a um toque. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {SEGS.map(([k, label, icon]) => {
           const on = k === seg;
           const main = k === 'produtos';
@@ -73,6 +60,28 @@ export default function SupplierScreen() {
           );
         })}
       </ScrollView>
+
+      <Row style={{ marginHorizontal: -4, marginBottom: 14 }}>
+        <Stat label="Negócios fechados" value={brl(closed)} color={colors.success} />
+        <Stat label="Pedem sua resposta" value={String(waiting)} color={colors.accent} />
+      </Row>
+
+
+      {/* Meus produtos: o botão de adicionar fica em destaque logo no começo. */}
+      {seg === 'produtos' && !form ? (
+        <TouchableOpacity style={styles.hero} activeOpacity={0.9} onPress={() => setForm('novo')} accessibilityLabel="Adicionar produto">
+        <View style={styles.heroIcon}>
+          <Ionicons name="add" size={28} color={colors.onPrimary} />
+        </View>
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={styles.heroTitle} numberOfLines={1}>Adicionar produto</Text>
+          <Text style={styles.heroSub} numberOfLines={2}>Fotos, vídeo, preço de atacado e promoção. Aparece na sua vitrine para todas as empresas.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.primaryDark} />
+      </TouchableOpacity>
+      ) : null}
+      {/* Empresas pedindo propostas: junto de Enviar proposta. */}
+      {seg === 'enviar' ? <OpenRequests kind="b2b" /> : null}
 
       {seg === 'enviar' ? <SendOffer items={myItems} onSent={() => setSeg('enviadas')} /> : null}
 
@@ -347,11 +356,16 @@ function MyProducts({ items, form, setForm }) {
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={2}>{i.name}</Text>
+                {i.marca || i.tipo ? (
+                  <Text style={{ color: colors.muted, fontSize: 11.5 }} numberOfLines={1}>
+                    {[i.marca, i.tipo, i.embalagem ? `${i.embalagem}${i.porEmbalagem ? ` c/ ${i.porEmbalagem}` : ''}` : null].filter(Boolean).join(' · ')}
+                  </Text>
+                ) : null}
                 {hasPromo(i) ? (
                   <Text style={{ color: colors.muted, fontSize: 11, textDecorationLine: 'line-through' }}>{brl(i.unitPrice)}</Text>
                 ) : null}
                 <Text style={{ color: hasPromo(i) ? colors.danger : colors.primary, fontWeight: '700' }} numberOfLines={1}>
-                  {brl(unitPriceOf(i))} /un. · mín. {i.minQty}
+                  {brl(unitPriceOf(i))} /{(i.embalagem || 'un.').toLowerCase()} · mín. {i.minQty}{hasPromo(i) ? `  · -${i.promo.off}%` : ''}
                 </Text>
                 <Text style={{ fontSize: 11, color: colors.muted }} numberOfLines={1}>
                   {(i.photos || []).length} foto{(i.photos || []).length === 1 ? '' : 's'}{i.video ? ' · vídeo' : ''}
@@ -403,6 +417,12 @@ function ItemForm({ initial, onClose }) {
   const [promoOn, setPromoOn] = useState(initial ? hasPromo(initial) || !!initial._promo : false);
   const [promoOff, setPromoOff] = useState(initial && hasPromo(initial) ? String(initial.promo.off) : '');
   const [promoUntil, setPromoUntil] = useState(initial && hasPromo(initial) ? initial.promo.until : 'sexta');
+  const [tipo, setTipo] = useState(initial ? initial.tipo || '' : '');
+  const [marca, setMarca] = useState(initial ? initial.marca || '' : '');
+  const [embalagem, setEmbalagem] = useState(initial ? initial.embalagem || 'Unidade' : 'Unidade');
+  const [porEmb, setPorEmb] = useState(initial && initial.porEmbalagem ? String(initial.porEmbalagem) : '');
+  const [codigo, setCodigo] = useState(initial ? initial.codigo || '' : '');
+  const [entrega, setEntrega] = useState(initial ? initial.entrega || '1 a 2 dias' : '1 a 2 dias');
 
   const p = parseFloat((price || '').replace(/\./g, '').replace(',', '.'));
   const off = parseFloat((promoOff || '').replace(',', '.'));
@@ -422,8 +442,9 @@ function ItemForm({ initial, onClose }) {
   const save = () => {
     const m = parseInt(min, 10);
     if (!name.trim() || isNaN(p) || p <= 0) return Alert.alert('Falta pouco', 'Informe o nome e o preço por unidade.');
+    if (!tipo) return Alert.alert('Tipo do produto', 'Escolha o tipo do produto: é assim que as empresas acham ele no catálogo.');
     if (!photos.length) return Alert.alert('Coloque uma foto', 'Produto com foto chama muito mais a atenção das empresas. A primeira foto é a capa.');
-    if (promoOn && (isNaN(off) || off <= 0 || off > 90)) return Alert.alert('Promoção', 'Informe o desconto da promoção entre 1% e 90%.');
+    if (promoOn && (isNaN(off) || off <= 0 || off > 90)) return Alert.alert('Desconto', 'Informe o desconto que você está aplicando, entre 1% e 90%.');
     const data = {
       name: name.trim(),
       desc: desc.trim(),
@@ -434,6 +455,12 @@ function ItemForm({ initial, onClose }) {
       video,
       featured,
       promo: promoOn ? { off: Math.round(off * 10) / 10, until: promoUntil } : null,
+      tipo,
+      marca: marca.trim(),
+      embalagem,
+      porEmbalagem: parseInt(porEmb, 10) || null,
+      codigo: codigo.trim(),
+      entrega,
     };
     if (initial) dispatch({ type: 'SUPPLIER_EDIT_ITEM', id: initial.id, patch: data });
     else dispatch({ type: 'SUPPLIER_ADD_ITEM', item: data });
@@ -499,11 +526,59 @@ function ItemForm({ initial, onClose }) {
       )}
       {video ? <View style={{ height: 12 }} /> : null}
 
-      <Input placeholder="Nome (ex.: Açúcar Refinado 1kg)" value={name} onChangeText={setName} />
-      <Input placeholder="Descrição (embalagem, marca, validade, entrega…)" value={desc} onChangeText={setDesc} multiline style={{ minHeight: 64, textAlignVertical: 'top' }} />
+      {/* Ficha do produto */}
+      <Text style={styles.secao}>Ficha do produto</Text>
+      <Input placeholder="Nome do produto (ex.: Açúcar Refinado 1kg)" value={name} onChangeText={setName} />
+      <Text style={styles.label}>Tipo do produto</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+        {TIPOS.map((t) => (
+          <TouchableOpacity key={t} style={[styles.small, tipo === t && styles.smallOn]} onPress={() => setTipo(t)}>
+            <Text numberOfLines={1} style={{ color: tipo === t ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: '700' }}>{t}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
       <Row>
-        <Input placeholder="Preço por unidade" keyboardType="decimal-pad" value={price} onChangeText={setPrice} style={{ flex: 1, marginRight: 6 }} />
+        <Input placeholder="Marca (ex.: União)" value={marca} onChangeText={setMarca} style={{ flex: 1, marginRight: 6 }} />
+        <Input placeholder="Código (EAN ou SKU)" value={codigo} onChangeText={setCodigo} autoCapitalize="characters" style={{ flex: 1, marginLeft: 6 }} />
+      </Row>
+      <Text style={styles.label}>Vendido por</Text>
+      <Row style={{ flexWrap: 'wrap', marginBottom: 4 }}>
+        {EMBALAGENS.map((e) => (
+          <TouchableOpacity key={e} style={[styles.small, embalagem === e && styles.smallOn]} onPress={() => setEmbalagem(e)}>
+            <Text numberOfLines={1} style={{ color: embalagem === e ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: '700' }}>{e}</Text>
+          </TouchableOpacity>
+        ))}
+      </Row>
+      {['Caixa', 'Fardo', 'Pacote', 'Pallet'].includes(embalagem) ? (
+        <Input placeholder={`Quantas unidades vêm em cada ${embalagem.toLowerCase()}?`} keyboardType="number-pad" value={porEmb} onChangeText={setPorEmb} />
+      ) : null}
+      <Input placeholder="Descrição para as empresas (sabor, tamanho, validade, armazenagem, diferenciais…)" value={desc} onChangeText={setDesc} multiline style={{ minHeight: 72, textAlignVertical: 'top' }} />
+
+      {/* Preço e condições */}
+      <Text style={styles.secao}>Preço e condições</Text>
+      <Row>
+        <Input placeholder={`Preço por ${embalagem.toLowerCase()}`} keyboardType="decimal-pad" value={price} onChangeText={setPrice} style={{ flex: 1, marginRight: 6 }} />
         <Input placeholder="Pedido mínimo" keyboardType="number-pad" value={min} onChangeText={setMin} style={{ flex: 1, marginLeft: 6 }} />
+      </Row>
+      <View style={styles.descontoBox}>
+        <Ionicons name="pricetag" size={18} color={colors.danger} />
+        <Text style={{ flex: 1, marginLeft: 8, color: colors.text, fontWeight: '700' }} numberOfLines={2}>Desconto que você está aplicando</Text>
+        <Input
+          placeholder="0"
+          keyboardType="decimal-pad"
+          value={promoOff}
+          onChangeText={(t) => { setPromoOff(t); setPromoOn(parseFloat((t || '').replace(',', '.')) > 0); }}
+          style={{ width: 70, marginBottom: 0, textAlign: 'center' }}
+        />
+        <Text style={{ marginLeft: 4, color: colors.text, fontWeight: '800' }}>%</Text>
+      </View>
+      <Text style={styles.label}>Prazo de entrega</Text>
+      <Row style={{ flexWrap: 'wrap', marginBottom: 8 }}>
+        {ENTREGA.map((e) => (
+          <TouchableOpacity key={e} style={[styles.small, entrega === e && styles.smallOn]} onPress={() => setEntrega(e)}>
+            <Text numberOfLines={1} style={{ color: entrega === e ? colors.onPrimary : colors.text, fontSize: 12, fontWeight: '700' }}>{e}</Text>
+          </TouchableOpacity>
+        ))}
       </Row>
 
       <Text style={styles.label}>Ícone (aparece se a foto não carregar)</Text>
@@ -529,14 +604,13 @@ function ItemForm({ initial, onClose }) {
       <View style={[styles.toggle, promoOn && { backgroundColor: '#FFF5F3', borderColor: '#F7D4CF' }]}>
         <Ionicons name="flame" size={18} color={colors.danger} />
         <View style={{ flex: 1, marginLeft: 10 }}>
-          <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>Promoção</Text>
-          <Text style={{ color: colors.muted, fontSize: 11 }} numberOfLines={2}>Fica em destaque no topo da vitrine, com o preço riscado.</Text>
+          <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>Mostrar como promoção</Text>
+          <Text style={{ color: colors.muted, fontSize: 11 }} numberOfLines={2}>Com desconto, fica no topo da vitrine com o preço riscado.</Text>
         </View>
         <Switch value={promoOn} onValueChange={setPromoOn} trackColor={{ true: colors.danger }} />
       </View>
       {promoOn ? (
         <View style={{ marginBottom: 6 }}>
-          <Input placeholder="Desconto da promoção %" keyboardType="decimal-pad" value={promoOff} onChangeText={setPromoOff} />
           <Text style={styles.label}>Válida até</Text>
           <Row style={{ flexWrap: 'wrap', marginBottom: 6 }}>
             {PROMO_UNTIL.map((v) => (
@@ -654,6 +728,9 @@ const styles = StyleSheet.create({
   videoBtnText: { color: colors.primaryDark, fontWeight: '700', marginLeft: 6 },
   toggle: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg, marginBottom: 10 },
   smallPromo: { backgroundColor: colors.danger, borderColor: colors.danger },
+  smallOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  secao: { color: colors.text, fontWeight: '800', fontSize: 14, marginTop: 6, marginBottom: 8, letterSpacing: 0.3 },
+  descontoBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF5F3', borderWidth: 1, borderColor: '#F7D4CF', borderRadius: 14, padding: 10, marginBottom: 10 },
   coverEdit: { width: '100%', height: 140, borderRadius: 14 },
   coverBtn: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 10, height: 28, borderRadius: 14 },
 });
