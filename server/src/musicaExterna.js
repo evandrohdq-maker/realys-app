@@ -18,15 +18,17 @@ const HORA = 3600000;
 // A pessoa está esperando na tela: a Apple ou o YouTube que demorar mais que isso fica de fora desta vez.
 const ESPERA_MAX = 8000;
 // Estilo do Realyz → o que procurar nas lojas (Brasil). Trap gringo e DJs famosos também.
+// Vários termos por estilo: a cada rodízio (2 h) vale outro, para as sugestões e os clipes não ficarem
+// sempre os mesmos (cada termo do YouTube fica guardado 7 dias, então girar é que traz clipe novo).
 export const BUSCA_POR_ESTILO = {
-  Funk: ['funk', 'mc funk'],
-  Pagode: ['pagode'],
-  Rap: ['rap nacional'],
-  Trap: ['trap', 'trap americano'],
-  Eletrônica: ['dj eletronica', 'edm'],
-  Remix: ['remix'],
-  Sertanejo: ['sertanejo'],
-  Gospel: ['gospel'],
+  Funk: ['funk', 'mc funk', 'funk lançamento', 'funk mandelão', 'funk paulista'],
+  Pagode: ['pagode', 'pagode ao vivo', 'pagode lançamento'],
+  Rap: ['rap nacional', 'rap nacional lançamento', 'boom bap nacional'],
+  Trap: ['trap', 'trap americano', 'trap nacional', 'trap lançamento', 'mafia trap'],
+  Eletrônica: ['dj eletronica', 'edm', 'melodic techno', 'afro house', 'progressive house', 'techno rave'],
+  Remix: ['remix', 'remix eletronico', 'funk remix'],
+  Sertanejo: ['sertanejo', 'sertanejo lançamento', 'sertanejo ao vivo'],
+  Gospel: ['gospel', 'trap gospel', 'louvor'],
   Pop: ['pop'],
   Rock: ['rock'],
   MPB: ['mpb'],
@@ -75,14 +77,35 @@ const PARADA_URLS = [
   'https://rss.applemarketingtools.com/api/v2/br/music/most-played/100/songs.json',
 ];
 // Indicações do Realyz: músicas escolhidas a dedo que aparecem primeiro para todo mundo (a música e o
-// clipe), seja qual for o gosto da pessoa. Para trocar, é só mexer nesta lista.
+// clipe), com o selo "REALYZ INDICA". Não ficam fixas: é uma lista que vai revezando — a cada rodízio
+// (2 h) entram INDICADAS_POR_VEZ diferentes. Para trocar, é só mexer nesta lista.
 // clipe: o que buscar no YouTube (ex.: a versão ao vivo); sem ele, busca artista + música.
+// As 3 primeiras foram as que o Evandro indicou (dez/2026); ficam no rodízio como as outras.
 export const INDICACOES = [
   { artist: 'Monolink', title: 'Father Ocean', estilo: 'Eletrônica', clipe: 'Monolink Father Ocean Live Video', clipeTitulo: /live video/i },
   { artist: 'Ben Böhmer', title: 'Beyond Beliefs', estilo: 'Eletrônica', clipe: 'Ben Böhmer Beyond Beliefs Live from König Galerie Berlin', clipeTitulo: /k[oö]nig galerie|berlin/i },
   // Música da Apple: basta o 1º artista (a loja escreve "Lynnic, ItsArius & Dinia").
   { artist: 'Lynnic', title: 'Gravity', estilo: 'Eletrônica', clipe: 'Lynnic ItsArius Dinia Gravity Live Performance', clipeTitulo: /live performance/i },
+  { artist: 'RÜFÜS DU SOL', title: 'Innerbloom', estilo: 'Eletrônica', clipe: 'RÜFÜS DU SOL Innerbloom Live' },
+  { artist: 'Matuê', title: 'Quer Voar', estilo: 'Trap' },
+  { artist: 'Lane 8', title: 'Fingerprint', estilo: 'Eletrônica' },
+  { artist: 'Jan Blomqvist', title: 'Time Again', estilo: 'Eletrônica' },
+  { artist: 'Fred again..', title: 'Delilah (pull me out of this)', estilo: 'Eletrônica', clipe: 'Fred again Delilah pull me out of this' },
+  { artist: 'Travis Scott', title: 'FE!N', estilo: 'Trap', clipe: 'Travis Scott FE!N' },
+  { artist: 'Kölsch', title: 'Grey', estilo: 'Eletrônica' },
+  { artist: 'Alok', title: 'Hear Me Now', estilo: 'Eletrônica' },
+  { artist: 'Monolink', title: 'Return to Oz', estilo: 'Eletrônica', clipe: 'Monolink Return to Oz Live' },
+  { artist: 'Teto', title: 'M4', estilo: 'Trap' },
+  { artist: 'Ben Böhmer', title: 'Breathing', estilo: 'Eletrônica' },
 ];
+export const INDICADAS_POR_VEZ = 3;
+// As indicações deste rodízio (vez = número do rodízio): andam pela lista, sem repetir dentro da vez.
+export function indicacoesDaVez(vez, lista = INDICACOES, quantas = INDICADAS_POR_VEZ) {
+  if (!lista.length) return [];
+  const n = Math.min(quantas, lista.length);
+  const ini = (((vez * n) % lista.length) + lista.length) % lista.length;
+  return Array.from({ length: n }, (_, k) => lista[(ini + k) % lista.length]);
+}
 export const RODIZIO = 2 * 3600000; // troca o destaque e o termo de busca do estilo a cada 2 h
 // Nome sem acento, "&" vira "e" (a loja escreve "Henrique & Juliano").
 const normaliza = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' e ').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -322,8 +345,9 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     const topo = await seguro(parada(), 'parada'); // a parada é uma só para todos os estilos
     // Indicações: a música certa (mesmo artista e nome) e o clipe dela.
     // Indicações e estilos ao mesmo tempo (antes um esperava o outro).
+    const daVez = Math.floor(agora() / RODIZIO);
     const indicadasP = comPrazo(Promise.all(
-      INDICACOES.map(async (m) => {
+      indicacoesDaVez(daVez).map(async (m) => {
         const termo = `${m.artist} ${m.title}`;
         const [a, y] = await Promise.all([seguro(apple(termo, 10), 'apple'), seguro(youtubeSug(m.clipe || termo, 5), 'youtube')]);
         // Clipe: o que tem o nome pedido (ex.: "Live Video"); se nenhum tiver, o primeiro.
@@ -375,7 +399,12 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
           .filter((t, k, l) => l.findIndex((x) => x.id === t.id) === k)
           .slice(0, 8)
           .map(comEstilo);
-        const videos = [...d.flatMap((x) => x.youtube), ...y].slice(0, 3).map(comEstilo);
+        // Clipes do estilo: começam num ponto diferente a cada rodízio (não fica sempre o mesmo na frente).
+        const gy = y.length ? (vez * 2) % y.length : 0;
+        const videos = [...d.flatMap((x) => x.youtube), ...y.slice(gy), ...y.slice(0, gy)]
+          .filter((t, k, l) => l.findIndex((x) => x.id === t.id) === k)
+          .slice(0, 3)
+          .map(comEstilo);
         return { estilo: e, apple: apples, youtube: videos };
       })(), 8000, null)),
     )).filter(Boolean); // estilo que demorou fica de fora desta vez
@@ -403,7 +432,10 @@ export function makeMusicaExterna({ cfg = {}, buscar = buscarJsonPadrao, agora =
     const termos = [];
     const a = limpa(artista, 60).toLowerCase();
     if (a.length >= 2) termos.push(a);
-    for (const t of BUSCA_POR_ESTILO[estilo] || []) termos.push(t);
+    // Até 3 termos do estilo, começando num diferente a cada rodízio (poupa a cota e varia a fila).
+    const doEstilo = BUSCA_POR_ESTILO[estilo] || [];
+    const ini = doEstilo.length ? Math.floor(agora() / RODIZIO) % doEstilo.length : 0;
+    for (const t of [...doEstilo.slice(ini), ...doEstilo.slice(0, ini)].slice(0, 3)) termos.push(t);
     const listas = await Promise.all(termos.map((t) => seguro(youtubeSug(t, 10), 'youtube')));
     const vistos = new Set();
     const novo = (t) => t && t.videoId && !fora.has(t.videoId) && !vistos.has(t.videoId) && vistos.add(t.videoId);

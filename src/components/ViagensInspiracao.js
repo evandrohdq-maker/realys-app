@@ -14,12 +14,22 @@ import { mediaUrl } from '../api';
 const OURO = '#F5C542';
 const FILTROS = ['Todos', 'Sul', 'Serra', 'Praias', 'Trilhas', 'Cachoeiras', 'Aventura', 'Família'];
 
+// A foto vem sempre do servidor do Realyz. Se falhar (o servidor ainda está baixando), tenta mais
+// uma vez depois de 4 s antes de mostrar o ícone.
 function Foto({ f, icone, style, children }) {
-  const [erro, setErro] = useState(false);
+  const [erro, setErro] = useState(0);
+  const uri = f && f.foto ? mediaUrl(f.foto) : null;
+  useEffect(() => setErro(0), [uri]);
+  useEffect(() => {
+    if (erro !== 1) return undefined;
+    const t = setTimeout(() => setErro(2), 4000);
+    return () => clearTimeout(t);
+  }, [erro]);
+  const fonte = uri && erro === 2 ? `${uri}${uri.includes('?') ? '&' : '?'}r=1` : uri;
   return (
     <View style={[style, { backgroundColor: colors.cardAlt || '#F5EFE2', overflow: 'hidden' }]}>
-      {f && f.foto && !erro ? (
-        <Image source={{ uri: mediaUrl(f.foto) }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setErro(true)} />
+      {uri && erro !== 1 && erro !== 3 ? (
+        <Image key={fonte} source={{ uri: fonte }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setErro((e) => (e === 0 ? 1 : 3))} />
       ) : (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
           <Ionicons name={icone || 'image-outline'} size={40} color={colors.primary} style={{ opacity: 0.55 }} />
@@ -155,9 +165,15 @@ function Lista({ titulo, itens, icone = 'ellipse', cor = colors.primary }) {
 function Pagina({ aberto, fotos, onFechar, onOndeFicar, onPasseios }) {
   const insets = useSafeAreaInsets();
   const [enviar, setEnviar] = useState(false);
+  const [sel, setSel] = useState(0);
+  const id = aberto && aberto.item && aberto.item.id;
+  useEffect(() => setSel(0), [id]);
   if (!aberto) return null;
   const { tipo, item } = aberto;
-  const f = fotos[item.id];
+  // A capa e a galeria (fotos que o servidor pesquisou e guardou), sem repetir.
+  const capa = fotos[item.id];
+  const todasFotos = capa ? [capa, ...(capa.galeria || [])].filter((x, i, l) => x && x.foto && l.findIndex((y) => y.foto === x.foto) === i) : [];
+  const f = todasFotos[sel] || capa;
   const destino = tipo === 'destino';
   const texto = destino
     ? `🧭 ${item.nome} (${item.lugar}): ${item.chamada}\nVeja no Realyz: o que fazer, melhor época e onde ficar.`
@@ -177,6 +193,15 @@ function Pagina({ aberto, fotos, onFechar, onOndeFicar, onPasseios }) {
         <View style={{ marginHorizontal: 12, marginTop: 4 }}>
           <Foto f={f} icone={item.icone} style={{ width: '100%', aspectRatio: 16 / 10, borderRadius: 16 }} />
           <Credito f={f} />
+          {todasFotos.length > 1 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }} contentContainerStyle={{ paddingRight: 8 }}>
+              {todasFotos.map((x, i) => (
+                <TouchableOpacity key={x.foto} onPress={() => setSel(i)} activeOpacity={0.8} accessibilityLabel={`Foto ${i + 1} de ${todasFotos.length}`} style={[st.miniFoto, i === sel && st.miniFotoOn]}>
+                  <Foto f={x} icone={item.icone} style={{ width: '100%', height: '100%', borderRadius: 10 }} />
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : null}
         </View>
         <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
           {destino ? <Text style={st.pLugar}>{item.lugar}</Text> : null}
@@ -251,6 +276,8 @@ const st = StyleSheet.create({
   sub: { color: colors.muted, fontSize: 12.5, marginTop: -4, marginBottom: 8 },
   destino: { backgroundColor: colors.card, borderRadius: 20, marginRight: 12, marginBottom: 6, overflow: 'hidden' },
   destinoFoto: { width: '100%', height: 190 },
+  miniFoto: { width: 74, height: 54, borderRadius: 12, marginRight: 6, borderWidth: 2, borderColor: 'transparent' },
+  miniFotoOn: { borderColor: OURO },
   destinoInfo: { padding: 12 },
   destinoLugar: { color: colors.primary, fontSize: 11.5, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
   destinoNome: { color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 2 },

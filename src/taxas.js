@@ -16,7 +16,6 @@ export const TAXAS = {
   visita: { pct: 15, quemPaga: 'prestador', mercado: 'GetNinjas cobra pacotes de moedas por contato, mesmo sem fechar o serviço', argumento: 'só paga quando a visita acontece, e o valor do serviço é todo seu' },
   ingresso: { pct: 8, minimo: 1.99, quemPaga: 'produtor (pode repassar ao comprador)', mercado: 'Sympla: 10%, mínimo de R$ 2,50', argumento: '8%, mínimo de R$ 1,99' },
   presente: { pct: 10, quemPaga: 'descontado do presente', mercado: 'Pix entre pessoas é grátis, mas não tem garantia nem pontos', argumento: '10% com pontos de volta' },
-  presenteLive: { pct: 25, quemPaga: 'descontado do presente na live', mercado: 'TikTok e Kwai ficam com cerca de 50%; YouTube com 30%', argumento: 'o criador fica com 75%, mais do que no TikTok (50%) e no YouTube (70%)' },
   live: { criador: 70, criadorAntecipado: 63, quemPaga: 'descontado no saque', mercado: 'TikTok: o criador fica com cerca de 50%', argumento: 'o criador fica com 70% do que os fãs enviam' },
   // Plano da loja: só começa quando a loja aceita o primeiro pedido; primeiro mês grátis; anual por 75% do valor de 12 meses.
   planoEmpresa: { valor: 49.9, anualPct: 75, gratisDias: 30, unidade: 'R$ por mês (ou anual por 75% do valor), só depois do primeiro pedido aceito, com o primeiro mês grátis', mercado: 'iFood: R$ 110 a R$ 150 por mês acima de R$ 1.800', argumento: 'R$ 49,90, primeiro mês grátis, e só começa quando a loja aceita o primeiro pedido' },

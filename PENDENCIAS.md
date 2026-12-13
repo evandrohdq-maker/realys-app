@@ -613,3 +613,14 @@ mercado e comida só entram se a loja ligar. Teste: server/test/nota-servico.tes
 - [x] Cliente sem responder ao relatório em 72 h: o serviço se conclui sozinho.
 - [ ] Testar no celular com o APK novo: câmera lendo o QR, fotos do relatório e o botão na conversa.
 - [ ] Depois: usar o relatório aprovado para liberar o pagamento do serviço feito pelo Realyz.
+
+## Saque dos presentes das lives (13/12/2026)
+
+Feito (app e servidor): criador fica com 75% do que os fãs pagaram; pagamento automático no dia 15
+do que entrou até o fim do mês anterior (a partir de R$ 50 líquidos; abaixo acumula); saque antecipado
+a partir de R$ 1.000 em presentes, perdendo 15% (63,75%); Pix na chave cadastrada ou, sem chave, no
+CNPJ do perfil de trabalho; Pix recusado pelo admin devolve os créditos para o pagamento seguinte;
+converter créditos de live agora vira crédito de compras (não mais saldo sacável). Termo de Adesão v25
+(item 21). Teste: server/test/saque-live.test.js.
+- [ ] Enviar o Pix sozinho pela API de pagamentos (hoje cria o saque "pendente" para o admin pagar).
+- [ ] Ver com o contador: impostos sobre os presentes e a parte do Realyz, e o limite do MEI.

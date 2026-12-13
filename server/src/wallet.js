@@ -29,7 +29,6 @@ export function makeWallet(db, cfg) {
 
   // Taxa do Realyz sobre presentes: 5%, mínimo R$ 0,50.
   const giftFee = (cents) => (cents > 0 ? Math.max(Math.round(cfg.giftFeeMin * 100), Math.round((cents * cfg.giftFeePct) / 100)) : 0);
-  const liveGiftFee = (cents) => (cents > 0 ? Math.round((cents * (cfg.liveGiftFeePct ?? cfg.giftFeePct)) / 100) : 0);
 
   // Paga uma compra: créditos de presente primeiro, depois o saldo. Devolve quanto saiu de cada.
   const pay = (userId, total, cat, description, ref) => {
@@ -42,5 +41,5 @@ export function makeWallet(db, cfg) {
     return { fromGift, fromWallet };
   };
 
-  return { get, move, giftFee, liveGiftFee, pay, ensure };
+  return { get, move, giftFee, pay, ensure };
 }

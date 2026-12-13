@@ -1,7 +1,7 @@
 // Carteira Realyz: saldo, depositar, sacar, extrato (depósitos, gastos, recebidos e saques)
 // e o balanço do mês com gastos por categoria e um limite de gastos definido pelo usuário.
 // Vale para qualquer conta: o usuário que consome e o prestador que recebe pelos serviços.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { KeyboardLift } from '../keyboard';
 import GiftIcon from '../components/GiftIcon';
 import { View, StyleSheet, Modal, ScrollView, TouchableOpacity, Pressable, Alert, Platform } from 'react-native';
@@ -10,11 +10,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
 import { ComprasAviso } from '../components/ComprasGate';
-import { conectado, carregarCarteira } from '../serverShop';
+import { conectado } from '../serverShop';
 import { askPix } from '../components/PixPay';
 import { api } from '../api';
 import { colors, brl, soft } from '../theme';
-import { GIFT_FEE_PCT, LIVE_CONVERT_MIN, liveGiftOf, cashoutQuote, CASHOUT_MIN_POINTS, CASHOUT_EARLY_MIN_POINTS, CASHOUT_POINTS_PER_REAL, CASHOUT_KEEP_PCT, CASHOUT_EARLY_KEEP_PCT } from '../gifts';
+import { GIFT_FEE_PCT, LIVE_CONVERT_MIN, liveGiftOf, cashoutQuote, CASHOUT_KEEP_PCT, CASHOUT_EARLY_LOSS_PCT, CASHOUT_MONTHLY_MIN, CASHOUT_EARLY_MIN, CASHOUT_PAY_DAY } from '../gifts';
 import { POINTS_PER_RATING, POINTS_COMMENT_BONUS, POINT_RULES } from '../rewards';
 import { BoostOffers, MyBoosts } from '../components/Boost';
 import { levelOf, nextLevel, ORDERS_FOR_BONUS, BONUS, STAMPS_FOR_REWARD, STAMP_BACK_PCT, initialLoyalty } from '../loyalty';
@@ -45,44 +45,83 @@ const fmtDate = (ts) => {
 };
 const toNumber = (t) => Number(String(t || '').replace(/[^\d,.]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
 
-// Saque dos presentes recebidos: barra até 50.000 pontos, saque normal (70%) e antecipado (63%).
+// Presentes recebidos, em reais: o criador fica com 75% do que os fãs pagaram, pago sozinho por Pix no
+// dia 15 do mês seguinte (a partir de R$ 50; abaixo acumula). Antecipado a partir de R$ 1.000, perdendo 15%.
+// O Pix vai para a chave cadastrada ou, sem chave, para o CNPJ.
 function GiftCashout() {
   const { state, dispatch } = useStore();
+  const real = conectado(state);
+  const [srv, setSrv] = useState(null);
+  const [chave, setChave] = useState('');
+  const [editando, setEditando] = useState(false);
+  useEffect(() => {
+    if (real) api('GET', '/wallet/saque-live').then(setSrv).catch(() => {});
+  }, [real]);
   const q = cashoutQuote(state);
   const qe = cashoutQuote(state, true);
-  const pct = Math.min(1, q.points / CASHOUT_MIN_POINTS);
-  const pts = (n) => n.toLocaleString('pt-BR');
-  const sacar = (x) => {
-    const min = x.early ? CASHOUT_EARLY_MIN_POINTS : CASHOUT_MIN_POINTS;
-    if (!x.ok) return Alert.alert('Ainda não dá para sacar', `Faltam ${pts(min - x.points)} pontos (${brl((min - x.points) / CASHOUT_POINTS_PER_REAL)} em presentes recebidos).`);
-    Alert.alert(
-      x.early ? 'Saque antecipado?' : 'Sacar presentes recebidos?',
-      `${pts(x.points)} pontos · ${brl(x.giftValue)} em presentes.\nVocê fica com ${x.keep}%: ${brl(x.net)} por Pix na chave cadastrada.${x.early ? `\nEsperando chegar a ${pts(CASHOUT_MIN_POINTS)} pontos, você ficaria com ${CASHOUT_KEEP_PCT}%.` : ''}`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: `Sacar ${brl(x.net)}`, onPress: () => (dispatch({ type: 'GIFT_CASHOUT', dest: 'Pix cadastrado', early: x.early }), Alert.alert('Saque pedido ✅', `${brl(x.net)} vão cair por Pix.`)) },
-      ]
-    );
+  const recebido = real ? (srv ? srv.recebidoFas : 0) : q.giftValue;
+  const aReceber = real ? (srv ? srv.aReceberDia15 : 0) : q.net;
+  const podeAntecipar = real ? !!(srv && srv.podeAntecipar) : qe.ok;
+  const antecipado = real ? (srv ? srv.antecipadoAgora : 0) : qe.net;
+  const destino = real ? (srv && srv.chave ? `${srv.chaveOrigem === 'cnpj' ? 'CNPJ ' : ''}${srv.chave}` : 'cadastre o CNPJ no perfil de trabalho') : 'CNPJ do seu perfil de trabalho';
+  const antecipar = () => {
+    if (!podeAntecipar) return Alert.alert('Ainda não dá para antecipar', `O saque antecipado é a partir de ${brl(CASHOUT_EARLY_MIN)} em presentes recebidos. Antes disso, o pagamento cai sozinho no dia ${CASHOUT_PAY_DAY}.`);
+    Alert.alert('Saque antecipado?', `Você recebe ${brl(antecipado)} agora, por Pix em ${destino}.\nEsperando o dia ${CASHOUT_PAY_DAY}, você ficaria com ${CASHOUT_KEEP_PCT}% (sem perder ${CASHOUT_EARLY_LOSS_PCT}%).`, [
+      { text: 'Esperar o dia 15', style: 'cancel' },
+      {
+        text: `Antecipar ${brl(antecipado)}`,
+        onPress: () => {
+          if (!real) return dispatch({ type: 'GIFT_CASHOUT', dest: destino, early: true }), Alert.alert('Saque pedido ✅', `${brl(antecipado)} vão cair por Pix.`);
+          api('POST', '/wallet/saque-live/antecipar')
+            .then((r) => { setSrv(r); Alert.alert('Saque pedido ✅', `${brl(r.valor)} vão cair por Pix em ${destino}.`); })
+            .catch((e) => Alert.alert('Saque não feito', e.message));
+        },
+      },
+    ]);
+  };
+  const salvarChave = (c) => {
+    if (!real) return setEditando(false);
+    api('PUT', '/wallet/saque-live/chave', { chave: c })
+      .then((r) => { setSrv((s) => ({ ...(s || {}), ...r })); setEditando(false); setChave(''); })
+      .catch((e) => Alert.alert('Chave não salva', e.message));
   };
   return (
     <View style={{ marginTop: 10, backgroundColor: 'rgba(168,121,10,0.08)', borderRadius: 12, padding: 10 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>Saque de presentes recebidos</Text>
-        <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 13 }}>{pts(q.points)} / {pts(CASHOUT_MIN_POINTS)}</Text>
-      </View>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.08)', marginTop: 8, overflow: 'hidden' }}>
-        <View style={{ width: `${pct * 100}%`, height: 8, backgroundColor: colors.primary }} />
+      <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>Presentes recebidos</Text>
+      <View style={{ flexDirection: 'row', marginTop: 6 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.muted, fontSize: 11 }}>Os fãs mandaram</Text>
+          <Text style={{ color: colors.text, fontWeight: '800', fontSize: 15 }}>{brl(recebido)}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.muted, fontSize: 11 }}>Cai no dia {CASHOUT_PAY_DAY} ({CASHOUT_KEEP_PCT}%)</Text>
+          <Text style={{ color: colors.success, fontWeight: '800', fontSize: 15 }}>{brl(aReceber)}</Text>
+        </View>
       </View>
       <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6, lineHeight: 15 }}>
-        Cada R$ 1 em créditos de presente (inclusive das transmissões) = {CASHOUT_POINTS_PER_REAL} pontos. A partir de {pts(CASHOUT_MIN_POINTS)} pontos você fica com {CASHOUT_KEEP_PCT}% do valor dos presentes. Antecipado, a partir de {pts(CASHOUT_EARLY_MIN_POINTS)} pontos, fica com {CASHOUT_EARLY_KEEP_PCT}%. Pontos que a plataforma dá (avaliar, assistir, comprar) não viram saque.
+        Você fica com {CASHOUT_KEEP_PCT}% do que os fãs pagaram. O que entrou no mês cai sozinho por Pix no dia {CASHOUT_PAY_DAY} do mês seguinte; abaixo de {brl(CASHOUT_MONTHLY_MIN)}, acumula. A partir de {brl(CASHOUT_EARLY_MIN)} em presentes, dá para antecipar, perdendo {CASHOUT_EARLY_LOSS_PCT}%. Pontos que a plataforma dá não viram saque.
       </Text>
+      <Text style={{ color: colors.text, fontSize: 12, marginTop: 6 }} numberOfLines={2}>Recebe em: <Text style={{ fontWeight: '800' }}>{destino}</Text></Text>
+      {editando ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+          <TextInput value={chave} onChangeText={setChave} placeholder="Outra chave Pix no seu nome" placeholderTextColor={colors.muted} autoCapitalize="none" style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 7, color: colors.text }} />
+          <TouchableOpacity onPress={() => salvarChave(chave)} style={{ marginLeft: 6, paddingHorizontal: 10, paddingVertical: 8 }}>
+            <Text style={{ color: colors.primaryDark, fontWeight: '800' }}>Salvar</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
-        <TouchableOpacity onPress={() => sacar(q)} style={{ marginRight: 8, marginBottom: 6, backgroundColor: q.ok ? colors.primary : 'rgba(0,0,0,0.08)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: q.ok ? '#fff' : colors.muted, fontWeight: '800', fontSize: 12.5 }}>{q.ok ? `Sacar ${brl(q.net)} (${CASHOUT_KEEP_PCT}%)` : `Sacar (${pts(CASHOUT_MIN_POINTS)} pts)`}</Text>
+        <TouchableOpacity onPress={antecipar} style={{ marginRight: 8, marginBottom: 6, borderWidth: 1, borderColor: podeAntecipar ? colors.primary : 'rgba(0,0,0,0.12)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: podeAntecipar ? colors.primary : colors.muted, fontWeight: '800', fontSize: 12.5 }}>{podeAntecipar ? `Antecipar ${brl(antecipado)}` : `Antecipar (a partir de ${brl(CASHOUT_EARLY_MIN)})`}</Text>
         </TouchableOpacity>
-        {!q.ok ? (
-          <TouchableOpacity onPress={() => sacar(qe)} style={{ marginBottom: 6, borderWidth: 1, borderColor: qe.ok ? colors.primary : 'rgba(0,0,0,0.12)', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: qe.ok ? colors.primary : colors.muted, fontWeight: '800', fontSize: 12.5 }}>{qe.ok ? `Antecipar ${brl(qe.net)} (${CASHOUT_EARLY_KEEP_PCT}%)` : `Antecipar (${pts(CASHOUT_EARLY_MIN_POINTS)} pts)`}</Text>
+        {real ? (
+          <TouchableOpacity onPress={() => (editando ? setEditando(false) : setEditando(true))} style={{ marginBottom: 6, paddingHorizontal: 8, paddingVertical: 8 }}>
+            <Text numberOfLines={1} style={{ color: colors.primaryDark, fontWeight: '700', fontSize: 12.5 }}>{editando ? 'Cancelar' : 'Trocar chave Pix'}</Text>
+          </TouchableOpacity>
+        ) : null}
+        {real && srv && srv.chaveOrigem === 'cadastrada' && !editando ? (
+          <TouchableOpacity onPress={() => salvarChave('')} style={{ marginBottom: 6, paddingHorizontal: 8, paddingVertical: 8 }}>
+            <Text numberOfLines={1} style={{ color: colors.muted, fontWeight: '700', fontSize: 12.5 }}>Voltar para o CNPJ</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -167,7 +206,7 @@ export default function WalletScreen({ visible, onClose }) {
               </View>
             </View>
             <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6, lineHeight: 16 }}>
-              Para usar dentro do Realyz: lojas, Comida, Loja, Tecnologia, Agro e contratação de serviços. São usados primeiro, antes do saldo. Para sacar, junte {CASHOUT_MIN_POINTS.toLocaleString('pt-BR')} pontos em presentes recebidos (abaixo).
+              Para usar dentro do Realyz: lojas, Comida, Loja, Tecnologia, Agro e contratação de serviços. São usados primeiro, antes do saldo. Os presentes recebidos são pagos por Pix no dia {CASHOUT_PAY_DAY} (abaixo).
             </Text>
             <GiftCashout />
             {state.gifts.slice(0, 6).map((g) => (
@@ -199,25 +238,14 @@ export default function WalletScreen({ visible, onClose }) {
                 <Ionicons name="radio" size={18} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>Pontos de saque (lives e indicações)</Text>
+                <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>Créditos de transmissão</Text>
                 <Text style={{ color: colors.text, fontSize: 24, fontWeight: '800' }}>{brl(state.liveCredits)}</Text>
               </View>
               <TouchableOpacity
                 style={[styles.convertBtn, state.liveCredits < LIVE_CONVERT_MIN && { opacity: 0.45 }]}
                 onPress={() => {
-                  if (state.liveCredits < LIVE_CONVERT_MIN) return Alert.alert('Ainda não dá', `Junte pelo menos ${LIVE_CONVERT_MIN} pontos para converter.`);
+                  if (state.liveCredits < LIVE_CONVERT_MIN) return Alert.alert('Ainda não dá', `Junte pelo menos ${LIVE_CONVERT_MIN} créditos de transmissão para converter.`);
                   const v = state.liveCredits;
-                  // Conta real: o servidor mostra os impostos antes e converte em dinheiro no saldo.
-                  if (conectado(state)) {
-                    return api('GET', '/wallet/convert-live')
-                      .then((q) =>
-                        Alert.alert('Converter pontos em dinheiro', `${brl(q.pontos)} em pontos${q.imposto ? `\nImpostos (${String(q.impostoPct).replace('.', ',')}%): − ${brl(q.imposto)}` : ''}\nVai para o seu saldo: ${brl(q.recebe)}. Do saldo, você usa no Realyz ou saca por Pix.`, [
-                          { text: 'Cancelar', style: 'cancel' },
-                          { text: 'Converter', onPress: () => api('POST', '/wallet/convert-live', {}).then(() => carregarCarteira(dispatch)).catch((e) => Alert.alert('Não foi possível converter', e.message)) },
-                        ])
-                      )
-                      .catch((e) => Alert.alert('Não foi possível converter', e.message));
-                  }
                   Alert.alert('Converter em moeda Realyz', `${brl(v)} em créditos de transmissão viram ${v.toFixed(2).replace('.', ',')} RLS em créditos de presente, para usar no Realyz. Para sacar, use o saque de presentes recebidos. Confirmar?`, [
                     { text: 'Cancelar', style: 'cancel' },
                     { text: 'Converter', onPress: () => dispatch({ type: 'CONVERT_LIVE_CREDITS', amount: v }) },
@@ -229,7 +257,7 @@ export default function WalletScreen({ visible, onClose }) {
               </TouchableOpacity>
             </View>
             <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6, lineHeight: 16 }}>
-              Presentes das suas lives (você fica com 75%) e pontos das indicações de produtos. 1 ponto = 1 RLS = R$ 1. Na conversão em dinheiro saem só os impostos.
+              Presentes que você ganha quando transmite ao vivo. O que você não converter para usar no app é pago sozinho por Pix no dia {CASHOUT_PAY_DAY} do mês seguinte.
             </Text>
             {state.liveGifts.slice(0, 5).map((g) => {
               const lg = liveGiftOf(g.gift);

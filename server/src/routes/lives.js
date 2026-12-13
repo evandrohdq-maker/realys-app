@@ -326,10 +326,10 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     if (!unit) fail(400, 'Presente inválido.');
     const qty = int(body.qty ?? 1, 'quantidade', { min: 1, max: 100 });
     const value = unit * qty;
-    const fee = wallet.liveGiftFee(value); // 25% do Realyz; o criador recebe 75% em pontos de saque
+    const fee = wallet.giftFee(value);
     const id = newId('lg');
     tx(db, () => {
-      // Igual ao app: quem envia paga só o valor; os 25% do Realyz saem do presente.
+      // Igual ao app: quem envia paga só o valor; os 10% do Realyz saem do presente.
       wallet.move(user.id, 'saldo', -value, 'Presentes', `Transmissão de ${l.host_name}: ${body.gift}${qty > 1 ? ` x${qty}` : ''}`, id);
       wallet.move(l.host_id, 'live', value - fee, 'Ao vivo', `${user.name} enviou ${body.gift}${qty > 1 ? ` x${qty}` : ''} na live "${l.title}"`, id);
       if (fee) wallet.move('realys', 'saldo', fee, 'Taxa de presente', `Taxa do presente de transmissão ${id}`, id);

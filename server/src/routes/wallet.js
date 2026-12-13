@@ -4,7 +4,7 @@ import { tx } from '../db.js';
 
 const brl = (c) => `R$ ${(c / 100).toFixed(2).replace('.', ',')}`;
 
-export default function walletRoutes(r, { db, cfg, wallet, hub, userById, biometria, fiscal, pix, cobrancas }) {
+export default function walletRoutes(r, { db, cfg, wallet, hub, userById, biometria, fiscal, pix, cobrancas, saqueLive }) {
   const view = (userId) => {
     const w = wallet.get(userId);
     return { balance: toReais(w.balance), giftCredits: toReais(w.gift_credits), liveCredits: toReais(w.live_credits), currency: 'RLS' };
@@ -146,25 +146,37 @@ export default function walletRoutes(r, { db, cfg, wallet, hub, userById, biomet
     }))
   );
 
-  // Pontos de saque (presentes de live e indicações) → dinheiro no saldo (1 ponto = 1 RLS = R$ 1).
-  // Na conversão saem os impostos (SAQUE_IMPOSTO_PCT, definido pelo contador); GET mostra antes.
-  const impostoDe = (cents) => Math.round((cents * (cfg.saqueImpostoPct || 0)) / 100);
-  r.get('/wallet/convert-live', ({ user }) => {
-    const w = wallet.get(user.id);
-    const imposto = impostoDe(w.live_credits);
-    return { pontos: toReais(w.live_credits), impostoPct: cfg.saqueImpostoPct || 0, imposto: toReais(imposto), recebe: toReais(w.live_credits - imposto), minimo: cfg.liveConvertMin };
+  // Saque dos presentes das lives (src/saqueLive.js): situação, chave Pix e saque antecipado.
+  const saqueView = (s) => ({
+    creditos: toReais(s.creditos), recebidoFas: toReais(s.recebidoFas), fechados: toReais(s.fechados),
+    aReceberDia15: toReais(s.liquidoMensal), antecipadoAgora: toReais(s.liquidoAntecipado), podeAntecipar: s.podeAntecipar,
+    minimoMensal: 50, minimoAntecipado: 1000, parteCriador: 75, perdaAntecipado: 15,
+    chave: s.chave, chaveOrigem: s.chaveOrigem, temCnpj: s.temCnpj,
+    historico: s.historico.map((h) => ({ id: h.id, valor: toReais(h.amount), status: h.status, tipo: h.kind === 'live_mensal' ? 'mensal' : 'antecipado', mes: h.mes, em: h.created_at })),
   });
+  r.get('/wallet/saque-live', ({ user }) => saqueView(saqueLive.situacao(user.id)));
+  r.put('/wallet/saque-live/chave', ({ user, body }) => {
+    saqueLive.definirChave(user.id, body.chave);
+    return saqueView(saqueLive.situacao(user.id));
+  });
+  r.post('/wallet/saque-live/antecipar', ({ user }) => {
+    if (user.teste) fail(403, 'Conta de teste não saca: o dinheiro dela é fictício.', 'conta_teste');
+    biometria.consume(user.id, 'saque', null);
+    const r0 = saqueLive.antecipar(user.id);
+    return { id: r0.id, valor: toReais(r0.net), ...saqueView(saqueLive.situacao(user.id)) };
+  }, { status: 201 });
+
+  // Créditos de live → créditos de presente (para comprar no Realyz, 1 por 1). Não viram saldo sacável:
+  // o saque dos presentes é pelo pagamento mensal ou antecipado (75% para o criador).
   r.post('/wallet/convert-live', ({ user, body }) => {
     const w = wallet.get(user.id);
     const amount = body.amount ? money(body.amount, 'conversão', { min: cfg.liveConvertMin }) : w.live_credits;
-    if (amount < cfg.liveConvertMin * 100) fail(400, `Junte pelo menos ${cfg.liveConvertMin} pontos para converter.`);
-    const imposto = impostoDe(amount);
+    if (amount < cfg.liveConvertMin * 100) fail(400, `Junte pelo menos ${cfg.liveConvertMin} créditos de transmissão para converter.`);
     const id = newId('cv');
     tx(db, () => {
-      wallet.move(user.id, 'live', -amount, 'Ao vivo', 'Pontos convertidos em dinheiro', id);
-      wallet.move(user.id, 'saldo', amount - imposto, 'Ao vivo', `Pontos convertidos (${(amount / 100).toFixed(2).replace('.', ',')} RLS)${imposto ? `, menos ${(imposto / 100).toFixed(2).replace('.', ',')} de impostos` : ''}`, id);
-      if (imposto) wallet.move('realys', 'saldo', imposto, 'Impostos', `Impostos retidos na conversão ${id}`, id);
+      wallet.move(user.id, 'live', -amount, 'Ao vivo', 'Convertido em moeda Realyz', id);
+      wallet.move(user.id, 'presente', amount, 'Ao vivo', `Créditos de transmissão para usar no Realyz (${(amount / 100).toFixed(2).replace('.', ',')})`, id);
     });
-    return { converted: toReais(amount - imposto), imposto: toReais(imposto), wallet: view(user.id) };
+    return { converted: toReais(amount), wallet: view(user.id) };
   });
 }

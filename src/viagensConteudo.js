@@ -316,6 +316,206 @@ export const DESTINOS = [
       'No centro, a cidade mostra o lado histórico, com o Theatro Municipal, a Escadaria Selarón e a região do Porto Maravilha. Como em qualquer cidade grande, vale andar atento, usar transporte de confiança e preferir passeios guiados nas trilhas.',
     ],
   },
+  {
+    id: 'missoes',
+    nome: 'Ruínas de São Miguel das Missões',
+    lugar: 'São Miguel das Missões, RS',
+    regiao: 'Sul',
+    tags: ['História', 'Família', 'Cultura'],
+    icone: 'library-outline',
+    chamada: 'As ruínas de pedra de um povo guarani-jesuíta, sob o céu do Noroeste gaúcho.',
+    resumo:
+      'O Sítio Arqueológico de São Miguel Arcanjo é Patrimônio Mundial da Unesco e guarda o que restou de uma das reduções jesuítico-guaranis dos séculos XVII e XVIII. Fica a poucas horas de Passo Fundo, perfeito para um fim de semana.',
+    fazer: [
+      'Caminhar pelas ruínas da igreja de pedra e pelo sítio arqueológico',
+      'Assistir ao espetáculo de som e luz, à noite, entre as ruínas',
+      'Visitar o museu com as imagens sacras esculpidas pelos guaranis',
+      'Conhecer a Rota Missões, com outros sítios da região',
+    ],
+    epoca: 'O ano todo. Primavera e outono são mais agradáveis; no verão o calor aperta no meio do dia.',
+    dica: 'Fique para a noite: o espetáculo de som e luz é a melhor parte da visita.',
+    cidade: 'São Miguel das Missões',
+    materia: [
+      'No meio do campo, no Noroeste do Rio Grande do Sul, a fachada de pedra de uma igreja de mais de trezentos anos aparece de repente na paisagem. É o que sobrou de São Miguel Arcanjo, uma das reduções onde guaranis e padres jesuítas viveram e construíram juntos, num dos capítulos mais marcantes da história do Sul.',
+      'Andar pelas ruínas é andar por uma cidade inteira: a praça, a igreja, o lugar das casas e das oficinas. O museu ao lado guarda santos de madeira esculpidos pelas mãos dos guaranis, com traços que misturam as duas culturas. À noite, o espetáculo de som e luz conta essa história projetada nas próprias pedras.',
+      'Para quem é de Passo Fundo e da região, é uma viagem curta, de carro, que serve para família, escola e casal. Dá para juntar com outras cidades da Rota Missões e com a culinária campeira da região num roteiro de dois dias.',
+    ],
+  },
+  {
+    id: 'torres',
+    nome: 'Torres',
+    lugar: 'Torres, RS',
+    regiao: 'Sul',
+    tags: ['Praias', 'Trilhas', 'Família'],
+    icone: 'boat-outline',
+    chamada: 'A praia gaúcha com falésias, ilha e balão colorido no céu.',
+    resumo:
+      'Torres é a praia mais diferente do litoral gaúcho: em vez de areia sem fim, tem morros de rocha que entram no mar, mirantes e a Ilha dos Lobos logo em frente. Em maio, o festival de balonismo enche o céu de cores.',
+    fazer: [
+      'Parque Estadual da Guarita, com as torres de pedra e a Praia da Guarita',
+      'Subir o Morro do Farol para ver a cidade e o mar',
+      'Passeio de barco pelo Rio Mampituba até o mar',
+      'Festival Internacional de Balonismo, no outono',
+    ],
+    epoca: 'Verão para praia; outono para o festival de balões e para fugir do movimento.',
+    dica: 'Chegue cedo ao Parque da Guarita nos fins de semana de verão: o estacionamento lota.',
+    cidade: 'Torres',
+    materia: [
+      'O litoral gaúcho é conhecido pelas praias retas e pelo vento, mas Torres quebra a regra. Ali, paredões de rocha vulcânica avançam sobre o mar e formam as "torres" que dão nome à cidade, com mirantes de onde se vê a areia, as ondas e, ao longe, a Ilha dos Lobos.',
+      'O Parque Estadual da Guarita é o cartão-postal: trilhas curtas levam ao alto das pedras e a prainhas escondidas entre elas. O Morro do Farol e o Morro das Furnas completam o roteiro de vistas, e o Rio Mampituba, na divisa com Santa Catarina, rende passeios de barco tranquilos.',
+      'No outono, quando a temporada acaba, a cidade ganha outra cara com o festival de balonismo, que reúne pilotos de vários países. É uma boa época para quem quer praia sem lotação e um céu cheio de balões.',
+    ],
+  },
+  {
+    id: 'pomerode',
+    nome: 'Pomerode e o Vale Europeu',
+    lugar: 'Pomerode, SC',
+    regiao: 'Sul',
+    tags: ['Família', 'Gastronomia', 'Cultura'],
+    icone: 'home-outline',
+    chamada: 'Casas enxaimel, cuca, chope artesanal e um jeitinho de Alemanha no Brasil.',
+    resumo:
+      'Pomerode é conhecida como a cidade mais alemã do Brasil. Faz parte do Vale Europeu catarinense, junto com Blumenau, e encanta pela arquitetura enxaimel, pelos jardins floridos e pela comida típica.',
+    fazer: [
+      'Rota do Enxaimel, com as casas antigas no meio do verde',
+      'Zoológico de Pomerode, um dos mais antigos do Sul',
+      'Cervejarias artesanais e cafés coloniais do Vale',
+      'Festas típicas, como a Oktoberfest de Blumenau, em outubro',
+    ],
+    epoca: 'O ano todo. Outubro tem as festas típicas; a primavera deixa os jardins floridos.',
+    dica: 'Reserve um dia só para a Rota do Enxaimel de carro ou bicicleta, sem pressa.',
+    cidade: 'Pomerode',
+    materia: [
+      'Chegar a Pomerode é como entrar num livro de histórias: casas com madeira aparente cruzando as paredes brancas, jardins caprichados e placas com nomes alemães. A cidade foi colonizada por imigrantes pomeranos e ainda guarda a língua, as festas e os costumes deles.',
+      'O melhor programa é a Rota do Enxaimel, uma estrada rural com dezenas dessas construções, muitas ainda com famílias morando. Depois, a mesa farta: cuca, linguiça, marreco recheado e café colonial, com cerveja artesanal das fábricas da região.',
+      'Pomerode fica a poucos minutos de Blumenau, e juntas formam o Vale Europeu, um roteiro ótimo para família. Em outubro, as festas típicas tomam conta das cidades, com música, dança e desfiles.',
+    ],
+  },
+  {
+    id: 'ouropreto',
+    nome: 'Ouro Preto',
+    lugar: 'Ouro Preto, MG',
+    regiao: 'Sudeste',
+    tags: ['História', 'Cultura', 'Casal'],
+    icone: 'business-outline',
+    chamada: 'Ladeiras de pedra, igrejas douradas e a história do Brasil em cada esquina.',
+    resumo:
+      'Ouro Preto foi uma das cidades mais ricas do país na época do ouro e hoje é Patrimônio Mundial da Unesco. O centro histórico parece parado no tempo, com igrejas barrocas, casarões e obras de Aleijadinho.',
+    fazer: [
+      'Igrejas de São Francisco de Assis e do Pilar',
+      'Museu da Inconfidência, na Praça Tiradentes',
+      'Descer numa mina de ouro antiga',
+      'Esticar até Mariana e outras cidades históricas da Estrada Real',
+    ],
+    epoca: 'De abril a setembro, com menos chuva. O Carnaval e a Semana Santa são famosos, mas lotam.',
+    dica: 'Use tênis confortável: as ladeiras de pedra são muito íngremes.',
+    cidade: 'Ouro Preto',
+    materia: [
+      'Em Ouro Preto, o melhor jeito de passear é se perder. As ruas de pedra sobem e descem entre casarões coloniais, e a cada curva aparece mais uma igreja, com a torre recortada contra as montanhas de Minas Gerais.',
+      'Por dentro, as igrejas impressionam pelo ouro e pela arte barroca de mestres como Aleijadinho e Mestre Ataíde. A Praça Tiradentes é o coração da cidade e lembra a Inconfidência Mineira, um dos episódios mais conhecidos da história do Brasil.',
+      'A cidade também é universitária e animada, com repúblicas de estudantes, bares e festas. Com dois ou três dias, dá para juntar Ouro Preto, Mariana e outros pontos da Estrada Real, numa viagem que mistura história, comida mineira e paisagem.',
+    ],
+  },
+  {
+    id: 'paraty',
+    nome: 'Paraty',
+    lugar: 'Paraty, RJ',
+    regiao: 'Sudeste',
+    tags: ['Praias', 'Cultura', 'Casal'],
+    icone: 'boat-outline',
+    chamada: 'Centro histórico colonial, mar verde-esmeralda e passeio de escuna entre ilhas.',
+    resumo:
+      'Paraty junta um dos centros históricos mais bem conservados do Brasil com uma baía cheia de ilhas e praias. O entorno, com a Mata Atlântica e as cachoeiras da serra, completa o roteiro.',
+    fazer: [
+      'Passear a pé pelo centro histórico, sem carros',
+      'Passeio de escuna pelas ilhas e praias da baía',
+      'Cachoeiras e alambiques no caminho da serra',
+      'Trindade e as piscinas naturais, um pouco mais ao sul',
+    ],
+    epoca: 'O ano todo. O inverno é mais seco; o verão é a época das praias.',
+    dica: 'Na maré cheia, algumas ruas do centro alagam de propósito: é o jeito antigo de limpá-las.',
+    cidade: 'Paraty',
+    materia: [
+      'As ruas de pedra irregular de Paraty foram feitas para carroças e pés descalços, e até hoje o centro histórico é só de pedestres. Casarões brancos com portas e janelas coloridas, igrejas simples e lojinhas de artesanato fazem da cidade um passeio a cada passo.',
+      'O mar é a outra metade da viagem. Escunas saem do cais todos os dias para uma volta pela baía, com paradas em ilhas e praias de água calma, boas para nadar e mergulhar. Mais ao sul, a vila de Trindade tem praias de onda e piscinas naturais entre as pedras.',
+      'Na serra, estradas antigas levam a cachoeiras e a alambiques de cachaça, uma tradição da região. É um destino que agrada casal e família, e que combina bem com Angra dos Reis e Ilha Grande num roteiro maior.',
+    ],
+  },
+  {
+    id: 'jeri',
+    nome: 'Jericoacoara',
+    lugar: 'Jijoca de Jericoacoara, CE',
+    regiao: 'Nordeste',
+    tags: ['Praias', 'Dunas', 'Aventura'],
+    icone: 'sunny-outline',
+    chamada: 'Vila de areia, lagoas de água morna e o pôr do sol mais aplaudido do Brasil.',
+    resumo:
+      'Jericoacoara é uma vila de ruas de areia dentro de um parque nacional, no litoral oeste do Ceará. É famosa pelo vento (ótimo para kitesurf), pelas lagoas e pelo pôr do sol na duna.',
+    fazer: [
+      'Pôr do sol na Duna do Pôr do Sol',
+      'Caminhar até a Pedra Furada na maré baixa',
+      'Lagoa do Paraíso e Lagoa Azul, com redes dentro da água',
+      'Aulas de kitesurf e windsurf',
+    ],
+    epoca: 'De julho a dezembro é a época do vento; de janeiro a junho as lagoas ficam mais cheias.',
+    dica: 'Confira a tábua de marés antes de ir à Pedra Furada: com a maré alta, o caminho fecha.',
+    cidade: 'Jijoca de Jericoacoara',
+    materia: [
+      'Em Jericoacoara, ninguém anda de sapato. As ruas são de areia, as pousadas ficam entre coqueiros e o dia gira em torno do mar, do vento e das lagoas. Chegar já é uma aventura: o último trecho é feito em veículos próprios para andar nas dunas.',
+      'No fim da tarde, quase todo mundo sobe a Duna do Pôr do Sol para ver o sol sumir no mar, e é comum o público aplaudir. Durante o dia, os passeios levam à Pedra Furada, um arco de rocha na beira da praia, e às lagoas da região, onde as redes ficam penduradas dentro da água morna.',
+      'O vento constante transformou Jeri num dos lugares preferidos do mundo para kitesurf. Para quem nunca praticou, há escolas na vila. À noite, a praça e as ruas se enchem de restaurantes, música e forró.',
+    ],
+  },
+  {
+    id: 'maragogi',
+    nome: 'Maragogi e a Rota Ecológica',
+    lugar: 'Maragogi, AL',
+    regiao: 'Nordeste',
+    tags: ['Praias', 'Mergulho', 'Família'],
+    icone: 'fish-outline',
+    chamada: 'Piscinas naturais no meio do mar, água transparente e peixinhos em volta.',
+    resumo:
+      'No litoral norte de Alagoas, Maragogi é famosa pelas galés, piscinas naturais formadas pelos recifes a alguns quilômetros da costa. Perto dali, a Rota Ecológica dos Milagres tem praias calmas e vilas de pescadores.',
+    fazer: [
+      'Passeio de barco até as piscinas naturais (galés), na maré baixa',
+      'Snorkel entre os recifes e os peixes coloridos',
+      'Praias de Antunes e Barra Grande',
+      'Rota Ecológica de São Miguel dos Milagres e o peixe-boi de Porto de Pedras',
+    ],
+    epoca: 'De setembro a março, com menos chuva. Os passeios dependem da maré baixa.',
+    dica: 'Use protetor solar que não agride os corais e não pise nem toque nos recifes.',
+    cidade: 'Maragogi',
+    materia: [
+      'O mar de Maragogi muda de cor ao longo do dia, do verde ao azul-turquesa. A alguns quilômetros da praia, quando a maré baixa, os recifes formam piscinas naturais de água clara e morna, cheias de peixes, que dá para ver só de máscara e snorkel.',
+      'Os barcos saem cedo e voltam antes de a maré subir. Em terra, as praias de Antunes e Barra Grande são tranquilas, com coqueirais e bancos de areia. Um pouco ao sul, a Rota Ecológica de São Miguel dos Milagres reúne pousadas charmosas e vilas de pescadores.',
+      'Em Porto de Pedras, um projeto de conservação cuida do peixe-boi-marinho, um dos animais mais ameaçados do litoral brasileiro, e é possível conhecer o trabalho. É um destino para descansar, ideal para família e casal.',
+    ],
+  },
+  {
+    id: 'pantanal',
+    nome: 'Pantanal',
+    lugar: 'Poconé, MT e Miranda, MS',
+    regiao: 'Centro-Oeste',
+    tags: ['Natureza', 'Aventura', 'Família'],
+    icone: 'paw-outline',
+    chamada: 'A maior planície alagada do mundo e a melhor chance de ver uma onça-pintada.',
+    resumo:
+      'O Pantanal se espalha por Mato Grosso e Mato Grosso do Sul e é um dos lugares do planeta com mais vida selvagem à vista: jacarés, capivaras, araras, tuiuiús e, com sorte, a onça-pintada.',
+    fazer: [
+      'Safári fotográfico pela Estrada Transpantaneira (MT)',
+      'Passeio de barco para ver onças às margens dos rios',
+      'Cavalgada e pesca esportiva nas fazendas pantaneiras',
+      'Focagem noturna para ver os animais da noite',
+    ],
+    epoca: 'De julho a outubro, na seca, os animais se juntam perto da água e são mais fáceis de ver.',
+    dica: 'Vá com guia local credenciado e respeite a distância dos animais.',
+    cidade: 'Poconé',
+    materia: [
+      'No Pantanal, a natureza não se esconde. Logo nas primeiras horas é comum cruzar com jacarés tomando sol, capivaras em família e bandos de araras e tuiuiús, a ave símbolo da região. A planície, que enche na época das chuvas e seca no inverno, reúne uma das maiores concentrações de animais das Américas.',
+      'A grande estrela é a onça-pintada. Nos rios da região de Porto Jofre, no fim da Transpantaneira, barcos com guias experientes encontram as onças com frequência na beira d\'água, numa experiência que atrai fotógrafos do mundo todo.',
+      'A hospedagem fica em fazendas e pousadas pantaneiras, com comida caseira, cavalgadas e passeios ao amanhecer e ao anoitecer, quando os bichos estão mais ativos. É uma viagem de natureza para todas as idades, desde que feita com respeito e com guia.',
+    ],
+  },
 ];
 
 export const AVENTURAS = [
@@ -476,13 +676,15 @@ export const DICAS = [
   'Contrate guias e empresas locais e cuide da natureza: não deixe nada além de pegadas',
 ];
 
-// Fotos do servidor (Wikipédia/Commons com crédito). Guardadas no aparelho durante o uso do app.
+// Fotos do servidor (Wikipédia/Commons com crédito, salvas no servidor do Realyz). Guardadas no
+// aparelho por 10 min: o servidor vai somando fotos novas na galeria e as que faltavam chegam depois.
 let fotosGuardadas = null;
+let fotosAte = 0;
 export async function fotosViagens() {
-  if (fotosGuardadas) return fotosGuardadas;
+  if (fotosGuardadas && Date.now() < fotosAte) return fotosGuardadas;
   try {
     const r = await api('GET', '/viagens/fotos', undefined, {});
-    if (r && typeof r === 'object' && Object.values(r).some(Boolean)) fotosGuardadas = r;
+    if (r && typeof r === 'object' && Object.values(r).some(Boolean)) (fotosGuardadas = r), (fotosAte = Date.now() + 10 * 60000);
     return r || {};
   } catch (e) {
     return {};
