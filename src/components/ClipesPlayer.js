@@ -24,10 +24,35 @@ if (Platform.OS !== 'web') {
 const OURO = '#F5C542';
 const SITE = 'realyz.com.br';
 
+// Diário do clipe (para achar a pausa sozinha perto de 1 minuto na tela cheia): guarda os últimos
+// acontecimentos do player e, quando o clipe para sem ninguém tocar, manda ao servidor
+// (POST /app/erro, arquivo data/erros-app.log). No máximo 5 envios por abertura do app.
+const diario = [];
+const diarioT0 = Date.now();
+export function anotarClipe(txt) {
+  diario.push(`${((Date.now() - diarioT0) / 1000).toFixed(1)}s ${txt}`);
+  if (diario.length > 80) diario.shift();
+}
+let diarioEnvios = 0;
+function mandarDiario(motivo) {
+  if (Platform.OS === 'web' || diarioEnvios >= 5) return;
+  diarioEnvios += 1;
+  try {
+    const { API_URL } = require('../api');
+    const { CURRENT_BUILD } = require('../updates');
+    if (!API_URL) return;
+    fetch(`${API_URL}/app/erro`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ build: CURRENT_BUILD, aparelho: `${Platform.constants && Platform.constants.Model} Android ${Platform.Version}`, texto: `clipe-diag ${motivo}\n${diario.join('\n')}` }),
+    }).catch(() => {});
+  } catch (e) {}
+}
+
 // Vídeo do YouTube pela API oficial do player (IFrame API): avisa quando o clipe acaba.
 // Onde cada clipe parou (segundos): minimizou ou trocou de player, volta do mesmo ponto.
 const parouEm = new Map();
-function VideoYoutube({ videoId, onFim }) {
+function VideoYoutube({ videoId, onFim, suspenso = false }) {
   const fim = useRef(onFim);
   fim.current = onFim;
   const [inicio, setInicio] = useState(() => Math.max(0, Math.floor(parouEm.get(videoId) || 0)));
@@ -95,16 +120,51 @@ function VideoYoutube({ videoId, onFim }) {
   };
   useEffect(() => pararRetomada, []);
   useEffect(() => {
+    anotarClipe(`player abriu ${videoId} (g${geracao}, início ${inicio}s)`);
+    let sub = null;
+    if (Platform.OS !== 'web') {
+      try {
+        sub = require('react-native').AppState.addEventListener('change', (st) => anotarClipe(`app ${st}`));
+      } catch (e) {}
+    }
+    return () => {
+      anotarClipe(`player fechou ${videoId}`);
+      sub && sub.remove && sub.remove();
+    };
+  }, [videoId, geracao]);
+  // Site: o MESMO player do YouTube toca a fila inteira (troca o clipe com loadVideoById). Criar um
+  // player novo a cada clipe fazia o navegador segurar o próximo enquanto a aba do Realyz estava
+  // escondida: a música só começava quando a pessoa voltava para a aba.
+  const [srcInicial] = useState(() => ({ videoId, auto: suspenso ? 0 : 1 }));
+  const noPlayer = useRef(videoId); // clipe que está carregado no player
+  const suspensoRef = useRef(suspenso);
+  suspensoRef.current = suspenso;
+  const mandar = (func, args = []) => {
+    try {
+      frame.current && frame.current.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    } catch (e) {}
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    if (suspenso) return void mandar('pauseVideo'); // comercial do Realyz por cima: o clipe espera
+    if (noPlayer.current !== videoId) {
+      noPlayer.current = videoId;
+      mandar('loadVideoById', [{ videoId, startSeconds: Math.max(0, Math.floor(parouEm.get(videoId) || 0)) }]);
+    } else mandar('playVideo');
+  }, [videoId, suspenso]);
+  useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     // No site: o iframe do YouTube manda o estado do player por mensagem (0 = acabou).
     const ouvir = (ev) => {
       if (!/youtube(-nocookie)?\.com$/.test(String(ev.origin || '').replace(/^https?:\/\/(www\.)?/, ''))) return;
       try {
         const d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+        // Player pronto: se não tem comercial por cima, toca (o primeiro clipe pode ter vindo com o comercial).
+        if (d && d.event === 'onReady' && !suspensoRef.current) mandar('playVideo');
         const estado = d && (d.event === 'onStateChange' ? d.info : d.info && d.info.playerState);
         if (d && d.info && typeof d.info.currentTime === 'number') parouEm.set(videoId, d.info.currentTime);
         if (estado === 0) (parouEm.delete(videoId), fim.current && fim.current());
-        if (estado === 2 && devoVoltar())
+        if (estado === 2 && !suspensoRef.current && devoVoltar())
           setTimeout(() => {
             try {
               frame.current.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
@@ -151,9 +211,8 @@ function VideoYoutube({ videoId, onFim }) {
   }, [videoId]);
   if (Platform.OS === 'web') {
     const origem = typeof window !== 'undefined' ? window.location.origin : `https://${SITE}`;
-    const src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&fs=0&enablejsapi=1${inicio ? `&start=${inicio}` : ''}&origin=${encodeURIComponent(origem)}`;
+    const src = `https://www.youtube.com/embed/${encodeURIComponent(srcInicial.videoId)}?autoplay=${srcInicial.auto}&playsinline=1&rel=0&modestbranding=1&fs=0&enablejsapi=1${inicio ? `&start=${inicio}` : ''}&origin=${encodeURIComponent(origem)}`;
     return React.createElement('iframe', {
-      key: videoId,
       ref: frame,
       src,
       // Sem a tela cheia do próprio YouTube (o botão dele confundia com o nosso): a tela cheia é a do Realyz.
@@ -180,15 +239,18 @@ if(s===1&&t>1){preso=Math.abs(t-ult)<0.3?preso+2:0;}else preso=0;ult=t;
 carregando=s===3?carregando+2:0;
 if(preso>=24||carregando>=20){preso=0;carregando=0;rn('travou');}}catch(x){}},2000);},
 onError:function(e){rn('erro:'+e.data);},
-onStateChange:function(e){if(e.data===0)rn('fim');if(e.data===1)rn('tocando');if(e.data===2)rn('pausa');}}});}
+onStateChange:function(e){rn('estado:'+e.data);if(e.data===0)rn('fim');if(e.data===1)rn('tocando');if(e.data===2)rn('pausa');}}});}
+document.addEventListener('visibilitychange',function(){rn('pagina:'+document.visibilityState);});
+window.addEventListener('blur',function(){rn('pagina:sem-foco');});
+window.addEventListener('pagehide',function(){rn('pagina:escondida');});
 </script></body></html>`;
   return (
     <View style={{ flex: 1 }} onTouchStart={() => ((ultimoToque.current = Date.now()), pararRetomada())}>
     <WebView
       ref={web}
       key={`${videoId}-${geracao}`}
-      onRenderProcessGone={recarregar}
-      onContentProcessDidTerminate={recarregar}
+      onRenderProcessGone={() => (anotarClipe('navegador do clipe caiu'), mandarDiario('navegador caiu'), recarregar())}
+      onContentProcessDidTerminate={() => (anotarClipe('navegador do clipe caiu (ios)'), recarregar())}
       source={{ html, baseUrl: `https://${SITE}` }}
       style={{ flex: 1, backgroundColor: '#000' }}
       allowsInlineMediaPlayback
@@ -198,6 +260,13 @@ onStateChange:function(e){if(e.data===0)rn('fim');if(e.data===1)rn('tocando');if
       onMessage={(e) => {
         const m = String(e.nativeEvent.data || '');
         if (m.startsWith('t:')) return void parouEm.set(videoId, parseFloat(m.slice(2)) || 0);
+        if (m !== 'tocando' && m !== 'pausa' && m !== 'fim') anotarClipe(`yt ${m} em ${Math.round(parouEm.get(videoId) || 0)}s`);
+        if (m === 'pausa') {
+          const toque = Date.now() - ultimoToque.current;
+          anotarClipe(`pausa em ${Math.round(parouEm.get(videoId) || 0)}s (último toque há ${Math.round(toque / 1000)}s)`);
+          // Pausou sem a pessoa tocar: manda o diário daqui a 10 s (já com o que a retomada fez).
+          if (toque > 2500) setTimeout(() => mandarDiario('pausou sozinho'), 10000);
+        }
         if (m === 'fim') (parouEm.delete(videoId), fim.current && fim.current());
         if (m === 'travou') return void recarregar();
         if (m.startsWith('erro:')) {
@@ -431,6 +500,12 @@ export function ClipesFloat({ bottom = 150 }) {
   const rotSite = PIP.useVideoRotate(Platform.OS === 'web' && clipeNaJanela, { celularNoSite: true });
   const rotCel = PIP.useGiroSoDoClipe(Platform.OS !== 'web' && clipeNaJanela);
   const rot = Platform.OS === 'web' ? rotSite : rotCel;
+  // Diário: o que muda na janela do clipe (tela cheia, minimizado, parado pelo app...).
+  useEffect(() => {
+    if (ab.indice == null) return;
+    anotarClipe(`janela: cheia=${!!rot.full} mini=${mini} parado=${parado} grande=${grande} comercial=${comercial}`);
+    if (parado) setTimeout(() => mandarDiario('o app parou o clipe'), 1500);
+  }, [!!rot.full, mini, parado, grande, comercial]);
   useEffect(() => {
     setI(ab.indice);
     setGrande(false);
@@ -457,7 +532,10 @@ export function ClipesFloat({ bottom = 150 }) {
       premium = require('../music').planInfo().on;
     } catch (e) {}
     clipesDesdeComercial += 1;
-    if (!premium && clipesDesdeComercial >= 3) {
+    // Site com a aba escondida (a pessoa em outra aba): ninguém veria o comercial e o navegador atrasa
+    // a contagem. Ele fica para o próximo clipe com a aba à vista.
+    const abaEscondida = Platform.OS === 'web' && typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    if (!premium && clipesDesdeComercial >= 3 && !abaEscondida) {
       clipesDesdeComercial = 0;
       setComercial(true);
     } else setComercial(false);
@@ -630,7 +708,18 @@ export function ClipesFloat({ bottom = 150 }) {
     ]);
   };
   const naColecao = (state.clipesColecoes || []).some((k) => k.id !== 'fav' && k.itens.some((x) => x.id === c.id));
-  const video = comercial ? (
+  const video =
+    Platform.OS === 'web' && !parado ? (
+      // Site: o player do YouTube fica sempre montado (o comercial entra por cima e o clipe espera).
+      <View style={{ flex: 1 }}>
+        <VideoYoutube videoId={c.videoId} onFim={proximo} suspenso={comercial} />
+        {comercial ? (
+          <View style={StyleSheet.absoluteFill}>
+            <ComercialRealyz key={`c${i}-${ab.n}`} grande={grande} onFim={() => setComercial(false)} />
+          </View>
+        ) : null}
+      </View>
+    ) : comercial ? (
     <ComercialRealyz key={`c${i}-${ab.n}`} grande={grande} onFim={() => setComercial(false)} />
   ) : parado ? (
     <TouchableOpacity onPress={() => setParado(false)} activeOpacity={0.9} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' }} accessibilityLabel={`Tocar ${c.title}`}>
