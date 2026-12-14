@@ -133,7 +133,7 @@ export default function NegociosScreen({ explore, navigate }) {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen>
         {abas}
-        <SearchBar value={q} onChangeText={(t) => (setQ(t), !t && setBuscou(''))} onSubmit={setBuscou} placeholder="Buscar imóvel, carro, máquina, sócio ou cidade" voicePrompt="O que você procura em Negócios?" />
+        <SearchBar value={q} onChangeText={(t) => (setQ(t), !t && setBuscou(''))} onSubmit={setBuscou} placeholder="Buscar imóvel, carro, sócio…" voicePrompt="O que você procura em Negócios?" />
         {busca ? (
           <>
             <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 8 }}>{list.length ? `${list.length} anúncio(s) com "${busca}" em imóveis, veículos e máquinas` : `Nenhum anúncio com "${busca}" em Negócios.`}</Text>
