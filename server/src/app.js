@@ -23,6 +23,8 @@ import turbinarRoutes from './routes/turbinar.js';
 import servicesRoutes from './routes/services.js';
 import eventosRoutes from './routes/eventos.js';
 import musicasRoutes from './routes/musicas.js';
+import cursosRoutes from './routes/cursos.js';
+import { makeCursos } from './cursos.js';
 import livesRoutes from './routes/lives.js';
 import transporteRoutes from './routes/transporte.js';
 import hospedagemRoutes from './routes/hospedagem.js';
@@ -231,6 +233,8 @@ export function createApp(cfg) {
   deps.edicao = makeEdicao({ db, cfg, wallet, hub, ff: deps.ff });
   // Acervo livre (músicas gratuitas e perfis dos artistas, só no servidor).
   deps.acervo = makeAcervo({ db, cfg, ff: deps.ff });
+  // Realyz Cursos: Livraria Realyz (livros em domínio público), exemplos e liberação das vendas.
+  deps.cursos = makeCursos({ db, cfg, wallet: deps.wallet, hub: deps.hub, fiscal: deps.fiscal });
   deps.gravador = makeGravador({ db, cfg, hub, ff: deps.ff });
   deps.protecao = makeProtecao(deps);
   deps.inteligencia = makeInteligencia(deps);
@@ -247,7 +251,7 @@ export function createApp(cfg) {
   deps.clearLogin = (key) => attempts.delete(key);
   // Hub de Negócios e Arena Gamer (espaços de cada cliente, salas privadas e voz em grupo).
   deps.espacos = espacosRoutes(router, deps);
-  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, crescimentoRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, cotacoesRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, musicaExternaRoutes, viagensRoutes, symplaRoutes, eventosUsuarioRoutes, transporteRoutes, equipeRoutes, vitrineRoutes, veiculosRoutes].forEach((r) => r(router, deps));
+  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, crescimentoRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, cursosRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, cotacoesRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, musicaExternaRoutes, viagensRoutes, symplaRoutes, eventosUsuarioRoutes, transporteRoutes, equipeRoutes, vitrineRoutes, veiculosRoutes].forEach((r) => r(router, deps));
   // Hospedagem (hotéis, pousadas, temporada) com envio direto à FNRH.
   deps.hospedagem = hospedagemRoutes(router, deps);
   router.get('/health', () => ({ ok: true, name: 'Realyz', time: now() }), { auth: false });
@@ -307,7 +311,10 @@ export function createApp(cfg) {
       const { route, params } = found;
       const ctx = { req, res, params, query: Object.fromEntries(url.searchParams), ip: req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress };
 
-      if (route.opts.auth !== false) {
+      // auth: 'optional' = aberta, mas se vier o token a rota sabe quem é (ex.: vitrine de cursos).
+      const semTokenOpcional = route.opts.auth === 'optional' && !(req.headers.authorization || '').trim();
+      if (semTokenOpcional) ctx.roles = [];
+      if (route.opts.auth !== false && !semTokenOpcional) {
         const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
         ctx.user = authUser(token);
         if (!ctx.user) throw new HttpError(401, 'Sessão expirada. Entre de novo.', 'sem_sessao');
@@ -416,5 +423,5 @@ export function createApp(cfg) {
     if (deps.conferirRastreios && deps.freteNacional && deps.freteNacional.ligado()) deps.conferirRastreios().catch(() => {});
   }, 3600000);
   if (rastreioTimer.unref) rastreioTimer.unref();
-  return { server, db, hub, wallet, saqueLive: deps.saqueLive, privacidade: deps.privacidade, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, conferirRastreios: () => deps.conferirRastreios(), close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); clearInterval(rastreioTimer); deps.edicao.parar(); deps.acervo.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
+  return { server, db, hub, wallet, cursos: deps.cursos, saqueLive: deps.saqueLive, privacidade: deps.privacidade, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, conferirRastreios: () => deps.conferirRastreios(), close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); clearInterval(rastreioTimer); deps.edicao.parar(); deps.acervo.parar(); deps.cursos.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
 }

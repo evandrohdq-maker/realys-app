@@ -29,6 +29,7 @@ export const ROTAS_DE_COMPRA = [
   ['POST', '/entregas/pedido/:orderId'],
   ['POST', '/ofertas-fornecedor/:id/pedir'],
   ['POST', '/hospedagem/reservas'], // reservar hospedagem (o valor fica retido)
+  ['POST', '/cursos/:id/comprar'], // Realyz Cursos e Livraria (o valor fica retido 7 dias)
 ];
 const chave = (method, path) => `${method} ${path}`;
 const TRAVADAS = new Set(ROTAS_DE_COMPRA.map(([m, p]) => chave(m, p)));

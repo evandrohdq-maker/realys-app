@@ -2,6 +2,13 @@
 
 Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro de 2026.
 
+## Realyz Cursos e Livraria (publicado em 14/12/2026)
+
+- [ ] **Tarifas da GetNet** (cartão e link de pagamento) em `server/src/cursosTaxas.js` › `meios`. Pix já está sem tarifa.
+- [ ] **Consulta financeira** de todas as taxas e do orçamento do Realyz (combinada para depois).
+- [ ] Conferir no servidor que os 10 livros da Livraria baixaram (aparecem com preço, não "Em preparo").
+- [ ] Livraria completa (mais livros e editoras): próxima etapa.
+
 ## Servidor (feito em novembro de 2026)
 
 - [x] **Servidor do app** na Hetzner (ubuntu-8gb-fsn1-1, Alemanha, 8 GB, IP 91.98.12.204), em

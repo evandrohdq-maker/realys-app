@@ -10,6 +10,8 @@ import { colors, brl, soft } from '../../theme';
 import { Row, Photo, Badge } from '../../components/ui';
 import { ratingText, reviewsCount } from '../../providerInfo';
 import { SeloIlustrativa } from '../../components/Ilustrativa';
+import RealyzCursos from '../../components/RealyzCursos';
+import { serverOn } from '../../api';
 
 // Abas da aba Serviços. "Serviços" é o geral (tudo); as outras separam e destacam as funções
 // compatíveis com cada jeito de atender, sem tirar nada do geral.
@@ -60,9 +62,9 @@ const INTRO = {
   },
   cursos: {
     icon: 'library-outline',
-    title: 'Cursos e faculdades online',
-    text: 'Cursos com certificado, graduação e pós. Tudo pago e acompanhado pelo Realyz.',
-    steps: ['Escolha o curso.', 'Inscreva-se pelo Realyz com a sua carteira.', 'Assista pelo app e participe das aulas ao vivo.'],
+    title: 'Cursos, apostilas e livros',
+    text: 'Livraria Realyz, cursos e treinos de criadores verificados. Garantia de 7 dias em toda compra.',
+    steps: ['Escolha o curso ou o livro.', 'Compre pelo Realyz (Pix sem tarifa).', 'O acesso libera na hora, em Meus cursos.'],
   },
   online: {
     icon: 'videocam-outline',
@@ -244,6 +246,13 @@ const COURSE_KINDS = [
 const isFacul = (c) => /gradua|faculdade|p[óo]s-gradua/i.test(`${c.title} ${c.detail}`);
 
 export function CoursesTab({ navigate }) {
+  // Com o servidor: Realyz Cursos de verdade (Livraria, cursos, Meus cursos, Vender).
+  if (serverOn()) return <RealyzCursos navigate={navigate} />;
+  return <CoursesTabDemo navigate={navigate} />;
+}
+
+// Sem servidor (modo demonstração): os cursos ilustrativos de antes.
+function CoursesTabDemo({ navigate }) {
   const { state } = useStore();
   const [kind, setKind] = useState('todos');
   const courses = [

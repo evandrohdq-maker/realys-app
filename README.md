@@ -48,6 +48,15 @@ Tema claro, com as cores de sempre: fundo marfim, dourado de glória e azul-céu
 - **Divulgação:** o app gera a arte do show (story com a marca do artista, estilo, cidade, vídeos ao vivo, onde atende, agenda e o link para pedir orçamento). Show fechado, os dois lados se comprometem a divulgar: o artista posta 2 stories (anúncio e "é hoje") e quem contratou posta 1; o pedido mostra o que já foi postado. Boost da vitrine e story patrocinado do show em Divulgar.
 - **Onde aparece:** Artistas › Contrate para o seu evento, botão dourado no perfil e na prévia do perfil do artista, na página do artista e no player de música. Os pedidos ficam em Pedidos › Shows (e em Aguardando).
 
+**Realyz Cursos e Livraria Realyz (Serviços › Cursos):** venda de cursos, apostilas, e-books, treinos e mentorias, sem WhatsApp. Servidor em `server/src/routes/cursos.js` e `server/src/cursos.js`, tela em `src/components/RealyzCursos.js`.
+
+- **Taxas** em um lugar só: `server/src/cursosTaxas.js` (8,9% + R$ 1,99 por venda; até R$ 10, 15%; criador acima de R$ 500 mil/ano, 7,9% + R$ 1,99). Tarifa do meio de pagamento (GetNet) é somada ao valor do aluno, nunca sai da taxa do Realyz. Pix: sem tarifa. Mudar valor não precisa de APK novo.
+- **Livraria Realyz:** 10 clássicos brasileiros em domínio público (Machado de Assis, Aluísio Azevedo, Lima Barreto, José de Alencar), R$ 4,90 cada, lidos dentro do app. O servidor baixa o texto e guarda no disco (`LIVRARIA_BAIXAR`).
+- **Criador:** cria o curso (vídeos, links, PDFs), confirma que tem o direito de vender; saúde e treino pedem formação. Promessa de resultado garantido é recusada. Todo curso passa pela aprovação do administrador (aba Aprovar).
+- **Compra:** o valor fica retido 7 dias (garantia); reembolso pelo app em Meus cursos. Depois, o criador recebe o valor menos a taxa. Quem pede muitos reembolsos seguidos fica sem comprar cursos por um tempo.
+- **Exemplos:** 4 cursos marcados "Exemplo" mostram a vitrine; não são vendidos.
+- Compra segue as travas do app (biometria e compras liberadas no servidor).
+
 **Agenda do prestador (aba Agenda):** o prestador vê tudo o que tem marcado e o que já fez, num lugar só. As regras ficam em `src/agenda.js` e a tela em `src/screens/prestador/AgendaScreen.js`.
 
 - **Próximo trabalho** em destaque, com contagem ("em 2h 10min"), endereço e botão **Rota** (abre o mapa do celular). No painel **Trabalhar** tem o atalho **Minha agenda** com o próximo trabalho.

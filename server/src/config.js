@@ -49,6 +49,8 @@ export function loadConfig(overrides = {}) {
     // Acervo livre: o servidor guarda uma cópia das músicas livres (e capas) no próprio disco.
     // Em produção liga sozinho; nos testes fica desligado (sem internet).
     acervoBaixar: bool(env.ACERVO_BAIXAR, production),
+    // Livraria Realyz: baixa o texto dos livros em domínio público e guarda no próprio disco.
+    livrariaBaixar: bool(env.LIVRARIA_BAIXAR, production),
     // Buscar músicas novas no ccMixter e no Wikimedia Commons (ao ligar e uma vez por semana),
     // até o limite de faixas do acervo (para não lotar o disco).
     acervoImportar: bool(env.ACERVO_IMPORTAR, production),

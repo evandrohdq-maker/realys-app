@@ -31,6 +31,8 @@ const ORIGENS = {
   taxa_musica: 'Serviço de distribuição digital de música (download)',
   comissao_show: 'Intermediação de contratação de artista (show)',
   comissao_hospedagem: 'Intermediação de reserva de hospedagem',
+  comissao_curso: 'Intermediação de venda de curso digital (Realyz Cursos)',
+  venda_ebook: 'Venda de e-book da Livraria Realyz',
   plano: 'Plano de divulgação para empresas',
   anuncio: 'Anúncio e destaque na plataforma',
   outro: 'Serviço de intermediação digital',

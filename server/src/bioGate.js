@@ -26,6 +26,8 @@ export const ROTAS_COM_BIOMETRIA = [
   ['POST', '/negocios/leads/:id/liberar'], // pagar para liberar a conversa
   ['POST', '/negocios/plano'], // plano do anunciante
   ['POST', '/hospedagem/reservas'], // reservar hospedagem
+  ['POST', '/cursos'], // vender curso (só quem tem biometria vende)
+  ['POST', '/cursos/:id/comprar'], // comprar curso ou livro
 ];
 const chave = (method, path) => `${method} ${path}`;
 const TRAVADAS = new Set(ROTAS_COM_BIOMETRIA.map(([m, p]) => chave(m, p)));

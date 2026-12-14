@@ -2231,6 +2231,56 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS veiculos_status ON veiculos(status);
   `,
+  // Realyz Cursos: cursos, apostilas, e-books e treinos (src/cursos.js) e a Livraria Realyz
+  // (livros em domínio público, edição do próprio Realyz). Compras com garantia de 7 dias.
+  `
+  CREATE TABLE IF NOT EXISTS cursos (
+    id TEXT PRIMARY KEY,
+    criador_id TEXT NOT NULL REFERENCES users(id),
+    tipo TEXT NOT NULL,
+    categoria TEXT NOT NULL,
+    titulo TEXT NOT NULL,
+    autor TEXT NOT NULL,
+    descricao TEXT,
+    preco INTEGER NOT NULL,
+    capa TEXT,
+    cor TEXT,
+    aulas TEXT NOT NULL DEFAULT '[]',
+    arquivos TEXT NOT NULL DEFAULT '[]',
+    formacao TEXT,
+    livraria INTEGER NOT NULL DEFAULT 0,
+    exemplo INTEGER NOT NULL DEFAULT 0,
+    fonte_url TEXT,
+    licenca TEXT,
+    ano TEXT,
+    texto_ok INTEGER NOT NULL DEFAULT 0,
+    paginas INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'analise',
+    motivo TEXT,
+    vendas INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS cursos_status ON cursos(status, livraria);
+  CREATE INDEX IF NOT EXISTS cursos_criador ON cursos(criador_id);
+  CREATE TABLE IF NOT EXISTS cursos_compras (
+    id TEXT PRIMARY KEY,
+    curso_id TEXT NOT NULL REFERENCES cursos(id),
+    aluno_id TEXT NOT NULL REFERENCES users(id),
+    criador_id TEXT NOT NULL,
+    preco INTEGER NOT NULL,
+    taxa INTEGER NOT NULL,
+    tarifa_meio INTEGER NOT NULL DEFAULT 0,
+    meio TEXT NOT NULL DEFAULT 'saldo',
+    de_presente INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'retida',
+    libera_em INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS cursos_compras_aluno ON cursos_compras(aluno_id, status);
+  CREATE INDEX IF NOT EXISTS cursos_compras_libera ON cursos_compras(status, libera_em);
+  `,
 ];
 
 export function openDb(file) {
