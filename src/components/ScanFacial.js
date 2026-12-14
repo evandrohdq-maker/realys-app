@@ -7,6 +7,10 @@
 //
 // A detecção do rosto usa o ML Kit do Google, no próprio celular (nada sai do aparelho
 // nessa etapa). Se o detector não estiver disponível, cai num modo com contagem regressiva.
+//
+// IMPORTANTE (Android): no modo "video" a câmera não tira foto (o Expo só liga a captura de foto
+// no modo "picture"). Por isso a câmera fica no modo foto para procurar o rosto e fotografar, e só
+// troca para o modo vídeo na hora de gravar os 3 s, voltando depois.
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { Text } from '../responsive';
@@ -58,6 +62,10 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
   const cam = useRef(null);
   const ativo = useRef(false);
   const pronta = useRef(false); // câmera já abriu
+  const iniciou = useRef(false); // o scan já começou nesta abertura (troca de modo não recomeça)
+  const avisoPronta = useRef(null); // quem está esperando a câmera ficar pronta de novo
+  const modoAtual = useRef('picture');
+  const [modo, setModo] = useState('picture');
   const [etapa, setEtapa] = useState(0);
   const [dica, setDica] = useState('Abrindo a câmera…');
   const [certo, setCerto] = useState(false);
@@ -78,7 +86,8 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
 
   // Abriu o modal: pede a câmera e começa sozinho. Fechou: para tudo.
   useEffect(() => {
-    if (!visible) { ativo.current = false; pronta.current = false; Speech.stop(); return undefined; }
+    if (!visible) { ativo.current = false; pronta.current = false; iniciou.current = false; Speech.stop(); return undefined; }
+    modoAtual.current = 'picture'; setModo('picture');
     setErro(''); setEtapa(0); setFeitas(0); setCerto(false); setGravando(false); setDica('Abrindo a câmera…');
     (async () => {
       if (!permission || !permission.granted) {
@@ -91,12 +100,25 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
 
   const fotoRapida = () => cam.current.takePictureAsync({ quality: 0.3, shutterSound: false });
 
+  // Troca a câmera entre foto e vídeo e espera ela abrir de novo no modo novo.
+  const trocarModo = async (m) => {
+    if (modoAtual.current === m && pronta.current) return;
+    pronta.current = false;
+    const pronto = new Promise((resolve) => { avisoPronta.current = resolve; });
+    modoAtual.current = m;
+    setModo(m);
+    await Promise.race([pronto, esperar(4000)]);
+    avisoPronta.current = null;
+    await esperar(250); // a imagem estabiliza
+  };
+
   // Espera o rosto ficar na posição certa para a etapa. Retorna quando estiver certo.
   const esperarPosicao = async (e) => {
     let seguidos = 0;
+    let falhas = 0; // fotos/detecções que deram erro seguidas
     const inicio = Date.now();
     while (ativo.current) {
-      if (!FaceDetection) {
+      if (!FaceDetection || falhas >= 6) {
         // Sem detector: contagem regressiva com as instruções.
         for (let s = 4; s > 0 && ativo.current; s--) { setDica(`${e.pedido} · ${s}`); await esperar(1000); }
         return;
@@ -105,6 +127,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
       try {
         p = await fotoRapida();
         const faces = await FaceDetection.detect(p.uri, { performanceMode: 'fast', landmarkMode: 'none', contourMode: 'none', classificationMode: 'none', minFaceSize: 0.1 });
+        falhas = 0;
         if (!faces || faces.length === 0) {
           seguidos = 0; setCerto(false);
           setDica(Date.now() - inicio > 15000 ? 'Não achei seu rosto. Procure um lugar mais iluminado' : 'Posicione seu rosto no contorno');
@@ -118,7 +141,10 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
           if (seguidos >= ACERTOS_SEGUIDOS) return;
         }
       } catch (err) {
-        seguidos = 0;
+        // Antes o erro sumia em silêncio e o scan ficava parado para sempre. Agora, depois de
+        // várias falhas seguidas, cai na contagem regressiva (o servidor confere o rosto do mesmo jeito).
+        seguidos = 0; falhas += 1;
+        if (__DEV__) console.warn('[ScanFacial] detecção falhou:', err && err.message);
       } finally {
         if (p) apagar(p.uri);
       }
@@ -129,6 +155,8 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
   const capturarEtapa = async (i) => {
     const e = ETAPAS[i];
     setEtapa(i); setCerto(false); setDica(e.pedido); falar(e.pedido);
+    await trocarModo('picture'); // procurar o rosto e fotografar só funciona no modo foto
+    if (!ativo.current) return null;
     await esperar(i === 0 ? 600 : 1800); // dá tempo de ouvir / afastar
     await esperarPosicao(e);
     if (!ativo.current) return null;
@@ -138,7 +166,10 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
     if (foto.uri) apagar(foto.uri);
     setFeitas(i + 1);
 
-    setGravando(true); setDica('Segure parado… 3 segundinhos');
+    setDica('Segure parado… 3 segundinhos');
+    await trocarModo('video');
+    if (!ativo.current) return null;
+    setGravando(true);
     const v = await cam.current.recordAsync({ maxDuration: VIDEO_S });
     setGravando(false);
     if (!ativo.current || !v || !v.uri) return null;
@@ -168,8 +199,13 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
     }
   };
 
-  const aoAbrirCamera = () => { pronta.current = true; if (visible) rodar(); };
-  const tentarDeNovo = () => { setErro(''); setFeitas(0); setEtapa(0); if (pronta.current) rodar(); };
+  // A câmera avisa que abriu: na 1ª vez começa o scan; nas trocas de modo só libera quem esperava.
+  const aoAbrirCamera = () => {
+    pronta.current = true;
+    if (avisoPronta.current) { avisoPronta.current(); return; }
+    if (visible && !iniciou.current) { iniciou.current = true; rodar(); }
+  };
+  const tentarDeNovo = () => { setErro(''); setFeitas(0); setEtapa(0); if (pronta.current || modoAtual.current !== 'picture') rodar(); };
   const fechar = () => { ativo.current = false; Speech.stop(); onClose && onClose(); };
 
   const e = ETAPAS[etapa];
@@ -185,7 +221,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
 
         <View style={styles.camBox}>
           {permission && permission.granted ? (
-            <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="front" mode="video" mute onCameraReady={aoAbrirCamera} />
+            <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="front" mode={modo} mute onCameraReady={aoAbrirCamera} />
           ) : null}
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ scale: certo ? 1 : pulso }] }]}>
             <FaceGuide cor={corGuia} longe={e.fase === 'longe'} />

@@ -1,4 +1,4 @@
-// Guia em formato de rosto (oval de ovo: testa mais larga, queixo mais fino) por cima da câmera.
+// Guia em formato de rosto (testa arredondada, bochechas, mandíbula afinando e queixo) por cima da câmera.
 // Fora do rosto a imagem fica um pouco escurecida. No celular desenha com o Skia; sem ele, cai num oval simples.
 // A versão do navegador está em FaceGuide.web.js.
 import React, { useState } from 'react';
@@ -7,7 +7,7 @@ import { View, StyleSheet } from 'react-native';
 let SK = null;
 try { SK = require('@shopify/react-native-skia'); } catch (e) { SK = null; }
 
-export const ROSTO = 'M50,4 C78,4 94,27 94,58 C94,92 77,121 50,126 C23,121 6,92 6,58 C6,27 22,4 50,4 Z';
+export const ROSTO = 'M50,3 C74,3 89,19 90,45 C91,63 88,80 82,93 C75,108 66,119 58,123 C53,125.5 47,125.5 42,123 C34,119 25,108 18,93 C12,80 9,63 10,45 C11,19 26,3 50,3 Z';
 
 export default function FaceGuide({ cor = '#FFFFFF', longe = false, escala = 1 }) {
   const [box, setBox] = useState(null);
