@@ -4,10 +4,11 @@
 //
 // Para não pesar o servidor:
 //   - o aparelho continua sendo o principal (as telas leem e gravam no aparelho, como antes);
-//   - cada parte sobe só quando muda, agrupada (espera 10 s sem mexer) e só se mudou de verdade;
+//   - cada parte sobe só quando muda, agrupada (espera 3 s sem mexer) e só se mudou de verdade;
+//   - ao fechar ou minimizar o app (ou sair da aba do site) sobe na hora o que estava esperando;
 //   - caches que vêm do servidor (acervo, faixas, exemplos) não sobem;
 //   - para saber se outro aparelho mudou algo, pergunta só as versões (poucos bytes), no máximo a cada
-//     2 minutos, ao abrir e ao voltar para o app; baixa só a parte que mudou.
+//     30 segundos, ao abrir e ao voltar para o app; baixa só a parte que mudou.
 // Foto, áudio e vídeo nunca entram aqui (já ficam no servidor de mídia; aqui vai só o endereço).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, serverOn } from './api';
@@ -90,7 +91,7 @@ AsyncStorage.setItem = (k, v, ...rest) => {
 };
 function agendar() {
   if (timer) clearTimeout(timer);
-  timer = setTimeout(enviar, 10000);
+  timer = setTimeout(enviar, 3000);
 }
 async function enviar() {
   timer = null;
@@ -116,13 +117,21 @@ async function enviar() {
   if (pendentes.size) setTimeout(agendar, 60000);
 }
 
+// Fechou ou minimizou: sobe já o que estava esperando os 3 s.
+export function enviarBackupJa() {
+  if (!pendentes.size) return;
+  if (timer) clearTimeout(timer);
+  timer = null;
+  enviar();
+}
+
 // Ao entrar (e de tempos em tempos): baixa o que outro aparelho mudou; sobe o que só existe aqui.
 let ultimaConferencia = 0;
 let conferindo = false;
 export async function conferirBackup(user, { forcar = false } = {}) {
   const id = user && user.serverId;
   if (!id || !serverOn()) return;
-  if (conferindo || (!forcar && conta === id && Date.now() - ultimaConferencia < 120000)) return;
+  if (conferindo || (!forcar && conta === id && Date.now() - ultimaConferencia < 30000)) return;
   conferindo = true;
   ultimaConferencia = Date.now();
   try {

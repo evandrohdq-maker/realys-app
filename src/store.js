@@ -10,7 +10,7 @@ import React, { createContext, useContext, useReducer, useEffect, useRef } from 
 import { unitPriceOf } from './supplierShop';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 // Backup da conta (antes de qualquer módulo gravar no aparelho): CRM, músicas, shows... vão para a conta.
-import { conferirBackup } from './backupConta';
+import { conferirBackup, enviarBackupJa } from './backupConta';
 import { checkText, claimOf } from './lm/factCheck';
 import * as SecureStore from 'expo-secure-store';
 import * as D from './data';
@@ -2505,20 +2505,31 @@ export function StoreProvider({ children }) {
   const syncTimer = useRef(null);
   const srvAt = useRef(0); // última versão do servidor que este aparelho já tem
   const pending = useRef(false); // alteração deste aparelho esperando para subir
+  const subirAgora = useRef(null); // sobe já o que está esperando (ao fechar ou minimizar)
+  const syncKeyRef = useRef(null);
+  // Marca guardada no aparelho: qual versão da conta ele tem e se ficou alteração sem subir.
+  const marcarSync = (m) => {
+    if (syncKeyRef.current) AsyncStorage.setItem(syncKeyRef.current, JSON.stringify(m)).catch(() => {});
+  };
   const [profileReady, setProfileReady] = React.useState(null);
   useEffect(() => {
     if (!profileKey) return;
     profileLoaded.current = null;
     syncBase.current = null;
     setProfileReady(null);
-    let localAt = 0;
     let localData = null;
+    let marca = null; // { srvAt, pend }: a versão da conta que este aparelho tem e se ficou algo sem subir
     let alive = true;
-    AsyncStorage.getItem(profileKey)
-      .then((raw) => {
+    syncKeyRef.current = profileKey + '.sync';
+    Promise.all([AsyncStorage.getItem(profileKey), AsyncStorage.getItem(profileKey + '.sync')])
+      .then(([raw, rawMarca]) => {
+        try {
+          marca = rawMarca ? JSON.parse(rawMarca) : null;
+        } catch (e) {
+          marca = null;
+        }
         if (!raw) return;
         const data = JSON.parse(raw);
-        localAt = data._at || 0;
         localData = data;
         dispatch({ type: 'LOAD_PROFILE', data });
       })
@@ -2526,9 +2537,22 @@ export function StoreProvider({ children }) {
       .then(() => (canSync(state.user) ? pullProfile().catch(() => null) : null))
       .then((srv) => {
         if (!alive) return;
-        // Aparelho com perfil salvo antes desta versão (sem data): vale o lado mais preenchido.
-        const serverWins = srv && srv.data && (localAt ? srv.updatedAt > localAt : richness(srv.data) >= richness(localData));
+        // A conta é a verdade. O que está no aparelho só vale se este aparelho mudou alguma coisa que
+        // não chegou a subir E a conta não mudou desde então (ninguém mexeu no site ou em outro celular).
+        // Antes valia a hora do último salvamento no aparelho, que muda a toda hora (até ao chegar
+        // mensagem): a cópia velha do aparelho sempre "ganhava" e subia por cima do que foi feito no site.
+        let serverWins = false;
+        if (srv && srv.data) {
+          if (marca && typeof marca.srvAt === 'number') {
+            const contaMudou = (srv.updatedAt || 0) > marca.srvAt;
+            serverWins = contaMudou || !marca.pend;
+          } else {
+            // Aparelho de antes desta versão: fica a conta, a não ser que ela esteja vazia e o aparelho não.
+            serverWins = !(richness(srv.data) === 0 && richness(localData) > 0);
+          }
+        }
         if (srv && srv.updatedAt) srvAt.current = srv.updatedAt;
+        if (serverWins) marcarSync({ srvAt: srvAt.current, pend: false });
         // Coleções (de clipes e de salvos) feitas neste aparelho que ainda não chegaram na conta não se
         // perdem: juntam com as da conta (pelo id).
         const juntar = (dosrv, daqui) => {
@@ -2564,6 +2588,7 @@ export function StoreProvider({ children }) {
     const json = JSON.stringify(data);
     if (syncBase.current === 'servidor') {
       syncBase.current = json; // acabou de vir do servidor: nada para subir
+      marcarSync({ srvAt: srvAt.current, pend: false });
       return;
     }
     if (syncBase.current === json) return;
@@ -2575,7 +2600,10 @@ export function StoreProvider({ children }) {
     }
     clearTimeout(syncTimer.current);
     pending.current = true;
-    syncTimer.current = setTimeout(async () => {
+    // Fica marcado no aparelho que há alteração para subir (se o app fechar antes, sobe na próxima vez).
+    marcarSync({ srvAt: srvAt.current, pend: true });
+    const rodar = async () => {
+      subirAgora.current = null;
       const fotos = await uploadLocalPhotos(data.myProfile);
       if (fotos) {
         // As fotos viraram endereço do servidor: atualiza e a próxima rodada sobe com elas.
@@ -2614,14 +2642,20 @@ export function StoreProvider({ children }) {
           dispatch({ type: 'LOAD_PROFILE', data: subir });
         }
       } catch (e) {}
-      pushProfile(subir)
+      return pushProfile(subir)
         .then((r) => {
           syncBase.current = jsonSubir;
           if (r && r.updatedAt) srvAt.current = r.updatedAt;
+          marcarSync({ srvAt: srvAt.current, pend: false });
         })
         .catch(() => {})
         .finally(() => (pending.current = false));
-    }, 2500);
+    };
+    subirAgora.current = () => {
+      clearTimeout(syncTimer.current);
+      return rodar();
+    };
+    syncTimer.current = setTimeout(rodar, 1500);
   }, [profileReady, state.autoHorario, state.extraPerfil, state.etiquetas, state.mural, state.myGallery, state.gamer, state.storyArchive, state.myStories, state.savedReels, state.savedPosts, state.colecoes, state.enderecos, state.clipesColecoes, state.chatLists, state.chatMeta, state.myProfile, state.privacy, state.creations, state.myPage, state.userPages, state.followingPages, state.myBusiness, state.agenda, state.workHours, state.agendaRemind]);
   // Conta real: o que eu publico (post na Community e story) vai para o servidor, para os amigos verem.
   // Só o que foi publicado nesta sessão (os exemplos e o que já estava salvo não sobem).
@@ -2652,7 +2686,7 @@ export function StoreProvider({ children }) {
     if (!profileReady || !canSync(state.user)) return undefined;
     let busy = false;
     const check = () => {
-      conferirBackup(state.user); // o que fica no aparelho (CRM, músicas, shows...): no máximo a cada 2 min
+      conferirBackup(state.user); // o que fica no aparelho (CRM, músicas, shows...): no máximo a cada 30 s
       if (busy || pending.current) return;
       busy = true;
       pullProfile(srvAt.current)
@@ -2660,18 +2694,30 @@ export function StoreProvider({ children }) {
           if (!srv || srv.igual || !srv.data || !(srv.updatedAt > srvAt.current) || pending.current) return;
           srvAt.current = srv.updatedAt;
           syncBase.current = 'servidor';
+          marcarSync({ srvAt: srvAt.current, pend: false });
           dispatch({ type: 'LOAD_PROFILE', data: srv.data });
         })
         .catch(() => {})
         .finally(() => (busy = false));
     };
+    // Ao fechar ou minimizar (app) e ao sair ou esconder a aba (site): sobe na hora o que estava
+    // esperando, para o outro lado já abrir com a versão nova.
+    const fechar = () => {
+      enviarBackupJa();
+      if (subirAgora.current) subirAgora.current();
+    };
     conferirBackup(state.user, { forcar: true });
-    const t = setInterval(() => appVisivel() && check(), 60000);
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+    const t = setInterval(() => appVisivel() && check(), 20000);
+    const sub = AppState.addEventListener('change', (st) => (st === 'active' ? (conferirBackup(state.user, { forcar: true }), check()) : fechar()));
     const web = Platform.OS === 'web' && typeof window !== 'undefined';
-    const vis = () => typeof document !== 'undefined' && document.visibilityState === 'visible' && check();
+    const vis = () => {
+      if (typeof document === 'undefined') return;
+      if (document.visibilityState === 'visible') check();
+      else fechar();
+    };
     if (web) {
       window.addEventListener('focus', check);
+      window.addEventListener('pagehide', fechar);
       document.addEventListener('visibilitychange', vis);
     }
     return () => {
@@ -2679,6 +2725,7 @@ export function StoreProvider({ children }) {
       sub && sub.remove && sub.remove();
       if (web) {
         window.removeEventListener('focus', check);
+        window.removeEventListener('pagehide', fechar);
         document.removeEventListener('visibilitychange', vis);
       }
     };
