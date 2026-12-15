@@ -38,6 +38,7 @@ import ClassifyModal, { TagLine, LISTAS_PADRAO } from './ClassifyModal';
 import EmojiBar, { EmojiButton } from './EmojiBar';
 import { aCada } from '../ritmo';
 import { CartaoPlanos, EnviarPlanos } from './InternetKit';
+import { IniciarAuditoria } from './AuditoriaVoz';
 import Petalas from './Petalas';
 import { ConcluirNaMensagem } from './RelatorioServico';
 import { lerLinkConcluir } from '../relatorioServico';
@@ -105,6 +106,11 @@ export default function ChatServidor() {
   }, [open && open.userId]);
 
   const load = () => open && api('GET', `/messages/${open.userId}`).then(setMsgs).catch(() => {});
+  // Operadora de internet: botões de mandar planos e de auditoria (só se ela vende internet pelo Realyz).
+  const [internetOp, setInternetOp] = useState(null);
+  useEffect(() => {
+    if (open && state.user && (state.user.roles || []).includes('empresa') && internetOp === null) api('GET', '/internet/vendedor').then(setInternetOp).catch(() => setInternetOp(false));
+  }, [open && open.userId]);
   // Espaço da conversa (fotos e vídeos): passou do limite, aparece o aviso com a data da limpeza.
   const [espaco, setEspaco] = useState(null);
   const verEspaco = () => open && api('GET', `/conversations/${open.userId}/espaco`).then(setEspaco).catch(() => {});
@@ -514,7 +520,7 @@ export default function ChatServidor() {
                       <Ionicons name="image-outline" size={22} color={colors.text} />
                     </TouchableOpacity>
                   ) : null}
-                  {state.user && (state.user.roles || []).includes('empresa') && !amigos ? <EnviarPlanos toId={open.userId} compacto onSent={load} /> : null}
+                  {internetOp && internetOp.planos && !amigos ? <><EnviarPlanos toId={open.userId} compacto onSent={load} />{internetOp.auditoria ? <IniciarAuditoria clienteId={open.userId} compacto onFim={load} /> : null}</> : null}
                   <EmojiButton open={emojis} onPress={() => setEmojis((v) => !v)} />
                   {amigos ? (
                     <TouchableOpacity onPress={mais} style={st.tool} accessibilityLabel="Mais: anexar arquivo">

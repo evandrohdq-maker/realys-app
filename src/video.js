@@ -514,6 +514,59 @@ export async function watchLive(liveId, onStream, onState) {
   return { pc, stop: () => closeAll(pc, null, resource, w.token) };
 }
 
+// ---------- Ligação de auditoria (venda de internet) ----------
+// Só voz, passando pelo servidor de vídeo (para o Realyz gravar): manda a própria voz (WHIP) e ouve a do
+// outro lado (WHEP). A voz do outro pode demorar uns segundos para chegar: tenta ouvir de novo até conseguir.
+export async function vozAuditoria({ whip, whep, tokenEnvio, tokenOuvir, iceServers, onRemote, onState }) {
+  if (!webrtcOk()) throw videoErr('sem_webrtc', 'Este aparelho não faz ligações pelo Realyz. Atualize o app.');
+  const stream = await openCamera({ audioOnly: true });
+  const pc = new RTC.RTCPeerConnection({ iceServers });
+  stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+  let envio = null;
+  try {
+    envio = await negotiate(pc, whip, tokenEnvio);
+  } catch (e) {
+    closeAll(pc, stream);
+    throw e;
+  }
+  if (onState) pc.addEventListener('connectionstatechange', () => onState(pc.connectionState));
+  let parado = false;
+  let pc2 = null;
+  let ouvido = null;
+  let audio = null;
+  const tocar = (st) => {
+    if (onRemote) onRemote(st);
+    // No site o som do outro lado precisa de um elemento de áudio; no celular toca sozinho.
+    if (typeof Audio !== 'undefined' && typeof document !== 'undefined') {
+      try { audio = new Audio(); audio.srcObject = st; audio.play().catch(() => {}); } catch (e) {}
+    }
+  };
+  const ouvir = async (tentativa = 0) => {
+    if (parado) return;
+    pc2 = new RTC.RTCPeerConnection({ iceServers });
+    pc2.addTransceiver('audio', { direction: 'recvonly' });
+    pc2.addEventListener('track', (e) => e.streams && e.streams[0] && tocar(e.streams[0]));
+    try {
+      ouvido = await negotiate(pc2, whep, tokenOuvir);
+    } catch (e) {
+      closeAll(pc2);
+      pc2 = null;
+      if (!parado && tentativa < 45) setTimeout(() => ouvir(tentativa + 1), 2000);
+    }
+  };
+  ouvir();
+  return {
+    mute: (on) => stream.getAudioTracks().forEach((t) => (t.enabled = !on)),
+    stop: () => {
+      if (parado) return;
+      parado = true;
+      try { audio && audio.pause(); } catch (e) {}
+      closeAll(pc, stream, envio, tokenEnvio);
+      if (pc2) closeAll(pc2, null, ouvido, tokenOuvir);
+    },
+  };
+}
+
 // ---------- Chamada de vídeo 1 para 1 ----------
 // Eventos que chegam pelo WebSocket: call (tocando), call-answer, call-signal, call-end.
 const listeners = new Set();

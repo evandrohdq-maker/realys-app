@@ -52,7 +52,8 @@ export function preencherContrato(modelo, { ficha, plano, operadora, endereco, c
   return String(modelo).replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) => (k in v ? String(v[k]) : m));
 }
 
-export default function internetRoutes(r, { db, cfg, hub, biometria, crm, userById }) {
+export default function internetRoutes(r, deps) {
+  const { db, cfg, hub, biometria, crm } = deps;
   const viab = makeViabilidade(db);
   const companyOf = (userId) => db.prepare('SELECT * FROM companies WHERE owner_id = ?').get(userId);
   const minhaEmpresa = (user) => {
@@ -137,6 +138,12 @@ export default function internetRoutes(r, { db, cfg, hub, biometria, crm, userBy
     return configView(companyId);
   }
   r.get('/internet/operadora', ({ user }) => configView(minhaEmpresa(user).id));
+  // O que o vendedor precisa saber da operadora (sem o contrato nem a comissão).
+  r.get('/internet/vendedor', ({ user }) => {
+    const c = minhaEmpresa(user);
+    const o = opCfg(c.id);
+    return { auditoria: !!o.auditoria, planos: db.prepare('SELECT COUNT(*) n FROM internet_planos WHERE company_id = ? AND ativo = 1').get(c.id).n };
+  });
   r.put('/internet/operadora', ({ user, body }) => salvarConfig(minhaEmpresa(user).id, body, [user.id]));
 
   const lerPlano = (body, ant = {}) => {
@@ -386,6 +393,49 @@ export default function internetRoutes(r, { db, cfg, hub, biometria, crm, userBy
       .run(mid, now(), quem.name, anotar(p, 'Gravação da auditoria anexada.', quem.name), now(), p.id);
     return pedidoView(db.prepare('SELECT * FROM internet_pedidos WHERE id = ?').get(p.id), { completo: true });
   });
+
+  // ── Ligação de auditoria gravada (botão "Iniciar auditoria" na conversa com o cliente) ──
+  // O vendedor liga; o cliente atende com o aviso de gravação; ao desligar, o MP3 vai sozinho para o pedido.
+  const voz = () => {
+    if (!deps.auditoriaVoz) fail(503, 'A ligação de auditoria não está disponível neste servidor.', 'video_off');
+    return deps.auditoriaVoz;
+  };
+  if (deps.auditoriaVoz) {
+    deps.auditoriaVoz.aoTerminar((sess, mid, motivo) => {
+      const p = db.prepare('SELECT * FROM internet_pedidos WHERE id = ?').get(sess.pedidoId);
+      if (!p) return;
+      const vend = db.prepare('SELECT name FROM users WHERE id = ?').get(sess.vend);
+      const c = db.prepare('SELECT owner_id FROM companies WHERE id = ?').get(p.company_id);
+      if (mid) {
+        db.prepare('UPDATE internet_pedidos SET auditoria_media = ?, auditoria_em = ?, auditoria_por = ?, historico = ?, updated_at = ? WHERE id = ?')
+          .run(mid, now(), vend ? vend.name : '', anotar(p, 'Ligação de auditoria gravada pelo Realyz.', vend ? vend.name : null), now(), p.id);
+        hub.send(sess.vend, 'equipe-internet', { id: p.id, tipo: 'auditoria', texto: 'A gravação da auditoria ficou pronta e está no pedido.' });
+        if (c && c.owner_id !== sess.vend) hub.send(c.owner_id, 'internet', { id: p.id, tipo: 'auditoria', texto: 'Gravação da auditoria anexada ao pedido.' });
+      } else {
+        const txt = { recusada: 'O cliente recusou a ligação de auditoria.', sem_resposta: 'O cliente não atendeu a ligação de auditoria.', sem_audio: 'A ligação terminou, mas não deu para gravar o áudio. Tente de novo.' }[motivo];
+        if (txt) {
+          db.prepare('UPDATE internet_pedidos SET historico = ?, updated_at = ? WHERE id = ?').run(anotar(p, txt, vend ? vend.name : null), now(), p.id);
+          hub.send(sess.vend, 'equipe-internet', { id: p.id, tipo: 'auditoria', texto: txt });
+        }
+      }
+    });
+  }
+  // Pela conversa: o pedido de internet em andamento mais recente desse cliente com a empresa.
+  r.post('/internet/auditoria/ligar', ({ user, body, staffUser, staff }) => {
+    const c = minhaEmpresa(user);
+    const p = body.pedidoId
+      ? db.prepare('SELECT * FROM internet_pedidos WHERE id = ? AND company_id = ?').get(String(body.pedidoId), c.id)
+      : db.prepare("SELECT * FROM internet_pedidos WHERE company_id = ? AND cliente_id = ? AND status IN ('novo','em_analise','aprovado','agendado') ORDER BY created_at DESC LIMIT 1").get(c.id, String(body.clienteId || ''));
+    if (!p) fail(404, 'Esse cliente ainda não tem pedido de internet em andamento. A auditoria é feita depois que ele contrata.', 'sem_pedido');
+    exigirDono(p, staffUser, staff);
+    const quem = staffUser || user;
+    const r2 = voz().abrir({ pedidoId: p.id, vendedorId: quem.id, clienteId: p.cliente_id, empresa: c.name });
+    db.prepare('UPDATE internet_pedidos SET historico = ?, updated_at = ? WHERE id = ?').run(anotar(p, 'Ligação de auditoria iniciada.', quem.name), now(), p.id);
+    return { ...r2, cliente: JSON.parse(p.ficha).nome, plano: JSON.parse(p.plano).nome };
+  });
+  r.post('/internet/auditorias/:id/atender', ({ user, params }) => voz().entrar(params.id, user.id));
+  r.post('/internet/auditorias/:id/recusar', ({ user, params }) => voz().recusar(params.id, user.id));
+  r.post('/internet/auditorias/:id/encerrar', ({ user, params, staffUser }) => voz().encerrar(params.id, (staffUser || user).id));
 
   // ── Documentos para a operadora (link de 15 min; não precisa de login para abrir no navegador) ──
   const novoToken = (companyId, tipo, ref) => {

@@ -109,6 +109,7 @@ import HospedagemScreen from './src/screens/cliente/HospedagemScreen';
 import HospedagemEmpresaScreen from './src/screens/empresa/HospedagemEmpresaScreen';
 import TrabalhoEmpresaScreen from './src/screens/cliente/TrabalhoEmpresaScreen';
 import InternetScreen from './src/screens/cliente/InternetScreen';
+import { AuditoriaRecebida } from './src/components/AuditoriaVoz';
 import InternetEmpresaScreen from './src/screens/empresa/InternetEmpresaScreen';
 import { ConviteEquipeHost, MaletaTrabalho } from './src/components/EquipeKit';
 import SosScreen from './src/screens/cliente/SosScreen';
@@ -1074,6 +1075,8 @@ function Shell({ inviteTick }) {
       <SecurityEvents />
       <ServerSync />
       <ChatServidor />
+      {/* Ligação de auditoria da operadora de internet (o cliente atende de qualquer tela). */}
+      <AuditoriaRecebida />
       <FavLiveAlerts />
       <AccountBlocked />
       <WakeWordListener

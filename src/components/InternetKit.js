@@ -15,6 +15,7 @@ import { KeyboardLift } from '../keyboard';
 import { api, uploadMedia, mediaUrl, connectEvents } from '../api';
 import { colors, brl } from '../theme';
 import FaceCheck from './FaceCheck';
+import { IniciarAuditoria } from './AuditoriaVoz';
 
 export const STATUS = { novo: 'Novo pedido', em_analise: 'Em análise', aprovado: 'Aprovado', agendado: 'Instalação agendada', instalado: 'Instalado', cancelado: 'Cancelado', recusado: 'Recusado' };
 const COR = { novo: colors.primaryDark, em_analise: '#B7791F', aprovado: '#2B6CB0', agendado: '#2B6CB0', instalado: '#1E9E63', cancelado: colors.muted, recusado: colors.danger || '#C0392B' };
@@ -296,7 +297,8 @@ export function PedidosInternet({ call = api, meuId, companyId }) {
               {deOutro || (meuId && !p.atendente) ? <Acao t="Assumir" on={() => assumir(p)} /> : null}
               {p.status === 'novo' ? <Acao t="Em análise" on={() => mudar(p, 'em_analise')} /> : null}
               {['novo', 'em_analise'].includes(p.status) && !semAud ? <Acao t="Aprovar" on={() => mudar(p, 'aprovado')} /> : null}
-              {semAud && ABERTOS.includes(p.status) ? <Acao t="Anexar auditoria (MP3)" on={() => auditoria(p)} /> : null}
+              {semAud && ABERTOS.includes(p.status) ? <View style={{ marginRight: 6, marginBottom: 6 }}><IniciarAuditoria call={call} pedidoId={p.id} onFim={carregar} /></View> : null}
+              {semAud && ABERTOS.includes(p.status) ? <Acao t="Anexar MP3" on={() => auditoria(p)} fraco /> : null}
               {['aprovado', 'agendado'].includes(p.status) ? <Acao t="Instalado" on={() => mudar(p, 'instalado')} /> : null}
               {['novo', 'em_analise'].includes(p.status) ? <Acao t="Recusar" on={() => recusar(p, 'recusado')} fraco /> : null}
               {['aprovado', 'agendado'].includes(p.status) ? <Acao t="Cancelar" on={() => recusar(p, 'cancelado')} fraco /> : null}

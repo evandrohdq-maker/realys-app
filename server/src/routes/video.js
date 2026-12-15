@@ -20,6 +20,7 @@ import { makeImageModerator } from '../moderacaoImagem.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { fail, newId, now, str } from '../http.js';
 import { dateSubOf } from './date.js';
+import { makeAuditoriaVoz } from '../auditoriaVoz.js';
 
 const b64u = (b) => Buffer.from(b).toString('base64url');
 const sign = (secret, payload) => {
@@ -86,7 +87,8 @@ export function makeLiveMonitor({ db, cfg, hub, mod }) {
   };
 }
 
-export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gravador }) {
+export default function videoRoutes(r, deps) {
+  const { db, cfg, hub, publicUser, userById, gravador } = deps;
   const on = () => !!(cfg.videoUrl && cfg.videoSecret);
   const mod = cfg.imageModerator || makeImageModerator(cfg);
   const off = () => fail(503, 'O servidor de vídeo ainda não foi contratado. As transmissões seguem no modo demonstração.', 'video_off');
@@ -102,6 +104,9 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
     }
     return ice;
   };
+
+  // Ligação de auditoria gravada (venda de internet): usada por routes/internet.js.
+  deps.auditoriaVoz = makeAuditoriaVoz({ db, cfg, hub, sign, base, iceFor, on });
 
   r.get('/video/status', () => ({ on: on(), calls: true, screens: on(), turn: !!(cfg.turnUrl && cfg.turnSecret) }), { auth: false });
 
@@ -266,7 +271,9 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
       const action = String(b.action || '');
       if (action === 'publish') {
         if (p.act !== 'publish') fail(401, 'Esse passe é só para assistir.');
-        if (path.startsWith('tela/')) {
+        if (path.startsWith('aud/')) {
+          if (!deps.auditoriaVoz.autorizar(path, p.uid, 'publish')) fail(401, 'A ligação de auditoria já terminou.');
+        } else if (path.startsWith('tela/')) {
           const t = telas.get(path.slice(5));
           if (!t || t.host !== p.uid) fail(401, 'O compartilhamento de tela já foi encerrado.');
         } else if (path.startsWith('estudio/')) {
@@ -283,6 +290,8 @@ export default function videoRoutes(r, { db, cfg, hub, publicUser, userById, gra
         const host = path.slice(8);
         if (p.uid !== host && !db.prepare("SELECT 1 FROM lives WHERE host_id = ? AND source = 'estudio' AND status = 'ao_vivo'").get(host)) fail(401, 'A transmissão não está aberta.');
       }
+      // Auditoria: só o outro lado da ligação e o gravador do Realyz ouvem.
+      if (action !== 'publish' && path.startsWith('aud/') && !deps.auditoriaVoz.autorizar(path, p.uid, 'read')) fail(401, 'A ligação de auditoria já terminou.');
       // Tela de sala: quem assiste precisa continuar convidado (o dono pode tirar a pessoa a qualquer hora).
       if (action !== 'publish' && path.startsWith('tela/')) {
         const t = telas.get(path.slice(5));

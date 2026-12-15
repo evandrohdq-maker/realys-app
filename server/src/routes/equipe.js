@@ -50,8 +50,10 @@ const LIBERADAS = [
   [/^GET$/, /^\/(products|stores)(\/.*)?$/],
   // Venda de planos de internet (operadora): pedidos, catálogo na conversa, auditoria e documentos.
   [/^GET$/, /^\/internet\/(planos|pedidos)(\/[^/]+)?$/],
+  [/^GET$/, /^\/internet\/vendedor$/],
   [/^PATCH$/, /^\/internet\/pedidos\/[^/]+$/],
   [/^POST$/, /^\/internet\/(catalogo|pedidos\/[^/]+\/(auditoria|documentos|assumir)|planilha)$/],
+  [/^POST$/, /^\/internet\/(auditoria\/ligar|auditorias\/[^/]+\/encerrar)$/],
 ];
 export const rotaLiberada = (method, path) => LIBERADAS.some(([m, p]) => m.test(method) && p.test(path));
 

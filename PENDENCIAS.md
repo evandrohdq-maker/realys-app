@@ -28,9 +28,12 @@ funcionário (rotas liberadas em routes/equipe.js).
       mandar planos na conversa; Administrador › Cadastros › Operadoras de internet (carregar o contrato e os
       anexos que a operadora mandou); vínculo do vendedor no convite (CLT, MEI com CNPJ, revenda) e termo v2.
 - [ ] **Teste prático no celular** com uma operadora de teste: contrato, plano, KMZ, vendedor, cliente e pedido.
-- [ ] **Gravação automática da chamada de auditoria**: hoje o servidor recebe o MP3 e entrega à operadora.
-      Gravar dentro do Realyz exige passar a chamada de auditoria pelo servidor de vídeo (MediaMTX) e gravar
-      lá com o ffmpeg (como o gravador das lives); aviso "esta chamada está sendo gravada" com aceite.
+- [x] **Ligação de auditoria gravada (15/12/2026)**: botão "Iniciar auditoria" na conversa com o cliente (vendedor
+      e conta da operadora) e no pedido; o cliente recebe o chamado com o aviso de gravação em qualquer tela; a voz
+      passa pelo servidor de vídeo (aud/<id>/v e aud/<id>/c), o servidor grava pelo HLS e junta num MP3 que vai
+      sozinho para o pedido (src/auditoriaVoz.js). Chave liga/desliga a auditoria na aba Pedidos e em Contrato.
+- [ ] **Testar a ligação de auditoria no celular** (dois aparelhos, um no 4G): conferir que o HLS de áudio do
+      MediaMTX grava as duas vozes e que o MP3 sai com as duas falas.
 - [ ] Contrato de parceria com a operadora (3 meses, sem renovação automática, exclusividade só regional) e
       cláusula de proteção de dados (LGPD); advogado revisar.
 - [ ] Pedir à operadora o KMZ e os nomes dos campos (CEP, logradouro, número) para conferir a importação.

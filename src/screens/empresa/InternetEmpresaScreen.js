@@ -25,8 +25,25 @@ export default function InternetEmpresaScreen() {
           </TouchableOpacity>
         ))}
       </View>
-      {aba === 'pedidos' ? <PedidosInternet call={api} /> : aba === 'planos' ? <Planos /> : aba === 'contrato' ? <ContratoForm /> : <Cobertura />}
+      {aba === 'pedidos' ? <><ChaveAuditoria /><PedidosInternet call={api} /></> : aba === 'planos' ? <Planos /> : aba === 'contrato' ? <ContratoForm /> : <Cobertura />}
     </Screen>
+  );
+}
+
+// Ligar e desligar a auditoria (também fica na aba Contrato).
+function ChaveAuditoria() {
+  const [on, setOn] = useState(null);
+  useEffect(() => { api('GET', '/internet/operadora', undefined, { 'Cache-Control': 'no-cache' }).then((c) => setOn(!!c.auditoria)).catch(() => {}); }, []);
+  if (on === null) return null;
+  const mudar = (v) => api('PUT', '/internet/operadora', { auditoria: v }).then((c) => setOn(!!c.auditoria)).catch((e) => Alert.alert('Não salvou', e.message));
+  return (
+    <View style={[s.pedido, { flexDirection: 'row', alignItems: 'center' }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.planoNome}>Auditoria {on ? 'ligada' : 'desligada'}</Text>
+        <Text style={s.meta}>{on ? 'O pedido só é aprovado depois da ligação gravada (botão "Iniciar auditoria" na conversa).' : 'Os pedidos seguem direto, sem ligação gravada.'}</Text>
+      </View>
+      <Switch value={on} onValueChange={mudar} trackColor={{ true: colors.primary }} />
+    </View>
   );
 }
 
