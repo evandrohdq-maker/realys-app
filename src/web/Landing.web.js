@@ -445,6 +445,11 @@ const CSS = `
   .rz-lotus-nome{bottom:17%}
   .rz-pe .rz-wrap{justify-content:center;font-size:12px}
   .rz-slogan{display:none}
+  /* No celular a página cresce e rola: o "Baixar o app" e o rodapé nunca ficam um por cima do outro. */
+  .rz{height:auto;min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+  .rz-meio{flex:1 0 auto}
+  .rz-apk{flex-basis:100%;justify-content:center}
+  .rz-pe{position:relative;z-index:2;padding-top:14px}
 }
 @media (max-width:860px) and (max-height:740px){.rz-sub{display:none}.rz-pe .rz-wrap{font-size:11px;gap:4px 12px}}
 @media (max-height:560px){.rz{height:auto;min-height:100vh;overflow:auto}}

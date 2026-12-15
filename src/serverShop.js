@@ -30,6 +30,9 @@ export function productFromServer(p) {
     name: p.name,
     description: p.description || '',
     price: p.price,
+    // Promoção da semana valendo agora: o servidor já manda o preço da promoção; o normal vem à parte.
+    precoNormal: p.precoNormal || undefined,
+    promo: p.promo || undefined,
     stock: p.stock,
     minStock: 0,
     photo: fullUrl(p.photo),

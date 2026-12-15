@@ -6,6 +6,7 @@ import { colors, brl } from '../../theme';
 import { Screen, Title, Card, Row, Button, ProductThumb, Badge } from '../../components/ui';
 import ProductForm from './ProductForm';
 import { BoostButton } from '../../components/Boost';
+import PromocoesSemana from '../../components/PromocoesSemana';
 import { SHOP_SECTORS } from '../../shopSectorsData';
 import { MY_COMPANY_ID, isFoodStore } from '../../data';
 import { rotuloClasse } from '../../foodClasses';
@@ -66,6 +67,9 @@ export default function InventoryScreen() {
           aparece como "Esgotado" para o cliente. Toque em "Lançar na Loja" para mostrar um produto novo no topo da loja.
         </Text>
       </Card>
+
+      {/* Promoções da semana: programação por dia que entra sozinha na vitrine toda semana. */}
+      <PromocoesSemana />
 
       {adding ? (
         <ProductForm onSave={save} onCancel={() => setAdding(false)} food={food} categoria={food && minhaLoja && isFoodStore(minhaLoja) ? minhaLoja.category : food ? 'Alimentação' : (minhaLoja && minhaLoja.category) || ''} />

@@ -71,7 +71,9 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
   const [mode, setMode] = useState(() => {
     if (initialMode === 'entrar') return 'entrar';
     try {
-      if (require('../pioneiro').parametrosDoSite().empresa) return 'cadastro';
+      const ps = require('../pioneiro').parametrosDoSite();
+      // Link das empresas ou link de Pioneiro de empresa (não motoboy/motorista): abre direto o cadastro de CNPJ.
+      if (ps.empresa || (ps.pioneiro && !['motoboy', 'motorista'].includes(ps.pioneiro.area))) return 'cadastro';
     } catch (e) {}
     return 'hall';
   });

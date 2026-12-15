@@ -17,6 +17,8 @@ import { newId, now } from './http.js';
 import authRoutes from './routes/auth.js';
 import walletRoutes from './routes/wallet.js';
 import commerceRoutes from './routes/commerce.js';
+import promocoesRoutes from './routes/promocoes.js';
+import { makePromocoes } from './promocoesSemanais.js';
 import socialRoutes from './routes/social.js';
 import profissoesRoutes from './routes/profissoes.js';
 import turbinarRoutes from './routes/turbinar.js';
@@ -158,6 +160,8 @@ export function createApp(cfg) {
     } catch (e) {}
   };
   const deps = { db, cfg, wallet, hub, equipe, userById, publicUser, cipher, matcher, biometria, fiscal, pix, getnet, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
+  // Promoções da semana das lojas: o preço da promoção entra e sai da vitrine sozinho, no dia e no horário.
+  deps.promocoes = makePromocoes(db, { hub });
   deps.saqueLive = makeSaqueLive({ db, cfg, wallet, hub });
   // Guarda e limpeza de dados conforme a lei (LGPD e Marco Civil): src/privacidade.js.
   deps.privacidade = makePrivacidade({ db, cfg, biometria, hub, push });
@@ -252,7 +256,7 @@ export function createApp(cfg) {
   deps.clearLogin = (key) => attempts.delete(key);
   // Hub de Negócios e Arena Gamer (espaços de cada cliente, salas privadas e voz em grupo).
   deps.espacos = espacosRoutes(router, deps);
-  [authRoutes, walletRoutes, commerceRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, crescimentoRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, cursosRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, cotacoesRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, musicaExternaRoutes, viagensRoutes, symplaRoutes, eventosUsuarioRoutes, transporteRoutes, equipeRoutes, vitrineRoutes, veiculosRoutes, internetRoutes].forEach((r) => r(router, deps));
+  [authRoutes, walletRoutes, commerceRoutes, promocoesRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, crescimentoRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, cursosRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, cotacoesRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, musicaExternaRoutes, viagensRoutes, symplaRoutes, eventosUsuarioRoutes, transporteRoutes, equipeRoutes, vitrineRoutes, veiculosRoutes, internetRoutes].forEach((r) => r(router, deps));
   // Hospedagem (hotéis, pousadas, temporada) com envio direto à FNRH.
   deps.hospedagem = hospedagemRoutes(router, deps);
   router.get('/health', () => ({ ok: true, name: 'Realyz', time: now() }), { auth: false });
@@ -416,6 +420,7 @@ export function createApp(cfg) {
       deps.privacidade.varrer(); // roda de hora em hora (prazos vencidos)
       deps.saqueLive.fecharMes(); // a partir do dia 15: pagamento dos presentes do mês anterior
       deps.crescimento.automatico(); // preço da publicidade: uma vez por mês
+      deps.promocoes.avisar(); // promoções da semana: avisa os seguidores da loja no dia (uma vez por dia)
     } catch (e) {}
   }, 60000);
   if (crmTimer.unref) crmTimer.unref();

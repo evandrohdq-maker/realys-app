@@ -2416,6 +2416,29 @@ const MIGRATIONS = [
   ALTER TABLE company_staff ADD COLUMN vinculo TEXT;
   ALTER TABLE company_staff ADD COLUMN vinculo_cnpj TEXT;
   `,
+  `
+  -- Promoções da semana das lojas (ex.: "Terça do Sol" no hortifrúti): cada promoção tem o dia da semana
+  -- (0 = domingo … 6 = sábado), o horário e o que entra (preço especial por produto e/ou % numa parte da
+  -- loja). Repete toda semana sozinha até a loja pausar. aviso_em: último dia em que os seguidores foram avisados.
+  CREATE TABLE IF NOT EXISTS promocoes_semanais (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    dia INTEGER NOT NULL CHECK (dia BETWEEN 0 AND 6),
+    nome TEXT NOT NULL,
+    descricao TEXT NOT NULL DEFAULT '',
+    inicio TEXT NOT NULL DEFAULT '00:00',
+    fim TEXT NOT NULL DEFAULT '23:59',
+    alvo TEXT,
+    desconto_pct INTEGER,
+    itens TEXT NOT NULL DEFAULT '[]',
+    ativa INTEGER NOT NULL DEFAULT 1,
+    aviso_em TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS promocoes_semanais_dia ON promocoes_semanais(dia, ativa);
+  CREATE INDEX IF NOT EXISTS promocoes_semanais_loja ON promocoes_semanais(company_id);
+  `,
 ];
 
 export function openDb(file) {

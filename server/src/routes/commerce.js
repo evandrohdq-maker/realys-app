@@ -15,6 +15,7 @@ export const INDICACAO = { pct: 2, minCents: 50, extraLojaPct: 5 };
 
 import { makeNotaServico, NOTA } from '../notaServico.js';
 import { makeRedeParceiros, REDE } from '../redeParceiros.js';
+import { makePromocoes } from '../promocoesSemanais.js';
 export default function commerceRoutes(r, deps) {
   const notaServico = makeNotaServico(deps.db);
   const rede = deps.rede || makeRedeParceiros(deps.db, { planos: deps.planos });
@@ -50,7 +51,10 @@ export default function commerceRoutes(r, deps) {
   const ALCOOL = { bar: ['chope', 'drinks', 'vinhos'] };
   const maioridadeDe = (classe, subclasse) => (ALCOOL[classe] && ALCOOL[classe].includes(subclasse) ? 1 : 0);
   const adultoConfirmado = (userId) => db.prepare('SELECT maior_idade FROM users WHERE id = ?').get(userId)?.maior_idade === 1;
-  const productView = (p) => ({ id: p.id, companyId: p.company_id, company: p.company_name, name: p.name, description: p.description, category: p.category, secao: p.secao || null, classe: p.classe || null, subclasse: p.subclasse || null, modos: p.modos ? JSON.parse(p.modos) : null, maioridade: !!p.maioridade, price: toReais(p.price), stock: p.stock, photo: p.photo, sponsored: !!p.sponsored, active: !!p.active, pesoG: p.peso_g || null, altCm: p.alt_cm || null, largCm: p.larg_cm || null, compCm: p.comp_cm || null, descontoPrestador: p.desconto_prestador_pct || 0 });
+  // Promoções da semana: no dia e no horário, o preço da promoção substitui o normal (vitrine, busca e carrinho).
+  const promocoes = deps.promocoes || makePromocoes(deps.db);
+  const comPromo = (p) => promocoes.aplicar(p);
+  const productView = (p0) => { const p = comPromo(p0); return ({ precoNormal: p.promo ? toReais(p.preco_normal) : null, promo: p.promo || null, id: p.id, companyId: p.company_id, company: p.company_name, name: p.name, description: p.description, category: p.category, secao: p.secao || null, classe: p.classe || null, subclasse: p.subclasse || null, modos: p.modos ? JSON.parse(p.modos) : null, maioridade: !!p.maioridade, price: toReais(p.price), stock: p.stock, photo: p.photo, sponsored: !!p.sponsored, active: !!p.active, pesoG: p.peso_g || null, altCm: p.alt_cm || null, largCm: p.larg_cm || null, compCm: p.comp_cm || null, descontoPrestador: p.desconto_prestador_pct || 0 }); };
   // Peso (g) e medidas (cm) do produto embalado: para a cotação do frete nacional. Vazio = pacote padrão.
   const medida = (v, nome, max) => (v === undefined ? undefined : v === null || v === '' || Number(v) === 0 ? null : int(v, nome, { min: 1, max }));
   // Endereço completo (rua, número, bairro, cidade, UF): o que a transportadora pede na etiqueta.
@@ -249,7 +253,7 @@ export default function commerceRoutes(r, deps) {
   const gruposDoCarrinho = (items) => {
     const lojas = new Map();
     for (const it of items) {
-      const p = db.prepare('SELECT p.*, c.name AS company_name, c.cep AS company_cep, c.agencias AS company_agencias FROM products p JOIN companies c ON c.id = p.company_id WHERE p.id = ? AND p.active = 1').get(String(it.productId));
+      const p = comPromo(db.prepare('SELECT p.*, c.name AS company_name, c.cep AS company_cep, c.agencias AS company_agencias FROM products p JOIN companies c ON c.id = p.company_id WHERE p.id = ? AND p.active = 1').get(String(it.productId)));
       if (!p) continue;
       const qty = Math.max(1, Math.min(99, Math.floor(Number(it.qty) || 1)));
       if (!lojas.has(p.company_id)) lojas.set(p.company_id, { companyId: p.company_id, company: p.company_name, cep: p.company_cep, agencias: jsonDe(p.company_agencias) || {}, linhas: [] });
@@ -324,7 +328,7 @@ export default function commerceRoutes(r, deps) {
     const created = tx(db, () => {
       const byCompany = new Map();
       for (const it of items) {
-        const p = db.prepare('SELECT p.*, c.owner_id, c.name AS company_name, c.desconto_prestador_pct FROM products p JOIN companies c ON c.id = p.company_id WHERE p.id = ? AND p.active = 1').get(String(it.productId));
+        const p = comPromo(db.prepare('SELECT p.*, c.owner_id, c.name AS company_name, c.desconto_prestador_pct FROM products p JOIN companies c ON c.id = p.company_id WHERE p.id = ? AND p.active = 1').get(String(it.productId)));
         if (!p) fail(404, 'Um dos produtos não está mais disponível.');
         if (p.maioridade && !adultoConfirmado(user.id)) fail(403, `${p.name} é bebida alcoólica: só para maiores de 18 anos. Sua maioridade não está confirmada na conta.`, 'maioridade');
         const qty = int(it.qty, 'quantidade', { min: 1, max: 99 });

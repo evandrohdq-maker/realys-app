@@ -7,6 +7,7 @@ import { useStore, storeOf } from '../store';
 import { colors, soft, brl } from '../theme';
 import { isStockPhoto, Photo, ProductThumb } from './ui';
 import { ReelsViewer } from './Reels';
+import PromocoesDoDia from './PromocoesDoDia';
 import { listings } from '../homeData';
 import { CLIP_POINTS, CLIP_MS, flashEndsAt, countdown, shortNum, comboOff } from '../adsData';
 
@@ -354,6 +355,8 @@ export function PromoSector({ flash, coupons, combos, food, onOpenStore }) {
 
   return (
     <View>
+      {/* Promoções da semana das lojas que valem hoje (vêm do servidor e mudam sozinhas a cada dia). */}
+      <PromocoesDoDia food={food} onOpenStore={onOpenStore} />
       <View style={styles.flashHero}>
         <View style={styles.flashIcon}>
           <Ionicons name="flash" size={22} color="#0B1124" />
