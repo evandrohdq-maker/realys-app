@@ -1263,7 +1263,9 @@ function Root() {
           dispatch({ type: 'LOGIN', user });
         })
         .catch((e) => Alert.alert('Link do titular', (e && e.message) || 'Este link não vale mais. Peça um novo para quem fez o cadastro.'));
-    } else if ((p.pioneiro || p.vaga || p.empresa) && !state.user) setEntrada('cadastro');
+    } else if ((p.vaga || p.empresa) && !state.user) setEntrada('cadastro');
+    // Link de Pioneiro: não pula a apresentação (a galáxia com som roda inteira). A vaga fica guardada e,
+    // ao tocar em Criar conta, o cadastro de empresa abre com ela reservada.
   }, [state.ready]);
   // Veio pelo link de uma vaga (ou pelo link das empresas): depois de entrar, abre a vaga (ou Minhas vagas).
   const contaId = state.user && (state.user.serverId || state.user.name);
