@@ -1239,16 +1239,10 @@ function Root() {
   }, []);
   setTextBoost(!!state.bigText);
   const tk = state.bigText ? ':big' : '';
-  // site: 'entrar' | 'cadastro' depois da página de abertura. Quem chega por um link de cadastro
-  // (Pioneiro do vendedor, vaga ou empresas) pula a página de abertura e cai direto no cadastro.
-  const [entrada, setEntrada] = useState(() => {
-    if (Platform.OS !== 'web') return null;
-    try {
-      const ps = require('./src/pioneiro').parametrosDoSite();
-      if (ps.pioneiro || ps.empresa || ps.vaga) return 'cadastro';
-    } catch (e) {}
-    return null;
-  });
+  // site: 'entrar' | 'cadastro' depois da página de abertura. Todo link (inclusive o de Pioneiro do
+  // vendedor) mostra primeiro a apresentação; o link de Pioneiro fica guardado e, ao tocar em Criar conta,
+  // abre o cadastro de empresa com a vaga reservada.
+  const [entrada, setEntrada] = useState(null);
   // APK: introdução para quem abre o app sem conta salva neste aparelho (null = ainda conferindo).
   const [introApp, setIntroApp] = useState(Platform.OS === 'web' ? false : null);
   useEffect(() => {
