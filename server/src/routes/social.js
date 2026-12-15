@@ -555,7 +555,7 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     if (!max) return m;
     return { ...m, media: null, efemera: { max, vistas: vistas || 0, restam: Math.max(0, max - (vistas || 0)) } };
   };
-  const msgView = (m) => ({ id: m.id, clientId: m.client_id || undefined, from: m.from_id, to: m.to_id, text: m.text, media: m.media, mediaType: m.media_type, fileName: m.file_name || undefined, transcricao: m.transcricao || undefined, at: m.created_at, deliveredAt: m.delivered_at || null, readAt: m.read_at || null });
+  const msgView = (m) => ({ id: m.id, clientId: m.client_id || undefined, from: m.from_id, to: m.to_id, text: m.text, media: m.media, mediaType: m.media_type, fileName: m.file_name || undefined, transcricao: m.transcricao || undefined, cartao: m.cartao ? JSON.parse(m.cartao) : undefined, at: m.created_at, deliveredAt: m.delivered_at || null, readAt: m.read_at || null });
   const postarMensagem = ({ body, user }) => {
     const to = target(body.toId);
     if (to.id === user.id) fail(400, 'Escolha outra pessoa.');
@@ -693,12 +693,12 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     // Abriu a conversa: o que a outra pessoa mandou fica lido (e entregue), e ela fica sabendo na hora.
     marcarLidas(other, user.id);
     limparVencidas();
-    return db.prepare(`SELECT id, client_id AS clientId, from_id AS "from", to_id AS "to", text, media, media_type AS mediaType, file_name AS fileName, transcricao, created_at AS at, delivered_at AS deliveredAt, read_at AS readAt, ia, vistas_max AS vistasMax, vistas, apagada,
+    return db.prepare(`SELECT id, client_id AS clientId, from_id AS "from", to_id AS "to", text, media, media_type AS mediaType, file_name AS fileName, transcricao, cartao, created_at AS at, delivered_at AS deliveredAt, read_at AS readAt, ia, vistas_max AS vistasMax, vistas, apagada,
         CASE WHEN from_id = ? THEN estrela_de ELSE estrela_para END AS estrela
       FROM messages WHERE ((from_id = ? AND to_id = ? AND oculta_de = 0) OR (from_id = ? AND to_id = ? AND oculta_para = 0)) AND created_at < ? ORDER BY created_at DESC LIMIT 100`)
       .all(user.id, user.id, other, other, user.id, before)
       .reverse()
-      .map(({ vistasMax, vistas, apagada, estrela, ...m }) => ({ ...comLimite(m, vistasMax, vistas), apagada: !!apagada || undefined, estrela: !!estrela || undefined }));
+      .map(({ vistasMax, vistas, apagada, estrela, cartao, ...m }) => ({ ...comLimite(m, vistasMax, vistas), cartao: cartao ? JSON.parse(cartao) : undefined, apagada: !!apagada || undefined, estrela: !!estrela || undefined }));
   });
 
   // Abrir foto/vídeo/áudio com visualização limitada (só quem recebeu). Conta uma vista e devolve o

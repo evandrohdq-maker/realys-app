@@ -9,6 +9,28 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Conferir no servidor que os 10 livros da Livraria baixaram (aparecem com preço, não "Em preparo").
 - [ ] Livraria completa (mais livros e editoras): próxima etapa.
 
+## Venda de planos de internet: Coprel Telecom, depois Claro (servidor feito em 15/12/2026)
+
+Feito no servidor (src/routes/internet.js, src/viabilidade.js; teste: server/test/internet.test.js):
+operadora cadastra planos (por cidade), o modelo de contrato dela e liga ou não a auditoria; sobe o KMZ/KML de
+viabilidade (HP) e o cliente pesquisa por CEP + número, rua + número ou GPS (só vê "tem" ou "não tem");
+vitrine de planos; catálogo de planos enviado pelo vendedor na conversa (cartão na mensagem); contratar com
+aceite de envio dos dados (LGPD), contrato da operadora preenchido e assinado com o rosto (hash SHA-256);
+pedido no CRM da operadora (novo, em análise, aprovado, agendado, instalado, cancelado, recusado), com a regra
+de auditoria (não aprova sem a gravação); pasta do cliente (ficha, comprovante de identidade, contrato,
+gravação, foto do documento se a operadora pedir) e planilha CSV por link de 15 min; comissão por instalação
+(R$ 80 padrão), em cobrança após 30 dias sem cancelar. Vendedores da operadora usam tudo pelo painel de
+funcionário (rotas liberadas em routes/equipe.js).
+- [ ] **Telas no app**: vitrine e "Tem internet na minha casa?", cartão do catálogo na conversa com
+      "Contratar", tela de aceite + contrato + rosto, "Meus pedidos de internet"; no painel da operadora e
+      do vendedor: planos, contrato, auditoria on/off, importar KMZ, pedidos, enviar catálogo, baixar pasta.
+- [ ] **Gravação automática da chamada de auditoria**: hoje o servidor recebe o MP3 e entrega à operadora.
+      Gravar dentro do Realyz exige passar a chamada de auditoria pelo servidor de vídeo (MediaMTX) e gravar
+      lá com o ffmpeg (como o gravador das lives); aviso "esta chamada está sendo gravada" com aceite.
+- [ ] Contrato de parceria com a operadora (3 meses, sem renovação automática, exclusividade só regional) e
+      cláusula de proteção de dados (LGPD); advogado revisar.
+- [ ] Pedir à operadora o KMZ e os nomes dos campos (CEP, logradouro, número) para conferir a importação.
+
 ## Servidor (feito em novembro de 2026)
 
 - [x] **Servidor do app** na Hetzner (ubuntu-8gb-fsn1-1, Alemanha, 8 GB, IP 91.98.12.204), em

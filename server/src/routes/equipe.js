@@ -47,6 +47,10 @@ const LIBERADAS = [
   [/^POST$/, /^\/ia\/conversas\/[^/]+\/(assumir|devolver)$/],
   [/^POST$/, /^\/ia\/sugestao$/],
   [/^GET$/, /^\/(products|stores)(\/.*)?$/],
+  // Venda de planos de internet (operadora): pedidos, catálogo na conversa, auditoria e documentos.
+  [/^GET$/, /^\/internet\/(planos|pedidos)(\/[^/]+)?$/],
+  [/^PATCH$/, /^\/internet\/pedidos\/[^/]+$/],
+  [/^POST$/, /^\/internet\/(catalogo|pedidos\/[^/]+\/(auditoria|documentos)|planilha)$/],
 ];
 export const rotaLiberada = (method, path) => LIBERADAS.some(([m, p]) => m.test(method) && p.test(path));
 
@@ -65,12 +69,12 @@ export function makeEquipe({ db, hub, cfg }) {
   // Mensagem de cliente para a empresa: escolhe quem atende (o mesmo de antes, se ainda ativo;
   // senão o ativo com menos clientes) e avisa só ele. Venda nova: avisa todos os ativos.
   function espelhar(ownerId, type, data) {
-    if (type !== 'message' && type !== 'order') return;
+    if (type !== 'message' && type !== 'order' && type !== 'internet') return;
     const ativos = ativosDe(ownerId).filter((s) => s.p.atender);
     if (!ativos.length) return;
     const empresa = { companyId: ativos[0].company_id, empresa: ativos[0].company_name };
-    if (type === 'order') {
-      for (const s of ativos) hub.send(s.user_id, 'equipe-venda', { ...data, ...empresa });
+    if (type === 'order' || type === 'internet') {
+      for (const s of ativos) hub.send(s.user_id, type === 'internet' ? 'equipe-internet' : 'equipe-venda', { ...data, ...empresa });
       return;
     }
     const cliente = data && data.from;

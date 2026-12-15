@@ -195,6 +195,10 @@ export function loadConfig(overrides = {}) {
     // Ligar só depois do teste na produção restrita (FISCAL_AMBIENTE=2). Não depende do FISCAL_ATIVO.
     notaPrestadorAtiva: bool(env.NOTA_PRESTADOR_ATIVA, false),
     notaPrestadorSerie: env.NOTA_PRESTADOR_SERIE || '900',
+    // Venda de planos de internet (src/routes/internet.js): comissão por instalação ativada (o administrador pode
+    // mudar por operadora) e quantos dias sem cancelar até a comissão ir para cobrança.
+    internetComissaoCents: num(env.INTERNET_COMISSAO_CENTS, 8000),
+    internetComissaoDias: num(env.INTERNET_COMISSAO_DIAS, 30),
     // Pix de verdade (depósitos): API Pix do Santander, conta do CNPJ do Realyz. Sem isso, vale TEST_DEPOSITS.
     pixProvider: env.PIX_PROVIDER || '', // 'santander'
     pixBaseUrl: (env.PIX_BASE_URL || 'https://trust-pix.santander.com.br').replace(/\/$/, ''),

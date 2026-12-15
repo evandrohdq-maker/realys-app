@@ -2315,6 +2315,98 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS nota_prestador_emissoes_prov ON nota_prestador_emissoes(provider_id, created_at DESC);
   `,
+  `
+  -- Venda de planos de internet pela plataforma (operadoras: Coprel Telecom, depois outras).
+  -- A operadora cadastra os planos e o modelo de contrato dela; o cliente contrata pela vitrine ou pelo
+  -- catálogo que o vendedor manda na conversa, assina com o rosto e os dados vão para a operadora.
+  CREATE TABLE IF NOT EXISTS internet_operadoras (
+    company_id TEXT PRIMARY KEY REFERENCES companies(id),
+    auditoria INTEGER NOT NULL DEFAULT 0,
+    contrato_modelo TEXT NOT NULL DEFAULT '',
+    contrato_versao INTEGER NOT NULL DEFAULT 0,
+    pede_documento INTEGER NOT NULL DEFAULT 0,
+    comissao_cents INTEGER,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS internet_planos (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL REFERENCES companies(id),
+    nome TEXT NOT NULL,
+    velocidade TEXT NOT NULL,
+    preco_cents INTEGER NOT NULL,
+    instalacao_cents INTEGER NOT NULL DEFAULT 0,
+    fidelidade_meses INTEGER NOT NULL DEFAULT 0,
+    descricao TEXT DEFAULT '',
+    cidades TEXT NOT NULL DEFAULT '[]',
+    ativo INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS internet_planos_company ON internet_planos(company_id, ativo);
+  CREATE TABLE IF NOT EXISTS internet_pedidos (
+    id TEXT PRIMARY KEY,
+    plano_id TEXT NOT NULL REFERENCES internet_planos(id),
+    company_id TEXT NOT NULL REFERENCES companies(id),
+    cliente_id TEXT NOT NULL REFERENCES users(id),
+    origem TEXT NOT NULL DEFAULT 'vitrine',
+    status TEXT NOT NULL,
+    plano TEXT NOT NULL,
+    ficha TEXT NOT NULL,
+    endereco TEXT NOT NULL,
+    cep TEXT DEFAULT '',
+    contrato_texto TEXT NOT NULL,
+    contrato_hash TEXT NOT NULL,
+    contrato_versao INTEGER NOT NULL,
+    assinado_em INTEGER NOT NULL,
+    consentimento_em INTEGER NOT NULL,
+    documento_media TEXT,
+    auditoria INTEGER NOT NULL DEFAULT 0,
+    auditoria_media TEXT,
+    auditoria_em INTEGER,
+    auditoria_por TEXT,
+    agendamento TEXT,
+    obs TEXT DEFAULT '',
+    instalado_em INTEGER,
+    comissao_cents INTEGER NOT NULL DEFAULT 0,
+    comissao_status TEXT NOT NULL DEFAULT 'aguardando',
+    historico TEXT NOT NULL DEFAULT '[]',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS internet_pedidos_company ON internet_pedidos(company_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS internet_pedidos_cliente ON internet_pedidos(cliente_id, created_at DESC);
+  CREATE TABLE IF NOT EXISTS internet_downloads (
+    token TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    tipo TEXT NOT NULL,
+    ref TEXT,
+    expira INTEGER NOT NULL
+  );
+  -- Viabilidade (HP): casas com rede, vindas do KMZ/KML da operadora. Só o servidor consulta.
+  CREATE TABLE IF NOT EXISTS internet_hps (
+    company_id TEXT NOT NULL,
+    cep TEXT NOT NULL DEFAULT '',
+    rua_norm TEXT NOT NULL DEFAULT '',
+    numero TEXT NOT NULL DEFAULT '',
+    bairro TEXT DEFAULT '',
+    cidade_norm TEXT DEFAULT '',
+    complemento TEXT DEFAULT '',
+    lat REAL,
+    lng REAL
+  );
+  CREATE INDEX IF NOT EXISTS internet_hps_cep ON internet_hps(company_id, cep, numero);
+  CREATE INDEX IF NOT EXISTS internet_hps_rua ON internet_hps(company_id, rua_norm, numero);
+  CREATE INDEX IF NOT EXISTS internet_hps_geo ON internet_hps(company_id, lat, lng);
+  CREATE TABLE IF NOT EXISTS internet_hps_lotes (
+    company_id TEXT PRIMARY KEY,
+    total INTEGER NOT NULL,
+    com_endereco INTEGER NOT NULL,
+    com_gps INTEGER NOT NULL,
+    at INTEGER NOT NULL
+  );
+  -- Cartão na conversa (ex.: catálogo de planos de internet que o vendedor manda ao cliente).
+  ALTER TABLE messages ADD COLUMN cartao TEXT;
+  `,
 ];
 
 export function openDb(file) {
