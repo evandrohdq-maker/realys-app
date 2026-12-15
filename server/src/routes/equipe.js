@@ -24,16 +24,17 @@ function exigirBioFuncionario(db, cfg, user) {
   if (user.rosto_pendente) fail(403, 'Você trocou a senha. Confirme o seu rosto de novo para voltar a atender pela empresa.', 'biometria_reconferir');
 }
 
-export const TERMO_FUNCIONARIO = '2026-11-funcionario-v1';
+export const TERMO_FUNCIONARIO = '2026-12-funcionario-v2';
 export const TERMO_FUNCIONARIO_TEXTO = [
-  'Eu trabalho para a empresa que me convidou, e não para o Realyz. O Realyz só fornece a ferramenta.',
-  'Meu vínculo de trabalho (contrato, salário, horário, comissão) é só entre mim e a empresa.',
+  'Eu trabalho para a empresa que me convidou (como funcionário, prestador de serviço MEI ou funcionário de uma revenda autorizada dela), e não para o Realyz. O Realyz só fornece a ferramenta.',
+  'Meu vínculo de trabalho (contrato, salário, horário, comissão e notas) é só entre mim e a empresa. O Realyz nunca me paga nem me dá ordens.',
   'Não pago nada ao Realyz para usar o painel da empresa: o uso está no contrato da empresa.',
   'Atendo os clientes em nome da empresa, com educação e sem levar clientes, contatos ou pagamentos para fora do Realyz.',
   'Os clientes, conversas e vendas são da empresa. Tudo que eu faço pelo painel fica registrado com o meu nome.',
   'A empresa pode tirar o meu acesso a qualquer momento; minha conta pessoal no Realyz continua normal.',
 ];
 export const PERMS_FUNCIONARIO = ['atender', 'catalogo', 'fechar', 'aprovar', 'todos'];
+export const VINCULOS = ['clt', 'mei', 'revenda', 'outro'];
 const ATIVO_MS = 10 * 60000; // "ativo agora": abriu o perfil da empresa nos últimos 10 min
 
 // Rotas que o funcionário pode usar em nome da empresa (método + caminho).
@@ -50,14 +51,14 @@ const LIBERADAS = [
   // Venda de planos de internet (operadora): pedidos, catálogo na conversa, auditoria e documentos.
   [/^GET$/, /^\/internet\/(planos|pedidos)(\/[^/]+)?$/],
   [/^PATCH$/, /^\/internet\/pedidos\/[^/]+$/],
-  [/^POST$/, /^\/internet\/(catalogo|pedidos\/[^/]+\/(auditoria|documentos)|planilha)$/],
+  [/^POST$/, /^\/internet\/(catalogo|pedidos\/[^/]+\/(auditoria|documentos|assumir)|planilha)$/],
 ];
 export const rotaLiberada = (method, path) => LIBERADAS.some(([m, p]) => m.test(method) && p.test(path));
 
 export function makeEquipe({ db, hub, cfg }) {
   const view = (s) => ({
     id: s.id, companyId: s.company_id, company: s.company_name, userId: s.user_id, name: s.user_name, username: s.username,
-    setor: s.setor, perms: JSON.parse(s.perms || '{}'), biometria: s.bio_status === 'aprovado', fechar: s.fechar, status: s.status, invitedAt: s.invited_at, acceptedAt: s.accepted_at,
+    setor: s.setor, vinculo: s.vinculo || null, vinculoCnpj: s.vinculo_cnpj || null, perms: JSON.parse(s.perms || '{}'), biometria: s.bio_status === 'aprovado', fechar: s.fechar, status: s.status, invitedAt: s.invited_at, acceptedAt: s.accepted_at,
     ativo: !!(s.last_seen && now() - s.last_seen < ATIVO_MS), lastSeen: s.last_seen || null,
   });
   const SQL = 'SELECT s.*, c.name AS company_name, c.owner_id, u.name AS user_name, u.username, (SELECT b.status FROM biometria b WHERE b.user_id = s.user_id) AS bio_status FROM company_staff s JOIN companies c ON c.id = s.company_id JOIN users u ON u.id = s.user_id';
@@ -73,8 +74,13 @@ export function makeEquipe({ db, hub, cfg }) {
     const ativos = ativosDe(ownerId).filter((s) => s.p.atender);
     if (!ativos.length) return;
     const empresa = { companyId: ativos[0].company_id, empresa: ativos[0].company_name };
-    if (type === 'order' || type === 'internet') {
-      for (const s of ativos) hub.send(s.user_id, type === 'internet' ? 'equipe-internet' : 'equipe-venda', { ...data, ...empresa });
+    if (type === 'internet') {
+      // Pedido de internet com dono: avisa só o vendedor escolhido; sem dono, todos os ativos.
+      for (const s of ativos) if (!data || !data.atendenteId || data.atendenteId === s.user_id) hub.send(s.user_id, 'equipe-internet', { ...data, ...empresa });
+      return;
+    }
+    if (type === 'order') {
+      for (const s of ativos) hub.send(s.user_id, 'equipe-venda', { ...data, ...empresa });
       return;
     }
     const cliente = data && data.from;
@@ -114,6 +120,14 @@ export default function equipeRoutes(r, { db, hub, equipe, crm }) {
     return c;
   };
   const permsDe = (b) => Object.fromEntries(PERMS_FUNCIONARIO.map((k) => [k, !!(b && b[k])]));
+  // Vínculo do funcionário com a empresa (nunca com o Realyz): CLT, prestador MEI (com o CNPJ dele) ou revenda.
+  const lerVinculo = (b) => {
+    if (b.vinculo == null || b.vinculo === '') return { vinculo: null, vinculoCnpj: null };
+    const vinculo = oneOf(b.vinculo, 'o vínculo', VINCULOS);
+    const cnpj = String(b.vinculoCnpj || '').replace(/\D/g, '');
+    if ((vinculo === 'mei' || vinculo === 'revenda') && cnpj.length !== 14) fail(400, vinculo === 'mei' ? 'Informe o CNPJ do MEI do vendedor.' : 'Informe o CNPJ da revenda autorizada.');
+    return { vinculo, vinculoCnpj: cnpj.length === 14 ? cnpj : null };
+  };
 
   // ── Empresa ──
   r.get('/empresa/equipe', ({ user }) => {
@@ -130,11 +144,12 @@ export default function equipeRoutes(r, { db, hub, equipe, crm }) {
     const setor = str(body.setor, 'o setor', { optional: true, max: 30 }) || 'Vendas';
     const fechar = oneOf(body.fechar || 'aprovacao', 'como fecha negócio', ['direto', 'aprovacao']);
     const perms = permsDe(body.perms || { atender: true, catalogo: true, fechar: true });
+    const { vinculo, vinculoCnpj } = lerVinculo(body);
     const ja = db.prepare('SELECT * FROM company_staff WHERE company_id = ? AND user_id = ?').get(c.id, u.id);
     if (ja && ja.status === 'ativo') fail(409, 'Essa pessoa já trabalha na sua empresa.');
     const id = ja ? ja.id : newId('st');
-    if (ja) db.prepare(`UPDATE company_staff SET setor=?, perms=?, fechar=?, status='convidado', invited_at=?, accepted_at=NULL, removed_at=NULL WHERE id = ?`).run(setor, JSON.stringify(perms), fechar, now(), id);
-    else db.prepare(`INSERT INTO company_staff (id, company_id, user_id, setor, perms, fechar, status, invited_at) VALUES (?,?,?,?,?,?,?,?)`).run(id, c.id, u.id, setor, JSON.stringify(perms), fechar, 'convidado', now());
+    if (ja) db.prepare(`UPDATE company_staff SET setor=?, perms=?, fechar=?, vinculo=?, vinculo_cnpj=?, status='convidado', invited_at=?, accepted_at=NULL, removed_at=NULL WHERE id = ?`).run(setor, JSON.stringify(perms), fechar, vinculo, vinculoCnpj, now(), id);
+    else db.prepare(`INSERT INTO company_staff (id, company_id, user_id, setor, perms, fechar, vinculo, vinculo_cnpj, status, invited_at) VALUES (?,?,?,?,?,?,?,?,?,?)`).run(id, c.id, u.id, setor, JSON.stringify(perms), fechar, vinculo, vinculoCnpj, 'convidado', now());
     hub.send(u.id, 'equipe-convite', { id, empresa: c.name, setor });
     return view(db.prepare(`${SQL} WHERE s.id = ?`).get(id));
   }, { status: 201 });
@@ -149,7 +164,8 @@ export default function equipeRoutes(r, { db, hub, equipe, crm }) {
     const setor = str(body.setor, 'o setor', { optional: true, max: 30 }) || s.setor;
     const fechar = body.fechar ? oneOf(body.fechar, 'como fecha negócio', ['direto', 'aprovacao']) : s.fechar;
     const perms = body.perms ? permsDe(body.perms) : JSON.parse(s.perms || '{}');
-    db.prepare('UPDATE company_staff SET setor=?, perms=?, fechar=? WHERE id = ?').run(setor, JSON.stringify(perms), fechar, s.id);
+    const v = body.vinculo != null ? lerVinculo(body) : { vinculo: s.vinculo || null, vinculoCnpj: s.vinculo_cnpj || null };
+    db.prepare('UPDATE company_staff SET setor=?, perms=?, fechar=?, vinculo=?, vinculo_cnpj=? WHERE id = ?').run(setor, JSON.stringify(perms), fechar, v.vinculo, v.vinculoCnpj, s.id);
     return view(db.prepare(`${SQL} WHERE s.id = ?`).get(s.id));
   });
   // Tirar o acesso: na hora, o funcionário deixa de ver clientes e conversas da empresa.

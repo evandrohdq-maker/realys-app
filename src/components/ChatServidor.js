@@ -37,6 +37,7 @@ if (Platform.OS !== 'web') {
 import ClassifyModal, { TagLine, LISTAS_PADRAO } from './ClassifyModal';
 import EmojiBar, { EmojiButton } from './EmojiBar';
 import { aCada } from '../ritmo';
+import { CartaoPlanos, EnviarPlanos } from './InternetKit';
 import Petalas from './Petalas';
 import { ConcluirNaMensagem } from './RelatorioServico';
 import { lerLinkConcluir } from '../relatorioServico';
@@ -454,7 +455,7 @@ export default function ChatServidor() {
                 {!mine && m.ia ? <Text style={st.ia}>Assistente virtual</Text> : null}
                 {m.apagada ? (
                   <Text style={[st.text, { fontStyle: 'italic', opacity: 0.7 }, mine && { color: '#FBF8F1' }]}>🚫 Mensagem apagada</Text>
-                ) : m.efemera ? <LimitadaMsg m={m} mine={mine} onAbrir={() => abrirLimitada(m)} /> : m.media ? <MidiaMsg m={m} mine={mine} onTranscrito={load} onAbrir={() => abrirMidia(m)} /> : null}
+                ) : m.efemera ? <LimitadaMsg m={m} mine={mine} onAbrir={() => abrirLimitada(m)} /> : m.media ? <MidiaMsg m={m} mine={mine} onTranscrito={load} onAbrir={() => abrirMidia(m)} /> : m.cartao ? <CartaoPlanos cartao={m.cartao} mine={mine} /> : null}
                 {/* QR Code do serviço mandado a distância: no lugar do link, o botão Concluir serviço. */}
                 {m.text && !m.apagada && lerLinkConcluir(m.text) ? (
                   <>
@@ -513,6 +514,7 @@ export default function ChatServidor() {
                       <Ionicons name="image-outline" size={22} color={colors.text} />
                     </TouchableOpacity>
                   ) : null}
+                  {state.user && (state.user.roles || []).includes('empresa') && !amigos ? <EnviarPlanos toId={open.userId} compacto onSent={load} /> : null}
                   <EmojiButton open={emojis} onPress={() => setEmojis((v) => !v)} />
                   {amigos ? (
                     <TouchableOpacity onPress={mais} style={st.tool} accessibilityLabel="Mais: anexar arquivo">

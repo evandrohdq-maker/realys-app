@@ -67,7 +67,10 @@ export const CATEGORIES = [
     hint: 'Profissionais perto de você',
     icon: 'construct-outline',
     // Só serviço: hotelaria e passeios ficam em Viagens; gamers e streamers, na Arena Gamer.
-    subs: serviceTypes.filter(ehServico).map((s) => ({ label: s.label, hint: s.group, icon: s.ion, go: { tab: 'servicos', service: s.key } })),
+    subs: [
+      { label: 'Internet para casa', hint: 'Planos, rede no seu endereço e contrato pelo app', icon: 'wifi-outline', go: { tab: 'internet' } },
+      ...serviceTypes.filter(ehServico).map((s) => ({ label: s.label, hint: s.group, icon: s.ion, go: { tab: 'servicos', service: s.key } })),
+    ],
   },
   {
     key: 'tecnologia',

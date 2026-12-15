@@ -102,6 +102,8 @@ export function MaletaTrabalho({ style, onPress, active }) {
 }
 
 // ── Empresa ──
+const VINCULOS = [['clt', 'CLT'], ['mei', 'Prestador MEI'], ['revenda', 'Revenda autorizada'], ['outro', 'Outro']];
+const VINCULO_NOME = Object.fromEntries(VINCULOS);
 const PERMS = [
   ['atender', 'Atender clientes'],
   ['catalogo', 'Mandar catálogo'],
@@ -118,7 +120,7 @@ export function EquipeEmpresa() {
   }, []);
   if (!serverOn()) return null;
   const salvar = () => {
-    const dados = { username: form.username, setor: form.setor, fechar: form.fechar, perms: form.perms };
+    const dados = { username: form.username, setor: form.setor, fechar: form.fechar, perms: form.perms, vinculo: form.vinculo || '', vinculoCnpj: form.vinculoCnpj || '' };
     (form.id ? mudarFuncionario(form.id, dados) : convidar(dados))
       .then(() => (setForm(null), carregar(), !form.id && Alert.alert('Convite enviado ✅', 'A pessoa recebe a notificação, lê o termo e aceita. Precisa ter a biometria aprovada.')))
       .catch((e) => Alert.alert('Não deu certo', e.message));
@@ -132,7 +134,7 @@ export function EquipeEmpresa() {
     <View style={st.bloco}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text style={[st.titulo, { flex: 1, textAlign: 'left', marginTop: 0 }]}>Equipe no Realyz</Text>
-        <TouchableOpacity onPress={() => setForm({ username: '', setor: 'Vendas', fechar: 'aprovacao', perms: { atender: true, catalogo: true, fechar: true } })} style={st.add}>
+        <TouchableOpacity onPress={() => setForm({ username: '', setor: 'Vendas', fechar: 'aprovacao', vinculo: 'clt', vinculoCnpj: '', perms: { atender: true, catalogo: true, fechar: true } })} style={st.add}>
           <Ionicons name="person-add" size={14} color="#fff" />
           <Text style={st.addT}>Convidar</Text>
         </TouchableOpacity>
@@ -142,6 +144,17 @@ export function EquipeEmpresa() {
         <View style={st.form}>
           {!form.id ? <TextInput value={form.username} onChangeText={(v) => setForm({ ...form, username: v })} placeholder="*usuário da pessoa" placeholderTextColor={colors.muted} autoCapitalize="none" style={st.campo} /> : <Text style={st.nome}>{form.name}</Text>}
           <TextInput value={form.setor} onChangeText={(v) => setForm({ ...form, setor: v })} placeholder="Setor (ex.: Vendas, Financeiro)" placeholderTextColor={colors.muted} style={st.campo} maxLength={30} />
+          <Text style={[st.texto, { marginTop: 8 }]}>Vínculo com a empresa (nunca com o Realyz):</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+            {VINCULOS.map(([k, l]) => (
+              <TouchableOpacity key={k} onPress={() => setForm({ ...form, vinculo: k })} style={[st.chip, form.vinculo === k && st.chipOn, { marginBottom: 6 }]}>
+                <Text style={[st.chipT, form.vinculo === k && { color: '#fff' }]}>{l}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {form.vinculo === 'mei' || form.vinculo === 'revenda' ? (
+            <TextInput value={form.vinculoCnpj || ''} onChangeText={(v) => setForm({ ...form, vinculoCnpj: v })} placeholder={form.vinculo === 'mei' ? 'CNPJ do MEI do vendedor' : 'CNPJ da revenda autorizada'} placeholderTextColor={colors.muted} keyboardType="number-pad" style={st.campo} />
+          ) : null}
           {PERMS.map(([k, l]) => (
             <TouchableOpacity key={k} onPress={() => setForm({ ...form, perms: { ...form.perms, [k]: !form.perms[k] } })} style={st.linha}>
               <Ionicons name={form.perms[k] ? 'checkbox' : 'square-outline'} size={20} color={form.perms[k] ? colors.primary : colors.borderStrong} />
@@ -173,7 +186,7 @@ export function EquipeEmpresa() {
           <TouchableOpacity style={{ flex: 1 }} onPress={() => setForm({ ...f, perms: { ...f.perms } })}>
             <Text style={st.nome}>{f.name} <Text style={{ color: colors.muted, fontWeight: '600' }}>*{f.username}</Text></Text>
             <Text style={st.texto}>
-              {f.setor} · {f.status === 'convidado' ? 'convite enviado' : f.status === 'recusado' ? 'recusou' : f.ativo ? '🟢 ativo agora' : 'fora do painel'}
+              {f.setor}{f.vinculo ? ` · ${VINCULO_NOME[f.vinculo] || f.vinculo}` : ''} · {f.status === 'convidado' ? 'convite enviado' : f.status === 'recusado' ? 'recusou' : f.ativo ? '🟢 ativo agora' : 'fora do painel'}
               {f.biometria ? '' : ' · ⚠️ sem biometria'}
             </Text>
           </TouchableOpacity>

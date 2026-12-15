@@ -13,6 +13,7 @@ import { useStore } from '../../store';
 import { Screen, Photo } from '../../components/ui';
 import { isVerified } from '../../components/BioGate';
 import { connectEvents } from '../../api';
+import { PedidosInternet, EnviarPlanos, CartaoPlanos } from '../../components/InternetKit';
 import { useEquipe, carregarEquipe, comoEmpresa, marcarAtivo, pedirFechar, aprovacoes, decidir, sairDaEmpresa } from '../../serverEquipe';
 
 const ETAPA = { novo: 'Novo', conversa: 'Conversando', proposta: 'Proposta', negociacao: 'Negociação', fechado: 'Fechado', perdido: 'Perdido' };
@@ -64,6 +65,11 @@ export default function TrabalhoEmpresaScreen({ explore }) {
 
 function Painel({ emp, outras, trocar }) {
   const call = comoEmpresa(emp.companyId);
+  const { state } = useStore();
+  const meuId = state.user && state.user.serverId;
+  // Empresa que vende internet pelo Realyz: aparece a aba "Internet" (pedidos, assumir, agendar, auditoria).
+  const [internet, setInternet] = useState(false);
+  useEffect(() => { call('GET', '/internet/planos').then((l) => setInternet(!!(l && l.length))).catch(() => setInternet(false)); }, []);
   const [seg, setSeg] = useState('clientes');
   const [convs, setConvs] = useState(null);
   const [leads, setLeads] = useState([]);
@@ -85,7 +91,7 @@ function Painel({ emp, outras, trocar }) {
       { text: 'Sair', style: 'destructive', onPress: () => sairDaEmpresa(emp.companyId).catch((e) => Alert.alert('Não deu certo', e.message)) },
     ]);
 
-  if (aberta) return <Conversa emp={emp} call={call} cliente={aberta} lead={leads.find((l) => l.clientId === aberta.id)} onVoltar={() => (setAberta(null), carregar())} />;
+  if (aberta) return <Conversa emp={emp} call={call} internet={internet} cliente={aberta} lead={leads.find((l) => l.clientId === aberta.id)} onVoltar={() => (setAberta(null), carregar())} />;
   return (
     <Screen>
       <View style={st.topo}>
@@ -105,13 +111,15 @@ function Painel({ emp, outras, trocar }) {
         </ScrollView>
       ) : null}
       <View style={{ flexDirection: 'row', marginBottom: 10 }}>
-        {[['clientes', 'Clientes'], ...(podeAprovar ? [['aprovar', 'Aprovações']] : [])].map(([k, l]) => (
+        {[['clientes', 'Clientes'], ...(internet ? [['internet', 'Internet']] : []), ...(podeAprovar ? [['aprovar', 'Aprovações']] : [])].map(([k, l]) => (
           <TouchableOpacity key={k} onPress={() => setSeg(k)} style={[st.chip, seg === k && st.chipOn]}>
             <Text style={[st.chipT, seg === k && { color: '#fff' }]}>{l}</Text>
           </TouchableOpacity>
         ))}
       </View>
-      {seg === 'aprovar' ? (
+      {seg === 'internet' ? (
+        <PedidosInternet call={call} meuId={meuId} companyId={emp.companyId} />
+      ) : seg === 'aprovar' ? (
         <Aprovacoes emp={emp} />
       ) : convs === null ? (
         erro ? <Text style={st.meta}>{erro}</Text> : <ActivityIndicator color={colors.primary} />
@@ -140,7 +148,7 @@ function Painel({ emp, outras, trocar }) {
   );
 }
 
-function Conversa({ emp, call, cliente, lead, onVoltar }) {
+function Conversa({ emp, call, cliente, lead, onVoltar, internet }) {
   const [msgs, setMsgs] = useState(null);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -200,11 +208,13 @@ function Conversa({ emp, call, cliente, lead, onVoltar }) {
             <View key={m.id} style={[st.bolha, meu ? st.bolhaEu : st.bolhaEle]}>
               {meu && m.ia ? <Text style={st.ia}>Atendente IA</Text> : null}
               <Text style={{ color: meu ? '#fff' : colors.text }}>{m.text || '📎'}</Text>
+              {m.cartao ? <CartaoPlanos cartao={m.cartao} mine /> : null}
             </View>
           );
         })}
       </ScrollView>
       <View style={st.envio}>
+        {internet && emp.perms.catalogo !== false ? <EnviarPlanos call={call} toId={cliente.id} compacto onSent={carregar} /> : null}
         <TextInput value={texto} onChangeText={setTexto} placeholder={`Responder como ${emp.company}`} placeholderTextColor={colors.muted} style={st.campo} multiline />
         <TouchableOpacity onPress={enviar} disabled={enviando} style={st.enviar} accessibilityLabel="Enviar">
           {enviando ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="send" size={18} color="#fff" />}

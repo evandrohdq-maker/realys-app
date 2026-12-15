@@ -2407,6 +2407,15 @@ const MIGRATIONS = [
   -- Cartão na conversa (ex.: catálogo de planos de internet que o vendedor manda ao cliente).
   ALTER TABLE messages ADD COLUMN cartao TEXT;
   `,
+  `
+  -- Venda de internet: anexos em PDF do contrato da operadora (plano de serviço, fidelidade...), o vendedor
+  -- dono de cada pedido e o vínculo do funcionário com a empresa (CLT, MEI ou revenda; nunca com o Realyz).
+  ALTER TABLE internet_operadoras ADD COLUMN anexos TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE internet_pedidos ADD COLUMN anexos TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE internet_pedidos ADD COLUMN atendente_id TEXT;
+  ALTER TABLE company_staff ADD COLUMN vinculo TEXT;
+  ALTER TABLE company_staff ADD COLUMN vinculo_cnpj TEXT;
+  `,
 ];
 
 export function openDb(file) {

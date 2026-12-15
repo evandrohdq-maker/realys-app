@@ -52,7 +52,7 @@ export function preencherContrato(modelo, { ficha, plano, operadora, endereco, c
   return String(modelo).replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) => (k in v ? String(v[k]) : m));
 }
 
-export default function internetRoutes(r, { db, cfg, hub, biometria, crm }) {
+export default function internetRoutes(r, { db, cfg, hub, biometria, crm, userById }) {
   const viab = makeViabilidade(db);
   const companyOf = (userId) => db.prepare('SELECT * FROM companies WHERE owner_id = ?').get(userId);
   const minhaEmpresa = (user) => {
@@ -60,7 +60,9 @@ export default function internetRoutes(r, { db, cfg, hub, biometria, crm }) {
     if (!c) fail(403, 'Só a conta da operadora (CNPJ) ou um vendedor dela faz isso.');
     return c;
   };
-  const opCfg = (companyId) => db.prepare('SELECT * FROM internet_operadoras WHERE company_id = ?').get(companyId) || { company_id: companyId, auditoria: 0, contrato_modelo: '', contrato_versao: 0, pede_documento: 0, comissao_cents: null };
+  const opCfg = (companyId) => db.prepare('SELECT * FROM internet_operadoras WHERE company_id = ?').get(companyId) || { company_id: companyId, auditoria: 0, contrato_modelo: '', contrato_versao: 0, pede_documento: 0, comissao_cents: null, anexos: '[]' };
+  const anexosDe = (o) => { try { return JSON.parse(o.anexos || '[]'); } catch (e) { return []; } };
+  const anexoView = (a) => ({ nome: a.nome, url: `/media/${a.media}` });
   const comissaoDe = (companyId) => { const o = opCfg(companyId); return o.comissao_cents != null ? o.comissao_cents : cfg.internetComissaoCents; };
   const planoView = (p) => p && ({ id: p.id, companyId: p.company_id, nome: p.nome, velocidade: p.velocidade, preco: toReais(p.preco_cents), precoCents: p.preco_cents, instalacao: toReais(p.instalacao_cents), instalacaoCents: p.instalacao_cents, fidelidadeMeses: p.fidelidade_meses, descricao: p.descricao || '', cidades: JSON.parse(p.cidades || '[]'), ativo: !!p.ativo });
   const empresaPublica = (c) => ({ id: c.id, nome: c.name, logo: c.logo || null, ownerId: c.owner_id });
@@ -80,6 +82,8 @@ export default function internetRoutes(r, { db, cfg, hub, biometria, crm }) {
       contrato: { versao: p.contrato_versao, hash: p.contrato_hash, assinadoEm: p.assinado_em, ...(completo ? { texto: p.contrato_texto } : {}) },
       auditoria: { exigida: !!p.auditoria, feita: !!p.auditoria_media, em: p.auditoria_em || null },
       documentoEnviado: !!p.documento_media, agendamento: p.agendamento || null, obs: completo ? p.obs || '' : undefined,
+      anexos: JSON.parse(p.anexos || '[]').map(anexoView),
+      atendente: completo && p.atendente_id ? (() => { const a = db.prepare('SELECT id, name FROM users WHERE id = ?').get(p.atendente_id); return a ? { id: a.id, nome: a.name } : null; })() : null,
       instaladoEm: p.instalado_em || null, historico: JSON.parse(p.historico || '[]'),
       ...(completo ? { comissao: toReais(p.comissao_cents), comissaoStatus: p.comissao_status } : {}),
       createdAt: p.created_at, updatedAt: p.updated_at,
@@ -91,28 +95,49 @@ export default function internetRoutes(r, { db, cfg, hub, biometria, crm }) {
     if (!p) fail(404, 'Pedido não encontrado.');
     return { c, p };
   };
+  // Pedido com dono: outro vendedor só mexe depois de "Assumir" (a empresa e quem tem "todos" mexem sempre).
+  const exigirDono = (p, staffUser, staff) => {
+    if (!staffUser || !p.atendente_id || p.atendente_id === staffUser.id || (staff && staff.p && staff.p.todos)) return;
+    const a = db.prepare('SELECT name FROM users WHERE id = ?').get(p.atendente_id);
+    fail(403, `Este pedido está com ${a ? a.name : 'outro vendedor'}. Toque em "Assumir" para cuidar dele.`, 'pedido_de_outro');
+  };
   const anotar = (p, texto, por) => JSON.stringify([...JSON.parse(p.historico || '[]'), { at: now(), texto, por: por || null }].slice(-100));
 
   // ── Operadora: configuração, planos e viabilidade ──
-  r.get('/internet/operadora', ({ user }) => {
-    const c = minhaEmpresa(user);
-    const o = opCfg(c.id);
-    return { auditoria: !!o.auditoria, pedeDocumento: !!o.pede_documento, contratoModelo: o.contrato_modelo, contratoVersao: o.contrato_versao, comissao: toReais(comissaoDe(c.id)), comissaoDias: cfg.internetComissaoDias, viabilidade: viab.resumo(c.id) };
-  });
-  r.put('/internet/operadora', ({ user, body }) => {
-    const c = minhaEmpresa(user);
-    const o = opCfg(c.id);
+  const configView = (companyId) => {
+    const o = opCfg(companyId);
+    return { auditoria: !!o.auditoria, pedeDocumento: !!o.pede_documento, contratoModelo: o.contrato_modelo, contratoVersao: o.contrato_versao, anexos: anexosDe(o).map(anexoView), comissao: toReais(comissaoDe(companyId)), comissaoDias: cfg.internetComissaoDias, viabilidade: viab.resumo(companyId) };
+  };
+  // Configuração da operadora: o contrato dela (texto com os campos {{...}}), anexos em PDF, auditoria e
+  // foto do documento. A própria operadora salva pelo painel, ou o administrador do Realyz carrega o
+  // contrato que ela mandou (donos = quem pode ser dono dos PDFs; vazio = qualquer um, só o administrador).
+  function salvarConfig(companyId, body, donos = null) {
+    const o = opCfg(companyId);
     const modelo = body.contratoModelo != null ? String(body.contratoModelo).trim() : o.contrato_modelo;
     if (body.contratoModelo != null && modelo.length < 200) fail(400, 'Cole o texto completo do contrato de adesão (no mínimo 200 caracteres).');
     if (modelo.length > 60000) fail(400, 'Contrato longo demais (máximo 60 mil caracteres).');
-    const versao = modelo !== o.contrato_modelo ? o.contrato_versao + 1 : o.contrato_versao;
+    let anexos = anexosDe(o);
+    if (Array.isArray(body.anexos)) {
+      if (body.anexos.length > 6) fail(400, 'No máximo 6 anexos.');
+      anexos = body.anexos.map((a) => {
+        const media = mediaIdOf(a && (a.media || a.url));
+        const md = media && db.prepare('SELECT owner_id, mime FROM media WHERE id = ?').get(media);
+        if (!md || md.mime !== 'application/pdf') fail(400, 'Os anexos precisam ser arquivos PDF.');
+        if (donos && !donos.includes(md.owner_id)) fail(400, 'Envie o PDF de novo pelo painel.');
+        return { nome: str(a.nome, 'o nome do anexo', { max: 80 }), media };
+      });
+    }
+    const mudouAnexos = JSON.stringify(anexos) !== JSON.stringify(anexosDe(o));
+    const versao = modelo !== o.contrato_modelo || mudouAnexos ? o.contrato_versao + 1 : o.contrato_versao;
     const auditoria = body.auditoria != null ? (body.auditoria ? 1 : 0) : o.auditoria;
     const pedeDoc = body.pedeDocumento != null ? (body.pedeDocumento ? 1 : 0) : o.pede_documento;
-    db.prepare(`INSERT INTO internet_operadoras (company_id, auditoria, contrato_modelo, contrato_versao, pede_documento, updated_at) VALUES (?,?,?,?,?,?)
-      ON CONFLICT(company_id) DO UPDATE SET auditoria = excluded.auditoria, contrato_modelo = excluded.contrato_modelo, contrato_versao = excluded.contrato_versao, pede_documento = excluded.pede_documento, updated_at = excluded.updated_at`)
-      .run(c.id, auditoria, modelo, versao, pedeDoc, now());
-    return { auditoria: !!auditoria, pedeDocumento: !!pedeDoc, contratoModelo: modelo, contratoVersao: versao };
-  });
+    db.prepare(`INSERT INTO internet_operadoras (company_id, auditoria, contrato_modelo, contrato_versao, pede_documento, anexos, updated_at) VALUES (?,?,?,?,?,?,?)
+      ON CONFLICT(company_id) DO UPDATE SET auditoria = excluded.auditoria, contrato_modelo = excluded.contrato_modelo, contrato_versao = excluded.contrato_versao, pede_documento = excluded.pede_documento, anexos = excluded.anexos, updated_at = excluded.updated_at`)
+      .run(companyId, auditoria, modelo, versao, pedeDoc, JSON.stringify(anexos), now());
+    return configView(companyId);
+  }
+  r.get('/internet/operadora', ({ user }) => configView(minhaEmpresa(user).id));
+  r.put('/internet/operadora', ({ user, body }) => salvarConfig(minhaEmpresa(user).id, body, [user.id]));
 
   const lerPlano = (body, ant = {}) => {
     const cidades = Array.isArray(body.cidades) ? body.cidades.map((x) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 100) : JSON.parse(ant.cidades || '[]');
@@ -210,6 +235,34 @@ export default function internetRoutes(r, { db, cfg, hub, biometria, crm }) {
     return msg;
   }, { status: 201 });
 
+  // Prévia do contrato para o cliente ler antes de assinar: o texto da operadora já com os dados dele.
+  const fichaDe = (u, bio, t) => ({ nome: u.name, cpf: soDigitos(u.doc), nascimento: u.nascimento || '', email: u.email || '', telefone: u.phone || '', identidadeVerificadaEm: (bio && (bio.decidedAt || bio.submittedAt)) || t, confirmouRostoEm: t });
+  const planoSnapDe = (plano) => ({ id: plano.id, nome: plano.nome, velocidade: plano.velocidade, precoCents: plano.precoCents, instalacaoCents: plano.instalacaoCents, fidelidadeMeses: plano.fidelidadeMeses });
+  r.get('/internet/planos/:id/contrato', ({ user, params, query }) => {
+    const p = db.prepare('SELECT * FROM internet_planos WHERE id = ? AND ativo = 1').get(params.id);
+    if (!p) fail(404, 'Plano não encontrado ou fora de venda.');
+    const c = db.prepare('SELECT * FROM companies WHERE id = ?').get(p.company_id);
+    const o = opCfg(c.id);
+    if ((o.contrato_modelo || '').length < 200) fail(409, 'A operadora ainda não publicou o contrato.');
+    const u = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    const texto = preencherContrato(o.contrato_modelo, { ficha: fichaDe(u, null, now()), plano: planoSnapDe(planoView(p)), operadora: { nome: c.name, cnpj: c.cnpj }, endereco: String(query.endereco || '[endereço de instalação]').slice(0, 200), cep: soDigitos(query.cep), at: now() });
+    return { operadora: empresaPublica(c), plano: planoView(p), texto, versao: o.contrato_versao, anexos: anexosDe(o).map(anexoView), auditoria: !!o.auditoria, pedeDocumento: !!o.pede_documento, biometria: biometria.hasBiometria(user.id), cadastroCompleto: soDigitos(u.doc).length === 11 };
+  });
+
+  // Quem cuida do pedido: o vendedor que já atendia esse cliente (se está ativo agora); senão, o ativo com
+  // menos pedidos e atendimentos nas últimas 24 h; sem ninguém ativo, fica com a empresa (qualquer um assume).
+  function escolherAtendente(c, clienteId) {
+    const ativos = db.prepare(`SELECT user_id, perms FROM company_staff WHERE company_id = ? AND status = 'ativo' AND last_seen >= ?`).all(c.id, now() - 10 * 60000)
+      .filter((s) => { try { return JSON.parse(s.perms || '{}').atender; } catch (e) { return false; } });
+    if (!ativos.length) return null;
+    const atual = db.prepare('SELECT staff_user_id FROM staff_atribuicoes WHERE company_id = ? AND client_id = ?').get(c.id, clienteId);
+    if (atual && ativos.some((s) => s.user_id === atual.staff_user_id)) return atual.staff_user_id;
+    const desde = now() - DIA;
+    const carga = (uid) => db.prepare('SELECT COUNT(*) n FROM internet_pedidos WHERE company_id = ? AND atendente_id = ? AND created_at >= ?').get(c.id, uid, desde).n
+      + db.prepare('SELECT COUNT(*) n FROM staff_atribuicoes WHERE company_id = ? AND staff_user_id = ? AND at >= ?').get(c.id, uid, desde).n;
+    return [...ativos].sort((a, b) => carga(a.user_id) - carga(b.user_id))[0].user_id;
+  }
+
   r.post('/internet/planos/:id/contratar', ({ user, params, body }) => {
     const p = db.prepare('SELECT * FROM internet_planos WHERE id = ? AND ativo = 1').get(params.id);
     if (!p) fail(404, 'Plano não encontrado ou fora de venda.');
@@ -219,6 +272,7 @@ export default function internetRoutes(r, { db, cfg, hub, biometria, crm }) {
     if (c.owner_id === user.id) fail(400, 'A operadora não contrata o próprio plano.');
     if (!body.aceiteDados) fail(400, `Autorize o envio dos seus dados para a ${c.name} fazer o cadastro e a instalação.`, 'sem_consentimento');
     if (!body.aceiteContrato) fail(400, 'Leia e aceite o contrato para contratar.', 'sem_aceite');
+    if (anexosDe(o).length && !body.aceiteAnexos) fail(400, 'Leia e aceite os documentos anexos do contrato.', 'sem_aceite_anexos');
     if (!biometria.hasBiometria(user.id)) fail(403, 'Biometria não cadastrada. Cadastre a biometria para contratar.', 'biometria');
     const u = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
     if (!soDigitos(u.doc) || soDigitos(u.doc).length !== 11) fail(400, 'Termine seu cadastro (CPF) para contratar.', 'cadastro_incompleto');
@@ -240,19 +294,20 @@ export default function internetRoutes(r, { db, cfg, hub, biometria, crm }) {
     biometria.consume(user.id, 'contrato', null);
     const bio = biometria.status(user.id);
     const t = now();
-    const ficha = { nome: u.name, cpf: soDigitos(u.doc), nascimento: u.nascimento || '', email: u.email || '', telefone: u.phone || '', identidadeVerificadaEm: bio.decidedAt || bio.submittedAt || t, confirmouRostoEm: t };
+    const ficha = fichaDe(u, bio, t);
     const plano = planoView(p);
-    const planoSnap = { id: plano.id, nome: plano.nome, velocidade: plano.velocidade, precoCents: plano.precoCents, instalacaoCents: plano.instalacaoCents, fidelidadeMeses: plano.fidelidadeMeses };
+    const planoSnap = planoSnapDe(plano);
+    const atendente = escolherAtendente(c, user.id);
     const contrato = preencherContrato(o.contrato_modelo, { ficha, plano: planoSnap, operadora: { nome: c.name, cnpj: c.cnpj }, endereco, cep, at: t });
     const hash = createHash('sha256').update(contrato).digest('hex');
     const id = newId('ipd');
     const origem = body.origem === 'catalogo' ? 'catalogo' : 'vitrine';
     const hist = JSON.stringify([{ at: t, texto: `Pedido feito pelo ${origem === 'catalogo' ? 'catálogo na conversa' : 'vitrine'}; contrato assinado com o rosto.` }]);
-    db.prepare(`INSERT INTO internet_pedidos (id, plano_id, company_id, cliente_id, origem, status, plano, ficha, endereco, cep, contrato_texto, contrato_hash, contrato_versao, assinado_em, consentimento_em, documento_media, auditoria, comissao_cents, historico, created_at, updated_at)
-      VALUES (?,?,?,?,?,'novo',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-      .run(id, p.id, c.id, user.id, origem, JSON.stringify(planoSnap), JSON.stringify(ficha), endereco, cep, contrato, hash, o.contrato_versao, t, t, documentoMedia, o.auditoria ? 1 : 0, comissaoDe(c.id), hist, t, t);
-    // Aviso para a operadora e os vendedores dela (sem dados pessoais na notificação).
-    hub.send(c.owner_id, 'internet', { id, tipo: 'novo_pedido', plano: plano.nome, texto: 'Novo pedido de internet. Abra o Realyz para ver.' });
+    db.prepare(`INSERT INTO internet_pedidos (id, plano_id, company_id, cliente_id, origem, status, plano, ficha, endereco, cep, contrato_texto, contrato_hash, contrato_versao, assinado_em, consentimento_em, documento_media, auditoria, comissao_cents, historico, anexos, atendente_id, created_at, updated_at)
+      VALUES (?,?,?,?,?,'novo',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(id, p.id, c.id, user.id, origem, JSON.stringify(planoSnap), JSON.stringify(ficha), endereco, cep, contrato, hash, o.contrato_versao, t, t, documentoMedia, o.auditoria ? 1 : 0, comissaoDe(c.id), hist, JSON.stringify(anexosDe(o)), atendente, t, t);
+    // Aviso para a operadora e o vendedor que vai cuidar (sem dados pessoais na notificação).
+    hub.send(c.owner_id, 'internet', { id, tipo: 'novo_pedido', plano: plano.nome, atendenteId: atendente, texto: 'Novo pedido de internet. Abra o Realyz para ver.' });
     if (crm) try { crm.aoVender(c.owner_id, u, p.preco_cents, 'Catálogo'); } catch (e) {}
     return pedidoView(db.prepare('SELECT * FROM internet_pedidos WHERE id = ?').get(id), { completo: true });
   }, { status: 201 });
@@ -280,8 +335,16 @@ export default function internetRoutes(r, { db, cfg, hub, biometria, crm }) {
     return rows.map((p) => pedidoView(p, { completo: true }));
   });
   r.get('/internet/pedidos/:id', ({ user, params }) => pedidoView(pedidoDaEmpresa(user, params.id).p, { completo: true }));
-  r.patch('/internet/pedidos/:id', ({ user, params, body, staffUser }) => {
+  r.post('/internet/pedidos/:id/assumir', ({ user, params, staffUser }) => {
     const { p } = pedidoDaEmpresa(user, params.id);
+    const quem = staffUser || user;
+    db.prepare('UPDATE internet_pedidos SET atendente_id = ?, historico = ?, updated_at = ? WHERE id = ?').run(quem.id, anotar(p, `${quem.name} assumiu o pedido.`, quem.name), now(), p.id);
+    if (p.atendente_id && p.atendente_id !== quem.id) hub.send(p.atendente_id, 'equipe-internet', { id: p.id, tipo: 'assumido', texto: `${quem.name} assumiu um pedido de internet que estava com você.` });
+    return pedidoView(db.prepare('SELECT * FROM internet_pedidos WHERE id = ?').get(p.id), { completo: true });
+  });
+  r.patch('/internet/pedidos/:id', ({ user, params, body, staffUser, staff }) => {
+    const { p } = pedidoDaEmpresa(user, params.id);
+    exigirDono(p, staffUser, staff);
     const por = staffUser ? staffUser.name : user.name;
     let status = p.status;
     let hist = p.historico;
@@ -312,8 +375,9 @@ export default function internetRoutes(r, { db, cfg, hub, biometria, crm }) {
   });
 
   // Auditoria: a gravação da chamada (MP3 ou outro áudio enviado com PUT /media?uso=privado) vai para o pedido.
-  r.post('/internet/pedidos/:id/auditoria', ({ user, params, body, staffUser }) => {
+  r.post('/internet/pedidos/:id/auditoria', ({ user, params, body, staffUser, staff }) => {
     const { p } = pedidoDaEmpresa(user, params.id);
+    exigirDono(p, staffUser, staff);
     const mid = mediaIdOf(body.media);
     const md = mid && db.prepare('SELECT owner_id, mime FROM media WHERE id = ?').get(mid);
     const quem = staffUser || user;
@@ -407,6 +471,30 @@ ${p.auditoria_media ? `<p>Chamada gravada em ${esc(dt(p.auditoria_em))} por ${es
     const cents = Math.round(money(body.comissao, 'a comissão', { min: 0, max: 5000 }) * 100);
     db.prepare(`INSERT INTO internet_operadoras (company_id, comissao_cents, updated_at) VALUES (?,?,?) ON CONFLICT(company_id) DO UPDATE SET comissao_cents = excluded.comissao_cents, updated_at = excluded.updated_at`).run(c.id, cents, now());
     return { companyId: c.id, comissao: toReais(cents) };
+  }, { auth: 'admin' });
+  // O administrador carrega o contrato e os anexos que a operadora mandou (ex.: por e-mail).
+  r.get('/admin/internet/operadoras', () =>
+    db.prepare(`SELECT c.id, c.name, c.cnpj, o.contrato_versao, length(o.contrato_modelo) AS tam, o.auditoria, o.anexos,
+        (SELECT COUNT(*) FROM internet_planos p WHERE p.company_id = c.id AND p.ativo = 1) AS planos
+      FROM companies c LEFT JOIN internet_operadoras o ON o.company_id = c.id
+      WHERE o.company_id IS NOT NULL OR EXISTS (SELECT 1 FROM internet_planos p WHERE p.company_id = c.id) ORDER BY c.name`).all()
+      .map((x) => ({ companyId: x.id, nome: x.name, cnpj: cnpjFmt(x.cnpj), contrato: (x.tam || 0) >= 200, contratoVersao: x.contrato_versao || 0, auditoria: !!x.auditoria, anexos: JSON.parse(x.anexos || '[]').length, planos: x.planos })), { auth: 'admin' });
+  r.get('/admin/internet/operadoras/:companyId', ({ params }) => {
+    const c = db.prepare('SELECT * FROM companies WHERE id = ?').get(params.companyId);
+    if (!c) fail(404, 'Empresa não encontrada.');
+    return { companyId: c.id, nome: c.name, cnpj: cnpjFmt(c.cnpj), ...configView(c.id) };
+  }, { auth: 'admin' });
+  r.put('/admin/internet/operadoras/:companyId/config', ({ params, body }) => {
+    const c = db.prepare('SELECT * FROM companies WHERE id = ?').get(params.companyId);
+    if (!c) fail(404, 'Empresa não encontrada.');
+    return { companyId: c.id, nome: c.name, ...salvarConfig(c.id, body, null) };
+  }, { auth: 'admin' });
+  // Achar a empresa da operadora pelo CNPJ ou nome (para o administrador carregar o contrato).
+  r.get('/admin/internet/buscar-empresa', ({ query }) => {
+    const q = String(query.q || '').trim();
+    if (q.length < 3) return [];
+    const d = q.replace(/\D/g, '');
+    return db.prepare('SELECT id, name, cnpj FROM companies WHERE (length(?) >= 8 AND cnpj LIKE ?) OR lower(name) LIKE ? LIMIT 20').all(d, `%${d}%`, `%${q.toLowerCase()}%`).map((c) => ({ companyId: c.id, nome: c.name, cnpj: cnpjFmt(c.cnpj) }));
   }, { auth: 'admin' });
   r.get('/admin/internet/comissoes', () => {
     varrerComissoes();

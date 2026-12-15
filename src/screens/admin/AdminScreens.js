@@ -6,6 +6,7 @@ import { ProtecaoAdmin, PedidosPlanoAdmin } from '../../components/NativoIA';
 import ContasTesteAdmin from '../../components/ContasTesteAdmin';
 import AdminPioneiros from './AdminPioneiros';
 import AdminVeiculos from './AdminVeiculos';
+import AdminInternet from './AdminInternet';
 import CrescimentoAdmin from '../../components/CrescimentoAdmin';
 
 // Caixa do Realyz (servidor): lucro que pode ir da conta Santander para a conta Nubank e o dinheiro
@@ -684,6 +685,8 @@ export function AdminSignups() {
       <AdminPioneiros />
       {/* Motoristas e motoboys: documento e fotos do veículo para aprovar. */}
       <AdminVeiculos />
+      {/* Operadoras de internet: carregar o contrato e os anexos que elas mandaram. */}
+      <AdminInternet />
       {state.signups.map((g) => (
         <Card key={g.id}>
           <Row style={{ justifyContent: 'space-between' }}>

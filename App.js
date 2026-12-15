@@ -108,6 +108,8 @@ import TransporteEmpresaScreen from './src/screens/empresa/TransporteEmpresaScre
 import HospedagemScreen from './src/screens/cliente/HospedagemScreen';
 import HospedagemEmpresaScreen from './src/screens/empresa/HospedagemEmpresaScreen';
 import TrabalhoEmpresaScreen from './src/screens/cliente/TrabalhoEmpresaScreen';
+import InternetScreen from './src/screens/cliente/InternetScreen';
+import InternetEmpresaScreen from './src/screens/empresa/InternetEmpresaScreen';
 import { ConviteEquipeHost, MaletaTrabalho } from './src/components/EquipeKit';
 import SosScreen from './src/screens/cliente/SosScreen';
 import ArtistsScreen from './src/screens/cliente/ArtistsScreen';
@@ -213,6 +215,8 @@ const TABS = {
     { key: 'hospedagem', label: 'Viagens', icon: 'bed-outline', Comp: HospedagemScreen, hidden: true },
     // Trabalho na empresa: o painel do funcionário que uma empresa liberou (maleta no topo).
     { key: 'trabalho', label: 'Trabalho', icon: 'briefcase-outline', Comp: TrabalhoEmpresaScreen, hidden: true },
+    // Internet: planos das operadoras parceiras, viabilidade no endereço e contrato assinado com o rosto (menu ⋮).
+    { key: 'internet', label: 'Internet', icon: 'wifi-outline', Comp: InternetScreen, hidden: true },
     { key: 'socorro', label: 'Socorro', icon: 'medkit-outline', Comp: SosScreen, hidden: true },
     // Central 24 h: só para os operadores designados pelo administrador (aparece no Perfil).
     { key: 'central', label: 'Central 24 h', icon: 'shield-outline', Comp: CentralScreen, hidden: true },
@@ -257,6 +261,8 @@ const TABS = {
     { key: 'stories', label: 'Início', icon: 'people-circle-outline', Comp: StoriesScreen, hidden: true },
     // Hotel, pousada ou temporada: anúncios, reservas e a ligação com a FNRH (Painel › Hospedagem).
     { key: 'hospedar', label: 'Hospedagem', icon: 'bed-outline', Comp: HospedagemEmpresaScreen, hidden: true },
+    // Operadora de internet: planos, contrato, mapa de cobertura (KMZ) e pedidos (Painel › Internet).
+    { key: 'internetOp', label: 'Internet', icon: 'wifi-outline', Comp: InternetEmpresaScreen, hidden: true },
   ],
   // Sem botão "Início": ele repetia a Community. A Community é o feed (o mesmo do usuário).
   prestador: [

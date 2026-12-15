@@ -21,9 +21,13 @@ de auditoria (não aprova sem a gravação); pasta do cliente (ficha, comprovant
 gravação, foto do documento se a operadora pedir) e planilha CSV por link de 15 min; comissão por instalação
 (R$ 80 padrão), em cobrança após 30 dias sem cancelar. Vendedores da operadora usam tudo pelo painel de
 funcionário (rotas liberadas em routes/equipe.js).
-- [ ] **Telas no app**: vitrine e "Tem internet na minha casa?", cartão do catálogo na conversa com
-      "Contratar", tela de aceite + contrato + rosto, "Meus pedidos de internet"; no painel da operadora e
-      do vendedor: planos, contrato, auditoria on/off, importar KMZ, pedidos, enviar catálogo, baixar pasta.
+- [x] **Telas no app (15/12/2026)**: menu ⋮ › Prestação de serviços › Internet para casa (planos, "Tem internet
+      na minha casa?", contratar com o rosto, Meus pedidos); cartão do catálogo na conversa; Painel da empresa ›
+      Internet (pedidos, planos, contrato + anexos PDF, auditoria, foto do documento, KMZ); aba Internet no painel
+      do vendedor (pedidos com dono, Assumir, agendar, auditoria MP3, pasta do cliente, planilha) e botão de
+      mandar planos na conversa; Administrador › Cadastros › Operadoras de internet (carregar o contrato e os
+      anexos que a operadora mandou); vínculo do vendedor no convite (CLT, MEI com CNPJ, revenda) e termo v2.
+- [ ] **Teste prático no celular** com uma operadora de teste: contrato, plano, KMZ, vendedor, cliente e pedido.
 - [ ] **Gravação automática da chamada de auditoria**: hoje o servidor recebe o MP3 e entrega à operadora.
       Gravar dentro do Realyz exige passar a chamada de auditoria pelo servidor de vídeo (MediaMTX) e gravar
       lá com o ffmpeg (como o gravador das lives); aviso "esta chamada está sendo gravada" com aceite.
