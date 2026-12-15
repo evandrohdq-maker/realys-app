@@ -1304,7 +1304,10 @@ function Root() {
         // Site: quem chega sem conta vê a página de abertura; os botões levam para Entrar ou Cadastre-se.
         <Landing onEnter={setEntrada} />
       ) : (
-        <LoginScreen key={'login' + tk + (entrada || '')} initialMode={entrada || undefined} onBack={Platform.OS === 'web' ? () => setEntrada(null) : undefined} />
+        // Site: o cadastro/entrar aparece esmaecendo (continua a saída suave da página de abertura).
+        <AbaSuave ativa ms={Platform.OS === 'web' ? 450 : 200}>
+          <LoginScreen key={'login' + tk + (entrada || '')} initialMode={entrada || undefined} onBack={Platform.OS === 'web' ? () => setEntrada(null) : undefined} />
+        </AbaSuave>
       )}
       </UpdateGate>
     </>
@@ -1313,12 +1316,12 @@ function Root() {
 
 // Troca de aba suave: a aba que abre aparece com um esmaecer rápido e sobe um pouquinho.
 // As outras continuam guardadas (escondidas), como antes.
-function AbaSuave({ ativa, children }) {
+function AbaSuave({ ativa, children, ms = 200 }) {
   const a = useRef(new Animated.Value(ativa ? 1 : 0)).current;
   useEffect(() => {
     if (!ativa) return;
     a.setValue(0);
-    Animated.timing(a, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
+    Animated.timing(a, { toValue: 1, duration: ms, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
   }, [ativa]);
   return (
     <Animated.View style={ativa ? { flex: 1, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] } : { display: 'none' }}>

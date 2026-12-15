@@ -321,6 +321,8 @@ const CSS = `
   position:relative;height:100vh;height:100dvh;overflow:hidden;font-family:Manrope,system-ui,sans-serif;color:var(--tinta);-webkit-font-smoothing:antialiased;
   background:radial-gradient(1100px 700px at 75% 45%,#fff 0%,#FFFAF0 45%,#FBF1DA 100%);display:flex;flex-direction:column}
 .rz *{box-sizing:border-box}
+.rz{transition:opacity .42s ease,transform .42s ease}
+.rz.sai{opacity:0;transform:scale(.985);pointer-events:none}
 .rz a{color:inherit}
 .rz-fundo{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 /* galáxia clara: nuvens de nebulosa lilás, dourada, rosa e azul-céu derivando devagar */
@@ -499,10 +501,21 @@ export default function Landing({ onEnter }) {
     if (pulou === true) calar(); // pulou: o som some rápido; senão termina sozinho (ele já acaba suave)
     try { sessionStorage.setItem('realyzIntro', '1'); } catch (e) {}
   };
+  // Saída suave para Entrar/Cadastro: a página esmaece (e o som baixa) antes de trocar de tela,
+  // sem o corte seco que aparecia ao tocar em Criar conta.
+  const [saindo, setSaindo] = useState(false);
+  const entrar = (modo) => {
+    if (saindo) return;
+    setSaindo(true);
+    calar();
+    fim.current = true;
+    try { sessionStorage.setItem('realyzIntro', '1'); } catch (e) {}
+    setTimeout(() => onEnter(modo), 420);
+  };
   const cls = (n) => 'rz-frase' + (frase === n ? ' on' : frase === n + 0.5 || frase > n + 0.5 ? (n < 2 ? ' off' : ' on') : '');
 
   return (
-    <div className={'rz' + (intro ? '' : ' vis')}>
+    <div className={'rz' + (intro ? '' : ' vis') + (saindo ? ' sai' : '')}>
       <style>{CSS}</style>
       <div className="rz-nebulosa" aria-hidden="true"><i /><i /><i /><i /></div>
       <Rede className="rz-fundo" max={70} dens={22000} lig={130} pulso={0.0008} surge={0} estrelas={1} />
@@ -522,8 +535,8 @@ export default function Landing({ onEnter }) {
       <header className="rz-wrap rz-top">
         <span className="rz-logo"><img src={MARCA} alt="Realyz" /></span>
         <nav>
-          <button className="rz-btn linha pequeno" onClick={() => onEnter('entrar')}>Entrar</button>
-          <button className="rz-btn ouro pequeno" onClick={() => onEnter('cadastro')}>Criar conta</button>
+          <button className="rz-btn linha pequeno" onClick={() => entrar('entrar')}>Entrar</button>
+          <button className="rz-btn ouro pequeno" onClick={() => entrar('cadastro')}>Criar conta</button>
         </nav>
       </header>
 
@@ -535,8 +548,8 @@ export default function Landing({ onEnter }) {
             <div className="rz-entra d3"><Gira inicio={jaViu ? 600 : 6600} /></div>
             <p className="rz-sub rz-entra d3">Uma rede que junta quem compra, quem vende, quem cria e quem resolve, com a Lotus, nossa inteligência artificial, pronta para achar tudo para você. Quem entra agora descobre primeiro.</p>
             <div className="rz-acoes rz-entra d4">
-              <button className="rz-btn ouro" onClick={() => onEnter('cadastro')}>Quero entrar primeiro</button>
-              <button className="rz-btn linha" onClick={() => onEnter('entrar')}>Já tenho conta</button>
+              <button className="rz-btn ouro" onClick={() => entrar('cadastro')}>Quero entrar primeiro</button>
+              <button className="rz-btn linha" onClick={() => entrar('entrar')}>Já tenho conta</button>
               <a className="rz-apk" href={APK}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.4.4 0 00-.69-.4l-1.87 3.23a11.4 11.4 0 00-9.76 0L5.25 5.9a.4.4 0 00-.69.4L6.4 9.48A10.8 10.8 0 001 18h22a10.8 10.8 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z" /></svg>
                 Baixar o app
