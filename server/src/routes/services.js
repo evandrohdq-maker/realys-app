@@ -10,6 +10,7 @@ import { publicName } from '../providerName.js';
 import { makeNotaServico, validarNota, NOTA } from '../notaServico.js';
 import { makeRedeParceiros, REDE } from '../redeParceiros.js';
 import { makeRelatorio } from '../relatorioServico.js';
+import { makeNotaPrestador } from '../notaPrestador.js';
 
 const CALL_STATUS = ['Solicitado', 'Aceito', 'A caminho', 'Chegou', 'Concluído', 'Recusado', 'Cancelado'];
 import { veiculoAprovado, TIPO_DO_SERVICO } from './veiculos.js';
@@ -54,6 +55,7 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
   const notaServico = makeNotaServico(db);
   const rede = redeDep || makeRedeParceiros(db, { planos });
   const relatorio = makeRelatorio(db, { hub, userById, publicName });
+  const notaPrestador = makeNotaPrestador({ db, cfg, clients: cfg.notaPrestadorClients || {} });
   // Para o cliente, o prestador aparece só com o primeiro nome e a inicial do sobrenome
   // ("Carlos L."): ele não acha o prestador pelo nome completo para contratar por fora.
   // Histórico do cliente com o prestador: serviços concluídos pelo Realyz (a visita confirmada conta).
@@ -563,15 +565,33 @@ export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biom
     if (!n) fail(400, 'Digite a chave de acesso da NFS-e (50 posições) ou o número da nota.');
     if (n.erro) fail(400, n.erro);
     if (db.prepare('SELECT 1 FROM service_notas WHERE provider_id = ? AND chave = ?').get(user.id, n.chave)) fail(409, 'Essa nota já foi usada em outro serviço.');
+    return gravarNota(c, user.id, n.chave, n.tipo);
+  }, { status: 201 });
+
+  // Grava a nota do serviço e dá o bônus (selo, 1 h no topo da lista, desconto nas lojas parceiras).
+  function gravarNota(c, userId, chave, tipo, extra = {}) {
     const t = now();
     tx(db, () => {
-      db.prepare('INSERT INTO service_notas (id, call_id, provider_id, chave, tipo, created_at) VALUES (?,?,?,?,?,?)').run(newId('nt'), c.id, user.id, n.chave, n.tipo, t);
-      const p = db.prepare('SELECT nota_boost_until FROM providers WHERE user_id = ?').get(user.id);
+      db.prepare('INSERT INTO service_notas (id, call_id, provider_id, chave, tipo, created_at) VALUES (?,?,?,?,?,?)').run(newId('nt'), c.id, userId, chave, tipo, t);
+      const p = db.prepare('SELECT nota_boost_until FROM providers WHERE user_id = ?').get(userId);
       const desde = p && p.nota_boost_until > t ? p.nota_boost_until : t;
-      db.prepare('UPDATE providers SET nota_boost_until = ? WHERE user_id = ?').run(desde + NOTA.boostMs, user.id);
+      db.prepare('UPDATE providers SET nota_boost_until = ? WHERE user_id = ?').run(desde + NOTA.boostMs, userId);
     });
-    const p = db.prepare('SELECT nota_boost_until FROM providers WHERE user_id = ?').get(user.id);
-    return { call: callView(db.prepare('SELECT * FROM service_calls WHERE id = ?').get(c.id)), boostAte: p ? p.nota_boost_until : null, desconto: notaServico.situacao(user.id) };
+    const p = db.prepare('SELECT nota_boost_until FROM providers WHERE user_id = ?').get(userId);
+    return { ...extra, call: callView(db.prepare('SELECT * FROM service_calls WHERE id = ?').get(c.id)), boostAte: p ? p.nota_boost_until : null, desconto: notaServico.situacao(userId) };
+  }
+
+  // Nota automática: o Realyz emite a NFS-e no CNPJ do MEI do prestador (procuração 00233 + certificado do
+  // Realyz). Configuração (CNPJ, código do serviço, procuração) e emissão no serviço concluído.
+  r.get('/me/nota-automatica', ({ user }) => notaPrestador.view(user.id));
+  r.put('/me/nota-automatica', ({ user, body }) => notaPrestador.salvar(user, body));
+  r.post('/calls/:id/emitir-nota', async ({ params, body, user }) => {
+    const c = db.prepare('SELECT * FROM service_calls WHERE id = ? AND provider_id = ?').get(params.id, user.id);
+    if (!c) fail(404, 'Chamado não encontrado.');
+    if (c.status !== 'Concluído') fail(409, 'Emita a nota depois de concluir o serviço.');
+    if (notaDe(c.id)) fail(409, 'Esse serviço já tem nota registrada.');
+    const r2 = await notaPrestador.emitir(c, user, body);
+    return gravarNota(c, user.id, r2.chave, 'nacional', { emitida: r2 });
   }, { status: 201 });
 
   // Situação do desconto do prestador nas lojas parceiras (quanto ainda pode usar no mês).

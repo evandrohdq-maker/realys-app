@@ -9,6 +9,7 @@ import AnuncioLugar from './AnuncioLugar';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Alert, TouchableOpacity, StyleSheet, Linking } from 'react-native';
 import { EMISSOR_NACIONAL_URL, validarNota } from '../notaServico';
+import { useNotaAutomatica, AtivarNotaSheet, EmitirNota } from './NotaAutomatica';
 import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
@@ -312,6 +313,7 @@ export default function ServerProviderPanel() {
       )}
 
       {perfil ? <RedeParceiros /> : null}
+      {perfil ? <NotaAutomaticaCartao /> : null}
       {perfil ? <AnuncioLugar lugar="prestador" /> : null}
       {calls.length ? <Text style={{ fontWeight: '700', color: colors.text, marginTop: 14 }}>{abertos.length ? `${abertos.length} em andamento` : 'Últimos chamados'}</Text> : null}
       {calls.slice(0, 15).map((c) => (
@@ -382,6 +384,29 @@ export default function ServerProviderPanel() {
 // Rede de Parceiros Realyz (prestador): dá 10% para prestadores e empresas da rede e ganha 10% com eles
 // (outros prestadores, corridas, entregas e lojas parceiras), sempre pagando pelo Realyz. Vale com o
 // plano pago e ativo (serviço concluído nos últimos 30 dias). Também mostra os degraus na busca.
+// Cartão no painel: ativar a nota automática do MEI antes do primeiro serviço.
+function NotaAutomaticaCartao() {
+  const [info, setInfo] = useNotaAutomatica();
+  const [open, setOpen] = useState(false);
+  if (!info) return null;
+  const pronta = !!info.pronta;
+  return (
+    <View style={{ marginTop: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff' }}>
+      <Row>
+        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14, flex: 1 }}>🧾 Nota automática do MEI</Text>
+        <Badge label={pronta ? (info.disponivel ? 'Ativa' : 'Pronta') : 'Desligada'} color={pronta ? colors.success : colors.muted} />
+      </Row>
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4, lineHeight: 17 }}>
+        {pronta
+          ? info.disponivel ? 'O Realyz emite a nota de cada serviço concluído no seu MEI. Você só toca em "Emitir nota".' : 'Tudo pronto do seu lado. O botão "Emitir nota" aparece assim que o Realyz ligar a emissão.'
+          : 'Dê uma procuração ao Realyz no e-CAC (uma vez só) e a nota de cada serviço sai pelo app, sem entrar no Emissor Nacional.'}
+      </Text>
+      <Button small variant="light" title={pronta ? 'Ver ou alterar' : 'Ativar'} style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => setOpen(true)} />
+      {open ? <AtivarNotaSheet open={open} info={info} onClose={() => setOpen(false)} onSaved={setInfo} /> : null}
+    </View>
+  );
+}
+
 function RedeParceiros() {
   const [st, setSt] = useState(null);
   const load = () => api('GET', '/providers/me/rede').then(setSt).catch(() => setSt(null));
@@ -423,13 +448,17 @@ function RedeParceiros() {
   );
 }
 
-// Nota de serviço do serviço concluído: o prestador emite a NFS-e do MEI no Emissor Nacional e
-// registra a chave aqui. Bônus: selo "Nota emitida", 1 h no topo da lista de próximos e desconto
-// nas lojas parceiras (5% a 10%, até R$ 100 por mês) por 90 dias.
+// Nota de serviço do serviço concluído. Com a nota automática ligada, o Realyz emite a NFS-e no MEI do
+// prestador ("Emitir nota"). Sem ela, o prestador emite no Emissor Nacional e registra a chave aqui.
+// Bônus: selo "Nota emitida", 1 h no topo da lista de próximos e desconto nas lojas parceiras
+// (5% a 10%, até R$ 100 por mês) por 90 dias.
 function NotaServico({ c, onSaved }) {
   const { dispatch } = useStore();
   const [chave, setChave] = useState('');
   const [busy, setBusy] = useState(false);
+  const [info, setInfo] = useNotaAutomatica();
+  const [ativar, setAtivar] = useState(false);
+  const [manual, setManual] = useState(false);
   if (c.nota) return <Text style={{ color: colors.success, fontSize: 12.5, fontWeight: '700', marginTop: 4 }}>🧾 Nota de serviço registrada · bônus recebido</Text>;
   const salvar = async () => {
     if (!validarNota(chave).ok) return Alert.alert('Nota não reconhecida', 'Digite a chave de acesso da NFS-e (50 números) ou o número da nota.');
@@ -445,16 +474,34 @@ function NotaServico({ c, onSaved }) {
       setBusy(false);
     }
   };
+  const automatica = !!(info && info.disponivel && info.pronta);
   return (
     <View style={{ marginTop: 6, padding: 10, borderRadius: 12, backgroundColor: colors.cardAlt }}>
-      <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>🧾 Registre a nota de serviço</Text>
+      <Text style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>🧾 {automatica ? 'Emita a nota de serviço' : 'Registre a nota de serviço'}</Text>
       <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Ganha selo, 1 h no topo da lista e desconto nas lojas parceiras (5% a 10%, até R$ 100 por mês).</Text>
-      <TextInput value={chave} onChangeText={setChave} placeholder="Chave da NFS-e (50 posições) ou número da nota" placeholderTextColor={colors.muted} autoCapitalize="characters" autoCorrect={false} maxLength={60} style={{ backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, marginTop: 6 }} />
-      <Row style={{ marginTop: 6 }}>
-        <Button small variant="light" title="Abrir o emissor" onPress={() => Linking.openURL(EMISSOR_NACIONAL_URL)} />
-        <View style={{ width: 8 }} />
-        <Button small title={busy ? 'Aguarde…' : 'Registrar nota'} disabled={busy || !chave.trim()} onPress={salvar} />
-      </Row>
+      {automatica ? (
+        <EmitirNota c={c} info={info} onDone={(r) => { onSaved(r.call); dispatch({ type: 'NOTA_PONTOS' }); }} />
+      ) : info && !info.pronta ? (
+        <TouchableOpacity onPress={() => setAtivar(true)} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }} accessibilityLabel="Ativar nota automática">
+          <Ionicons name="flash-outline" size={15} color={colors.primaryDark} />
+          <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: 12.5, marginLeft: 4, flex: 1 }}>Ative a nota automática: o Realyz emite no seu MEI</Text>
+        </TouchableOpacity>
+      ) : null}
+      {automatica && !manual ? (
+        <TouchableOpacity onPress={() => setManual(true)} style={{ marginTop: 8 }}>
+          <Text style={{ color: colors.muted, fontSize: 11.5 }}>Já emitiu por fora? Registrar a chave</Text>
+        </TouchableOpacity>
+      ) : (
+        <>
+          <TextInput value={chave} onChangeText={setChave} placeholder="Chave da NFS-e (50 posições) ou número da nota" placeholderTextColor={colors.muted} autoCapitalize="characters" autoCorrect={false} maxLength={60} style={{ backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 8, color: colors.text, marginTop: 6 }} />
+          <Row style={{ marginTop: 6 }}>
+            <Button small variant="light" title="Abrir o emissor" onPress={() => Linking.openURL(EMISSOR_NACIONAL_URL)} />
+            <View style={{ width: 8 }} />
+            <Button small title={busy ? 'Aguarde…' : 'Registrar nota'} disabled={busy || !chave.trim()} onPress={salvar} />
+          </Row>
+        </>
+      )}
+      {ativar ? <AtivarNotaSheet open={ativar} info={info} onClose={() => setAtivar(false)} onSaved={setInfo} /> : null}
     </View>
   );
 }

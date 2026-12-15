@@ -608,6 +608,23 @@ mercado e comida só entram se a loja ligar. Teste: server/test/nota-servico.tes
 - [x] 150 pontos por nota também nas contas do servidor (os pontos ficam no aparelho, como os demais).
 - [ ] Consulta da nota na API oficial do Sistema Nacional (exige certificado digital do Realyz).
 
+## Nota automática do prestador (15/12/2026) — código pronto, desligado
+
+Feito: o prestador ativa no Painel (cartão "Nota automática do MEI": passo a passo do e-CAC, CNPJ do MEI,
+código do serviço) e, no serviço concluído e pago pelo Realyz, toca em "Emitir nota". O servidor monta a DPS
+no CNPJ do prestador (opção MEI), assina com o certificado A1 do Realyz e envia ao Sistema Nacional; a chave
+volta e o bônus (selo, boost, desconto) sai sozinho. Erro da Receita aparece em português e a nova tentativa
+usa o mesmo número. Rotas: GET/PUT /me/nota-automatica e POST /calls/:id/emitir-nota (src/notaPrestador.js).
+Teste: server/test/nota-automatica.test.js.
+- [ ] **Certificado e-CNPJ A1 do Realyz** e converter com `server/deploy/certificado-fiscal.sh`
+      (FISCAL_CERT_PEM, FISCAL_KEY_PEM e FISCAL_CNPJ no .env). É o mesmo das notas do próprio Realyz.
+- [ ] **Teste na produção restrita** (FISCAL_AMBIENTE=2, NOTA_PRESTADOR_ATIVA=true) com um MEI de verdade
+      (o do Evandro): dar a procuração 00233 ao CNPJ do Realyz no e-CAC e emitir uma nota de teste.
+      Conferir que a Receita aceita a assinatura do procurador; se recusar, plano B = emissor parceiro.
+- [ ] Confirmar a série da DPS para emissão por API (hoje 900, NOTA_PRESTADOR_SERIE).
+- [ ] **Contador conferir** os códigos sugeridos (SERVICOS_SUGERIDOS em src/notaPrestador.js) e o ISS de cada cidade.
+- [ ] Depois: notas de ME/EPP do Simples (hoje só MEI) e cancelamento da nota pelo app.
+
 ## Relatório do serviço e QR Code de finalização (13/12/2026)
 
 - [x] Prestador de serviço na casa (menos motorista, motoboy e frete) finaliza mandando o relatório:

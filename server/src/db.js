@@ -2281,6 +2281,40 @@ const MIGRATIONS = [
   CREATE INDEX IF NOT EXISTS cursos_compras_aluno ON cursos_compras(aluno_id, status);
   CREATE INDEX IF NOT EXISTS cursos_compras_libera ON cursos_compras(status, libera_em);
   `,
+  `
+  -- Nota automática do prestador: o Realyz emite a NFS-e do MEI do prestador pela API do Sistema
+  -- Nacional, assinando com o certificado do Realyz, com a procuração eletrônica (código 00233) que o
+  -- prestador dá ao CNPJ do Realyz no e-CAC. A nota sai no CNPJ do prestador.
+  CREATE TABLE IF NOT EXISTS nota_prestador_cfg (
+    owner_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    cnpj TEXT NOT NULL,
+    razao TEXT DEFAULT '',
+    municipio TEXT NOT NULL,
+    cidade TEXT DEFAULT '',
+    ctribnac TEXT NOT NULL,
+    descricao TEXT DEFAULT '',
+    procuracao_at INTEGER,
+    proximo_numero INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS nota_prestador_emissoes (
+    id TEXT PRIMARY KEY,
+    call_id TEXT NOT NULL UNIQUE REFERENCES service_calls(id),
+    provider_id TEXT NOT NULL REFERENCES users(id),
+    cnpj TEXT NOT NULL,
+    serie TEXT NOT NULL,
+    numero INTEGER NOT NULL,
+    valor_cents INTEGER NOT NULL,
+    descricao TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('enviando','emitida','erro')),
+    chave TEXT,
+    erro TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS nota_prestador_emissoes_prov ON nota_prestador_emissoes(provider_id, created_at DESC);
+  `,
 ];
 
 export function openDb(file) {

@@ -190,6 +190,11 @@ export function loadConfig(overrides = {}) {
     fiscalAgrupar: env.FISCAL_AGRUPAR || 'imediato', // imediato, diario ou mensal (uma nota por cliente)
     fiscalCertPem: env.FISCAL_CERT_PEM ? resolve(ROOT, env.FISCAL_CERT_PEM) : '',
     fiscalKeyPem: env.FISCAL_KEY_PEM ? resolve(ROOT, env.FISCAL_KEY_PEM) : '',
+    // Nota automática do prestador (src/notaPrestador.js): o Realyz emite a NFS-e no CNPJ do MEI do prestador,
+    // com o mesmo certificado A1 acima e a procuração eletrônica (código 00233) que o prestador dá ao Realyz.
+    // Ligar só depois do teste na produção restrita (FISCAL_AMBIENTE=2). Não depende do FISCAL_ATIVO.
+    notaPrestadorAtiva: bool(env.NOTA_PRESTADOR_ATIVA, false),
+    notaPrestadorSerie: env.NOTA_PRESTADOR_SERIE || '900',
     // Pix de verdade (depósitos): API Pix do Santander, conta do CNPJ do Realyz. Sem isso, vale TEST_DEPOSITS.
     pixProvider: env.PIX_PROVIDER || '', // 'santander'
     pixBaseUrl: (env.PIX_BASE_URL || 'https://trust-pix.santander.com.br').replace(/\/$/, ''),
