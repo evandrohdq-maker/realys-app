@@ -594,3 +594,21 @@ test('Pedidos dos órgãos: quem não assina o plano Licitante vê, mas não or�
     assert.equal((await call('GET', `/orcamentos-publicos/${ped.id}/preparar`, u.accessToken)).status, 402);
   }
 });
+
+test('Fornecedor (conta de empresa) também participa com o plano Licitante pago', async () => {
+  const sg = await call('POST', '/auth/signup', null, { kind: 'empresa', titularNome: 'Ana Fornecedora', titularCpf: '11144477735', name: 'Atacado Bom Preço', doc: '06.990.590/0001-23', username: 'atacadobp', email: 'contato@atacadobp.com', password: 'senha1234', nascimento: '1985-03-02', aceiteTermos: TERMO_ADESAO_VERSAO, segment: 'Atacado' });
+  assert.equal(sg.status, 201, JSON.stringify(sg.data));
+  const tok = sg.data.accessToken;
+  const id = app.db.prepare("SELECT id FROM users WHERE username = 'atacadobp'").get().id;
+  await call('PUT', '/licitacoes/prefs', tok, { cidades: [{ ibge: PF, nome: 'Passo Fundo' }] });
+  let l = (await call('GET', '/orcamentos-publicos', tok)).data;
+  assert.equal(l.podeOrcar, true); // tem CNPJ da empresa
+  assert.equal(l.assinante, false);
+  // Assina o plano pela carteira da empresa.
+  await call('POST', '/wallet/deposit', tok, { amount: 50, method: 'pix' });
+  assert.equal((await call('POST', '/licitacoes/plano', tok)).status, 200);
+  l = (await call('GET', '/orcamentos-publicos', tok)).data;
+  assert.equal(l.assinante, true);
+  assert.ok(l.pedidos.every((p) => !p.previa));
+  assert.ok(id);
+});
