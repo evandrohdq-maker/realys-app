@@ -23,6 +23,7 @@ import { colors, brl } from '../theme';
 import { Button, Row, Chip } from './ui';
 import { useStore } from '../store';
 import { ConclusaoDoOrgao, ConclusaoDoPrestador } from './ConclusaoOrgao';
+import { ResumoReputacao, AvaliarPrestador, AvaliacaoFeita, MinhasAvaliacoes, BotaoRanking } from './AvaliacoesOrgao';
 
 let abrir = null;
 // Abre a tela de Licitações numa aba: 'abertas' | 'pedidos' | 'meus' | 'orgao' | 'plano'.
@@ -468,6 +469,7 @@ function Pedidos({ irPasta }) {
     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
       <Aviso texto="Escolas, prefeituras e órgãos da sua cidade pedem orçamento aqui. Todos os prestadores e fornecedores recebem o pedido ao mesmo tempo. Os valores ficam fechados até o prazo acabar." />
       {!dados.podeOrcar ? <Aviso icon="lock-closed-outline" texto="Para orçar, crie o seu perfil de trabalho com CNPJ (MEI, ME ou EPP) no Perfil › Perfil de trabalho." /> : null}
+      <BotaoRanking />
       {!dados.pedidos.length ? <Aviso texto="Nenhum pedido aberto nas cidades que você acompanha. Escolha as cidades na aba Licitações." /> : null}
       {dados.pedidos.map((p) => (
         <View key={p.id} style={s.card}>
@@ -782,6 +784,7 @@ function Meus() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
       <PastaDocumentos />
+      <MinhasAvaliacoes />
       <Text style={[s.h2, { marginTop: 6 }]}>Meus orçamentos</Text>
       {!dados.length ? <Aviso texto="Você ainda não mandou orçamento. Os pedidos dos órgãos aparecem na aba Pedidos." /> : null}
       {dados.map((o) => (
@@ -866,7 +869,7 @@ function LinhaLicitacao({ licitacao }) {
 }
 
 async function pdfConsolidacao(c) {
-  const linhas = c.orcamentos.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(o.empresa)}<br><span class="m">CNPJ ${esc(o.cnpj)}</span></td><td>${brl(o.valorBase)}</td><td>${brl(o.frete)}</td><td>${brl(o.taxa)}</td><td><b>${brl(o.total)}</b>${o.menor ? ' (menor)' : ''}</td><td>${esc(o.prazoEntrega)}</td><td>${o.validadeDias} dias</td><td>${diaHora(o.enviadoEm)}</td><td>${o.escolhido ? 'ESCOLHIDO' : ''}${o.alerta ? '<br>⚠ ' + esc(o.alerta) : ''}</td></tr>`).join('');
+  const linhas = c.orcamentos.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(o.empresa)}<br><span class="m">CNPJ ${esc(o.cnpj)}${o.reputacao && o.reputacao.total ? `<br>Avaliação no Realyz: ${String(o.reputacao.media).replace('.', ',')} de 5 (${o.reputacao.total})` : ''}</span></td><td>${brl(o.valorBase)}</td><td>${brl(o.frete)}</td><td>${brl(o.taxa)}</td><td><b>${brl(o.total)}</b>${o.menor ? ' (menor)' : ''}</td><td>${esc(o.prazoEntrega)}</td><td>${o.validadeDias} dias</td><td>${diaHora(o.enviadoEm)}</td><td>${o.escolhido ? 'ESCOLHIDO' : ''}${o.alerta ? '<br>⚠ ' + esc(o.alerta) : ''}</td></tr>`).join('');
   const itens = (c.pedido.itens || []).map((i) => `<li>${esc(i.quantidade)} ${esc(i.unidade)} · ${esc(i.descricao)}</li>`).join('');
   const paginas = [];
   for (const [i, o] of c.orcamentos.entries()) {
@@ -929,6 +932,7 @@ export function PedidosOrgao({ abrirNovo = 0 }) {
       </Row>
       <Text style={s.mini}>{o.cidade} · {o.responsavel} ({o.cargo})</Text>
       <Button title="+ Nova solicitação" onPress={() => setNovo(true)} style={{ marginVertical: 12 }} />
+      <BotaoRanking ibge={o.ibge} />
       {!dados.pedidos.length ? <Aviso texto="Nenhum pedido ainda. Descreva o que precisa (sem marca) e os prestadores da cidade mandam os orçamentos." /> : null}
       {dados.pedidos.map((p) => (
         <TouchableOpacity key={p.id} style={s.card} onPress={() => setAberto(p.id)}>
@@ -1129,6 +1133,7 @@ function PedidoDono({ id, onClose }) {
                       {o.status === 'vencedor' ? <Text style={[s.tag, { marginLeft: 8 }]}>Escolhido</Text> : null}
                     </Row>
                     <Text style={s.txt}>{o.empresa} · CNPJ {o.cnpj}</Text>
+                    <ResumoReputacao r={o.reputacao} />
                     <Text style={s.mini}>{o.avisoTaxa} · prazo {o.prazoEntrega} · validade {o.validadeDias} dias</Text>
                     {o.observacao ? <Text style={s.mini}>{o.observacao}</Text> : null}
                     {o.alerta ? <Text style={[s.mini, { color: colors.danger }]}>⚠ {o.alerta}</Text> : null}
@@ -1162,6 +1167,8 @@ function PedidoDono({ id, onClose }) {
                   </>
                 ) : null}
                 {dados.status === 'escolhido' || dados.status === 'concluido' ? <ConclusaoDoOrgao pedidoId={id} conclusao={dados.conclusao} onChange={() => rodar()} /> : null}
+                {dados.podeAvaliar ? <AvaliarPrestador pedidoId={id} empresa={((dados.orcamentos || []).find((o) => o.status === 'vencedor') || {}).empresa} onFeito={() => rodar()} /> : null}
+                <AvaliacaoFeita a={dados.avaliacao} />
                 {dados.orcamentos ? <Button title="Baixar PDF completo (pesquisa de preços, orçamentos e documentos)" onPress={baixar} style={{ marginTop: 10 }} /> : null}
                 {dados.status === 'aberto' ? <Button variant="light" title="Cancelar pedido" onPress={() => acao(() => api('POST', `/orgao/pedidos/${id}/cancelar`))} style={{ marginTop: 10 }} /> : null}
               </ScrollView>

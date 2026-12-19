@@ -2625,6 +2625,26 @@ const MIGRATIONS = [
   ALTER TABLE pedidos_orcamento ADD COLUMN qr_expira INTEGER;
   ALTER TABLE orcamentos_publicos ADD COLUMN taxa_paga_em INTEGER;
   ALTER TABLE orcamentos_publicos ADD COLUMN lembrete_em INTEGER;`,
+  // Avaliação do prestador pelo órgão, depois do serviço concluído (uma por serviço). Forma a reputação
+  // por CNPJ, mostrada nos próximos orçamentos e no ranking da cidade.
+  `CREATE TABLE IF NOT EXISTS orgao_avaliacoes (
+    id TEXT PRIMARY KEY,
+    pedido_id TEXT NOT NULL UNIQUE REFERENCES pedidos_orcamento(id) ON DELETE CASCADE,
+    orcamento_id TEXT NOT NULL,
+    orgao_id TEXT NOT NULL,
+    prestador_id TEXT NOT NULL,
+    cnpj TEXT NOT NULL,
+    ibge TEXT DEFAULT '',
+    estrelas INTEGER NOT NULL CHECK (estrelas BETWEEN 1 AND 5),
+    qualidade INTEGER,
+    prazo INTEGER,
+    atendimento INTEGER,
+    comentario TEXT DEFAULT '',
+    resposta TEXT,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS orgao_avaliacoes_cnpj ON orgao_avaliacoes(cnpj);
+  CREATE INDEX IF NOT EXISTS orgao_avaliacoes_ibge ON orgao_avaliacoes(ibge);`,
 ];
 
 export function openDb(file) {

@@ -260,6 +260,28 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
   assert.equal(fim.pedidoStatus, 'concluido');
   meus = (await call('GET', '/orcamentos-publicos/meus', c.accessToken)).data;
   assert.equal(meus[0].comissao, 'paga');
+
+  // Avaliação do órgão: estrelas depois de concluído, uma vez só; vira reputação e ranking.
+  v = (await call('GET', `/orgao/pedidos/${ped.id}`, sec.accessToken)).data;
+  assert.equal(v.podeAvaliar, true);
+  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/avaliar`, sec.accessToken, { estrelas: 7 })).status, 400);
+  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/avaliar`, sec.accessToken, { estrelas: 2 })).status, 400); // nota baixa pede comentário
+  v = (await call('POST', `/orgao/pedidos/${ped.id}/avaliar`, sec.accessToken, { estrelas: 5, qualidade: 5, prazo: 4, atendimento: 5, comentario: 'Serviço caprichado e limpo.' })).data;
+  assert.equal(v.avaliacao.estrelas, 5);
+  assert.equal(v.podeAvaliar, false);
+  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/avaliar`, sec.accessToken, { estrelas: 4 })).status, 409);
+  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/avaliar`, c.accessToken, { estrelas: 5 })).status, 403); // só o órgão
+  const rk = (await call('GET', `/orcamentos-publicos/ranking?cidade=${PF}`, a.accessToken)).data.itens;
+  assert.equal(rk[0].cnpj, '77888999000155');
+  assert.equal(rk[0].media, 5);
+  assert.equal(rk[0].servicosConcluidos, 1);
+  assert.equal((await call('GET', '/orcamentos-publicos/ranking', a.accessToken)).data.itens[0].cnpj, '77888999000155'); // cidade que ele acompanha
+  const minhas = (await call('GET', '/orcamentos-publicos/minhas-avaliacoes', c.accessToken)).data.empresas[0];
+  assert.equal(minhas.reputacao.total, 1);
+  assert.equal(minhas.posicao.posicao, 1);
+  const resp = (await call('POST', `/orcamentos-publicos/avaliacoes/${minhas.avaliacoes[0].id}/responder`, c.accessToken, { resposta: 'Obrigado pela confiança!' })).data;
+  assert.equal(resp.empresas[0].avaliacoes[0].resposta, 'Obrigado pela confiança!');
+  assert.equal((await call('GET', '/orcamentos-publicos/empresa/77888999000155/avaliacoes', a.accessToken)).data.reputacao.prazo, 4);
   meus = (await call('GET', '/orcamentos-publicos/meus', a.accessToken)).data;
   assert.equal(meus[0].status, 'nao_escolhido');
   assert.equal(meus[0].comissao, 'nenhuma');

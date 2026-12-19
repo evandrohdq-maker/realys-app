@@ -44,6 +44,20 @@ export default function licitacoesRoutes(r, deps) {
   // Conclusão: o órgão aprova o relatório; depois que o prestador paga a taxa, o órgão gera o QR de conclusão.
   r.post('/orgao/pedidos/:id/aprovar-relatorio', ({ user, params }) => orc.aprovarRelatorio(user, params.id));
   r.post('/orgao/pedidos/:id/concluir', ({ user, params }) => orc.aprovarRelatorio(user, params.id)); // apps antigos
+  r.post('/orgao/pedidos/:id/avaliar', ({ user, params, body }) => orc.avaliar(user, params.id, body || {}));
+  // Ranking: a cidade pedida, ou a primeira cidade que a pessoa acompanha em Licitações.
+  r.get('/orcamentos-publicos/ranking', ({ user, query }) => {
+    let ibge = query && query.cidade;
+    if (!ibge && user) {
+      const pr = db.prepare('SELECT cidades FROM lic_prefs WHERE user_id = ?').get(user.id);
+      const c = pr ? JSON.parse(pr.cidades)[0] : null;
+      ibge = c ? c.ibge : null;
+    }
+    return { itens: orc.ranking({ ibge, limite: query && query.limite }) };
+  });
+  r.get('/orcamentos-publicos/empresa/:cnpj/avaliacoes', ({ params }) => orc.avaliacoesDe(String(params.cnpj).replace(/\D/g, '').slice(0, 14)));
+  r.get('/orcamentos-publicos/minhas-avaliacoes', ({ user }) => ({ empresas: orc.minhasAvaliacoes(user) }));
+  r.post('/orcamentos-publicos/avaliacoes/:id/responder', ({ user, params, body }) => ({ empresas: orc.responderAvaliacao(user, params.id, body || {}) }));
   r.post('/orgao/pedidos/:id/qr', ({ user, params }) => orc.gerarQr(user, params.id));
   r.post('/orgao/pedidos/:id/cancelar', ({ user, params }) => orc.cancelarPedido(user, params.id));
   r.get('/orgao/pedidos/:id/consolidacao', ({ user, params }) => orc.consolidacao(user, params.id));

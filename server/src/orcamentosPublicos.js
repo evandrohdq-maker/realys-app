@@ -106,7 +106,7 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
 // "Verba pública verificada" (caixa escolar, CPM e entidades com verba pública, liberadas pelo Realyz).
 const seloDe = (o) => (o && o.status === 'aprovado' ? (o.tipo === 'publico' && ehAdministracaoPublica(o.natureza) ? 'gov' : 'verba_publica') : null);
 const orgaoView = (o) => (o ? {
-  id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.tipo, responsavel: o.responsavel, cargo: o.cargo, cidade: o.cidade, uf: o.uf, status: o.status, selo: seloDe(o),
+  id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.tipo, responsavel: o.responsavel, cargo: o.cargo, cidade: o.cidade, ibge: o.ibge || '', uf: o.uf, status: o.status, selo: seloDe(o),
   descricao: o.descricao || '', endereco: o.endereco || '', lat: o.lat, lng: o.lng, telefone: o.telefone || '', emailOficial: o.email_oficial || '', site: o.site || '', horario: o.horario || '',
   foto: o.foto || null, vitrine: JSON.parse(o.vitrine || '[]'),
 } : null);
@@ -295,7 +295,12 @@ const orgaoView = (o) => (o ? {
       exigeFotos: !!p.exige_fotos,
       licitacao: licitacaoView(p),
     };
-    if (dono) base.conclusao = conclusaoView(p);
+    if (dono) {
+      base.conclusao = conclusaoView(p);
+      const av = db.prepare('SELECT * FROM orgao_avaliacoes WHERE pedido_id = ?').get(p.id);
+      base.avaliacao = av ? avaliacaoView(av) : null;
+      base.podeAvaliar = p.status === 'concluido' && !av;
+    }
     if (userId) {
       const meu = db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ? AND user_id = ?').get(p.id, userId);
       base.meuOrcamento = meu ? orcView(meu, true) : null;
@@ -325,6 +330,77 @@ const orgaoView = (o) => (o ? {
     relatorio: relatorioView(r),
     ...(meu ? { comissao: r.comissao, notaChave: r.nota_chave } : {}),
   });
+  // ── Avaliação do prestador pelo órgão e ranking ──
+  const nota = (v) => { const n = Math.round(Number(v)); return n >= 1 && n <= 5 ? n : null; };
+  const um = (v) => (v == null ? null : Math.round(v * 10) / 10);
+  // Reputação de uma empresa (por CNPJ) nos serviços para órgãos públicos.
+  function reputacao(cnpj) {
+    const a = db.prepare('SELECT COUNT(*) n, AVG(estrelas) m, AVG(qualidade) q, AVG(prazo) p, AVG(atendimento) t FROM orgao_avaliacoes WHERE cnpj = ?').get(cnpj);
+    const feitos = db.prepare("SELECT COUNT(*) n FROM orcamentos_publicos o JOIN pedidos_orcamento p ON p.id = o.pedido_id WHERE o.cnpj = ? AND p.vencedor_id = o.id AND p.status = 'concluido'").get(cnpj).n;
+    return { media: um(a.m), total: a.n, qualidade: um(a.q), prazo: um(a.p), atendimento: um(a.t), servicosConcluidos: feitos };
+  }
+  // Nota do ranking: média ajustada pelo número de avaliações (quem tem 1 avaliação de 5 não passa
+  // na frente de quem tem 20 de 4,8). Conta como se toda empresa começasse com 3 avaliações de 4.
+  const pontos = (soma, n) => (soma + 3 * 4) / (n + 3);
+
+  function avaliar(user, pedidoId, body = {}) {
+    const o = exigirOrgao(user);
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(pedidoId, o.id);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    if (p.status !== 'concluido') fail(409, 'A avaliação é feita depois que o serviço é concluído.');
+    if (db.prepare('SELECT 1 FROM orgao_avaliacoes WHERE pedido_id = ?').get(p.id)) fail(409, 'Este serviço já foi avaliado.');
+    const estrelas = nota(body.estrelas);
+    if (!estrelas) fail(400, 'Escolha de 1 a 5 estrelas.');
+    const comentario = corta(body.comentario, 600);
+    if (estrelas <= 2 && comentario.length < 10) fail(400, 'Conte em poucas palavras o que não ficou bom. Isso ajuda os outros órgãos.');
+    const r = db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ?').get(p.vencedor_id);
+    db.prepare('INSERT INTO orgao_avaliacoes (id, pedido_id, orcamento_id, orgao_id, prestador_id, cnpj, ibge, estrelas, qualidade, prazo, atendimento, comentario, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(newId('av'), p.id, r.id, o.id, r.user_id, r.cnpj, p.ibge || '', estrelas, nota(body.qualidade), nota(body.prazo), nota(body.atendimento), comentario, agora());
+    avisar(r.user_id, 'orcamento-avaliado', { pedidoId: p.id, titulo: p.titulo, orgao: o.nome, estrelas });
+    return verPedidoDono(user, p.id);
+  }
+  // O prestador pode responder (uma vez) a avaliação que recebeu.
+  function responderAvaliacao(user, avaliacaoId, body = {}) {
+    const a = db.prepare('SELECT * FROM orgao_avaliacoes WHERE id = ? AND prestador_id = ?').get(avaliacaoId, user.id);
+    if (!a) fail(404, 'Avaliação não encontrada.');
+    if (a.resposta) fail(409, 'Você já respondeu esta avaliação.');
+    const resposta = corta(body.resposta, 400);
+    if (resposta.length < 5) fail(400, 'Escreva a sua resposta.');
+    db.prepare('UPDATE orgao_avaliacoes SET resposta = ? WHERE id = ?').run(resposta, a.id);
+    return minhasAvaliacoes(user);
+  }
+  const avaliacaoView = (a) => {
+    const og = db.prepare('SELECT nome FROM orgaos WHERE id = ?').get(a.orgao_id);
+    const pd = db.prepare('SELECT titulo FROM pedidos_orcamento WHERE id = ?').get(a.pedido_id);
+    return { id: a.id, orgao: og ? og.nome : '', servico: pd ? pd.titulo : '', estrelas: a.estrelas, qualidade: a.qualidade, prazo: a.prazo, atendimento: a.atendimento, comentario: a.comentario, resposta: a.resposta || null, data: a.created_at };
+  };
+  // Avaliações de uma empresa (as mais recentes), para quem vai escolher.
+  function avaliacoesDe(cnpj, limite = 10) {
+    return { reputacao: reputacao(cnpj), avaliacoes: db.prepare('SELECT * FROM orgao_avaliacoes WHERE cnpj = ? ORDER BY created_at DESC LIMIT ?').all(cnpj, limite).map(avaliacaoView) };
+  }
+  function minhasAvaliacoes(user) {
+    const cnpjs = [...new Set(db.prepare('SELECT DISTINCT cnpj FROM orcamentos_publicos WHERE user_id = ?').all(user.id).map((x) => x.cnpj))];
+    return cnpjs.map((c) => ({ cnpj: c, ...avaliacoesDe(c, 30), posicao: posicaoNoRanking(c) }));
+  }
+  // Ranking da cidade (ou do estado inteiro com ibge '*'): empresas com pelo menos 1 avaliação.
+  function ranking({ ibge, limite = 30 } = {}) {
+    const onde = ibge && ibge !== '*' ? 'WHERE ibge = ?' : '';
+    const args = ibge && ibge !== '*' ? [String(ibge).replace(/\D/g, '').slice(0, 7)] : [];
+    const linhas = db.prepare(`SELECT cnpj, COUNT(*) n, SUM(estrelas) s, AVG(estrelas) m FROM orgao_avaliacoes ${onde} GROUP BY cnpj`).all(...args)
+      .map((x) => ({ cnpj: x.cnpj, total: x.n, media: um(x.m), pontos: pontos(x.s, x.n) }))
+      .sort((a, b) => b.pontos - a.pontos || b.total - a.total);
+    return linhas.slice(0, Math.min(Number(limite) || 30, 100)).map((x, i) => {
+      const nome = db.prepare('SELECT razao FROM orcamentos_publicos WHERE cnpj = ? ORDER BY created_at DESC LIMIT 1').get(x.cnpj);
+      return { posicao: i + 1, empresa: nome ? nome.razao : x.cnpj, cnpj: x.cnpj, media: x.media, total: x.total, servicosConcluidos: reputacao(x.cnpj).servicosConcluidos };
+    });
+  }
+  function posicaoNoRanking(cnpj) {
+    const ib = db.prepare('SELECT ibge FROM orgao_avaliacoes WHERE cnpj = ? ORDER BY created_at DESC LIMIT 1').get(cnpj);
+    if (!ib) return null;
+    const r = ranking({ ibge: ib.ibge, limite: 100 }).find((x) => x.cnpj === cnpj);
+    return r ? { posicao: r.posicao, ibge: ib.ibge } : null;
+  }
+
   function orcamentosDoPedido(pedidoId) {
     const rows = db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ? ORDER BY total_cents, created_at').all(pedidoId);
     // Sócio ou endereço em comum entre dois orçamentos do mesmo pedido.
@@ -332,7 +408,7 @@ const orgaoView = (o) => (o ? {
       const meus = (r.socios || '').split('|').filter(Boolean);
       return rows.some((x) => x.id !== r.id && ((r.endereco && x.endereco === r.endereco) || meus.some((s) => (x.socios || '').split('|').includes(s))));
     };
-    return rows.map((r, i) => ({ ...orcView(r), menor: i === 0, alerta: alerta(r) ? 'Tem sócio ou endereço em comum com outro orçamento deste pedido. Confira antes de escolher.' : null }));
+    return rows.map((r, i) => ({ ...orcView(r), menor: i === 0, reputacao: reputacao(r.cnpj), alerta: alerta(r) ? 'Tem sócio ou endereço em comum com outro orçamento deste pedido. Confira antes de escolher.' : null }));
   }
 
   function meusPedidos(user) {
@@ -760,7 +836,7 @@ const orgaoView = (o) => (o ? {
       titulo: 'Consolidação da pesquisa de preços',
       orgao: v.orgao,
       pedido: { titulo: v.titulo, licitacao: v.licitacao, descricao: v.descricao, itens: v.itens, categoria: v.categoria, publicadoEm: p.created_at, prazo: v.prazo },
-      orcamentos: v.orcamentos.map((x) => ({ id: x.id, empresa: x.empresa, cnpj: x.cnpj, total: x.total, valorBase: x.valorBase, frete: x.frete, taxa: x.taxa, prazoEntrega: x.prazoEntrega, validadeDias: x.validadeDias, observacao: x.observacao, enviadoEm: x.enviadoEm, menor: x.menor, alerta: x.alerta, escolhido: x.status === 'vencedor', documentos: x.documentos, relatorio: x.relatorio })),
+      orcamentos: v.orcamentos.map((x) => ({ id: x.id, empresa: x.empresa, cnpj: x.cnpj, total: x.total, valorBase: x.valorBase, frete: x.frete, taxa: x.taxa, prazoEntrega: x.prazoEntrega, validadeDias: x.validadeDias, observacao: x.observacao, enviadoEm: x.enviadoEm, menor: x.menor, reputacao: x.reputacao, alerta: x.alerta, escolhido: x.status === 'vencedor', documentos: x.documentos, relatorio: x.relatorio })),
       codigo,
       linkConferencia: `${cfg.publicUrl || 'https://api.realyz.com.br'}/v/orc/${codigo}`,
       escolha: p.vencedor_id ? { motivo: p.escolha_motivo } : null,
@@ -770,7 +846,7 @@ const orgaoView = (o) => (o ? {
   }
 
   return {
-    cadastrarOrgao, salvarPerfil, addVitrine, tirarVitrine, perfilPublico, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, buscarLicitacao, aprovarRelatorio, pagarTaxa, gerarQr, concluirPorQr, concluirPorLink, concluir: aprovarRelatorio, meusPedidos, verPedidoDono, abertos,
+    cadastrarOrgao, salvarPerfil, addVitrine, tirarVitrine, perfilPublico, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, buscarLicitacao, avaliar, responderAvaliacao, avaliacoesDe, minhasAvaliacoes, ranking, reputacao, aprovarRelatorio, pagarTaxa, gerarQr, concluirPorQr, concluirPorLink, concluir: aprovarRelatorio, meusPedidos, verPedidoDono, abertos,
     enviarOrcamento, simular, meusOrcamentos, anexoDoPedido, enviarRelatorio, minhasCompras, fotoDoRelatorio, meusDocs, salvarDoc, apagarDoc, arquivoMeu, preparar, arquivoParaOrgao, conferir, escolher, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
   };
 }
