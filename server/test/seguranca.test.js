@@ -20,7 +20,7 @@ before(async () => {
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${app.server.address().port}`;
   const mk = async (k, name, doc, username) => {
-    const s = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name, doc, username, email: `${username}@realys.com`, password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v28' } });
+    const s = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name, doc, username, email: `${username}@realys.com`, password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v29' } });
     T[k] = s.data.accessToken;
   };
   await mk('vitima', 'Carla Dias', '529.982.247-25', 'carladias');
@@ -70,12 +70,12 @@ test('QR do documento: página pública confere; coação aparece só como "em a
 });
 
 test('central 24 h: o administrador designa o operador; ele vê e assume o alerta, mas não confirma chamada falsa', async () => {
-  const mk = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Op Central', doc: '390.533.447-05', username: 'opcentral', email: 'opcentral@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v28' } });
+  const mk = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Op Central', doc: '390.533.447-05', username: 'opcentral', email: 'opcentral@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v29' } });
   T.op = mk.data.accessToken;
   assert.equal((await api('GET', '/central/alertas', { who: 'op' })).status, 403);
   const d = await api('POST', '/admin/central/operadores', { who: 'admin', body: { username: '*opcentral' } });
   assert.equal(d.data.items.some((u) => u.username === 'opcentral'), true);
-  const s = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Bia Luz', doc: '153.509.460-56', username: 'bialuz', email: 'bialuz@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v28' } });
+  const s = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Bia Luz', doc: '153.509.460-56', username: 'bialuz', email: 'bialuz@realys.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v29' } });
   T.bia = s.data.accessToken;
   const a = await api('POST', '/alertas', { who: 'bia', body: { kind: 'emergencia', tipo: 'Emergência médica' } });
   const fila = await api('GET', '/central/alertas', { who: 'op' });

@@ -17,6 +17,13 @@ Feito em 19/12/2026. Código pronto e testado (`server/test/licitacoes.test.js`)
 | Conta de órgão público | `routes/auth.js` (kind `orgao`), `screens/orgao/OrgaoScreens.js` | O órgão cria a conta no **Cadastre-se › Órgão público** (CNPJ, responsável, cargo). Perfil próprio com foto, descrição, endereço no mapa, contatos oficiais e vitrine; abas Órgão, Solicitações, Eventos (ingressos e vendas da comunidade), Início e Perfil. Fica em análise até o admin liberar o selo |
 | Telas no app | `src/components/Licitacoes.js`, `BlingLoja.js`, `screens/admin/AdminOrgaos.js` | Negócios: destaques **Startups** e **Licitações**. Painel do prestador (Trabalhar) e do fornecedor (Painel): botão **Licitações e orçamentos públicos**. Estoque da loja: cartão **Catálogo do Bling**. Admin: **Órgãos públicos para liberar** |
 
+## Pagamento ao prestador (19/12/2026)
+
+- No orçamento, o prestador informa a **chave Pix da conta da empresa** (CNPJ, e-mail, celular ou chave aleatória).
+- Depois da escolha, o órgão vê na tela do pedido o nome, o CNPJ, a chave Pix e o valor, e **paga direto ao prestador**
+  (botão de copiar a chave). O dinheiro do órgão não passa pelo Realyz, e o órgão não paga taxa.
+- A taxa do Realyz é paga pelo prestador (carteira ou Pix, que entra na carteira). O resto do fluxo (relatório, taxa, QR) segue igual.
+
 ## O que você precisa fazer
 
 ### 1. Licitações do governo (nada a pagar)

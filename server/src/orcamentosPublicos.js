@@ -24,6 +24,16 @@ import { campanhaComunitaria } from './anuncios.js';
 
 const DIA = 86400000;
 export const TAXA_ORCAMENTO_PCT = 5;
+// Chave Pix do prestador (CPF, CNPJ, e-mail, celular com +55 ou chave aleatória). O órgão paga direto nela.
+export const chavePixValida = (v) => {
+  const s = String(v || '').trim();
+  const d = s.replace(/\D/g, '');
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return s.toLowerCase();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return s.toLowerCase();
+  if (/^\+?55/.test(s.replace(/[\s()-]/g, '')) && d.length >= 12 && d.length <= 13) return '+' + d;
+  if (d.length === 11 || d.length === 14) return d;
+  return null;
+};
 // Faixas da taxa: 5% sobre os primeiros R$ 40 mil e 3% sobre o que passar (sem salto na troca de faixa).
 export const TAXA_ORCAMENTO_FAIXA_CENTS = 4000000;
 export const TAXA_ORCAMENTO_PCT_ACIMA = 3;
@@ -328,7 +338,7 @@ const orgaoView = (o) => (o ? {
     status: r.status,
     documentos: JSON.parse(r.docs || '[]').map((d) => ({ tipo: d.tipo, nome: d.nome, validade: d.validade, codigo: d.codigo, mime: d.mime, arquivo: `/orgao/pedidos/${r.pedido_id}/orcamentos/${r.id}/documentos/${d.tipo}` })),
     relatorio: relatorioView(r),
-    ...(meu ? { comissao: r.comissao, notaChave: r.nota_chave } : {}),
+    ...(meu ? { comissao: r.comissao, notaChave: r.nota_chave, chavePix: r.chave_pix || null } : {}),
   });
   // ── Avaliação do prestador pelo órgão e ranking ──
   const nota = (v) => { const n = Math.round(Number(v)); return n >= 1 && n <= 5 ? n : null; };
@@ -513,6 +523,8 @@ const orgaoView = (o) => (o ? {
     const prazoEntrega = corta(body.prazoEntrega, 80);
     if (!prazoEntrega) fail(400, 'Informe o prazo de entrega ou de execução (ex.: "5 dias úteis").');
     const validade = Math.min(90, Math.max(5, Math.round(Number(body.validadeDias) || 30)));
+    const chavePix = chavePixValida(body.chavePix);
+    if (!chavePix) fail(400, 'Informe a chave Pix da conta da sua empresa (CNPJ, e-mail, celular ou chave aleatória). É nela que o órgão vai pagar você.', 'chave_pix');
     if (!body.declaracao) fail(400, 'Confirme a declaração: o orçamento é seu, sem combinação com outras empresas.');
     const exigidos = JSON.parse(p.docs_exigidos || '[]');
     const tem = Object.fromEntries(docsDe(user.id).map((d) => [d.tipo, d]));
@@ -530,9 +542,9 @@ const orgaoView = (o) => (o ? {
     const endereco = d ? [so(d.cep), String(d.numero || '').trim().toUpperCase()].filter(Boolean).join('-') : '';
     const taxa = taxaOrcamentoCents(base + frete);
     const id = newId('op');
-    db.prepare(`INSERT INTO orcamentos_publicos (id, pedido_id, user_id, cnpj, razao, valor_base_cents, taxa_cents, total_cents, frete_cents, prazo_entrega, validade_dias, observacao, socios, endereco, status, docs, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'enviado',?,?)`)
-      .run(id, p.id, user.id, cnpj, corta((d && d.razao_social) || meu.nome, 150), base, taxa, base + frete + taxa, frete, prazoEntrega, validade, corta(body.observacao, 1000), socios, endereco, JSON.stringify(docs), agora());
+    db.prepare(`INSERT INTO orcamentos_publicos (id, pedido_id, user_id, cnpj, razao, valor_base_cents, taxa_cents, total_cents, frete_cents, prazo_entrega, validade_dias, observacao, socios, endereco, status, docs, chave_pix, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'enviado',?,?,?)`)
+      .run(id, p.id, user.id, cnpj, corta((d && d.razao_social) || meu.nome, 150), base, taxa, base + frete + taxa, frete, prazoEntrega, validade, corta(body.observacao, 1000), socios, endereco, JSON.stringify(docs), chavePix, agora());
     avisar(o.owner_id, 'orcamento-recebido', { pedidoId: p.id, titulo: p.titulo, recebidos: contar(p.id) });
     return orcView(db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ?').get(id), true);
   }
@@ -605,6 +617,16 @@ const orgaoView = (o) => (o ? {
       podeGerarQr: p.status === 'escolhido' && !!p.relatorio_aprovado_em && paga,
       qr: qrValido ? { link: linkQr(p), expira: p.qr_expira } : null,
       concluido: p.status === 'concluido',
+      // O órgão paga o total direto ao prestador, na chave Pix do CNPJ dele. O dinheiro não passa pelo Realyz.
+      pagamento: r ? {
+        favorecido: r.razao,
+        cnpj: r.cnpj,
+        chavePix: r.chave_pix || null,
+        valor: toReais(r.total_cents),
+        aviso: r.chave_pix
+          ? `Pague ${brl(r.total_cents)} direto na chave Pix de ${r.razao} (CNPJ ${r.cnpj}). Confira se o nome que aparece no Pix é o dessa empresa. O dinheiro não passa pelo Realyz e o órgão não paga taxa.`
+          : `Pague ${brl(r.total_cents)} direto na conta de ${r.razao} (CNPJ ${r.cnpj}). Peça a chave Pix pela conversa.`,
+      } : null,
     };
   }
 

@@ -186,12 +186,12 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
 
   const semDecl = await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, a.accessToken, { valor: 1000, prazoEntrega: '5 dias úteis' });
   assert.equal(semDecl.status, 400);
-  const oa = (await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, a.accessToken, { valor: 1000, prazoEntrega: '5 dias úteis', declaracao: true })).data;
+  const oa = (await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, a.accessToken, { valor: 1000, prazoEntrega: '5 dias úteis', declaracao: true, chavePix: 'pix@empresa.com.br' })).data;
   assert.equal(oa.total, 1050);
   assert.equal(oa.taxa, 50);
   assert.match(oa.avisoTaxa, /Inclui taxa da plataforma Realyz de R\$ 50,00 \(5% até R\$ 40 mil e 3%/);
-  assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, a.accessToken, { valor: 900, prazoEntrega: '2 dias', declaracao: true })).status, 409); // não muda
-  await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, b.accessToken, { valor: 1100, prazoEntrega: '3 dias', declaracao: true });
+  assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, a.accessToken, { valor: 900, prazoEntrega: '2 dias', declaracao: true, chavePix: 'pix@empresa.com.br' })).status, 409); // não muda
+  await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, b.accessToken, { valor: 1100, prazoEntrega: '3 dias', declaracao: true, chavePix: 'pix@empresa.com.br' });
 
   // Antes do prazo e com menos de 3: o órgão não vê valores nem escolhe.
   let v = (await call('GET', `/orgao/pedidos/${ped.id}`, sec.accessToken)).data;
@@ -199,7 +199,7 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
   assert.equal(v.recebidos, 2);
   assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/escolher`, sec.accessToken, { orcamentoId: oa.id })).status, 409);
 
-  await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, c.accessToken, { valor: 1200, prazoEntrega: '4 dias', declaracao: true });
+  await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, c.accessToken, { valor: 1200, prazoEntrega: '4 dias', declaracao: true, chavePix: 'pix@empresa.com.br' });
   app.db.prepare('UPDATE pedidos_orcamento SET prazo = ? WHERE id = ?').run(Date.now() - 1000, ped.id);
   v = (await call('GET', `/orgao/pedidos/${ped.id}`, sec.accessToken)).data;
   assert.deepEqual(v.orcamentos.map((x) => x.total), [1050, 1155, 1260]);
@@ -227,6 +227,10 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
   assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/qr`, sec.accessToken)).status, 409);
   v = (await call('POST', `/orgao/pedidos/${ped.id}/aprovar-relatorio`, sec.accessToken)).data;
   assert.equal(v.conclusao.relatorioAprovado, true);
+  // O órgão vê a chave Pix do vencedor e paga direto (o dinheiro não passa pelo Realyz).
+  assert.equal(v.conclusao.pagamento.chavePix, 'pix@empresa.com.br');
+  assert.equal(v.conclusao.pagamento.cnpj, '77888999000155');
+  assert.match(v.conclusao.pagamento.aviso, /direto na chave Pix/);
   assert.equal(v.conclusao.taxaPaga, false);
   assert.equal(v.conclusao.podeGerarQr, false);
   let meus = (await call('GET', '/orcamentos-publicos/meus', c.accessToken)).data;
@@ -359,7 +363,7 @@ test('Documentos: o órgão pede, o prestador vê antes de começar, só envia e
   assert.equal(prep.faltam, 2);
   assert.equal(prep.podeComecar, false);
   assert.match(prep.regra, /5% até R\$ 40 mil e 3% sobre o que passar/);
-  assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, pr.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true })).status, 409);
+  assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, pr.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true, chavePix: 'pix@empresa.com.br' })).status, 409);
 
   // Sobe os arquivos (registro de mídia do próprio prestador).
   mkdirSync(join(dir, 'media'), { recursive: true });
@@ -372,8 +376,8 @@ test('Documentos: o órgão pede, o prestador vê antes de começar, só envia e
   await call('PUT', '/trabalho/documentos/cnpj', pr.accessToken, { mediaId: 'mcnpj' });
   prep = (await call('GET', `/orcamentos-publicos/${ped.id}/preparar`, pr.accessToken)).data;
   assert.equal(prep.podeComecar, true);
-  assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, pr.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true })).status, 400); // falta autorizar
-  const o = (await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, pr.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true, autorizoDocs: true })).data;
+  assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, pr.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true, chavePix: 'pix@empresa.com.br' })).status, 400); // falta autorizar
+  const o = (await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, pr.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true, chavePix: 'pix@empresa.com.br', autorizoDocs: true })).data;
   assert.equal(o.total, 525);
 
   // Antes do prazo o órgão não baixa; depois baixa e confere pelo código.
@@ -412,7 +416,7 @@ test('Pedido profissional: porte aceito, fotos e arquivos do serviço e fotos ob
   // MEI não orça; ME orça e vê os anexos.
   const mei = app.db.prepare("SELECT owner_id FROM perfis_trabalho WHERE cnpj = '55666777000188'").get().owner_id;
   const meiTok = (await call('POST', '/auth/login', null, { login: app.db.prepare('SELECT username FROM users WHERE id = ?').get(mei).username, password: 'senha1234' })).data.accessToken;
-  const r1 = await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, meiTok, { valor: 900, prazoEntrega: '5 dias', declaracao: true });
+  const r1 = await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, meiTok, { valor: 900, prazoEntrega: '5 dias', declaracao: true, chavePix: 'pix@empresa.com.br' });
   assert.equal(r1.status, 403);
   assert.match(r1.data.error, /aceita só Microempresa/);
   const me = app.db.prepare("SELECT owner_id FROM perfis_trabalho WHERE cnpj = '11222333000181'").get().owner_id;
@@ -420,7 +424,7 @@ test('Pedido profissional: porte aceito, fotos e arquivos do serviço e fotos ob
   receita['11222333000181'].porte = 'MICRO EMPRESA';
   const anexo = await fetch(`${base}${ped.anexos[1].arquivo}`, { headers: { Authorization: `Bearer ${meTok}` } });
   assert.equal(anexo.status, 200);
-  const o = (await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, meTok, { valor: 900, prazoEntrega: '5 dias', declaracao: true })).data;
+  const o = (await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, meTok, { valor: 900, prazoEntrega: '5 dias', declaracao: true, chavePix: 'pix@empresa.com.br' })).data;
   assert.equal(o.total, 945);
   app.db.prepare('UPDATE pedidos_orcamento SET prazo = ? WHERE id = ?').run(Date.now() - 1000, ped.id);
   await call('POST', `/orgao/pedidos/${ped.id}/escolher`, tok, { orcamentoId: o.id, motivo: 'Único orçamento da cidade' });
@@ -485,4 +489,19 @@ test('Taxa do orçamento público: 5% até R$ 40 mil e 3% sobre o que passar', a
   assert.equal(taxaOrcamentoCents(4000100), 200003);     // sem salto na troca de faixa
   assert.equal(taxaOrcamentoCents(10000000), 380000);    // R$ 100 mil -> R$ 2.000 + R$ 1.800
   assert.equal(taxaOrcamentoCents(0), 0);
+});
+
+test('Orçamento público: chave Pix da empresa é obrigatória e conferida', async () => {
+  const dono = app.db.prepare("SELECT u.username FROM orgaos o JOIN users u ON u.id = o.owner_id WHERE o.status = 'aprovado' ORDER BY o.updated_at DESC LIMIT 1").get();
+  const tok = (await call('POST', '/auth/login', null, { login: dono.username, password: 'senha1234' })).data.accessToken;
+  const pr = await call('POST', '/orgao/pedidos', tok, { titulo: 'Reforma do telhado', descricao: 'Reforma completa do telhado do ginásio municipal' });
+  assert.equal(pr.status, 200, JSON.stringify(pr.data));
+  const quem = app.db.prepare("SELECT owner_id FROM perfis_trabalho WHERE cnpj = '44555666000199'").get().owner_id;
+  const qTok = (await call('POST', '/auth/login', null, { login: app.db.prepare('SELECT username FROM users WHERE id = ?').get(quem).username, password: 'senha1234' })).data.accessToken;
+  const sem = await call('POST', `/orcamentos-publicos/${pr.data.id}/orcar`, qTok, { valor: 500, prazoEntrega: '10 dias', declaracao: true, chavePix: 'abc' });
+  assert.equal(sem.status, 400);
+  assert.equal(sem.data.code, 'chave_pix');
+  const o = await call('POST', `/orcamentos-publicos/${pr.data.id}/orcar`, qTok, { valor: 500, prazoEntrega: '10 dias', declaracao: true, chavePix: '+55 (54) 99999-8888' });
+  assert.equal(o.status, 200, JSON.stringify(o.data));
+  assert.equal(o.data.chavePix, '+5554999998888');
 });

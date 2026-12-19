@@ -2645,6 +2645,8 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS orgao_avaliacoes_cnpj ON orgao_avaliacoes(cnpj);
   CREATE INDEX IF NOT EXISTS orgao_avaliacoes_ibge ON orgao_avaliacoes(ibge);`,
+  // Chave Pix do prestador no orçamento: o órgão paga o total direto nela (o dinheiro não passa pelo Realyz).
+  `ALTER TABLE orcamentos_publicos ADD COLUMN chave_pix TEXT;`,
 ];
 
 export function openDb(file) {

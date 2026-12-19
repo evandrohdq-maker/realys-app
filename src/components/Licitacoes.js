@@ -513,6 +513,7 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
   const [cnpj, setCnpj] = useState(cnpjs[0] ? cnpjs[0].cnpj : '');
   const [decl, setDecl] = useState(false);
   const [autorizo, setAutorizo] = useState(false);
+  const [chavePix, setChavePix] = useState('');
   const docs = pedido.documentos || [];
   const [busy, setBusy] = useState(false);
   const base = num(valor) || 0;
@@ -524,6 +525,7 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
   const enviar = async () => {
     if (!(base >= 1)) return Alert.alert('Valor', 'Digite o valor do serviço ou dos produtos (sem a taxa do Realyz).');
     if (!prazo.trim()) return Alert.alert('Prazo', 'Diga em quanto tempo entrega ou executa (ex.: 5 dias úteis).');
+    if (chavePix.trim().length < 5) return Alert.alert('Chave Pix', 'Digite a chave Pix da conta da sua empresa. É nela que o órgão vai pagar você.');
     if (!decl) return Alert.alert('Declaração', 'Marque a declaração antes de enviar.');
     if (docs.length && !autorizo) return Alert.alert('Documentos', 'Autorize o envio dos seus documentos a este órgão.');
     Alert.alert('Enviar orçamento?', `Total para o órgão: ${brl(total)} (inclui ${brl(taxa)} de taxa do Realyz). Depois de enviado, o orçamento não muda.`, [
@@ -533,7 +535,7 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
         onPress: async () => {
           setBusy(true);
           try {
-            await api('POST', `/orcamentos-publicos/${pedido.id}/orcar`, { cnpj, valor: base, frete: fr, prazoEntrega: prazo, validadeDias: Number(validade) || 30, observacao: obs, declaracao: true, autorizoDocs: autorizo });
+            await api('POST', `/orcamentos-publicos/${pedido.id}/orcar`, { cnpj, valor: base, frete: fr, prazoEntrega: prazo, validadeDias: Number(validade) || 30, observacao: obs, chavePix: chavePix.trim(), declaracao: true, autorizoDocs: autorizo });
             Alert.alert('Orçamento enviado ✅', 'O órgão vê os orçamentos quando o prazo acabar. Você recebe o aviso do resultado.');
             onEnviado();
           } catch (e) {
@@ -567,6 +569,9 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
               <TextInput value={prazo} onChangeText={setPrazo} placeholder="Ex.: 5 dias úteis" placeholderTextColor={colors.muted} style={s.input} />
               <Text style={s.label}>Validade da proposta (dias)</Text>
               <TextInput value={validade} onChangeText={(t) => setValidade(so(t))} keyboardType="number-pad" maxLength={2} style={s.input} />
+              <Text style={s.label}>Chave Pix da empresa (para o órgão pagar você)</Text>
+              <TextInput value={chavePix} onChangeText={setChavePix} autoCapitalize="none" autoCorrect={false} placeholder="CNPJ, e-mail, celular ou chave aleatória" placeholderTextColor={colors.muted} style={s.input} />
+              <Text style={s.mini}>Use a chave da conta no nome da empresa que está orçando. Se for escolhido, o órgão paga o total direto nela; o dinheiro não passa pelo Realyz.</Text>
               <Text style={s.label}>Observação (opcional)</Text>
               <TextInput value={obs} onChangeText={setObs} multiline placeholder="Garantia, marca equivalente, condições…" placeholderTextColor={colors.muted} style={[s.input, { minHeight: 60 }]} />
               <View style={s.total}>

@@ -14,6 +14,8 @@ import { colors, brl } from '../theme';
 import { Button, Row } from './ui';
 import { QrServico } from './RelatorioServico';
 import { useStore } from '../store';
+import * as Clipboard from 'expo-clipboard';
+import { askPix } from './PixPay';
 
 const LINK = /realys:\/\/orgao-pedido\/([\w-]+)\/concluir\/(\w+)/;
 const hora = (t) => (t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
@@ -24,6 +26,31 @@ function Passo({ feito, texto }) {
       <Ionicons name={feito ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={feito ? colors.success : colors.muted} />
       <Text style={[st.txt, { marginLeft: 6, flex: 1 }, !feito && { color: colors.muted }]}>{texto}</Text>
     </Row>
+  );
+}
+
+// O órgão paga o total direto ao prestador, na chave Pix do CNPJ dele (o dinheiro não passa pelo Realyz).
+function PagarPrestador({ pg }) {
+  const copiar = async () => {
+    try {
+      await Clipboard.setStringAsync(String(pg.chavePix));
+      Alert.alert('Copiado', 'Chave Pix copiada. Cole no app do banco do órgão.');
+    } catch (e) {
+      Alert.alert('Chave Pix', String(pg.chavePix));
+    }
+  };
+  return (
+    <View>
+      <Text style={st.titulo}>💸 Pagamento ao prestador</Text>
+      <Text style={[st.txt, { marginTop: 4 }]}>{pg.aviso}</Text>
+      {pg.chavePix ? (
+        <TouchableOpacity onPress={copiar} style={st.chave} accessibilityLabel="Copiar a chave Pix">
+          <Text style={[st.txt, { flex: 1, fontWeight: '800' }]} selectable>{pg.chavePix}</Text>
+          <Ionicons name="copy-outline" size={18} color={colors.primaryDark} />
+        </TouchableOpacity>
+      ) : null}
+      <Text style={st.mini}>Favorecido: {pg.favorecido} · CNPJ {pg.cnpj} · Valor {brl(pg.valor)}</Text>
+    </View>
   );
 }
 
@@ -44,7 +71,8 @@ export function ConclusaoDoOrgao({ pedidoId, conclusao: c, onChange }) {
   if (c.concluido) return <View style={st.caixa}><Text style={[st.titulo, { color: colors.success }]}>✅ Serviço concluído</Text></View>;
   return (
     <View style={st.caixa}>
-      <Text style={st.titulo}>Conclusão do serviço</Text>
+      {c.pagamento ? <PagarPrestador pg={c.pagamento} /> : null}
+      <Text style={[st.titulo, c.pagamento && { marginTop: 14 }]}>Conclusão do serviço</Text>
       <Passo feito={c.relatorioEnviado} texto="O prestador mandou o relatório final" />
       <Passo feito={c.relatorioAprovado} texto="Você aprovou o relatório" />
       <Passo feito={c.taxaPaga} texto={c.taxaPaga ? `O prestador pagou a taxa do Realyz${c.taxaPagaEm ? ` (${hora(c.taxaPagaEm)})` : ''}` : 'O prestador paga a taxa do Realyz'} />
@@ -126,7 +154,10 @@ export function ConclusaoDoPrestador({ orc: o, onChange }) {
       Alert.alert('Taxa paga ✅', 'O órgão foi avisado. Quando ele gerar o QR Code de conclusão, é só ler com o Realyz.');
       onChange();
     } catch (e) {
-      Alert.alert('Pagar a taxa', e.message, e.code === 'saldo_insuficiente' || /Saldo/.test(e.message) ? [{ text: 'Colocar saldo', onPress: irCarteira }, { text: 'Agora não' }] : undefined);
+      // Sem saldo: paga por Pix na hora (o Pix entra na carteira e a taxa é paga em seguida).
+      Alert.alert('Pagar a taxa', e.message, e.code === 'saldo_insuficiente' || /Saldo/.test(e.message)
+        ? [{ text: 'Pagar por Pix', onPress: () => askPix({ amount: o.taxa, available: Math.min(Number(state.wallet) || 0, o.taxa), label: `Taxa Realyz · ${o.titulo || 'serviço para órgão'}`, onPaid: pagar }) }, { text: 'Colocar saldo', onPress: irCarteira }, { text: 'Agora não' }]
+        : undefined);
     } finally {
       setBusy(false);
     }
@@ -144,6 +175,7 @@ export function ConclusaoDoPrestador({ orc: o, onChange }) {
   const paga = o.comissao === 'paga';
   return (
     <View style={st.caixa}>
+      {o.chavePix ? <Text style={[st.mini, { marginTop: 0, marginBottom: 6 }]}>💸 O órgão paga o total ({brl(o.total)}) direto na sua chave Pix: {o.chavePix}</Text> : null}
       <Text style={st.titulo}>Para concluir o serviço</Text>
       <Passo feito={!!o.relatorio} texto="Mandar o relatório final" />
       <Passo feito={!!o.relatorioAprovado} texto="O órgão aprova o relatório" />
@@ -167,4 +199,5 @@ const st = StyleSheet.create({
   titulo: { fontSize: 16, fontWeight: '800', color: colors.text },
   txt: { fontSize: 14, color: colors.text },
   mini: { fontSize: 13, color: colors.muted, marginTop: 6 },
+  chave: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF8EC', borderRadius: 10, padding: 10, marginTop: 8, borderWidth: 1, borderColor: colors.border },
 });
