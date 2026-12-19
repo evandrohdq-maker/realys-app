@@ -35,7 +35,7 @@ export function LicitacoesHost() {
     return () => (abrir = null);
   }, []);
   if (!aba) return null;
-  return <Licitacoes inicial={aba} onClose={() => setAba(null)} />;
+  return <Licitacoes key={aba} inicial={aba} onClose={() => setAba(null)} />;
 }
 
 // Perfil público do órgão (abre por cima, de qualquer tela): abrirPerfilOrgao(id).
@@ -383,6 +383,13 @@ function Abertas({ irPlano, onContador }) {
           <Text style={s.obj}>{l.objeto}</Text>
           <Text style={s.mini}>{l.orgao}{l.unidade ? ` · ${l.unidade}` : ''}</Text>
           <Text style={s.mini}>{l.cidade} · propostas até {diaHora(l.encerramento)}{l.valor ? ` · estimado ${brl(l.valor)}` : ''}</Text>
+          {l.pedidoRealyz ? (
+            <TouchableOpacity onPress={() => abrirLicitacoes('pedidos')} style={[s.faixa, { marginTop: 8 }]}>
+              <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+              <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Este órgão está no Realyz e pede orçamentos para esta licitação. Toque para orçar.</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
+            </TouchableOpacity>
+          ) : null}
           <Row style={{ marginTop: 8, gap: 8 }}>
             <Button small title="Ver edital" onPress={() => Linking.openURL(l.linkPncp)} />
             {l.link && l.link !== l.linkPncp ? <Button small variant="light" title="Onde enviar a proposta" onPress={() => Linking.openURL(l.link)} /> : null}
@@ -473,6 +480,7 @@ function Pedidos({ irPasta }) {
             <Text style={s.mini}> · {p.cidade}</Text>
             <SeloGov selo={p.orgao && p.orgao.selo} style={{ marginLeft: 6 }} />
           </Row>
+          <LinhaLicitacao licitacao={p.licitacao} />
           <Text style={s.txt}>{p.descricao}</Text>
           {p.itens.map((i, k) => <Text key={k} style={s.mini}>• {i.quantidade} {i.unidade} · {i.descricao}</Text>)}
           {p.documentos && p.documentos.length ? <Text style={s.mini}>📁 Pede: {p.documentos.map((d) => d.nome).join(' · ')}</Text> : null}
@@ -843,6 +851,18 @@ async function relatorioHtml(o) {
 
 // PDF completo para o órgão: consolidação, cada orçamento numa página, os documentos de cada empresa
 // (fotos dentro do PDF; PDFs listados com o código para conferir) e o QR Code de conferência.
+// Número da licitação do órgão ligada ao pedido (com o link do edital, se tiver).
+function LinhaLicitacao({ licitacao }) {
+  if (!licitacao) return null;
+  return (
+    <TouchableOpacity disabled={!licitacao.link} onPress={() => licitacao.link && Linking.openURL(licitacao.link)}>
+      <Text style={[s.mini, { color: colors.primaryDark, fontWeight: '700' }]}>
+        🏛️ Para a licitação {licitacao.numero || ''}{licitacao.processo ? `${licitacao.numero ? ' · ' : ''}processo ${licitacao.processo}` : ''}{licitacao.link ? ' · ver edital' : ''}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
 async function pdfConsolidacao(c) {
   const linhas = c.orcamentos.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(o.empresa)}<br><span class="m">CNPJ ${esc(o.cnpj)}</span></td><td>${brl(o.valorBase)}</td><td>${brl(o.frete)}</td><td>${brl(o.taxa)}</td><td><b>${brl(o.total)}</b>${o.menor ? ' (menor)' : ''}</td><td>${esc(o.prazoEntrega)}</td><td>${o.validadeDias} dias</td><td>${diaHora(o.enviadoEm)}</td><td>${o.escolhido ? 'ESCOLHIDO' : ''}${o.alerta ? '<br>⚠ ' + esc(o.alerta) : ''}</td></tr>`).join('');
   const itens = (c.pedido.itens || []).map((i) => `<li>${esc(i.quantidade)} ${esc(i.unidade)} · ${esc(i.descricao)}</li>`).join('');
@@ -870,7 +890,7 @@ ${docs.length ? `<h2>Documentos da empresa</h2>${docs.join('')}` : ''}${await re
   const html = `<html><head><meta charset="utf-8"><style>${PDF_CSS}</style></head><body>
 <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h1>${esc(c.titulo)}</h1><div class="m">${esc(c.orgao && c.orgao.nome)} · CNPJ ${esc(c.orgao && c.orgao.cnpj)}</div></div>
 <div style="text-align:center">${qr}<div class="m">Conferir: ${esc(c.codigo || '')}</div></div></div>
-<h2>Objeto</h2><div><b>${esc(c.pedido.titulo)}</b> (${esc(c.pedido.categoria)})</div><div>${esc(c.pedido.descricao)}</div>${itens ? `<ul>${itens}</ul>` : ''}
+<h2>Objeto</h2><div><b>${esc(c.pedido.titulo)}</b> (${esc(c.pedido.categoria)})</div>${c.pedido.licitacao ? `<div>Licitação ${esc(c.pedido.licitacao.numero || '')}${c.pedido.licitacao.processo ? ` · processo ${esc(c.pedido.licitacao.processo)}` : ''}</div>` : ''}<div>${esc(c.pedido.descricao)}</div>${itens ? `<ul>${itens}</ul>` : ''}
 <div class="m">Pedido publicado em ${diaHora(c.pedido.publicadoEm)} · prazo para orçamentos até ${diaHora(c.pedido.prazo)}</div>
 <h2>Orçamentos recebidos (${c.orcamentos.length})</h2>
 <table><tr><th>#</th><th>Empresa</th><th>Valor</th><th>Frete</th><th>Taxa Realyz</th><th>Total</th><th>Prazo</th><th>Validade</th><th>Enviado em</th><th>Situação</th></tr>${linhas}</table>
@@ -915,6 +935,7 @@ export function PedidosOrgao({ abrirNovo = 0 }) {
             <Text style={[s.mini, { marginLeft: 'auto' }]}>{p.recebidos} orçamento(s)</Text>
           </Row>
           <Text style={s.obj}>{p.titulo}</Text>
+          <LinhaLicitacao licitacao={p.licitacao} />
           <Text style={s.mini}>Prazo {diaHora(p.prazo)}</Text>
         </TouchableOpacity>
       ))}
@@ -936,6 +957,27 @@ function NovoPedido({ categorias, tiposDocumento = [], portes: portesLista = [],
   const [anexos, setAnexos] = useState([]);
   const [exigeFotos, setExigeFotos] = useState(false);
   const [subindo, setSubindo] = useState(false);
+  const [numeroLic, setNumeroLic] = useState('');
+  const [processo, setProcesso] = useState('');
+  const [lic, setLic] = useState(null);
+  const [buscandoLic, setBuscandoLic] = useState(false);
+  const buscarLic = async () => {
+    if (!numeroLic.trim()) return;
+    setBuscandoLic(true);
+    try {
+      const r = await api('GET', '/orgao/licitacao?numero=' + encodeURIComponent(numeroLic.trim()));
+      setLic(r);
+      if (r.objeto) {
+        if (!titulo.trim()) setTitulo(r.objeto.slice(0, 120));
+        if (!descricao.trim()) setDescricao(r.objeto);
+      }
+    } catch (e) {
+      setLic(null);
+      Alert.alert('Licitação', e.message);
+    } finally {
+      setBuscandoLic(false);
+    }
+  };
   const anexar = async () => {
     try {
       setSubindo(true);
@@ -950,7 +992,7 @@ function NovoPedido({ categorias, tiposDocumento = [], portes: portesLista = [],
   const criar = async () => {
     setBusy(true);
     try {
-      await api('POST', '/orgao/pedidos', { titulo, descricao, categoria, prazoDias: Number(dias) || 5, documentos: docsPedidos, portes, exigeFotos, anexos: anexos.map((a) => ({ arquivo: a.arquivo, nome: a.nome })), itens: itens.filter((i) => i.descricao.trim()).map((i) => ({ ...i, quantidade: num(i.quantidade) || 1 })) });
+      await api('POST', '/orgao/pedidos', { licitacao: numeroLic.trim() || undefined, processo: processo.trim() || undefined, titulo, descricao, categoria, prazoDias: Number(dias) || 5, documentos: docsPedidos, portes, exigeFotos, anexos: anexos.map((a) => ({ arquivo: a.arquivo, nome: a.nome })), itens: itens.filter((i) => i.descricao.trim()).map((i) => ({ ...i, quantidade: num(i.quantidade) || 1 })) });
       Alert.alert('Pedido publicado ✅', 'Os prestadores e fornecedores da cidade foram avisados ao mesmo tempo. Os orçamentos abrem quando o prazo acabar.');
       onCriado();
     } catch (e) {
@@ -971,6 +1013,25 @@ function NovoPedido({ categorias, tiposDocumento = [], portes: portesLista = [],
               <TouchableOpacity onPress={onClose} style={{ marginLeft: 'auto', padding: 4 }} accessibilityLabel="Fechar"><Ionicons name="close" size={22} color={colors.muted} /></TouchableOpacity>
             </Row>
             <ScrollView style={{ maxHeight: 540 }} keyboardShouldPersistTaps="handled">
+              <Text style={s.label}>Número da licitação (se tiver)</Text>
+              <Text style={s.mini}>O número que aparece no Portal Nacional de Contratações (PNCP), ou o link do edital. Assim os prestadores sabem que o pedido é para essa licitação do seu órgão.</Text>
+              <Row style={{ gap: 6 }}>
+                <TextInput value={numeroLic} onChangeText={(t) => { setNumeroLic(t); setLic(null); }} autoCapitalize="none" placeholder="Ex.: 87612826000190-1-000012/2026" placeholderTextColor={colors.muted} style={[s.input, { flex: 1 }]} />
+                <Button small title={buscandoLic ? '…' : 'Buscar'} onPress={buscarLic} disabled={buscandoLic || !numeroLic.trim()} />
+              </Row>
+              {lic ? (
+                <View style={s.total}>
+                  {lic.encontrada ? (
+                    <>
+                      <Text style={s.mini}>✅ Licitação do seu órgão{lic.modalidade ? ` · ${lic.modalidade}` : ''}</Text>
+                      <Text style={s.txt}>{lic.objeto}</Text>
+                      {lic.encerramento ? <Text style={s.mini}>Propostas até {diaHora(lic.encerramento)}. O prazo dos orçamentos acaba antes disso.</Text> : null}
+                    </>
+                  ) : <Text style={s.mini}>✅ Número do seu órgão. Ainda não encontramos os detalhes no PNCP: preencha o pedido abaixo.</Text>}
+                </View>
+              ) : null}
+              <Text style={s.label}>Número do processo (opcional)</Text>
+              <TextInput value={processo} onChangeText={setProcesso} placeholder="Ex.: 123/2026" placeholderTextColor={colors.muted} style={s.input} />
               <Text style={s.label}>Título</Text>
               <TextInput value={titulo} onChangeText={setTitulo} placeholder="Ex.: Reforma da janela da biblioteca" placeholderTextColor={colors.muted} style={s.input} />
               <Text style={s.label}>O que precisa (com medidas, sem marca)</Text>

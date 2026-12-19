@@ -28,6 +28,15 @@ export const TAXA_ORCAMENTO_PCT = 5;
 export const TAXA_ORCAMENTO_FAIXA_CENTS = 4000000;
 export const TAXA_ORCAMENTO_PCT_ACIMA = 3;
 export const REGRA_TAXA_ORCAMENTO = '5% até R$ 40 mil e 3% sobre o que passar de R$ 40 mil';
+// Número da licitação no PNCP: "CNPJ-1-SEQUENCIAL/ANO" ou o link do edital no PNCP.
+export function lerNumeroPncp(txt) {
+  const t = String(txt || '').trim();
+  let m = /(\d{14})-1-(\d{1,6})\/(\d{4})/.exec(t.replace(/[.\s]/g, ''));
+  if (m) return { cnpj: m[1], seq: Number(m[2]), ano: m[3], id: `${m[1]}-1-${String(Number(m[2])).padStart(6, '0')}/${m[3]}` };
+  m = /pncp\.gov\.br\/app\/editais\/(\d{14})\/(\d{4})\/(\d{1,6})/.exec(t);
+  if (m) return { cnpj: m[1], seq: Number(m[3]), ano: m[2], id: `${m[1]}-1-${String(Number(m[3])).padStart(6, '0')}/${m[2]}` };
+  return null;
+}
 export function taxaOrcamentoCents(baseCents) {
   const v = Math.max(0, Math.round(Number(baseCents) || 0));
   const ate = Math.min(v, TAXA_ORCAMENTO_FAIXA_CENTS);
@@ -188,6 +197,26 @@ const orgaoView = (o) => (o ? {
   };
 
   // ── Pedido ──
+  // O órgão informa o número da licitação dele. Só vale licitação do próprio CNPJ: é assim que ele mostra,
+  // dentro do Realyz, que aquela licitação é dele e que ele quer orçamentos para ela.
+  function licitacaoDoOrgao(o, numero) {
+    const n = lerNumeroPncp(numero);
+    if (!n) fail(400, 'Número da licitação não reconhecido. Use o número do PNCP (ex.: 87612826000190-1-000012/2026) ou cole o link do edital no PNCP.');
+    if (n.cnpj !== String(o.cnpj || '').replace(/\D/g, '')) fail(403, 'Essa licitação está em outro CNPJ. O órgão só pode pedir orçamentos para as licitações dele.', 'licitacao_outro_cnpj');
+    const r = db.prepare('SELECT * FROM licitacoes WHERE id = ?').get(n.id)
+      || db.prepare('SELECT * FROM licitacoes WHERE orgao_cnpj = ? AND id LIKE ?').all(n.cnpj, `${n.cnpj}-1-%/${n.ano}`).find((x) => lerNumeroPncp(x.id) && lerNumeroPncp(x.id).seq === n.seq);
+    return {
+      numero: r ? r.id : n.id,
+      encontrada: !!r,
+      objeto: r ? r.objeto : null,
+      modalidade: r ? r.modalidade : null,
+      encerramento: r ? r.encerramento : null,
+      valor: r && r.valor_cents != null ? toReais(r.valor_cents) : null,
+      link: r ? r.link_pncp : `https://pncp.gov.br/app/editais/${n.cnpj}/${n.ano}/${n.seq}`,
+    };
+  }
+  const buscarLicitacao = (user, numero) => licitacaoDoOrgao(exigirOrgao(user), numero);
+
   function criarPedido(user, body = {}) {
     const o = exigirOrgao(user);
     const titulo = corta(body.titulo, 120);
@@ -199,7 +228,18 @@ const orgaoView = (o) => (o ? {
       .map((i) => ({ descricao: corta(i && i.descricao, 200), quantidade: Number(i && i.quantidade) > 0 ? Number(i.quantidade) : 1, unidade: corta((i && i.unidade) || 'un', 20) }))
       .filter((i) => i.descricao)
       .slice(0, 50);
-    const dias = Math.min(30, Math.max(2, Math.round(Number(body.prazoDias) || 5)));
+    let dias = Math.min(30, Math.max(2, Math.round(Number(body.prazoDias) || 5)));
+    const processo = corta(body.processo, 60);
+    let lic = null;
+    if (String(body.licitacao || '').trim()) {
+      lic = licitacaoDoOrgao(o, body.licitacao);
+      if (db.prepare("SELECT 1 FROM pedidos_orcamento WHERE orgao_id = ? AND licitacao_id = ? AND status = 'aberto'").get(o.id, lic.numero)) fail(409, 'Já existe um pedido aberto para essa licitação.', 'licitacao_repetida');
+      if (lic.encerramento) {
+        const sobra = Math.floor((lic.encerramento - agora()) / DIA);
+        if (sobra < 2) fail(400, 'Essa licitação encerra em menos de 2 dias. Não dá tempo de receber orçamentos.');
+        dias = Math.min(dias, sobra - 1 >= 2 ? sobra - 1 : 2);
+      }
+    }
     const exigidos = [...new Set((Array.isArray(body.documentos) ? body.documentos : []).filter((t) => TIPOS_DOC[t]))];
     const portes = [...new Set((Array.isArray(body.portes) ? body.portes : Object.keys(PORTES)).filter((x) => PORTES[x]))];
     if (!portes.length) fail(400, 'Escolha quem pode orçar (MEI, ME, EPP ou demais empresas).');
@@ -212,8 +252,8 @@ const orgaoView = (o) => (o ? {
     });
     const t = agora();
     const id = newId('po');
-    db.prepare(`INSERT INTO pedidos_orcamento (id, orgao_id, titulo, descricao, itens, categoria, cidade, ibge, prazo, status, docs_exigidos, portes, anexos, exige_fotos, created_at, updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,'aberto',?,?,?,?,?,?)`).run(id, o.id, titulo, descricao, JSON.stringify(itens), categoria, o.cidade, o.ibge, t + dias * DIA, JSON.stringify(exigidos), JSON.stringify(portes), JSON.stringify(anexos), body.exigeFotos ? 1 : 0, t, t);
+    db.prepare(`INSERT INTO pedidos_orcamento (id, orgao_id, titulo, descricao, itens, categoria, cidade, ibge, prazo, status, docs_exigidos, portes, anexos, exige_fotos, licitacao_id, licitacao_processo, licitacao_info, created_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,'aberto',?,?,?,?,?,?,?,?,?)`).run(id, o.id, titulo, descricao, JSON.stringify(itens), categoria, o.cidade, o.ibge, t + dias * DIA, JSON.stringify(exigidos), JSON.stringify(portes), JSON.stringify(anexos), body.exigeFotos ? 1 : 0, lic ? lic.numero : null, processo || null, lic ? JSON.stringify(lic) : null, t, t);
     // Aviso igual para todos os que acompanham a cidade (ou o estado inteiro), com ou sem plano.
     const quem = db.prepare('SELECT user_id, cidades FROM lic_prefs WHERE avisos = 1').all()
       .filter((p) => p.user_id !== user.id && JSON.parse(p.cidades).some((c) => c.ibge === o.ibge || c.ibge === '*'))
@@ -225,6 +265,11 @@ const orgaoView = (o) => (o ? {
     return pedidoView(db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(id), { dono: true });
   }
 
+  const licitacaoView = (p) => {
+    if (!p.licitacao_id && !p.licitacao_processo) return null;
+    const i = p.licitacao_info ? JSON.parse(p.licitacao_info) : {};
+    return { numero: p.licitacao_id || null, processo: p.licitacao_processo || null, objeto: i.objeto || null, modalidade: i.modalidade || null, encerramento: i.encerramento || null, link: i.link || null };
+  };
   const contar = (pedidoId) => db.prepare('SELECT COUNT(*) n FROM orcamentos_publicos WHERE pedido_id = ?').get(pedidoId).n;
   function pedidoView(p, { dono = false, userId = null } = {}) {
     const o = db.prepare('SELECT * FROM orgaos WHERE id = ?').get(p.orgao_id);
@@ -246,6 +291,7 @@ const orgaoView = (o) => (o ? {
       portes: JSON.parse(p.portes || '[]').map((x) => ({ porte: x, nome: PORTES[x] })),
       anexos: JSON.parse(p.anexos || '[]').map((a) => ({ nome: a.nome, mime: a.mime, arquivo: `/orcamentos-publicos/${p.id}/anexos/${a.mediaId}` })),
       exigeFotos: !!p.exige_fotos,
+      licitacao: licitacaoView(p),
     };
     if (userId) {
       const meu = db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ? AND user_id = ?').get(p.id, userId);
@@ -645,7 +691,7 @@ const orgaoView = (o) => (o ? {
     return {
       titulo: 'Consolidação da pesquisa de preços',
       orgao: v.orgao,
-      pedido: { titulo: v.titulo, descricao: v.descricao, itens: v.itens, categoria: v.categoria, publicadoEm: p.created_at, prazo: v.prazo },
+      pedido: { titulo: v.titulo, licitacao: v.licitacao, descricao: v.descricao, itens: v.itens, categoria: v.categoria, publicadoEm: p.created_at, prazo: v.prazo },
       orcamentos: v.orcamentos.map((x) => ({ id: x.id, empresa: x.empresa, cnpj: x.cnpj, total: x.total, valorBase: x.valorBase, frete: x.frete, taxa: x.taxa, prazoEntrega: x.prazoEntrega, validadeDias: x.validadeDias, observacao: x.observacao, enviadoEm: x.enviadoEm, menor: x.menor, alerta: x.alerta, escolhido: x.status === 'vencedor', documentos: x.documentos, relatorio: x.relatorio })),
       codigo,
       linkConferencia: `${cfg.publicUrl || 'https://api.realyz.com.br'}/v/orc/${codigo}`,
@@ -656,7 +702,7 @@ const orgaoView = (o) => (o ? {
   }
 
   return {
-    cadastrarOrgao, salvarPerfil, addVitrine, tirarVitrine, perfilPublico, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, meusPedidos, verPedidoDono, abertos,
+    cadastrarOrgao, salvarPerfil, addVitrine, tirarVitrine, perfilPublico, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, buscarLicitacao, meusPedidos, verPedidoDono, abertos,
     enviarOrcamento, simular, meusOrcamentos, anexoDoPedido, enviarRelatorio, minhasCompras, fotoDoRelatorio, meusDocs, salvarDoc, apagarDoc, arquivoMeu, preparar, arquivoParaOrgao, conferir, escolher, concluir, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
   };
 }

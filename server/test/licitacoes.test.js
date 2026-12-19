@@ -164,6 +164,22 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
 
   const ped = (await call('POST', '/orgao/pedidos', sec.accessToken, { titulo: 'Troca de fiação da biblioteca', descricao: 'Trocar a fiação da biblioteca, 40 metros de cabo 2,5 mm', categoria: 'Elétrica', prazoDias: 3 })).data;
   assert.equal(ped.status, 'aberto');
+  assert.equal(ped.licitacao, null);
+
+  // Pedido ligado a uma licitação do próprio órgão (número do PNCP ou link do edital).
+  const lic = (await call('GET', '/orgao/licitacao?numero=' + encodeURIComponent('87612826000190-1-000002/2026'), sec.accessToken)).data;
+  assert.equal(lic.encontrada, true);
+  assert.equal(lic.objeto, 'Aquisição de merenda escolar');
+  assert.equal((await call('GET', '/orgao/licitacao?numero=' + encodeURIComponent('https://pncp.gov.br/app/editais/87612826000190/2026/2'), sec.accessToken)).data.encontrada, true);
+  assert.equal((await call('GET', '/orgao/licitacao?numero=' + encodeURIComponent('11222333000181-1-000002/2026'), sec.accessToken)).status, 403);
+  assert.equal((await call('GET', '/orgao/licitacao?numero=abc', sec.accessToken)).status, 400);
+  const pedLic = (await call('POST', '/orgao/pedidos', sec.accessToken, { titulo: 'Merenda escolar de janeiro', descricao: 'Orçamento de merenda para a licitação, 300 kg de arroz', categoria: 'Alimentação', licitacao: '87612826000190-1-000002/2026', processo: '123/2026' })).data;
+  assert.equal(pedLic.licitacao.processo, '123/2026');
+  assert.match(pedLic.licitacao.numero, /-1-0*2\/2026$/);
+  assert.equal((await call('POST', '/orgao/pedidos', sec.accessToken, { titulo: 'Merenda de novo', descricao: 'Outro pedido para a mesma licitação', licitacao: '87612826000190-1-000002/2026' })).status, 409);
+  const naLista = (await call('GET', '/licitacoes?q=merenda', a.accessToken)).data.itens[0];
+  assert.equal(naLista.pedidoRealyz, pedLic.id);
+  await call('POST', `/orgao/pedidos/${pedLic.id}/cancelar`, sec.accessToken);
   const vistos = (await call('GET', '/orcamentos-publicos', a.accessToken)).data;
   assert.equal(vistos.pedidos[0].id, ped.id);
   assert.equal((await call('GET', '/orcamentos-publicos/simular?valor=1000&frete=0', a.accessToken)).data.total, 1050);

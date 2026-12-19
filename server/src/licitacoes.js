@@ -192,7 +192,15 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
     encerramento: r.encerramento,
     link: r.link || r.link_pncp,
     linkPncp: r.link_pncp,
+    pedidoRealyz: pedidoDa(r.id),
   });
+  // O próprio órgão está no Realyz pedindo orçamentos para esta licitação?
+  const pedidoDa = (licId) => {
+    try {
+      const p = db.prepare("SELECT id FROM pedidos_orcamento WHERE licitacao_id = ? AND status = 'aberto' AND prazo > ? ORDER BY created_at DESC LIMIT 1").get(licId, agora());
+      return p ? p.id : null;
+    } catch { return null; }
+  };
   const bate = (r, palavras) => !palavras.length || palavras.some((w) => r.busca.includes(w));
 
   // Lista para o app. Grátis: só a cidade escolhida. Plano: as cidades dele, o estado inteiro ou qualquer cidade.

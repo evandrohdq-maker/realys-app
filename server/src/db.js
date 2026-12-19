@@ -2613,6 +2613,11 @@ const MIGRATIONS = [
   -- os espaços de anúncio que sobram depois dos anúncios pagos.
   ALTER TABLE turbinar ADD COLUMN comunitaria INTEGER NOT NULL DEFAULT 0;
   `,
+  // Pedido de orçamento ligado a uma licitação do próprio órgão (número do PNCP e/ou número do processo).
+  `ALTER TABLE pedidos_orcamento ADD COLUMN licitacao_id TEXT;
+  ALTER TABLE pedidos_orcamento ADD COLUMN licitacao_processo TEXT;
+  ALTER TABLE pedidos_orcamento ADD COLUMN licitacao_info TEXT;
+  CREATE INDEX IF NOT EXISTS pedidos_orcamento_licitacao ON pedidos_orcamento(licitacao_id);`,
 ];
 
 export function openDb(file) {
