@@ -1,7 +1,7 @@
 // Scan facial guiado e automático (celular). As regras são as mesmas do computador: src/rostoRegras.js.
 //   1) a pessoa encaixa o rosto na moldura em formato de rosto (de perto) -> o contorno verde vai
 //      fechando em volta do rosto e o app bate a 1ª foto sozinho; grava 3 s de vídeo;
-//   2) a moldura fica menor e o app pede para esticar o braço -> encaixou, bate a 2ª foto e grava mais 3 s.
+//   2) a moldura fica menor e o app pede para afastar o celular do rosto -> encaixou, bate a 2ª foto e grava mais 3 s.
 // Só bate a foto com UM rosto, de pé, de frente, encaixado e SEM nada cobrindo
 // (boné/chapéu/capuz, óculos escuros, máscara ou mão). O servidor confere tudo de novo.
 //
@@ -226,7 +226,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
     setEtapa(i); setCerto(false); setProgresso(0); setDica(e.pedido); falar(e.pedido);
     await trocarModo('picture'); // procurar o rosto e fotografar só funciona no modo foto
     if (!ativo.current) return null;
-    await esperar(i === 0 ? 600 : 1800); // dá tempo de ouvir / esticar o braço
+    await esperar(i === 0 ? 600 : 1800); // dá tempo de ouvir / afastar o celular
     const inteira = await esperarPosicao(e);
     if (!ativo.current || !inteira) { if (inteira) apagar(inteira.uri); return null; }
 

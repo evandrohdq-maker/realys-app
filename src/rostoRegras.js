@@ -11,12 +11,12 @@
 export const PROPORCAO = 3 / 4; // largura / altura da área visível
 
 // Tamanho da moldura em cada etapa (1 = a moldura ocupa a caixa toda).
-// perto: rosto grande, de perto. longe: com o braço esticado.
+// perto: rosto grande, de perto. longe: com o celular mais afastado do rosto.
 export const ESCALA_MOLDURA = { perto: 0.84, longe: 0.46 };
 
 export const ETAPAS = [
   { fase: 'perto', titulo: 'Foto 1 de 2 · de perto', pedido: 'Encaixe seu rosto na moldura' },
-  { fase: 'longe', titulo: 'Foto 2 de 2 · braço esticado', pedido: 'Agora estique o braço e encaixe o rosto na moldura menor' },
+  { fase: 'longe', titulo: 'Foto 2 de 2 · mais de longe', pedido: 'Agora afaste o celular do rosto e encaixe o rosto na moldura menor' },
 ];
 
 export const ACERTOS_SEGUIDOS = 3; // checagens certas seguidas antes de bater a foto (a moldura vai fechando)
@@ -72,7 +72,7 @@ export function avaliarRosto(rosto, fase) {
   const tam = d / m.largura;
   const longe = fase === 'longe';
   if (tam < 0.3) return { ok: false, dica: longe ? 'Chegue o celular um pouquinho mais perto' : 'Aproxime o rosto da câmera', encaixe: 0.5 };
-  if (tam > 0.47) return { ok: false, dica: longe ? 'Estique mais o braço, afastando o celular' : 'Afaste um pouquinho o celular', encaixe: 0.5 };
+  if (tam > 0.47) return { ok: false, dica: longe ? 'Afaste mais o celular do rosto' : 'Afaste um pouquinho o celular', encaixe: 0.5 };
 
   // Posição: olhos no meio da moldura, na altura certa.
   const desvioX = (meio.x - m.cx) / m.largura;
