@@ -496,9 +496,38 @@ export function ClipesFloat({ bottom = 150 }) {
     // Só quando o app sai da frente de verdade ('background'). O 'inactive' (aviso do sistema, a
     // tela quase apagando, a cortina de notificações) não para mais o clipe.
     // No computador (site) não para: trocar de aba ou de site deixa o clipe tocando em segundo plano.
+    // Diário de 17 e 18/12 (Galaxy A31): o YouTube NUNCA pausou. Quem parou foi o próprio Realyz: o
+    // Android avisou 'background' por um instante (com o celular quase sem memória) e o app desligava o
+    // clipe na hora, sem a pessoa ter saído. Agora: só para se continuar fora por 2 s; e se o app voltar
+    // para a frente em até 20 s, o clipe volta a tocar sozinho do mesmo ponto (sem precisar tocar).
     if (Platform.OS === 'web') return undefined;
-    const sub = AppState.addEventListener('change', (s) => s === 'background' && setParado(true));
-    return () => sub.remove();
+    let espera = null;
+    let paradoEm = 0;
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'background') {
+        if (espera) return;
+        espera = setTimeout(() => {
+          espera = null;
+          if (AppState.currentState === 'background') {
+            paradoEm = Date.now();
+            anotarClipe('app fora há 2 s: para o clipe');
+            setParado(true);
+          }
+        }, 2000);
+      } else if (st === 'active') {
+        if (espera) {
+          clearTimeout(espera);
+          espera = null;
+          anotarClipe('app voltou rápido: o clipe segue');
+        }
+        if (paradoEm && Date.now() - paradoEm < 20000) {
+          anotarClipe('app voltou em menos de 20 s: o clipe volta a tocar');
+          setParado(false);
+        }
+        paradoEm = 0;
+      }
+    });
+    return () => (espera && clearTimeout(espera), sub.remove());
   }, []);
   const [comercial, setComercial] = useState(false);
   const [, mexeu] = useState(0);
