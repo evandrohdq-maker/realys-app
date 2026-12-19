@@ -226,7 +226,7 @@ function Licitacoes({ inicial, onClose }) {
         ) : aba === 'pedidos' ? (
           <Pedidos irPasta={() => setAba('meus')} irPlano={() => setAba('plano')} />
         ) : aba === 'meus' ? (
-          <Meus />
+          <Meus irPlano={() => setAba('plano')} />
         ) : (
           <Plano />
         )}
@@ -431,6 +431,120 @@ const compartilharLicitacao = (l) =>
     message: `📢 Licitação aberta · ${l.cidade}\n${l.objeto}\n${l.orgao}${l.valor ? `\nValor estimado: ${brl(l.valor)}` : ''}\nPropostas até ${diaHora(l.encerramento)}\n\nVeja no Realyz: realyz.com.br`,
   }).catch(() => {});
 
+// "Participar" (começa pelo Realyz, com o plano) e "Tenho interesse" (salva na caixa de interesses e
+// lembra 2 dias antes e no dia do fim das propostas).
+function BotoesLicitacao({ l, assinante, irPlano, onMudou }) {
+  const [salvo, setSalvo] = useState(l.interesse || null);
+  const [roteiro, setRoteiro] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setSalvo(l.interesse || null), [l.interesse]);
+  const interesse = async () => {
+    try {
+      if (salvo) await api('DELETE', '/licitacoes/interesse?id=' + encodeURIComponent(l.id));
+      else await api('POST', '/licitacoes/interesse', { id: l.id });
+      setSalvo(salvo ? null : 'interesse');
+      if (!salvo) Alert.alert('Salvo nos seus interesses ⭐', 'O Realyz lembra você 2 dias antes e no dia do fim das propostas. Veja em Meus › Interesses e lembretes.');
+      onMudou && onMudou();
+    } catch (e) {
+      Alert.alert('Tenho interesse', e.message);
+    }
+  };
+  const participar = async () => {
+    if (!assinante) {
+      Alert.alert('Participar pelo Realyz', 'Para participar, assine o plano Licitante. Se ainda não quiser, toque em "Tenho interesse" para salvar e lembrar depois.', [
+        { text: 'Agora não', style: 'cancel' },
+        { text: 'Ver o plano', onPress: irPlano },
+      ]);
+      return;
+    }
+    setBusy(true);
+    try {
+      setRoteiro(await api('POST', '/licitacoes/participar', { id: l.id }));
+      setSalvo('participando');
+      onMudou && onMudou();
+    } catch (e) {
+      Alert.alert('Participar', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Row style={{ marginTop: 8, gap: 8, flexWrap: 'wrap' }}>
+        <Button small title={salvo === 'participando' ? 'Participando ✓' : 'Participar'} disabled={busy} onPress={participar} />
+        <Button small variant="light" title={salvo ? '⭐ Salvo' : '☆ Tenho interesse'} onPress={interesse} />
+      </Row>
+      <RoteiroParticipar r={roteiro} onClose={() => setRoteiro(null)} />
+    </>
+  );
+}
+
+function RoteiroParticipar({ r, onClose }) {
+  const insets = useSafeAreaInsets();
+  if (!r) return null;
+  const l = r.licitacao;
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={[s.fundo, { justifyContent: 'flex-end' }]}>
+        <View style={[s.folha, { paddingBottom: 12 + insets.bottom, maxHeight: '88%' }]}>
+          <Row>
+            <Text style={s.h2}>Participar pelo Realyz</Text>
+            <TouchableOpacity onPress={onClose} style={{ marginLeft: 'auto', padding: 4 }} accessibilityLabel="Fechar"><Ionicons name="close" size={22} color={colors.muted} /></TouchableOpacity>
+          </Row>
+          <ScrollView keyboardShouldPersistTaps="handled">
+            <Text style={[s.obj, { marginTop: 6 }]}>{l.objeto}</Text>
+            <Text style={s.mini}>{l.orgao} · {l.cidade} · propostas até {diaHora(l.encerramento)}</Text>
+            {l.pedidoRealyz ? <Button title="Este órgão está no Realyz: orçar aqui" style={{ marginTop: 10 }} onPress={() => (onClose(), abrirLicitacoes('pedidos'))} /> : null}
+            <Text style={[s.h2, { marginTop: 12, fontSize: 15 }]}>Passo a passo</Text>
+            {r.passos.map((p, i) => <Text key={i} style={[s.txt, { marginTop: 4 }]}>{i + 1}. {p}</Text>)}
+            <Row style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+              {l.linkPncp ? <Button small title="Ler o edital" onPress={() => Linking.openURL(l.linkPncp)} /> : null}
+              {l.link && l.link !== l.linkPncp ? <Button small variant="light" title="Onde mandar a proposta" onPress={() => Linking.openURL(l.link)} /> : null}
+            </Row>
+            <Text style={[s.h2, { marginTop: 12, fontSize: 15 }]}>Documentos que costumam pedir</Text>
+            {r.documentos.map((d) => <Text key={d.id || d.nome || d} style={[s.mini, { marginTop: 2 }]}>• {d.nome || d}</Text>)}
+            <Button small variant="light" title="Minha pasta de documentos" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={() => (onClose(), abrirLicitacoes('meus'))} />
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+// Caixa "Interesses e lembretes" (aba Meus).
+function CaixaInteresses({ irPlano }) {
+  const [d, setD] = useState(null);
+  const [assinante, setAssinante] = useState(false);
+  const carregar = () => {
+    api('GET', '/licitacoes/interesses').then(setD).catch(() => setD({ itens: [] }));
+    api('GET', '/licitacoes/plano').then((p) => setAssinante(!!p.ativo)).catch(() => {});
+  };
+  useEffect(() => { if (serverOn()) carregar(); }, []);
+  if (!d) return null;
+  return (
+    <View style={[s.card, { marginBottom: 6 }]}>
+      <Row>
+        <Ionicons name="star" size={18} color={colors.primary} />
+        <Text style={[s.h2, { marginLeft: 6, fontSize: 16 }]}>Interesses e lembretes</Text>
+      </Row>
+      {!d.itens.length ? <Text style={[s.mini, { marginTop: 4 }]}>Toque em "Tenho interesse" numa licitação para salvar aqui. O Realyz lembra você 2 dias antes e no dia do fim das propostas.</Text> : null}
+      {d.itens.map((l) => (
+        <View key={l.id} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8, marginTop: 8, opacity: l.encerrada ? 0.55 : 1 }}>
+          <Row>
+            {l.tipo === 'participando' ? <Text style={s.tag}>Participando</Text> : <Text style={s.tag}>Interesse</Text>}
+            <Text style={[s.mini, { marginLeft: 'auto', marginTop: 0, color: colors.primaryDark, fontWeight: '700' }]}>{l.encerrada ? 'encerrada' : falta(l.encerramento)}</Text>
+          </Row>
+          <Text style={[s.txt, { fontWeight: '700', marginTop: 4 }]} numberOfLines={3}>{l.objeto}</Text>
+          <Text style={s.mini}>{l.cidade} · propostas até {diaHora(l.encerramento)}</Text>
+          {!l.encerrada ? <BotoesLicitacao l={{ ...l, interesse: l.tipo }} assinante={assinante} irPlano={irPlano} onMudou={carregar} /> : (
+            <Text style={[s.link, { marginTop: 6 }]} onPress={() => api('DELETE', '/licitacoes/interesse?id=' + encodeURIComponent(l.id)).then(setD)}>Tirar da lista</Text>
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function Abertas({ irPlano, onContador }) {
   const [q, setQ] = useState('');
   const [busca, setBusca] = useState('');
@@ -498,13 +612,8 @@ function Abertas({ irPlano, onContador }) {
               <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
             </TouchableOpacity>
           ) : null}
-          {/* Edital e onde mandar a proposta: só para assinantes (assim o prestador participa pelo Realyz). */}
-          {dados.plano.ativo && l.linkPncp ? (
-            <Row style={{ marginTop: 8, gap: 8 }}>
-              <Button small title="Ver edital" onPress={() => Linking.openURL(l.linkPncp)} />
-              {l.link && l.link !== l.linkPncp ? <Button small variant="light" title="Onde enviar a proposta" onPress={() => Linking.openURL(l.link)} /> : null}
-            </Row>
-          ) : null}
+          {/* Participar começa pelo Realyz (plano); "Tenho interesse" salva e lembra. */}
+          <BotoesLicitacao l={l} assinante={!!dados.plano.ativo} irPlano={irPlano} />
           <TouchableOpacity onPress={() => compartilharLicitacao(l)} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }} accessibilityLabel="Indicar para um amigo">
             <Ionicons name="share-social-outline" size={18} color={colors.primaryDark} />
             <Text style={[s.link, { marginLeft: 6 }]}>Indicar para um amigo</Text>
@@ -900,7 +1009,7 @@ function PastaDocumentos() {
 }
 
 // ── Aba Meus orçamentos ──
-function Meus() {
+function Meus({ irPlano }) {
   const { dados, erro, busy, rodar } = useCarregar(() => api('GET', '/orcamentos-publicos/meus'));
   const { dispatch } = useStore();
   const [relatando, setRelatando] = useState(null);
@@ -919,6 +1028,7 @@ function Meus() {
   const rotulo = { enviado: 'Aguardando o órgão', vencedor: 'Escolhido 🎉', nao_escolhido: 'Não escolhido' };
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+      <CaixaInteresses irPlano={irPlano} />
       <PastaDocumentos />
       <MinhasAvaliacoes />
       <Text style={[s.h2, { marginTop: 6 }]}>Meus orçamentos</Text>

@@ -82,6 +82,7 @@ export const AVISOS = {
   deposit: (d) => ({ title: 'Depósito confirmado', body: `${brl(d.amount)} na sua carteira`, go: { tab: 'perfil' } }),
   // Licitações (PNCP) e pedidos de orçamento de órgãos públicos. go.licitacoes: aba da tela de Licitações.
   licitacao: (d) => ({ title: `Licitação nova · ${short(d.cidade, 30)}`, body: short(`${d.modalidade || ''}: ${d.objeto || ''}`), go: { licitacoes: 'abertas' } }),
+  'licitacao-lembrete': (d) => ({ title: d.hoje ? '⏰ Hoje acaba o prazo da licitação' : '⏰ Faltam 2 dias para a licitação', body: short(`${d.objeto} · ${d.cidade}`), go: { licitacoes: 'meus' } }),
   'licitacao-resumo': (d) => ({ title: 'Licitações abertas hoje', body: `${d.abertas} licitação(ões) aberta(s) em ${short(d.cidade, 30)}. Toque para ver.`, go: { licitacoes: 'abertas' } }),
   'orcamento-publico': (d) => ({ title: `Pedido de orçamento · ${short(d.orgao, 40)}`, body: short(d.assinante === false ? `${d.titulo}. Assine o plano Licitante para orçar.` : d.titulo), go: { licitacoes: 'pedidos' } }),
   'orcamento-recebido': (d) => ({ title: 'Orçamento recebido', body: short(`${d.titulo}: ${d.recebidos} orçamento(s) até agora.`), go: { tab: 'solicitacoes' } }),

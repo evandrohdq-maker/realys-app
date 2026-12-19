@@ -2666,6 +2666,17 @@ const MIGRATIONS = [
   );`,
   // Plano Combo: plano da loja + Licitações num plano só, com R$ 5 de desconto por mês.
   `ALTER TABLE loja_planos ADD COLUMN combo INTEGER NOT NULL DEFAULT 0;`,
+  // Caixa de interesses e lembretes das licitações: "Tenho interesse" (salvar e lembrar) e "Participar"
+  // (começa pelo Realyz). Lembrete 2 dias antes e no dia do fim das propostas.
+  `CREATE TABLE IF NOT EXISTS lic_interesses (
+    user_id TEXT NOT NULL,
+    licitacao_id TEXT NOT NULL,
+    tipo TEXT NOT NULL DEFAULT 'interesse' CHECK (tipo IN ('interesse','participando')),
+    aviso_2d INTEGER NOT NULL DEFAULT 0,
+    aviso_dia INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, licitacao_id)
+  );`,
 ];
 
 export function openDb(file) {

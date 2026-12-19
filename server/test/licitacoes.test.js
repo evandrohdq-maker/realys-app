@@ -642,3 +642,29 @@ test('Plano Combo da loja: plano da loja + Licitações menos R$ 5, numa cobran�
   assert.equal((await call('GET', '/orcamentos-publicos', tok)).data.assinante, true);
   assert.equal((await call('GET', '/companies/me/plano', tok)).data.plano.valor, 49.9);
 });
+
+test('Licitações: "Tenho interesse" salva na caixa e lembra; "Participar" começa pelo Realyz (plano)', async () => {
+  const u = await conta('Ivo Obras', '613.579.246-66', 'ivoobras');
+  const lic = app.db.prepare('SELECT id FROM licitacoes WHERE encerramento > ? LIMIT 1').get(Date.now());
+  assert.ok(lic);
+  let cx = (await call('POST', '/licitacoes/interesse', u.accessToken, { id: lic.id })).data;
+  assert.equal(cx.itens[0].tipo, 'interesse');
+  assert.equal(cx.itens[0].linkPncp, null); // sem plano, sem link do edital
+  const lista = (await call('GET', '/licitacoes?cidade=todas', u.accessToken)).data;
+  assert.equal(lista.itens.find((x) => x.id === lic.id).interesse, 'interesse');
+  // Participar sem plano: pede o plano.
+  assert.equal((await call('POST', '/licitacoes/participar', u.accessToken, { id: lic.id })).status, 402);
+  // Lembrete 2 dias antes.
+  app.db.prepare('UPDATE licitacoes SET encerramento = ? WHERE id = ?').run(Date.now() + 36 * 3600000, lic.id);
+  assert.ok(app.licitacoes.lembrar() >= 1);
+  assert.equal(app.licitacoes.lembrar(), 0);
+  // Com o plano: participa pelo Realyz e recebe o roteiro com o edital.
+  app.db.prepare("INSERT OR REPLACE INTO lic_planos (user_id, paid_until, status, created_at, updated_at) VALUES (?, ?, 'ok', ?, ?)").run(u.id, Date.now() + 30 * 86400000, Date.now(), Date.now());
+  const p = (await call('POST', '/licitacoes/participar', u.accessToken, { id: lic.id })).data;
+  assert.ok(p.passos.length >= 4);
+  assert.ok(p.licitacao.linkPncp);
+  cx = (await call('GET', '/licitacoes/interesses', u.accessToken)).data;
+  assert.equal(cx.itens[0].tipo, 'participando');
+  cx = (await call('DELETE', '/licitacoes/interesse?id=' + encodeURIComponent(lic.id), u.accessToken)).data;
+  assert.equal(cx.itens.length, 0);
+});

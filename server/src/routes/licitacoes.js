@@ -36,6 +36,11 @@ export default function licitacoesRoutes(r, deps) {
   r.post('/licitacoes/plano', ({ user }) => lic.assinar(user.id));
   r.delete('/licitacoes/plano', ({ user }) => lic.cancelar(user.id));
   r.get('/licitacoes/item/:id', ({ params }) => lic.detalhe(params.id));
+  // Caixa de interesses e lembretes (o id vai no corpo/consulta: o número do PNCP tem "/").
+  r.get('/licitacoes/interesses', ({ user }) => lic.interesses(user.id));
+  r.post('/licitacoes/interesse', ({ user, body }) => lic.interessar(user.id, body && body.id));
+  r.delete('/licitacoes/interesse', ({ user, query }) => lic.desinteressar(user.id, query && query.id));
+  r.post('/licitacoes/participar', ({ user, body }) => lic.participar(user.id, body && body.id));
   r.post('/admin/licitacoes/atualizar', () => lic.atualizar(), { auth: 'admin' });
 
   // ── Órgão público ──

@@ -239,6 +239,7 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
     const itens = rows.filter((r) => (termos.length ? termos.every((w) => r.busca.includes(w)) : true)).slice(0, Math.min(Number(limite) || 60, 200)).map(view);
     // Edital e link de envio da proposta só para quem assina (o prestador participa pelo Realyz).
     if (!temPlano(userId)) for (const it of itens) { it.linkPncp = null; it.link = null; }
+    for (const it of itens) it.interesse = meuInteresse(userId, it.id);
     return { plano: planoView(userId), prefs: p, itens, total: rows.length, filtro: todo ? 'todas' : ibges.length === 1 ? ibges[0] : 'minhas', documentos: pago ? DOCUMENTOS_BASICOS : null, atualizadoEm: ultimaLeitura, mei };
   }
 
@@ -373,7 +374,64 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
     return n;
   }
 
+  // ── Caixa de interesses e lembretes ──
+  const meuInteresse = (userId, licId) => { const r = db.prepare('SELECT tipo FROM lic_interesses WHERE user_id = ? AND licitacao_id = ?').get(userId, licId); return r ? r.tipo : null; };
+  function interessar(userId, licId) {
+    const r = db.prepare('SELECT id FROM licitacoes WHERE id = ?').get(String(licId || ''));
+    if (!r) fail(404, 'Licitação não encontrada.');
+    db.prepare("INSERT INTO lic_interesses (user_id, licitacao_id, tipo, created_at) VALUES (?,?, 'interesse', ?) ON CONFLICT(user_id, licitacao_id) DO NOTHING").run(userId, r.id, agora());
+    return interesses(userId);
+  }
+  function desinteressar(userId, licId) {
+    db.prepare('DELETE FROM lic_interesses WHERE user_id = ? AND licitacao_id = ?').run(userId, String(licId || ''));
+    return interesses(userId);
+  }
+  function interesses(userId) {
+    const pago = temPlano(userId);
+    const itens = db.prepare('SELECT i.tipo, i.created_at salvo_em, l.* FROM lic_interesses i JOIN licitacoes l ON l.id = i.licitacao_id WHERE i.user_id = ? ORDER BY l.encerramento').all(userId).map((r) => {
+      const v = { ...view(r), tipo: r.tipo, salvoEm: r.salvo_em, encerrada: r.encerramento <= agora() };
+      if (!pago) { v.linkPncp = null; v.link = null; }
+      return v;
+    });
+    return { itens, abertas: itens.filter((x) => !x.encerrada).length };
+  }
+  // "Participar": começa pelo Realyz. Precisa do plano Licitante. Devolve o roteiro, o edital e os documentos.
+  function participar(userId, licId) {
+    const r = db.prepare('SELECT * FROM licitacoes WHERE id = ?').get(String(licId || ''));
+    if (!r) fail(404, 'Licitação não encontrada.');
+    if (!temPlano(userId)) fail(402, 'Para participar pelo Realyz, assine o plano Licitante. Toque em "Tenho interesse" para salvar e lembrar depois.', 'plano_licitante');
+    if (r.encerramento <= agora()) fail(409, 'O prazo de propostas desta licitação já acabou.');
+    db.prepare("INSERT INTO lic_interesses (user_id, licitacao_id, tipo, created_at) VALUES (?,?, 'participando', ?) ON CONFLICT(user_id, licitacao_id) DO UPDATE SET tipo = 'participando'").run(userId, r.id, agora());
+    const v = view(r);
+    return {
+      licitacao: v,
+      documentos: DOCUMENTOS_BASICOS,
+      passos: [
+        'Leia o edital: o que o órgão quer, as quantidades e as regras.',
+        'Confira os documentos da lista e deixe tudo em dia na sua Pasta de documentos do Realyz.',
+        'Monte a proposta com o seu preço.',
+        'Mande a proposta no portal indicado antes do prazo.',
+        'O Realyz lembra você 2 dias antes e no dia do fim das propostas.',
+      ],
+    };
+  }
+  // Lembretes: 2 dias antes e no dia do fim das propostas.
+  function lembrar() {
+    const t = agora();
+    let n = 0;
+    for (const r of db.prepare('SELECT i.user_id, i.tipo, i.aviso_2d, i.aviso_dia, l.id, l.objeto, l.municipio, l.encerramento FROM lic_interesses i JOIN licitacoes l ON l.id = i.licitacao_id WHERE l.encerramento > ? AND l.encerramento < ? AND (i.aviso_2d = 0 OR i.aviso_dia = 0)').all(t, t + 2 * 24 * HORA)) {
+      const dia = r.encerramento - t <= 12 * HORA;
+      if (dia && r.aviso_dia) continue;
+      if (!dia && r.aviso_2d) continue;
+      db.prepare(`UPDATE lic_interesses SET ${dia ? 'aviso_dia = 1, aviso_2d = 1' : 'aviso_2d = 1'} WHERE user_id = ? AND licitacao_id = ?`).run(r.user_id, r.id);
+      hub.send(r.user_id, 'licitacao-lembrete', { id: r.id, objeto: r.objeto, cidade: r.municipio, encerramento: r.encerramento, hoje: dia, participando: r.tipo === 'participando' });
+      n++;
+    }
+    return n;
+  }
+
   let timer = null;
+  let timerLembrete = null;
   function start() {
     if (timer || cfg.licitacoesLigadas === false) return;
     const roda = () => atualizar().catch(() => {});
@@ -381,11 +439,15 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
     timer = setInterval(roda, (cfg.licitacoesHoras || 3) * HORA);
     t1.unref?.();
     timer.unref?.();
+    timerLembrete = setInterval(() => { try { lembrar(); } catch {} }, HORA);
+    timerLembrete.unref?.();
   }
   const stop = () => {
     if (timer) clearInterval(timer);
+    if (timerLembrete) clearInterval(timerLembrete);
     timer = null;
+    timerLembrete = null;
   };
 
-  return { listar, cidades, detalhe, prefs, salvarPrefs, planoView, assinar, cancelar, temPlano, atualizar, avisar, start, stop };
+  return { listar, cidades, detalhe, prefs, salvarPrefs, planoView, assinar, cancelar, temPlano, atualizar, avisar, interessar, desinteressar, interesses, participar, lembrar, start, stop };
 }
