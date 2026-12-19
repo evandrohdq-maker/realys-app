@@ -269,7 +269,7 @@ const orgaoView = (o) => (o ? {
     // Aviso igual para todos os que acompanham a cidade (ou o estado inteiro), com ou sem plano.
     const quem = db.prepare('SELECT user_id, cidades FROM lic_prefs WHERE avisos = 1').all()
       .filter((p) => p.user_id !== user.id && JSON.parse(p.cidades).some((c) => c.ibge === o.ibge || c.ibge === '*'))
-      .filter((p) => podeOrcar(p.user_id));
+      .filter((p) => cnpjsDaConta(p.user_id).some((c) => !bloqueado(c.cnpj)));
     for (const p of quem) avisar(p.user_id, 'orcamento-publico', { id, titulo, orgao: o.nome, cidade: o.cidade, prazo: t + dias * DIA });
     // "Bustadinha" gratuita: a solicitação aparece no painel dos prestadores e na busca de serviços da
     // região, só nos espaços de anúncio que sobram depois dos pagos, até o prazo.
@@ -347,7 +347,8 @@ const orgaoView = (o) => (o ? {
   function reputacao(cnpj) {
     const a = db.prepare('SELECT COUNT(*) n, AVG(estrelas) m, AVG(qualidade) q, AVG(prazo) p, AVG(atendimento) t FROM orgao_avaliacoes WHERE cnpj = ?').get(cnpj);
     const feitos = db.prepare("SELECT COUNT(*) n FROM orcamentos_publicos o JOIN pedidos_orcamento p ON p.id = o.pedido_id WHERE o.cnpj = ? AND p.vencedor_id = o.id AND p.status = 'concluido'").get(cnpj).n;
-    return { media: um(a.m), total: a.n, qualidade: um(a.q), prazo: um(a.p), atendimento: um(a.t), servicosConcluidos: feitos };
+    const sit = situacaoRow(cnpj);
+    return { media: um(a.m), total: a.n, qualidade: um(a.q), prazo: um(a.p), atendimento: um(a.t), servicosConcluidos: feitos, faixa: sit ? sit.faixa : 'verde' };
   }
   // Nota do ranking: média ajustada pelo número de avaliações (quem tem 1 avaliação de 5 não passa
   // na frente de quem tem 20 de 4,8). Conta como se toda empresa começasse com 3 avaliações de 4.
@@ -367,6 +368,7 @@ const orgaoView = (o) => (o ? {
     db.prepare('INSERT INTO orgao_avaliacoes (id, pedido_id, orcamento_id, orgao_id, prestador_id, cnpj, ibge, estrelas, qualidade, prazo, atendimento, comentario, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(newId('av'), p.id, r.id, o.id, r.user_id, r.cnpj, p.ibge || '', estrelas, nota(body.qualidade), nota(body.prazo), nota(body.atendimento), comentario, agora());
     avisar(r.user_id, 'orcamento-avaliado', { pedidoId: p.id, titulo: p.titulo, orgao: o.nome, estrelas });
+    recalcularFaixa(r.cnpj, { estrelas });
     return verPedidoDono(user, p.id);
   }
   // O prestador pode responder (uma vez) a avaliação que recebeu.
@@ -389,19 +391,21 @@ const orgaoView = (o) => (o ? {
     return { reputacao: reputacao(cnpj), avaliacoes: db.prepare('SELECT * FROM orgao_avaliacoes WHERE cnpj = ? ORDER BY created_at DESC LIMIT ?').all(cnpj, limite).map(avaliacaoView) };
   }
   function minhasAvaliacoes(user) {
-    const cnpjs = [...new Set(db.prepare('SELECT DISTINCT cnpj FROM orcamentos_publicos WHERE user_id = ?').all(user.id).map((x) => x.cnpj))];
-    return cnpjs.map((c) => ({ cnpj: c, ...avaliacoesDe(c, 30), posicao: posicaoNoRanking(c) }));
+    const cnpjs = [...new Set([...cnpjsDaConta(user.id).map((c) => c.cnpj), ...db.prepare('SELECT DISTINCT cnpj FROM orcamentos_publicos WHERE user_id = ?').all(user.id).map((x) => x.cnpj)])];
+    return cnpjs.map((c) => ({ cnpj: c, ...avaliacoesDe(c, 30), posicao: posicaoNoRanking(c), situacao: situacaoView(c) }));
   }
   // Ranking da cidade (ou do estado inteiro com ibge '*'): empresas com pelo menos 1 avaliação.
   function ranking({ ibge, limite = 30 } = {}) {
-    const onde = ibge && ibge !== '*' ? 'WHERE ibge = ?' : '';
-    const args = ibge && ibge !== '*' ? [String(ibge).replace(/\D/g, '').slice(0, 7)] : [];
+    const onde = ibge && ibge !== '*' ? 'WHERE created_at > ? AND ibge = ?' : 'WHERE created_at > ?';
+    const args = [agora() - 365 * DIA, ...(ibge && ibge !== '*' ? [String(ibge).replace(/\D/g, '').slice(0, 7)] : [])];
     const linhas = db.prepare(`SELECT cnpj, COUNT(*) n, SUM(estrelas) s, AVG(estrelas) m FROM orgao_avaliacoes ${onde} GROUP BY cnpj`).all(...args)
+      .filter((x) => !bloqueado(x.cnpj))
       .map((x) => ({ cnpj: x.cnpj, total: x.n, media: um(x.m), pontos: pontos(x.s, x.n) }))
       .sort((a, b) => b.pontos - a.pontos || b.total - a.total);
     return linhas.slice(0, Math.min(Number(limite) || 30, 100)).map((x, i) => {
       const nome = db.prepare('SELECT razao FROM orcamentos_publicos WHERE cnpj = ? ORDER BY created_at DESC LIMIT 1').get(x.cnpj);
-      return { posicao: i + 1, empresa: nome ? nome.razao : x.cnpj, cnpj: x.cnpj, media: x.media, total: x.total, servicosConcluidos: reputacao(x.cnpj).servicosConcluidos };
+      const rp = reputacao(x.cnpj);
+      return { posicao: i + 1, empresa: nome ? nome.razao : x.cnpj, cnpj: x.cnpj, media: x.media, total: x.total, servicosConcluidos: rp.servicosConcluidos, faixa: rp.faixa };
     });
   }
   function posicaoNoRanking(cnpj) {
@@ -409,6 +413,126 @@ const orgaoView = (o) => (o ? {
     if (!ib) return null;
     const r = ranking({ ibge: ib.ibge, limite: 100 }).find((x) => x.cnpj === cnpj);
     return r ? { posicao: r.posicao, ibge: ib.ibge } : null;
+  }
+
+  // ── Situação do prestador (faixas), retratação e período de teste ──
+  // Verde: em dia. Amarelo: recebeu nota 1 ou 2 (aviso, continua trabalhando). Vermelho: 2 notas ruins em
+  // 12 meses ou média recente abaixo de 3,5 (com 3+ avaliações): o Realyz para de indicar (não recebe
+  // pedidos novos de órgãos, não orça e sai do ranking) até a retratação ser aprovada. Recuperação: volta
+  // com selo nos próximos 3 serviços avaliados; nota ruim no teste volta para o vermelho.
+  const ANO = 365 * DIA;
+  const TESTE = 3;
+  const ESPERA_RECUSA = 30 * DIA;
+  const FAIXAS = {
+    verde: { nome: 'Em dia', cor: 'verde', texto: 'Você recebe todos os pedidos dos órgãos e aparece no ranking.' },
+    amarelo: { nome: 'Atenção', cor: 'amarelo', texto: 'Você recebeu uma nota baixa de um órgão. Leia o que ele disse e capriche nos próximos serviços: outra nota baixa em 12 meses tira você dos pedidos dos órgãos até o Realyz analisar.' },
+    vermelho: { nome: 'Em análise', cor: 'vermelho', texto: 'Por causa das notas baixas, o Realyz parou de indicar você para os órgãos. Faça a sua retratação: conte o que aconteceu e o que vai fazer diferente. O Realyz analisa e pode liberar você de novo.' },
+    recuperacao: { nome: 'Em recuperação', cor: 'azul', texto: 'Sua retratação foi aprovada. Você voltou a receber pedidos. Se os próximos serviços forem bem avaliados, o selo sai e você volta ao normal.' },
+  };
+  const situacaoRow = (cnpj) => db.prepare('SELECT * FROM prest_situacao WHERE cnpj = ?').get(cnpj);
+  function situacaoView(cnpj) {
+    const r = situacaoRow(cnpj) || { faixa: 'verde', retratacao_status: 'nenhuma', teste_restantes: 0 };
+    const f = FAIXAS[r.faixa];
+    const podeRetratar = r.faixa === 'vermelho' && r.retratacao_status !== 'enviada' && !(r.retratacao_status === 'recusada' && r.decidido_em && r.decidido_em + ESPERA_RECUSA > agora());
+    return {
+      faixa: r.faixa, nome: f.nome, cor: f.cor, texto: f.texto, motivo: r.motivo || '', desde: r.desde || null,
+      testeRestantes: r.faixa === 'recuperacao' ? r.teste_restantes : 0,
+      retratacao: r.retratacao ? { ...JSON.parse(r.retratacao), status: r.retratacao_status, resposta: r.decisao_motivo || null } : null,
+      podeRetratar,
+      retratarDepoisDe: r.retratacao_status === 'recusada' && r.decidido_em ? r.decidido_em + ESPERA_RECUSA : null,
+    };
+  }
+  const bloqueado = (cnpj) => { const r = situacaoRow(cnpj); return !!r && r.faixa === 'vermelho'; };
+  function mudarFaixa(cnpj, faixa, motivo, extra = {}) {
+    const ant = situacaoRow(cnpj);
+    const t = agora();
+    if (!ant) db.prepare('INSERT INTO prest_situacao (cnpj, faixa, desde, motivo, updated_at) VALUES (?,?,?,?,?)').run(cnpj, faixa, t, motivo || '', t);
+    else if (ant.faixa !== faixa || extra.forcar) db.prepare('UPDATE prest_situacao SET faixa = ?, desde = ?, motivo = ?, updated_at = ? WHERE cnpj = ?').run(faixa, t, motivo || '', t, cnpj);
+    if (extra.teste != null) db.prepare('UPDATE prest_situacao SET teste_restantes = ? WHERE cnpj = ?').run(extra.teste, cnpj);
+    if ((!ant && faixa !== 'verde') || (ant && ant.faixa !== faixa)) {
+      const dono = db.prepare('SELECT user_id FROM orcamentos_publicos WHERE cnpj = ? ORDER BY created_at DESC LIMIT 1').get(cnpj);
+      if (dono) avisar(dono.user_id, 'prestador-faixa', { faixa, nome: FAIXAS[faixa].nome, texto: FAIXAS[faixa].texto });
+    }
+  }
+  // Recalcula depois de cada avaliação (e de avaliação removida pelo Realyz).
+  function recalcularFaixa(cnpj, nova = null) {
+    const r = situacaoRow(cnpj);
+    if (r && r.faixa === 'vermelho') return; // só sai pela retratação aprovada
+    if (r && r.faixa === 'recuperacao') {
+      if (!nova) return;
+      if (nova.estrelas <= 2) return mudarFaixa(cnpj, 'vermelho', 'Nova nota baixa durante o período de recuperação.', { teste: 0 });
+      const resta = Math.max(0, r.teste_restantes - 1);
+      if (resta === 0) return mudarFaixa(cnpj, 'verde', 'Período de recuperação concluído com boas avaliações.', { teste: 0 });
+      return db.prepare('UPDATE prest_situacao SET teste_restantes = ?, updated_at = ? WHERE cnpj = ?').run(resta, agora(), cnpj);
+    }
+    const desde = Math.max(agora() - ANO, r ? r.zerado_em : 0);
+    const a = db.prepare('SELECT COUNT(*) n, AVG(estrelas) m, SUM(CASE WHEN estrelas <= 2 THEN 1 ELSE 0 END) ruins FROM orgao_avaliacoes WHERE cnpj = ? AND created_at > ?').get(cnpj, desde);
+    if ((a.ruins || 0) >= 2) return mudarFaixa(cnpj, 'vermelho', `${a.ruins} notas de 1 ou 2 estrelas em 12 meses.`);
+    if (a.n >= 3 && a.m < 3.5) return mudarFaixa(cnpj, 'vermelho', `Média recente de ${String(Math.round(a.m * 10) / 10).replace('.', ',')} estrelas.`);
+    if ((a.ruins || 0) >= 1) return mudarFaixa(cnpj, 'amarelo', 'Uma nota de 1 ou 2 estrelas em 12 meses.');
+    if (r) mudarFaixa(cnpj, 'verde', '');
+  }
+
+  // O prestador manda a retratação (uma por vez; recusada, pode mandar de novo depois de 30 dias).
+  function retratar(user, cnpj, body = {}) {
+    cnpj = so(cnpj);
+    if (!cnpjsDaConta(user.id).some((c) => c.cnpj === cnpj)) fail(403, 'Esse CNPJ não é da sua conta.');
+    const v = situacaoView(cnpj);
+    if (v.faixa !== 'vermelho') fail(409, 'A retratação é para quem está com a situação Em análise.');
+    if (!v.podeRetratar) fail(409, v.retratacao && v.retratacao.status === 'enviada' ? 'Sua retratação já está com o Realyz. Aguarde a resposta.' : 'Você poderá mandar outra retratação 30 dias depois da recusa.', 'retratacao_espera');
+    const oQue = corta(body.oQueAconteceu, 2000);
+    const fazer = corta(body.oQueVaiMudar, 2000);
+    if (oQue.length < 30) fail(400, 'Conte com mais detalhes o que aconteceu no serviço.');
+    if (fazer.length < 20) fail(400, 'Conte o que você vai fazer diferente nos próximos serviços.');
+    const fotos = (Array.isArray(body.fotos) ? body.fotos : []).slice(0, 10).map((f) => {
+      const mid = (/media\/([^/.?]+)/.exec(String(f || '')) || [])[1] || String(f || '').replace(/\..*$/, '');
+      const m = mid && db.prepare('SELECT id, owner_id, mime FROM media WHERE id = ?').get(mid);
+      if (!m || m.owner_id !== user.id) fail(400, 'Envie as fotos e documentos pelo app.');
+      return { mediaId: m.id, mime: m.mime };
+    });
+    db.prepare("UPDATE prest_situacao SET retratacao = ?, retratacao_status = 'enviada', retratacao_user = ?, decisao_motivo = NULL, updated_at = ? WHERE cnpj = ?")
+      .run(JSON.stringify({ oQueAconteceu: oQue, oQueVaiMudar: fazer, fotos, enviadaEm: agora() }), user.id, agora(), cnpj);
+    return situacaoView(cnpj);
+  }
+  // Admin: retratações esperando análise, com as avaliações ruins para conferir (e o contato do órgão).
+  function retratacoesAdmin() {
+    return db.prepare("SELECT * FROM prest_situacao WHERE retratacao_status = 'enviada' ORDER BY updated_at").all().map((r) => {
+      const nome = db.prepare('SELECT razao FROM orcamentos_publicos WHERE cnpj = ? ORDER BY created_at DESC LIMIT 1').get(r.cnpj);
+      const ruins = db.prepare('SELECT * FROM orgao_avaliacoes WHERE cnpj = ? AND estrelas <= 2 ORDER BY created_at DESC LIMIT 10').all(r.cnpj).map((a) => {
+        const og = db.prepare('SELECT nome, telefone, responsavel FROM orgaos WHERE id = ?').get(a.orgao_id);
+        return { ...avaliacaoView(a), telefoneOrgao: og ? og.telefone || '' : '', responsavelOrgao: og ? og.responsavel || '' : '' };
+      });
+      return { cnpj: r.cnpj, empresa: nome ? nome.razao : r.cnpj, motivo: r.motivo, desde: r.desde, retratacao: JSON.parse(r.retratacao), reputacao: reputacao(r.cnpj), avaliacoesRuins: ruins };
+    });
+  }
+  function decidirRetratacao(cnpj, aprovar, motivo = '') {
+    cnpj = so(cnpj);
+    const r = situacaoRow(cnpj);
+    if (!r || r.retratacao_status !== 'enviada') fail(404, 'Retratação não encontrada.');
+    const resp = corta(motivo, 600);
+    if (!aprovar && resp.length < 10) fail(400, 'Explique ao prestador por que a retratação foi recusada.');
+    db.prepare('UPDATE prest_situacao SET retratacao_status = ?, decisao_motivo = ?, decidido_em = ?, updated_at = ? WHERE cnpj = ?').run(aprovar ? 'aprovada' : 'recusada', resp || null, agora(), agora(), cnpj);
+    if (aprovar) {
+      db.prepare('UPDATE prest_situacao SET zerado_em = ? WHERE cnpj = ?').run(agora(), cnpj);
+      mudarFaixa(cnpj, 'recuperacao', 'Retratação aprovada pelo Realyz.', { teste: TESTE });
+    } else if (r.retratacao_user) {
+      avisar(r.retratacao_user, 'prestador-retratacao', { aprovada: false, resposta: resp });
+    }
+    return situacaoView(cnpj);
+  }
+  // Admin: tira uma avaliação que for vingança, ofensa ou não tiver nada a ver com o serviço.
+  function removerAvaliacao(id, motivo = '') {
+    const a = db.prepare('SELECT * FROM orgao_avaliacoes WHERE id = ?').get(id);
+    if (!a) fail(404, 'Avaliação não encontrada.');
+    if (corta(motivo, 300).length < 10) fail(400, 'Diga por que a avaliação foi tirada.');
+    db.prepare('DELETE FROM orgao_avaliacoes WHERE id = ?').run(id);
+    const r = situacaoRow(a.cnpj);
+    if (r && r.faixa === 'vermelho' && r.retratacao_status !== 'enviada') {
+      db.prepare("UPDATE prest_situacao SET faixa = 'amarelo' WHERE cnpj = ?").run(a.cnpj); // reavalia do zero
+    }
+    recalcularFaixa(a.cnpj);
+    avisar(a.prestador_id, 'prestador-retratacao', { aprovada: true, resposta: 'O Realyz tirou uma avaliação que não seguia as regras.' });
+    return { ok: true, situacao: situacaoView(a.cnpj) };
   }
 
   function orcamentosDoPedido(pedidoId) {
@@ -514,6 +638,7 @@ const orgaoView = (o) => (o ? {
     if (!meus.length) fail(403, 'Para orçar, crie seu perfil de trabalho com CNPJ (MEI, ME ou EPP) no Perfil › Perfil de trabalho.', 'sem_cnpj');
     const cnpj = so(body.cnpj) || meus[0].cnpj;
     const meu = meus.find((m) => m.cnpj === cnpj);
+    if (bloqueado(cnpj)) fail(403, 'Por causa das notas baixas, o Realyz parou de indicar esta empresa para os órgãos. Faça a sua retratação em Licitações › Meus.', 'em_analise');
     if (!meu) fail(400, 'Use um CNPJ da sua conta.');
     if (db.prepare('SELECT 1 FROM orcamentos_publicos WHERE pedido_id = ? AND (cnpj = ? OR user_id = ?)').get(p.id, cnpj, user.id)) fail(409, 'Você já mandou orçamento para esse pedido. Depois de enviado, ele não muda.');
     const base = Math.round(Number(body.valor) * 100);
@@ -868,7 +993,7 @@ const orgaoView = (o) => (o ? {
   }
 
   return {
-    cadastrarOrgao, salvarPerfil, addVitrine, tirarVitrine, perfilPublico, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, buscarLicitacao, avaliar, responderAvaliacao, avaliacoesDe, minhasAvaliacoes, ranking, reputacao, aprovarRelatorio, pagarTaxa, gerarQr, concluirPorQr, concluirPorLink, concluir: aprovarRelatorio, meusPedidos, verPedidoDono, abertos,
+    cadastrarOrgao, salvarPerfil, addVitrine, tirarVitrine, perfilPublico, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, buscarLicitacao, recalcularFaixa, situacaoView, retratar, retratacoesAdmin, decidirRetratacao, removerAvaliacao, avaliar, responderAvaliacao, avaliacoesDe, minhasAvaliacoes, ranking, reputacao, aprovarRelatorio, pagarTaxa, gerarQr, concluirPorQr, concluirPorLink, concluir: aprovarRelatorio, meusPedidos, verPedidoDono, abertos,
     enviarOrcamento, simular, meusOrcamentos, anexoDoPedido, enviarRelatorio, minhasCompras, fotoDoRelatorio, meusDocs, salvarDoc, apagarDoc, arquivoMeu, preparar, arquivoParaOrgao, conferir, escolher, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
   };
 }

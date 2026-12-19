@@ -91,6 +91,8 @@ export const AVISOS = {
   'orcamento-aprovado': (d) => ({ title: 'Relatório aprovado pelo órgão', body: short(`${d.titulo}. Pague a taxa do Realyz (R$ ${Number(d.valor || 0).toFixed(2).replace('.', ',')}) para o órgão gerar o QR de conclusão.`), go: { licitacoes: 'meus' } }),
   'orcamento-taxa-paga': (d) => ({ title: 'Taxa paga pelo prestador', body: short(d.aprovado ? `${d.empresa}: ${d.titulo}. Já pode gerar o QR de conclusão.` : `${d.empresa}: ${d.titulo}. Aprove o relatório para gerar o QR de conclusão.`), go: { tab: 'solicitacoes' } }),
   'orcamento-avaliado': (d) => ({ title: `Você recebeu ${'⭐'.repeat(Math.max(1, Math.min(5, d.estrelas || 0)))}`, body: short(`${d.orgao} avaliou: ${d.titulo}.`), go: { licitacoes: 'meus' } }),
+  'prestador-faixa': (d) => ({ title: d.faixa === 'verde' ? 'Situação: Em dia ✅' : d.faixa === 'recuperacao' ? 'Retratação aprovada · Em recuperação' : d.faixa === 'vermelho' ? 'Situação: Em análise pelo Realyz' : 'Atenção: nota baixa de um órgão', body: short(d.texto, 140), go: { licitacoes: 'meus' } }),
+  'prestador-retratacao': (d) => ({ title: d.aprovada ? 'Recado do Realyz' : 'Retratação não aprovada', body: short(d.resposta || '', 140), go: { licitacoes: 'meus' } }),
   'orcamento-encerrado': (d) => ({ title: 'Serviço encerrado ✅', body: short(`${d.empresa} leu o QR: ${d.titulo}.`), go: { tab: 'solicitacoes' } }),
   'orcamento-taxa': (d) => ({ title: 'Taxa do Realyz em aberto', body: short(d.aviso), go: { licitacoes: 'meus' } }),
   'orgao-cadastro': (d) => ({ title: d.status === 'aprovado' ? 'Órgão liberado no Realyz ✅' : 'Cadastro do órgão não aprovado', body: short(d.nome), go: { tab: 'solicitacoes' } }),

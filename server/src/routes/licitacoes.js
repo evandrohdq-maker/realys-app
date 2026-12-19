@@ -56,6 +56,7 @@ export default function licitacoesRoutes(r, deps) {
     return { itens: orc.ranking({ ibge, limite: query && query.limite }) };
   });
   r.get('/orcamentos-publicos/empresa/:cnpj/avaliacoes', ({ params }) => orc.avaliacoesDe(String(params.cnpj).replace(/\D/g, '').slice(0, 14)));
+  r.post('/orcamentos-publicos/situacao/:cnpj/retratacao', ({ user, params, body }) => orc.retratar(user, params.cnpj, body || {}));
   r.get('/orcamentos-publicos/minhas-avaliacoes', ({ user }) => ({ empresas: orc.minhasAvaliacoes(user) }));
   r.post('/orcamentos-publicos/avaliacoes/:id/responder', ({ user, params, body }) => ({ empresas: orc.responderAvaliacao(user, params.id, body || {}) }));
   r.post('/orgao/pedidos/:id/qr', ({ user, params }) => orc.gerarQr(user, params.id));
@@ -86,6 +87,10 @@ ${c.orcamentos.map((o) => `<div class="o"><b>${esc(o.empresa)}</b> · CNPJ ${esc
     res.end(html);
   }, { auth: false });
   r.get('/admin/orgaos', () => orc.pendentesAdmin(), { auth: 'admin' });
+  r.get('/admin/retratacoes', () => orc.retratacoesAdmin(), { auth: 'admin' });
+  r.post('/admin/retratacoes/:cnpj/aprovar', ({ params, body }) => orc.decidirRetratacao(params.cnpj, true, body && body.motivo), { auth: 'admin' });
+  r.post('/admin/retratacoes/:cnpj/recusar', ({ params, body }) => orc.decidirRetratacao(params.cnpj, false, body && body.motivo), { auth: 'admin' });
+  r.post('/admin/avaliacoes-orgao/:id/remover', ({ params, body }) => orc.removerAvaliacao(params.id, body && body.motivo), { auth: 'admin' });
   r.post('/admin/orgaos/:id/aprovar', ({ params }) => orc.decidirOrgao(params.id, true), { auth: 'admin' });
   r.post('/admin/orgaos/:id/recusar', ({ params }) => orc.decidirOrgao(params.id, false), { auth: 'admin' });
 

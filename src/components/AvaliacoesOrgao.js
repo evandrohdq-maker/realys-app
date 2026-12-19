@@ -36,6 +36,8 @@ export function ResumoReputacao({ r, style }) {
     <Row style={[{ flexWrap: 'wrap', marginTop: 2 }, style]}>
       <Estrelas valor={r.media} tamanho={14} />
       <Text style={[st.mini, { marginLeft: 6 }]}>{virgula(r.media)} ({r.total} avaliação{r.total > 1 ? 'ões' : ''}) · {r.servicosConcluidos} serviço{r.servicosConcluidos === 1 ? '' : 's'} para órgãos</Text>
+      {r.faixa === 'recuperacao' ? <Text style={[st.selo, { backgroundColor: '#E3F0FB', color: '#1D5F99' }]}>Em recuperação</Text> : null}
+      {r.faixa === 'amarelo' ? <Text style={[st.selo, { backgroundColor: '#FFF4D6', color: '#8A5A00' }]}>Atenção</Text> : null}
     </Row>
   );
 }
@@ -92,6 +94,62 @@ export function AvaliacaoFeita({ a }) {
   );
 }
 
+const CORES = { verde: ['#E6F4EA', '#1E7B3A', 'checkmark-circle'], amarelo: ['#FFF4D6', '#8A5A00', 'alert-circle'], vermelho: ['#FDE7E7', '#B3261E', 'hand-left'], azul: ['#E3F0FB', '#1D5F99', 'trending-up'] };
+
+// Situação do prestador com os órgãos (verde, atenção, em análise, em recuperação) e a retratação.
+function CartaoSituacao({ cnpj, sit, onMudou }) {
+  const [aberto, setAberto] = useState(false);
+  const [oQue, setOQue] = useState('');
+  const [mudar, setMudar] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!sit || sit.faixa === 'verde') return null;
+  const [fundo, cor, icone] = CORES[sit.cor] || CORES.amarelo;
+  const enviar = async () => {
+    setBusy(true);
+    try {
+      await api('POST', `/orcamentos-publicos/situacao/${cnpj}/retratacao`, { oQueAconteceu: oQue, oQueVaiMudar: mudar });
+      setAberto(false);
+      Alert.alert('Retratação enviada', 'O Realyz vai analisar e pode falar com o órgão. Você recebe a resposta por aviso.');
+      onMudou();
+    } catch (e) {
+      Alert.alert('Retratação', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const r = sit.retratacao;
+  return (
+    <View style={[st.caixa, { backgroundColor: fundo, borderColor: cor }]}>
+      <Row>
+        <Ionicons name={icone} size={20} color={cor} />
+        <Text style={[st.titulo, { color: cor, marginLeft: 6, flex: 1 }]}>{sit.nome}{sit.faixa === 'recuperacao' && sit.testeRestantes ? ` · faltam ${sit.testeRestantes} serviço${sit.testeRestantes > 1 ? 's' : ''}` : ''}</Text>
+      </Row>
+      <Text style={[st.txt, { marginTop: 4 }]}>{sit.texto}</Text>
+      {sit.motivo ? <Text style={st.mini}>Motivo: {sit.motivo}</Text> : null}
+      {r && r.status === 'enviada' ? <Text style={[st.txt, { marginTop: 6, fontWeight: '700' }]}>⏳ Sua retratação está com o Realyz. Aguarde a resposta.</Text> : null}
+      {r && r.status === 'recusada' ? <Text style={st.mini}>Retratação não aprovada: {r.resposta}{sit.retratarDepoisDe ? ` Você pode mandar outra a partir de ${dia(sit.retratarDepoisDe)}.` : ''}</Text> : null}
+      {sit.podeRetratar ? <Button title="Fazer a minha retratação" onPress={() => setAberto(true)} style={{ marginTop: 10 }} /> : null}
+      <Modal visible={aberto} animationType="slide" onRequestClose={() => setAberto(false)}>
+        <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: 44 }}>
+          <Row style={{ paddingHorizontal: 16 }}>
+            <Text style={[st.titulo, { flex: 1 }]}>Retratação com o Realyz</Text>
+            <TouchableOpacity onPress={() => setAberto(false)} accessibilityLabel="Fechar"><Ionicons name="close" size={24} color={colors.text} /></TouchableOpacity>
+          </Row>
+          <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+            <Text style={st.txt}>Seja sincero. O Realyz lê, pode ligar para o órgão e decide se você volta a receber pedidos. Se aprovar, você volta "Em recuperação" nos próximos 3 serviços.</Text>
+            <Text style={[st.titulo, { fontSize: 14, marginTop: 14 }]}>O que aconteceu no serviço?</Text>
+            <TextInput value={oQue} onChangeText={setOQue} multiline maxLength={2000} placeholder="Conte o que deu errado e por quê" placeholderTextColor={colors.muted} style={[st.input, { minHeight: 110 }]} />
+            <Text style={[st.titulo, { fontSize: 14, marginTop: 14 }]}>O que você vai fazer diferente?</Text>
+            <TextInput value={mudar} onChangeText={setMudar} multiline maxLength={2000} placeholder="Ex.: comprar o material antes, limpar a obra todo dia, avisar o órgão se atrasar" placeholderTextColor={colors.muted} style={[st.input, { minHeight: 90 }]} />
+            <Button title="Enviar para o Realyz" disabled={busy || oQue.trim().length < 30 || mudar.trim().length < 20} onPress={enviar} style={{ marginTop: 14 }} />
+            <Text style={st.mini}>Escreva pelo menos algumas linhas em cada parte.</Text>
+          </ScrollView>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
 // Cartão "Suas avaliações" do prestador (Licitações › Meus).
 export function MinhasAvaliacoes() {
   const [dados, setDados] = useState(null);
@@ -100,7 +158,7 @@ export function MinhasAvaliacoes() {
   const [texto, setTexto] = useState('');
   const carregar = () => api('GET', '/orcamentos-publicos/minhas-avaliacoes').then((r) => setDados(r.empresas)).catch(() => setDados([]));
   React.useEffect(() => { carregar(); }, []);
-  if (!dados || !dados.some((e) => e.reputacao.total)) return null;
+  if (!dados || !dados.some((e) => e.reputacao.total || (e.situacao && e.situacao.faixa !== 'verde'))) return null;
   const responder = async () => {
     try {
       const r = await api('POST', `/orcamentos-publicos/avaliacoes/${respondendo}/responder`, { resposta: texto });
@@ -113,6 +171,7 @@ export function MinhasAvaliacoes() {
   };
   return (
     <>
+      {dados.map((e) => <CartaoSituacao key={'s' + e.cnpj} cnpj={e.cnpj} sit={e.situacao} onMudou={carregar} />)}
       {dados.filter((e) => e.reputacao.total).map((e) => (
         <TouchableOpacity key={e.cnpj} onPress={() => setAberto(true)} style={st.caixa}>
           <Row>
@@ -202,5 +261,6 @@ const st = StyleSheet.create({
   txt: { fontSize: 14, color: colors.text },
   mini: { fontSize: 13, color: colors.muted, marginTop: 4 },
   link: { color: colors.primaryDark, fontWeight: '700', marginTop: 6 },
+  selo: { fontSize: 12, fontWeight: '800', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6, overflow: 'hidden' },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 10, marginTop: 8, minHeight: 50, color: colors.text, backgroundColor: '#fff', textAlignVertical: 'top' },
 });

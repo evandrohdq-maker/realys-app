@@ -204,25 +204,26 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
   const bate = (r, palavras) => !palavras.length || palavras.some((w) => r.busca.includes(w));
 
   // Lista para o app. Grátis: só a cidade escolhida. Plano: as cidades dele, o estado inteiro ou qualquer cidade.
+  // Ver as licitações é grátis e livre: qualquer cidade, ou o estado inteiro, de qualquer ramo (o prestador
+  // pode indicar para amigos). O plano Licitante é para os AVISOS (mais cidades e na hora).
+  // cidade: código IBGE de uma cidade, ou "todas". Sem cidade: as cidades que a pessoa acompanha; se ainda
+  // não escolheu nenhuma, o estado inteiro.
   function listar(userId, { cidade, q, limite = 60 } = {}) {
     const p = prefs(userId);
     const pago = temPlano(userId);
     let ibges = p.cidades.map((c) => c.ibge);
-    if (cidade) {
-      const c = String(cidade).replace(/\D/g, '').slice(0, 7);
-      if (!pago && !ibges.includes(c)) fail(402, 'No grátis você vê 1 cidade (a que escolheu). Assine o plano Licitante para ver outras.', 'plano_licitante');
-      ibges = [c];
-    }
-    if (!ibges.length) return { plano: planoView(userId), prefs: p, itens: [], precisaCidade: true };
+    if (cidade === 'todas' || cidade === '*') ibges = ['*'];
+    else if (cidade) ibges = [String(cidade).replace(/\D/g, '').slice(0, 7)];
+    if (!ibges.length) ibges = ['*'];
     const t = agora();
-    const todo = ibges.includes('*') && pago;
+    const todo = ibges.includes('*');
     const rows = todo
       ? db.prepare('SELECT * FROM licitacoes WHERE encerramento > ? ORDER BY encerramento LIMIT 2000').all(t)
       : db.prepare(`SELECT * FROM licitacoes WHERE encerramento > ? AND ibge IN (${ibges.map(() => '?').join(',')}) ORDER BY encerramento LIMIT 2000`).all(t, ...ibges);
     const termos = q ? normal(q).split(/\s+/).filter((w) => w.length >= 3) : [];
     const mei = dadosMei(userId, rows);
     const itens = rows.filter((r) => (termos.length ? termos.every((w) => r.busca.includes(w)) : true)).slice(0, Math.min(Number(limite) || 60, 200)).map(view);
-    return { plano: planoView(userId), prefs: p, itens, documentos: pago ? DOCUMENTOS_BASICOS : null, atualizadoEm: ultimaLeitura, mei };
+    return { plano: planoView(userId), prefs: p, itens, total: rows.length, filtro: todo ? 'todas' : ibges.length === 1 ? ibges[0] : 'minhas', documentos: pago ? DOCUMENTOS_BASICOS : null, atualizadoEm: ultimaLeitura, mei };
   }
 
   // Dados para o MEI decidir se vale virar ME: quantas licitações abertas nas cidades dele passam do teto

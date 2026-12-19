@@ -8,7 +8,7 @@
 //  - Órgão: a escola, a prefeitura ou o caixa escolar cadastra o CNPJ, publica o pedido, escolhe e baixa a
 //    consolidação da pesquisa de preços em PDF.
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, Linking, ActivityIndicator, Platform, Image } from 'react-native';
+import { View, StyleSheet, Share, TouchableOpacity, Modal, ScrollView, Alert, Linking, ActivityIndicator, Platform, Image } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
@@ -343,39 +343,104 @@ function CartaoMei({ mei, onContador }) {
   );
 }
 
+// Menu de cidades: abre por cima da tela com as cidades que têm licitação aberta e quantas são,
+// com rolagem. Tocou numa cidade, aparecem as licitações dela.
+function MenuCidades({ visivel, atual, onEscolher, onClose }) {
+  const insets = useSafeAreaInsets();
+  const [lista, setLista] = useState(null);
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    if (visivel && !lista) api('GET', '/licitacoes/cidades?uf=RS').then(setLista).catch(() => setLista([]));
+  }, [visivel]);
+  const total = (lista || []).reduce((n, c) => n + c.abertas, 0);
+  const filtradas = (lista || []).filter((c) => !q || normalTxt(c.nome).includes(normalTxt(q)));
+  const Linha = ({ id, nome, n }) => (
+    <TouchableOpacity onPress={() => onEscolher(id, nome)} style={[s.cidLinha, atual === id && { backgroundColor: colors.primarySoft || '#F6EEDC' }]}>
+      <Text style={[s.txt, { flex: 1 }, atual === id && { fontWeight: '800' }]}>{nome}</Text>
+      <Text style={s.cidQtd}>{n}</Text>
+    </TouchableOpacity>
+  );
+  return (
+    <Modal visible={!!visivel} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View style={s.fundo}>
+        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
+        <View style={[s.folha, { paddingBottom: 12 + insets.bottom, maxHeight: '80%' }]}>
+          <Row>
+            <Text style={s.h2}>Escolha a cidade</Text>
+            <TouchableOpacity onPress={onClose} style={{ marginLeft: 'auto', padding: 4 }} accessibilityLabel="Fechar"><Ionicons name="close" size={22} color={colors.muted} /></TouchableOpacity>
+          </Row>
+          <TextInput value={q} onChangeText={setQ} placeholder="Digite o nome da cidade" placeholderTextColor={colors.muted} style={s.input} />
+          {!lista ? <ActivityIndicator color={colors.primaryDark} style={{ margin: 20 }} /> : (
+            <ScrollView style={{ marginTop: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator persistentScrollbar>
+              {!q ? <Linha id="todas" nome="Todas as cidades do RS" n={total} /> : null}
+              {filtradas.map((c) => <Linha key={c.ibge} id={c.ibge} nome={c.nome} n={c.abertas} />)}
+              {!filtradas.length ? <Text style={[s.mini, { padding: 12 }]}>{lista.length ? 'Nenhuma cidade com esse nome tem licitação aberta agora.' : 'Nenhuma licitação aberta lida ainda. O Realyz lê o portal do governo a cada 3 horas.'}</Text> : null}
+            </ScrollView>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+const normalTxt = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+// Compartilhar a licitação (as informações são públicas: dá para indicar para um amigo).
+const compartilharLicitacao = (l) =>
+  Share.share({
+    message: `📢 Licitação aberta · ${l.cidade}\n${l.objeto}\n${l.orgao}${l.valor ? `\nValor estimado: ${brl(l.valor)}` : ''}\nPropostas até ${diaHora(l.encerramento)}\nEdital: ${l.linkPncp}\n\nVi no Realyz: realyz.com.br`,
+  }).catch(() => {});
+
 function Abertas({ irPlano, onContador }) {
   const [q, setQ] = useState('');
   const [busca, setBusca] = useState('');
   const [editando, setEditando] = useState(false);
-  const caminho = `/licitacoes${busca ? `?q=${encodeURIComponent(busca)}` : ''}`;
-  const { dados, erro, busy, rodar } = useCarregar(() => api('GET', caminho), [busca], caminho);
+  const [cidade, setCidade] = useState(null); // { id: ibge | 'todas', nome }
+  const [menu, setMenu] = useState(false);
+  const params = [cidade ? `cidade=${cidade.id}` : '', busca ? `q=${encodeURIComponent(busca)}` : ''].filter(Boolean).join('&');
+  const caminho = `/licitacoes${params ? `?${params}` : ''}`;
+  const { dados, erro, busy, rodar } = useCarregar(() => api('GET', caminho), [caminho], caminho);
   if (!dados && (busy || erro)) return <Exemplos tipo="abertas" erro={busy ? null : erro} onTentar={rodar} />;
   if (!dados) return null;
-  if (dados.precisaCidade || editando) {
+  if (editando) {
     return (
       <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-        <Aviso texto="Licitações abertas das prefeituras, escolas, hospitais e órgãos do governo, lidas do Portal Nacional de Contratações Públicas (PNCP). Escolha a sua cidade para começar." />
+        <Row style={{ marginBottom: 8 }}>
+          <TouchableOpacity onPress={() => setEditando(false)} style={{ padding: 4 }} accessibilityLabel="Voltar"><Ionicons name="arrow-back" size={22} color={colors.text} /></TouchableOpacity>
+          <Text style={[s.h2, { marginLeft: 6 }]}>Avisos de licitações</Text>
+        </Row>
+        <Aviso texto="Ver as licitações é grátis, de qualquer cidade. Aqui você escolhe de quais cidades quer receber AVISO quando sair licitação nova." />
         <EscolherCidades prefs={dados.prefs} plano={dados.plano} onSalvo={() => (setEditando(false), rodar())} />
       </ScrollView>
     );
   }
-  const cidades = dados.prefs.cidades.map((c) => c.nome).join(', ');
+  const minhas = dados.prefs.cidades.map((c) => c.nome).join(', ');
+  const nomeFiltro = cidade ? cidade.nome : dados.filtro === 'todas' ? 'Todas as cidades do RS' : minhas || 'Todas as cidades do RS';
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-      <Row>
-        <Text style={[s.mini, { flex: 1 }]} numberOfLines={2}>📍 {cidades}{dados.prefs.palavras.length ? ` · ${dados.prefs.palavras.join(', ')}` : ''}</Text>
-        <TouchableOpacity onPress={() => setEditando(true)}><Text style={s.link}>Mudar</Text></TouchableOpacity>
-      </Row>
+      <TouchableOpacity onPress={() => setMenu(true)} style={s.seletor} accessibilityLabel="Escolher a cidade">
+        <Ionicons name="location-outline" size={18} color={colors.primaryDark} />
+        <View style={{ flex: 1, marginLeft: 8 }}>
+          <Text style={s.mini}>Cidade</Text>
+          <Text style={[s.txt, { fontWeight: '700' }]} numberOfLines={1}>{nomeFiltro} · {dados.total != null ? dados.total : dados.itens.length} aberta{(dados.total || dados.itens.length) === 1 ? '' : 's'}</Text>
+        </View>
+        <Ionicons name="chevron-down" size={20} color={colors.primaryDark} />
+      </TouchableOpacity>
+      <MenuCidades visivel={menu} atual={cidade ? cidade.id : null} onClose={() => setMenu(false)} onEscolher={(id, nome) => (setCidade({ id, nome }), setMenu(false))} />
       <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => setBusca(q.trim())} returnKeyType="search" placeholder="Buscar: pintura, limpeza, notebook…" placeholderTextColor={colors.muted} style={s.input} />
+      <TouchableOpacity onPress={() => setEditando(true)} style={[s.faixa, { marginTop: 8 }]}>
+        <Ionicons name="notifications-outline" size={18} color={colors.primaryDark} />
+        <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>{minhas ? `Avisos de: ${minhas}` : 'Receba aviso quando sair licitação na sua cidade'}</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
+      </TouchableOpacity>
       {!dados.plano.ativo ? (
         <TouchableOpacity onPress={irPlano} style={s.faixa}>
           <Ionicons name="flash-outline" size={18} color={colors.primaryDark} />
-          <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Plano Licitante: mais cidades, aviso na hora e checklist de documentos.</Text>
+          <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Plano Licitante: aviso na hora de até 30 cidades (ou o estado inteiro) e checklist de documentos.</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
         </TouchableOpacity>
       ) : null}
       <CartaoMei mei={dados.mei} onContador={onContador} />
-      {!dados.itens.length ? <Aviso texto={busca ? `Nenhuma licitação aberta com "${busca}".` : 'Nenhuma licitação aberta agora nas suas cidades. Você recebe o aviso quando sair uma.'} /> : null}
+      {!dados.itens.length ? <Aviso texto={busca ? `Nenhuma licitação aberta com "${busca}" em ${nomeFiltro}.` : `Nenhuma licitação aberta agora em ${nomeFiltro}. Toque em Cidade para ver outra.`} /> : null}
       {dados.itens.map((l) => (
         <View key={l.id} style={s.card}>
           <Row>
@@ -396,6 +461,10 @@ function Abertas({ irPlano, onContador }) {
             <Button small title="Ver edital" onPress={() => Linking.openURL(l.linkPncp)} />
             {l.link && l.link !== l.linkPncp ? <Button small variant="light" title="Onde enviar a proposta" onPress={() => Linking.openURL(l.link)} /> : null}
           </Row>
+          <TouchableOpacity onPress={() => compartilharLicitacao(l)} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }} accessibilityLabel="Indicar para um amigo">
+            <Ionicons name="share-social-outline" size={18} color={colors.primaryDark} />
+            <Text style={[s.link, { marginLeft: 6 }]}>Indicar para um amigo</Text>
+          </TouchableOpacity>
         </View>
       ))}
       {dados.documentos ? (
@@ -1215,6 +1284,9 @@ function Plano() {
 }
 
 const s = StyleSheet.create({
+  seletor: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderWidth: 1.5, borderColor: colors.primary, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
+  cidLinha: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: colors.border, borderRadius: 8 },
+  cidQtd: { minWidth: 30, textAlign: 'center', color: colors.primaryDark, fontWeight: '800', backgroundColor: '#F6EEDC', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   botao: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 12, borderWidth: 1.5, borderColor: colors.primary },
   botaoTit: { color: colors.text, fontWeight: '800', fontSize: 15 },
   selo: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },

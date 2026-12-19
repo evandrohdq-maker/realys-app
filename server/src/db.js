@@ -2647,6 +2647,23 @@ const MIGRATIONS = [
   CREATE INDEX IF NOT EXISTS orgao_avaliacoes_ibge ON orgao_avaliacoes(ibge);`,
   // Chave Pix do prestador no orçamento: o órgão paga o total direto nela (o dinheiro não passa pelo Realyz).
   `ALTER TABLE orcamentos_publicos ADD COLUMN chave_pix TEXT;`,
+  // Situação do prestador nos serviços para órgãos (por CNPJ): verde, amarelo (atenção), vermelho (em
+  // análise: o Realyz para de indicar) e recuperação (voltou depois da retratação aprovada; 3 serviços
+  // de teste). A retratação é analisada pelo Realyz (Admin).
+  `CREATE TABLE IF NOT EXISTS prest_situacao (
+    cnpj TEXT PRIMARY KEY,
+    faixa TEXT NOT NULL DEFAULT 'verde' CHECK (faixa IN ('verde','amarelo','vermelho','recuperacao')),
+    desde INTEGER NOT NULL,
+    motivo TEXT DEFAULT '',
+    zerado_em INTEGER NOT NULL DEFAULT 0,
+    teste_restantes INTEGER NOT NULL DEFAULT 0,
+    retratacao TEXT,
+    retratacao_status TEXT NOT NULL DEFAULT 'nenhuma' CHECK (retratacao_status IN ('nenhuma','enviada','aprovada','recusada')),
+    retratacao_user TEXT,
+    decisao_motivo TEXT,
+    decidido_em INTEGER,
+    updated_at INTEGER NOT NULL
+  );`,
 ];
 
 export function openDb(file) {

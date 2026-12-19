@@ -106,7 +106,10 @@ test('PNCP: lê, ignora suspensa, filtra palavra sem acento e respeita o limite 
   const r = (await call('POST', '/admin/licitacoes/atualizar', admin)).data;
   assert.equal(r.novas, 2);
   const edu = await conta('Edu Eletricista', '529.982.247-25', 'edueletrica');
-  assert.equal((await call('GET', '/licitacoes', edu.accessToken)).data.precisaCidade, true);
+  // Sem cidade escolhida: mostra o estado inteiro (ver é grátis).
+  const tudo = (await call('GET', '/licitacoes', edu.accessToken)).data;
+  assert.equal(tudo.filtro, 'todas');
+  assert.equal(tudo.itens.length, 2);
   assert.equal((await call('GET', '/licitacoes/cidades', edu.accessToken)).data[0].abertas, 2);
   // Grátis: 1 cidade só.
   assert.equal((await call('PUT', '/licitacoes/prefs', edu.accessToken, { cidades: [{ ibge: PF, nome: 'Passo Fundo' }, { ibge: '4313508', nome: 'Palmeira' }] })).status, 402);
@@ -115,7 +118,10 @@ test('PNCP: lê, ignora suspensa, filtra palavra sem acento e respeita o limite 
   assert.equal(l.itens.length, 1);
   assert.equal(l.itens[0].valor, 15000.5);
   assert.equal(l.documentos, null); // checklist é do plano
-  assert.equal((await call('GET', '/licitacoes?cidade=4313508', edu.accessToken)).status, 402);
+  // Qualquer cidade pode ser vista de graça (o plano é dos avisos).
+  assert.equal((await call('GET', '/licitacoes?cidade=4313508', edu.accessToken)).status, 200);
+  assert.equal((await call('GET', `/licitacoes?cidade=${PF}`, edu.accessToken)).data.itens.length, 2);
+  assert.equal((await call('GET', '/licitacoes?cidade=todas', edu.accessToken)).data.total, 2);
   // Plano Licitante pela carteira.
   assert.equal((await call('POST', '/licitacoes/plano', edu.accessToken)).status, 402);
   await call('POST', '/wallet/deposit', edu.accessToken, { amount: 100, method: 'pix' });
@@ -504,4 +510,65 @@ test('Orçamento público: chave Pix da empresa é obrigatória e conferida', as
   const o = await call('POST', `/orcamentos-publicos/${pr.data.id}/orcar`, qTok, { valor: 500, prazoEntrega: '10 dias', declaracao: true, chavePix: '+55 (54) 99999-8888' });
   assert.equal(o.status, 200, JSON.stringify(o.data));
   assert.equal(o.data.chavePix, '+5554999998888');
+});
+
+test('Situação do prestador: amarelo, vermelho (sai dos pedidos e do ranking), retratação analisada pelo Realyz e período de teste', async () => {
+  const db = app.db;
+  const orc = app.orcamentosPublicos;
+  const u = await conta('Rafa Reformas', '153.509.460-56', 'rafareformas');
+  const CN = '12345678000195';
+  perfil(u.id, CN, 'Rafa Reformas');
+  const og = db.prepare('SELECT id FROM orgaos LIMIT 1').get().id;
+  let n = 0;
+  const nota = (estrelas, dias = 1) => {
+    n++;
+    db.prepare("INSERT INTO pedidos_orcamento (id, orgao_id, titulo, descricao, categoria, cidade, ibge, prazo, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,'concluido',?,?)").run('pf' + n, og, 'Serviço ' + n, 'Descrição do serviço', 'Outros', 'Passo Fundo', PF, 0, 0, 0);
+    db.prepare('INSERT INTO orgao_avaliacoes (id, pedido_id, orcamento_id, orgao_id, prestador_id, cnpj, ibge, estrelas, comentario, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run('avx' + n, 'pf' + n, 'ox' + n, og, u.id, CN, PF, estrelas, estrelas <= 2 ? 'Deixou a obra suja e atrasou' : '', Date.now() - dias * 86400000);
+    orc.recalcularFaixa(CN, { estrelas });
+  };
+  nota(5);
+  assert.equal(orc.situacaoView(CN).faixa, 'verde');
+  nota(2);
+  assert.equal(orc.situacaoView(CN).faixa, 'amarelo');
+  // Nota ruim de mais de 12 meses não conta.
+  nota(1, 400);
+  assert.equal(orc.situacaoView(CN).faixa, 'amarelo');
+  nota(1);
+  const sit = orc.situacaoView(CN);
+  assert.equal(sit.faixa, 'vermelho');
+  assert.equal(sit.podeRetratar, true);
+  // Em análise: não orça, não aparece no ranking.
+  assert.ok(!(await call('GET', `/orcamentos-publicos/ranking?cidade=${PF}`, u.accessToken)).data.itens.some((x) => x.cnpj === CN));
+  const minhas = (await call('GET', '/orcamentos-publicos/minhas-avaliacoes', u.accessToken)).data.empresas.find((e) => e.cnpj === CN);
+  assert.equal(minhas.situacao.faixa, 'vermelho');
+  // Retratação.
+  assert.equal((await call('POST', `/orcamentos-publicos/situacao/${CN}/retratacao`, u.accessToken, { oQueAconteceu: 'curto', oQueVaiMudar: 'x' })).status, 400);
+  const ret = { oQueAconteceu: 'O material atrasou e eu deixei a obra sem limpar no fim do dia, errei com o órgão.', oQueVaiMudar: 'Vou comprar o material antes e limpar tudo todo dia.' };
+  assert.equal((await call('POST', `/orcamentos-publicos/situacao/${CN}/retratacao`, u.accessToken, ret)).data.retratacao.status, 'enviada');
+  assert.equal((await call('POST', `/orcamentos-publicos/situacao/${CN}/retratacao`, u.accessToken, ret)).status, 409); // já está com o Realyz
+  const fila = (await call('GET', '/admin/retratacoes', admin)).data;
+  assert.equal(fila[0].cnpj, CN);
+  assert.ok(fila[0].avaliacoesRuins.length >= 2);
+  // Recusa: precisa explicar; depois espera 30 dias.
+  assert.equal((await call('POST', `/admin/retratacoes/${CN}/recusar`, admin, {})).status, 400);
+  await call('POST', `/admin/retratacoes/${CN}/recusar`, admin, { motivo: 'Liguei para o órgão e o problema continua.' });
+  assert.equal((await call('POST', `/orcamentos-publicos/situacao/${CN}/retratacao`, u.accessToken, ret)).status, 409);
+  db.prepare('UPDATE prest_situacao SET decidido_em = ? WHERE cnpj = ?').run(Date.now() - 31 * 86400000, CN);
+  await call('POST', `/orcamentos-publicos/situacao/${CN}/retratacao`, u.accessToken, ret);
+  // Aprovada: volta em recuperação, com 3 serviços de teste; as notas antigas não derrubam de novo.
+  const ap = (await call('POST', `/admin/retratacoes/${CN}/aprovar`, admin, {})).data;
+  assert.equal(ap.faixa, 'recuperacao');
+  assert.equal(ap.testeRestantes, 3);
+  nota(5);
+  nota(4);
+  assert.equal(orc.situacaoView(CN).testeRestantes, 1);
+  nota(5);
+  assert.equal(orc.situacaoView(CN).faixa, 'verde');
+  // Nota ruim no teste volta direto para o vermelho.
+  db.prepare("UPDATE prest_situacao SET faixa = 'recuperacao', teste_restantes = 3 WHERE cnpj = ?").run(CN);
+  nota(1);
+  assert.equal(orc.situacaoView(CN).faixa, 'vermelho');
+  // O Realyz pode tirar uma avaliação que não segue as regras.
+  assert.equal((await call('POST', `/admin/avaliacoes-orgao/avx${n}/remover`, admin, { motivo: 'Avaliação de outro serviço, não deste' })).data.ok, true);
+  assert.notEqual(orc.situacaoView(CN).faixa, 'vermelho');
 });
