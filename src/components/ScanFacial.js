@@ -1,12 +1,14 @@
-// Scan facial guiado e automático. Ao abrir, a câmera já começa a procurar o rosto:
-//   1) a pessoa centraliza o rosto no círculo (bem perto) -> o app tira a 1ª foto sozinho
-//      e grava 3 s de vídeo;
-//   2) o app pede para afastar um pouco o celular -> quando o rosto fica menor e centralizado,
-//      tira a 2ª foto (mais ampla) e grava mais 3 s.
-// Resultado: 2 fotos e 2 vídeos (o servidor exige os dois). Quem decide é o servidor.
+// Scan facial guiado e automático (celular). As regras são as mesmas do computador: src/rostoRegras.js.
+//   1) a pessoa encaixa o rosto na moldura em formato de rosto (de perto) -> o contorno verde vai
+//      fechando em volta do rosto e o app bate a 1ª foto sozinho; grava 3 s de vídeo;
+//   2) a moldura fica menor e o app pede para esticar o braço -> encaixou, bate a 2ª foto e grava mais 3 s.
+// Só bate a foto com UM rosto, de pé, de frente, encaixado e SEM nada cobrindo
+// (boné/chapéu/capuz, óculos escuros, máscara ou mão). O servidor confere tudo de novo.
 //
-// A detecção do rosto usa o ML Kit do Google, no próprio celular (nada sai do aparelho
-// nessa etapa). Se o detector não estiver disponível, cai num modo com contagem regressiva.
+// Como mede: cada checagem tira uma foto rápida (sem animação de obturador, por isso a tela não pisca),
+// corta só a parte que aparece na tela (3 × 4), reduz para 360 × 480 e procura o rosto com o ML Kit
+// do Google, no próprio celular (nada sai do aparelho nessa etapa). Assim as medidas batem com o que a
+// pessoa vê na moldura.
 //
 // IMPORTANTE (Android): no modo "video" a câmera não tira foto (o Expo só liga a captura de foto
 // no modo "picture"). Por isso a câmera fica no modo foto para procurar o rosto e fotografar, e só
@@ -20,41 +22,58 @@ import * as Speech from 'expo-speech';
 import { colors } from '../theme';
 import { useScreenSharePause } from '../screenShare';
 import FaceGuide from './FaceGuide';
+import { ETAPAS, PROPORCAO, ACERTOS_SEGUIDOS, avaliarRosto, checarCobertura } from '../rostoRegras';
 
 let FaceDetection = null;
 try { FaceDetection = require('@react-native-ml-kit/face-detection').default; } catch (e) { FaceDetection = null; }
+let IM = null;
+try { IM = require('expo-image-manipulator'); } catch (e) { IM = null; }
+let SK = null;
+try { SK = require('@shopify/react-native-skia'); if (!SK || !SK.Skia) SK = null; } catch (e) { SK = null; }
 
 const VIDEO_S = 3;
-const INTERVALO_MS = 350; // entre uma checagem do rosto e outra
-const ACERTOS_SEGUIDOS = 2; // quantas checagens boas seguidas antes de capturar
-
-// Tamanho do rosto (largura do rosto / largura da imagem) esperado em cada etapa.
-const ETAPAS = [
-  { fase: 'perto', titulo: 'Foto 1 de 2 · de perto', pedido: 'Encaixe seu rosto no contorno', min: 0.42, max: 0.72 },
-  { fase: 'longe', titulo: 'Foto 2 de 2 · mais ampla', pedido: 'Agora afaste um pouco o celular do rosto', min: 0.22, max: 0.38 },
-];
+const INTERVALO_MS = 120; // pausa entre uma checagem e outra
+const LARG_CHECAGEM = 360; // imagem pequena usada para procurar o rosto
+const LARG_FOTO = 900; // foto que vai para o servidor
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-const apagar = (uri) => { try { new File(uri).delete(); } catch (e) { /* já apagado */ } };
+const apagar = (uri) => { try { uri && new File(uri).delete(); } catch (e) { /* já apagado */ } };
 const falar = (t) => { try { Speech.stop(); Speech.speak(t, { language: 'pt-BR', rate: 1.0, pitch: 1.05 }); } catch (e) { /* sem voz */ } };
 
-// Analisa um rosto e diz o que falta para ficar certo. Retorna { ok, dica }.
-function avaliar(face, img, etapa) {
-  let w = img.width, h = img.height;
-  if (w > h) { const t = w; w = h; h = t; } // app é só retrato
-  const f = face.frame;
-  const cx = (f.left + f.width / 2) / w;
-  const cy = (f.top + f.height / 2) / h;
-  const tam = f.width / w;
-
-  if (Math.abs(face.rotationY || 0) > 15 || Math.abs(face.rotationZ || 0) > 12) return { ok: false, dica: 'Olhe de frente para a câmera' };
-  if (tam < etapa.min) return { ok: false, dica: etapa.fase === 'perto' ? 'Aproxime um pouco o rosto' : 'Aproxime só um pouquinho' };
-  if (tam > etapa.max) return { ok: false, dica: etapa.fase === 'perto' ? 'Afaste só um pouquinho' : 'Afaste mais um pouco o celular' };
-  if (Math.abs(cx - 0.5) > 0.12) return { ok: false, dica: 'Centralize o rosto no contorno' };
-  if (cy < 0.32) return { ok: false, dica: 'Levante um pouco o celular' };
-  if (cy > 0.6) return { ok: false, dica: 'Abaixe um pouco o celular' };
-  return { ok: true, dica: 'Perfeito! Segure assim…' };
+// Parte da foto que aparece na tela: corte 3 × 4 no meio (a prévia da câmera preenche a caixa).
+function corteVisivel(w, h) {
+  let cw = w, ch = h;
+  if (w / h > PROPORCAO) cw = Math.round(h * PROPORCAO); else ch = Math.round(w / PROPORCAO);
+  return { originX: Math.round((w - cw) / 2), originY: Math.round((h - ch) / 2), width: cw, height: ch };
 }
+
+// Corta a parte visível e reduz. Devolve { uri, width, height, base64? }.
+async function recortar(foto, largura, base64 = false) {
+  const crop = corteVisivel(foto.width, foto.height);
+  if (IM.ImageManipulator && IM.ImageManipulator.manipulate) {
+    const ctx = IM.ImageManipulator.manipulate(foto.uri);
+    ctx.crop(crop);
+    ctx.resize({ width: largura });
+    const img = await ctx.renderAsync();
+    return img.saveAsync({ compress: base64 ? 0.85 : 0.8, format: IM.SaveFormat.JPEG, base64 });
+  }
+  return IM.manipulateAsync(foto.uri, [{ crop }, { resize: { width: largura } }], { compress: base64 ? 0.85 : 0.8, format: IM.SaveFormat.JPEG, base64 });
+}
+
+// Pixels (RGBA) da imagem pequena, para conferir se tem algo cobrindo o rosto.
+async function lerPixels(uri) {
+  if (!SK) return null;
+  try {
+    const { Skia, ColorType, AlphaType } = SK;
+    const img = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(uri));
+    if (!img) return null;
+    const W = img.width(), H = img.height();
+    const px = img.readPixels(0, 0, { width: W, height: H, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Unpremul });
+    return px ? { px, W, H } : null;
+  } catch (e) { return null; }
+}
+
+const ponto = (lm) => { const p = lm && (lm.position || lm); return p && typeof p.x === 'number' ? { x: p.x, y: p.y } : null; };
 
 export default function ScanFacial({ visible, title = 'Scan facial', onFrames, onClose }) {
   useScreenSharePause(!!visible, 'biometria');
@@ -66,18 +85,20 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
   const avisoPronta = useRef(null); // quem está esperando a câmera ficar pronta de novo
   const modoAtual = useRef('picture');
   const [modo, setModo] = useState('picture');
+  const [tamanhoFoto, setTamanhoFoto] = useState(undefined);
   const [etapa, setEtapa] = useState(0);
   const [dica, setDica] = useState('Abrindo a câmera…');
   const [certo, setCerto] = useState(false);
+  const [progresso, setProgresso] = useState(0);
   const [gravando, setGravando] = useState(false);
   const [feitas, setFeitas] = useState(0);
   const [erro, setErro] = useState('');
   const pulso = useRef(new Animated.Value(1)).current;
 
-  // Pulso suave no círculo enquanto procura o rosto.
+  // Pulso suave na moldura enquanto procura o rosto.
   useEffect(() => {
     const a = Animated.loop(Animated.sequence([
-      Animated.timing(pulso, { toValue: 1.03, duration: 700, useNativeDriver: true }),
+      Animated.timing(pulso, { toValue: 1.02, duration: 700, useNativeDriver: true }),
       Animated.timing(pulso, { toValue: 1, duration: 700, useNativeDriver: true }),
     ]));
     a.start();
@@ -88,7 +109,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
   useEffect(() => {
     if (!visible) { ativo.current = false; pronta.current = false; iniciou.current = false; Speech.stop(); return undefined; }
     modoAtual.current = 'picture'; setModo('picture');
-    setErro(''); setEtapa(0); setFeitas(0); setCerto(false); setGravando(false); setDica('Abrindo a câmera…');
+    setErro(''); setEtapa(0); setFeitas(0); setCerto(false); setProgresso(0); setGravando(false); setDica('Abrindo a câmera…');
     (async () => {
       if (!permission || !permission.granted) {
         const r = await requestPermission();
@@ -98,7 +119,18 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
     return () => { ativo.current = false; try { cam.current && cam.current.stopRecording(); } catch (e) { /* nada gravando */ } };
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fotoRapida = () => cam.current.takePictureAsync({ quality: 0.3, shutterSound: false });
+  // Foto 4 × 3 de tamanho médio: rápida para checar e boa para o servidor.
+  const escolherTamanho = async () => {
+    try {
+      const lista = (cam.current && cam.current.getAvailablePictureSizesAsync) ? await cam.current.getAvailablePictureSizesAsync() : [];
+      const bons = (lista || []).map((s) => { const [a, b] = String(s).split('x').map(Number); return { s, maior: Math.max(a, b), menor: Math.min(a, b) }; })
+        .filter((t) => t.menor && Math.abs(t.maior / t.menor - 4 / 3) < 0.03 && t.menor >= 720)
+        .sort((x, y) => x.menor - y.menor);
+      if (bons.length) setTamanhoFoto(bons[0].s);
+    } catch (e) { /* fica no tamanho padrão */ }
+  };
+
+  const fotoRapida = () => cam.current.takePictureAsync({ quality: 0.6, shutterSound: false });
 
   // Troca a câmera entre foto e vídeo e espera ela abrir de novo no modo novo.
   const trocarModo = async (m) => {
@@ -112,59 +144,105 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
     await esperar(250); // a imagem estabiliza
   };
 
-  // Espera o rosto ficar na posição certa para a etapa. Retorna quando estiver certo.
+  // Uma checagem: foto rápida -> recorte -> rosto -> regras. Devolve { ok, dica, foto }.
+  const checar = async (e) => {
+    const p = await fotoRapida();
+    let peq = null;
+    try {
+      peq = await recortar(p, LARG_CHECAGEM);
+      const W = peq.width, H = peq.height;
+      const faces = await FaceDetection.detect(peq.uri, { performanceMode: 'accurate', landmarkMode: 'all', classificationMode: 'all', contourMode: 'none', minFaceSize: 0.12 });
+      if (!faces || faces.length === 0) return { ok: false, semRosto: true, foto: p };
+      if (faces.length > 1) return { ok: false, dica: 'Só uma pessoa na câmera, por favor', foto: p };
+      const f = faces[0];
+      const L = f.landmarks || {};
+      const olhoA = ponto(L.leftEye), olhoB = ponto(L.rightEye);
+      const nariz = ponto(L.noseBase);
+      if (!olhoA || !olhoB || !nariz) return { ok: false, dica: 'Mostre o rosto inteiro, sem nada na frente', foto: p };
+      const norm = (q) => ({ x: q.x / W, y: q.y / H });
+      const abertos = [f.leftEyeOpenProbability, f.rightEyeOpenProbability].filter((v) => typeof v === 'number' && v >= 0);
+      const r = avaliarRosto({
+        olhoA: norm(olhoA), olhoB: norm(olhoB), nariz: norm(nariz),
+        rotY: f.rotationY, rotZ: f.rotationZ,
+        olhosAbertos: abertos.length ? Math.max(...abertos) : null,
+      }, e.fase);
+      if (!r.ok) return { ...r, foto: p };
+      const img = await lerPixels(peq.uri);
+      const cobre = img ? checarCobertura(img.px, img.W, img.H, { olhoA, olhoB, nariz }) : null;
+      if (cobre) return { ok: false, dica: cobre.dica, foto: p };
+      return { ok: true, dica: r.dica, foto: p };
+    } catch (err) {
+      apagar(p.uri);
+      throw err;
+    } finally {
+      if (peq) apagar(peq.uri);
+    }
+  };
+
+  // Espera o rosto ficar certo por algumas checagens seguidas. Devolve a última foto certa (inteira).
   const esperarPosicao = async (e) => {
     let seguidos = 0;
     let falhas = 0; // fotos/detecções que deram erro seguidas
+    let guardada = null;
     const inicio = Date.now();
+    const trocar = (nova) => { if (guardada && guardada !== nova) apagar(guardada.uri); guardada = nova; };
     while (ativo.current) {
-      if (!FaceDetection || falhas >= 6) {
-        // Sem detector: contagem regressiva com as instruções.
+      if (!FaceDetection || !IM || falhas >= 10) {
+        // Sem detector: contagem regressiva com as instruções (o servidor confere o rosto do mesmo jeito).
+        trocar(null);
         for (let s = 4; s > 0 && ativo.current; s--) { setDica(`${e.pedido} · ${s}`); await esperar(1000); }
-        return;
+        return ativo.current ? await fotoRapida() : null;
       }
-      let p = null;
+      let r = null;
       try {
-        p = await fotoRapida();
-        const faces = await FaceDetection.detect(p.uri, { performanceMode: 'fast', landmarkMode: 'none', contourMode: 'none', classificationMode: 'none', minFaceSize: 0.1 });
+        r = await checar(e);
         falhas = 0;
-        if (!faces || faces.length === 0) {
-          seguidos = 0; setCerto(false);
-          setDica(Date.now() - inicio > 15000 ? 'Não achei seu rosto. Procure um lugar mais iluminado' : 'Posicione seu rosto no contorno');
-        } else if (faces.length > 1) {
-          seguidos = 0; setCerto(false); setDica('Só uma pessoa na câmera, por favor');
-        } else {
-          const face = faces.reduce((a, b) => (b.frame.width > a.frame.width ? b : a));
-          const r = avaliar(face, p, e);
-          setDica(r.dica); setCerto(r.ok);
-          seguidos = r.ok ? seguidos + 1 : 0;
-          if (seguidos >= ACERTOS_SEGUIDOS) return;
-        }
       } catch (err) {
-        // Antes o erro sumia em silêncio e o scan ficava parado para sempre. Agora, depois de
-        // várias falhas seguidas, cai na contagem regressiva (o servidor confere o rosto do mesmo jeito).
-        seguidos = 0; falhas += 1;
-        if (__DEV__) console.warn('[ScanFacial] detecção falhou:', err && err.message);
-      } finally {
-        if (p) apagar(p.uri);
+        falhas += 1; seguidos = 0; trocar(null); setProgresso(0); setCerto(false);
+        if (__DEV__) console.warn('[ScanFacial] checagem falhou:', err && err.message);
+        await esperar(300);
+        continue;
+      }
+      if (r.ok) {
+        seguidos += 1;
+        trocar(r.foto);
+        setCerto(true); setDica('Perfeito! Segure assim…');
+        setProgresso(seguidos / ACERTOS_SEGUIDOS);
+        if (seguidos >= ACERTOS_SEGUIDOS) return guardada;
+      } else {
+        seguidos = 0; trocar(null); apagar(r.foto.uri);
+        setCerto(false); setProgresso(0);
+        if (r.semRosto) setDica(Date.now() - inicio > 15000 ? 'Não achei seu rosto. Procure um lugar mais iluminado' : e.pedido);
+        else setDica(r.dica);
       }
       await esperar(INTERVALO_MS);
     }
+    trocar(null);
+    return null;
   };
 
   const capturarEtapa = async (i) => {
     const e = ETAPAS[i];
-    setEtapa(i); setCerto(false); setDica(e.pedido); falar(e.pedido);
+    setEtapa(i); setCerto(false); setProgresso(0); setDica(e.pedido); falar(e.pedido);
     await trocarModo('picture'); // procurar o rosto e fotografar só funciona no modo foto
     if (!ativo.current) return null;
-    await esperar(i === 0 ? 600 : 1800); // dá tempo de ouvir / afastar
-    await esperarPosicao(e);
-    if (!ativo.current) return null;
+    await esperar(i === 0 ? 600 : 1800); // dá tempo de ouvir / esticar o braço
+    const inteira = await esperarPosicao(e);
+    if (!ativo.current || !inteira) { if (inteira) apagar(inteira.uri); return null; }
 
-    setDica('Segure assim…'); setCerto(true);
-    const foto = await cam.current.takePictureAsync({ base64: true, quality: 0.7, shutterSound: false });
-    if (foto.uri) apagar(foto.uri);
-    setFeitas(i + 1);
+    // A foto que vai para o servidor é a da última checagem certa (o mesmo instante que passou nas regras).
+    let fotoB64 = null;
+    try {
+      if (IM) {
+        const foto = await recortar(inteira, LARG_FOTO, true);
+        fotoB64 = foto.base64;
+        apagar(foto.uri);
+      } else {
+        fotoB64 = await new File(inteira.uri).base64();
+      }
+    } finally { apagar(inteira.uri); }
+    if (!fotoB64) throw new Error('foto sem dados');
+    setFeitas(i + 1); setProgresso(0);
 
     setDica('Segure parado… 3 segundinhos');
     await trocarModo('video');
@@ -176,7 +254,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
     const arq = new File(v.uri);
     const video = await arq.base64();
     apagar(v.uri);
-    return { foto: foto.base64, video };
+    return { foto: fotoB64, video };
   };
 
   const rodar = async () => {
@@ -194,18 +272,22 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
       setDica('Pronto! Scan concluído'); falar('Pronto!');
       onFrames({ videos, photos });
     } catch (e) {
-      ativo.current = false; setGravando(false); setCerto(false);
+      ativo.current = false; setGravando(false); setCerto(false); setProgresso(0);
       setErro('Não consegui capturar. Toque em "Tentar de novo".');
     }
   };
 
-  // A câmera avisa que abriu: na 1ª vez começa o scan; nas trocas de modo só libera quem esperava.
+  // A câmera avisa que abriu: na 1ª vez escolhe o tamanho da foto e começa o scan;
+  // nas trocas de modo só libera quem esperava.
   const aoAbrirCamera = () => {
     pronta.current = true;
     if (avisoPronta.current) { avisoPronta.current(); return; }
-    if (visible && !iniciou.current) { iniciou.current = true; rodar(); }
+    if (visible && !iniciou.current) {
+      iniciou.current = true;
+      (async () => { await escolherTamanho(); await esperar(400); rodar(); })();
+    }
   };
-  const tentarDeNovo = () => { setErro(''); setFeitas(0); setEtapa(0); if (pronta.current || modoAtual.current !== 'picture') rodar(); };
+  const tentarDeNovo = () => { setErro(''); setFeitas(0); setEtapa(0); setProgresso(0); if (pronta.current || modoAtual.current !== 'picture') rodar(); };
   const fechar = () => { ativo.current = false; Speech.stop(); onClose && onClose(); };
 
   const e = ETAPAS[etapa];
@@ -221,15 +303,28 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
 
         <View style={styles.camBox}>
           {permission && permission.granted ? (
-            <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="front" mode={modo} mute onCameraReady={aoAbrirCamera} />
+            <CameraView
+              ref={cam}
+              style={StyleSheet.absoluteFill}
+              facing="front"
+              mode={modo}
+              ratio="4:3"
+              pictureSize={tamanhoFoto}
+              mute
+              animateShutter={false}
+              flash="off"
+              enableTorch={false}
+              onCameraReady={aoAbrirCamera}
+            />
           ) : null}
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ scale: certo ? 1 : pulso }] }]}>
-            <FaceGuide cor={corGuia} longe={e.fase === 'longe'} />
+            <FaceGuide cor={corGuia} longe={e.fase === 'longe'} progresso={progresso} />
           </Animated.View>
           {gravando ? <View style={styles.rec}><View style={styles.recDot} /><Text style={styles.recText}>gravando</Text></View> : null}
         </View>
 
         <Text style={[styles.dica, certo && { color: colors.success }]}>{erro ? '' : dica}</Text>
+        {!erro ? <Text style={styles.regra}>Sem boné, chapéu, óculos escuros ou máscara</Text> : null}
         {erro ? <Text style={styles.erro}>{erro}</Text> : null}
         {erro ? (
           <TouchableOpacity style={styles.btn} onPress={tentarDeNovo} activeOpacity={0.85}>
@@ -253,13 +348,12 @@ const styles = StyleSheet.create({
   passoAtual: { backgroundColor: colors.gold },
   passoOk: { backgroundColor: colors.success },
   // flex + aspectRatio: a câmera nunca empurra as instruções para fora da tela.
-  camBox: { flexShrink: 1, width: '100%', aspectRatio: 3 / 4, maxHeight: '62%', borderRadius: 18, overflow: 'hidden', backgroundColor: '#000', alignSelf: 'center' },
-  guide: { position: 'absolute', left: '16%', right: '16%', top: '12%', bottom: '18%', borderRadius: 999, borderWidth: 4 },
-  guideLonge: { left: '28%', right: '28%', top: '22%', bottom: '30%' },
+  camBox: { flexShrink: 1, width: '100%', aspectRatio: PROPORCAO, maxHeight: '62%', borderRadius: 18, overflow: 'hidden', backgroundColor: '#000', alignSelf: 'center' },
   rec: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
   recDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E5484D', marginRight: 5 },
   recText: { color: '#fff', fontSize: 12, fontWeight: '600' },
   dica: { color: colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center', marginTop: 16, minHeight: 46 },
+  regra: { color: colors.muted, fontSize: 12.5, textAlign: 'center', marginTop: 2 },
   erro: { color: '#B42318', textAlign: 'center', marginTop: 4, fontWeight: '600' },
   btn: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 12 },
   btnText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },

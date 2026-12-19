@@ -4,7 +4,9 @@
 #   POST /embed     { image: base64 }  -> { embedding: [512 floats] | null, faces: n }
 #   POST /liveness  { image: base64 }  -> { live: bool, score: float }
 #   POST /scan      { videos: [b64, b64], photos: [b64, b64] }
-#                   -> { live, movement, embedding: [512] | null, faces, multi }  (multi: mais de um rosto numa foto)
+#                   -> { live, movement, embedding: [512] | null, faces, multi, cobertura }
+#                      multi: mais de um rosto numa foto
+#                      cobertura: null, ou 'testa' (boné/chapéu/capuz), 'oculos' (óculos escuros), 'mascara' (máscara/mão)
 #                   Scan completo: 2 vídeos de 3 s (movimento e prova de vida) + 2 fotos (aproximado e afastado).
 #
 # Variáveis:
@@ -31,12 +33,13 @@ MOVE_MIN = float(os.environ.get('BIOMETRIA_MOVE_MIN', '1.5'))  # variação méd
 _embed_sess = None
 _live_sess = None
 _detector = None
+_olhos = None
 DEVICE = 'cpu'
 
 
 def load_models():
     """Carrega os modelos uma vez. Usa GPU (CUDA) se o onnxruntime tiver."""
-    global _embed_sess, _live_sess, _detector, DEVICE
+    global _embed_sess, _live_sess, _detector, _olhos, DEVICE
     if STUB:
         DEVICE = 'stub'
         return
@@ -50,6 +53,7 @@ def load_models():
     if MODEL_LIVE and os.path.exists(MODEL_LIVE):
         _live_sess = ort.InferenceSession(MODEL_LIVE, providers=providers)
     _detector = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
+    _olhos = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_eye.xml')
 
 
 def decode_image(b64):
@@ -145,6 +149,75 @@ def doc_quality(img):
     return {'legivel': True, 'motivo': None}
 
 
+# Nada cobrindo o rosto. Mesma ideia do app (src/rostoRegras.js): a pele de referência é a das
+# bochechas, logo abaixo dos olhos (ela aparece com boné e com óculos escuros). Compara com ela:
+#   nariz (máscara/mão), olhos (óculos escuros bem mais escuros) e testa (boné, chapéu, capuz).
+def _ycbcr_patch(img, cx, cy, rw, rh):
+    import cv2
+    h, w = img.shape[:2]
+    x0, x1 = max(0, int(cx - rw / 2)), min(w - 1, int(cx + rw / 2))
+    y0, y1 = max(0, int(cy - rh / 2)), min(h - 1, int(cy + rh / 2))
+    if x1 - x0 < 2 or y1 - y0 < 2:
+        return None
+    ycc = cv2.cvtColor(img[y0:y1, x0:x1], cv2.COLOR_BGR2YCrCb).reshape(-1, 3).astype('float32')
+    return ycc  # colunas: Y, Cr, Cb
+
+
+def _parecido(patch, ref):
+    import numpy as np
+    if patch is None:
+        return 0.0
+    dc = np.hypot(patch[:, 1] - ref[1], patch[:, 2] - ref[2])
+    ok = (dc < 13) & (patch[:, 0] > ref[0] * 0.5) & (patch[:, 0] < ref[0] * 1.7 + 10)
+    return float(ok.mean())
+
+
+def cobertura(img):
+    """None se o rosto está à mostra; senão 'mascara', 'oculos' ou 'testa'."""
+    import numpy as np
+    box, _ = find_face(img)
+    if box is None:
+        return None
+    x, y, w, h = box
+    olhos = []
+    if _olhos is not None:
+        import cv2
+        gray = cv2.cvtColor(img[y:y + h // 2, x:x + w], cv2.COLOR_BGR2GRAY)
+        achados = _olhos.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=6, minSize=(max(8, w // 10), max(8, w // 10)))
+        achados = sorted(achados, key=lambda e: e[2] * e[3], reverse=True)[:2]
+        if len(achados) == 2:
+            olhos = sorted([(x + ex + ew / 2, y + ey + eh / 2) for ex, ey, ew, eh in achados])
+    if len(olhos) != 2:  # sem os olhos achados, usa a posição típica no quadro do rosto
+        olhos = [(x + 0.3 * w, y + 0.4 * h), (x + 0.7 * w, y + 0.4 * h)]
+    (ax, ay), (bx, by) = olhos
+    d = float(np.hypot(bx - ax, by - ay))
+    if d < 12:
+        return None
+    ux, uy = (bx - ax) / d, (by - ay) / d
+    vx, vy = -uy, ux
+    mx, my = (ax + bx) / 2, (ay + by) / 2
+    pt = lambda px, py, ab: (px + vx * ab * d, py + vy * ab * d)
+    pe = _ycbcr_patch(img, *pt(ax, ay, 0.55), 0.22 * d, 0.2 * d)
+    pd = _ycbcr_patch(img, *pt(bx, by, 0.55), 0.22 * d, 0.2 * d)
+    if pe is None or pd is None:
+        return None
+    ref = (np.concatenate([pe, pd])).mean(axis=0)  # Y, Cr, Cb
+    if not (ref[1] >= 128 and ref[1] - ref[2] >= 6 and ref[0] > 35):
+        return 'mascara'
+    if _parecido(_ycbcr_patch(img, *pt(mx, my, 0.55), 0.3 * d, 0.22 * d), ref) < 0.3:
+        return 'mascara'
+    oe = _ycbcr_patch(img, ax, ay, 0.32 * d, 0.18 * d)
+    od = _ycbcr_patch(img, bx, by, 0.32 * d, 0.18 * d)
+    if oe is not None and od is not None and (oe[:, 0].mean() + od[:, 0].mean()) / 2 < ref[0] * 0.42:
+        return 'oculos'
+    tx, ty = pt(mx, my, -0.75)
+    if ty - 0.12 * d < 0:
+        return 'testa'
+    if _parecido(_ycbcr_patch(img, tx, ty, 0.6 * d, 0.24 * d), ref) < 0.5:
+        return 'testa'
+    return None
+
+
 def read_video_frames(raw, max_frames=12):
     """Quadros em tons de cinza e pequenos, espaçados ao longo do vídeo."""
     import cv2
@@ -185,13 +258,21 @@ def scan(videos, photos):
         lives = [b'IMPRESSA' not in p for p in photos]
         mov = [0.0 if b'PARADA' in v else 5.0 for v in videos]
         emb = np.mean([stub_embedding(p) for p in photos], axis=0)
+        cob = None
+        for marca, motivo in ((b'MASCARA', 'mascara'), (b'OCULOS-ESCUROS', 'oculos'), (b'BONE', 'testa')):
+            if any(marca in p for p in photos):
+                cob = motivo
+                break
         return {'live': all(lives), 'movement': max(mov) >= MOVE_MIN, 'embedding': emb.tolist(), 'faces': len(photos),
-                'multi': any(b'DUAS-PESSOAS' in p for p in photos)}
+                'multi': any(b'DUAS-PESSOAS' in p for p in photos), 'cobertura': cob}
     lives = []
     embs = []
     multi = False  # mais de um rosto em alguma foto: o scan é de uma pessoa só
+    cob = None  # algo cobrindo o rosto em alguma foto
     for raw in photos:
         img = decode_image(base64.b64encode(raw).decode())
+        if cob is None:
+            cob = cobertura(img)
         live, _ = liveness(img)
         lives.append(live)
         e, n = embed(img)
@@ -204,7 +285,8 @@ def scan(videos, photos):
     if embs:
         m = np.mean(embs, axis=0)
         media = (m / (np.linalg.norm(m) or 1.0)).tolist()
-    return {'live': len(lives) == 2 and all(lives), 'movement': max(movs) >= MOVE_MIN, 'embedding': media, 'faces': len(embs), 'multi': multi}
+    return {'live': len(lives) == 2 and all(lives), 'movement': max(movs) >= MOVE_MIN, 'embedding': media, 'faces': len(embs),
+            'multi': multi, 'cobertura': cob}
 
 
 class Handler(BaseHTTPRequestHandler):

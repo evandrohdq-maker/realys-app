@@ -36,7 +36,8 @@ const fakeMatcher = {
     const e = await this.embed(photos[0]);
     const e2 = await this.embed(photos[1]);
     const media = e && e2 ? Array.from(e).map((x, i) => (x + e2[i]) / 2) : null;
-    return { live, movement, embedding: media, faces: 2, multi: txt.includes('DUAS-PESSOAS') };
+    const cobertura = txt.includes('BONE') ? 'testa' : txt.includes('OCULOS-ESCUROS') ? 'oculos' : txt.includes('MASCARA') ? 'mascara' : null;
+    return { live, movement, embedding: media, faces: 2, multi: txt.includes('DUAS-PESSOAS'), cobertura };
   },
   async docQuality(buf) {
     const t = buf.toString();
@@ -49,9 +50,9 @@ const fakeMatcher = {
 
 // Scan: 2 vídeos de 3 s + 2 fotos (aproximado e afastado), em base64, como o app envia.
 const b64 = (t) => Buffer.from(t).toString('base64');
-const scanBody = (tag, { parada = false, impressa = false, duas = false } = {}) => ({
+const scanBody = (tag, { parada = false, impressa = false, duas = false, cobre = '' } = {}) => ({
   videos: [b64(parada ? `${tag} PARADA` : `${tag} MOVIMENTO`), b64(parada ? `${tag} PARADA` : `${tag} MOVIMENTO`)],
-  photos: [b64(`${tag} MOV=0.1${impressa ? ' IMPRESSA' : ''}`), b64(`${tag} MOV=0.3${impressa ? ' IMPRESSA' : ''}${duas ? ' DUAS-PESSOAS' : ''}`)],
+  photos: [b64(`${tag} MOV=0.1${impressa ? ' IMPRESSA' : ''}`), b64(`${tag} MOV=0.3${impressa ? ' IMPRESSA' : ''}${duas ? ' DUAS-PESSOAS' : ''}${cobre ? ' ' + cobre : ''}`)],
 });
 
 let app, base, dir;
@@ -338,6 +339,12 @@ test('scan do dia a dia: movimento e rosto certo verificam; vídeo parado e rost
   assert.equal(r3.data.code, 'rosto_nao_confere');
   const duas = await api('POST', '/biometria/verificar-scan?purpose=periodica', { who: 'moto', body: scanBody('ROSTO-A', { duas: true }) });
   assert.equal(duas.data.code, 'mais_de_um_rosto');
+  // Boné, óculos escuros ou máscara: não vale, mesmo sendo o rosto certo.
+  for (const cobre of ['BONE', 'OCULOS-ESCUROS', 'MASCARA']) {
+    const r = await api('POST', '/biometria/verificar-scan?purpose=periodica', { who: 'moto', body: scanBody('ROSTO-A', { cobre }) });
+    assert.equal(r.status, 403, cobre);
+    assert.equal(r.data.code, 'rosto_coberto', cobre);
+  }
   const incompleto = await api('POST', '/biometria/verificar-scan?purpose=periodica', { who: 'moto', body: { videos: [b64('x')], photos: [b64('y')] } });
   assert.equal(incompleto.status, 400);
 });
@@ -374,4 +381,13 @@ test('cadastro por scan com duas pessoas na câmera é recusado', async () => {
   const duas = await api('POST', '/biometria/envio-scan', { who: 'rui', body: { ...scanBody('ROSTO-E', { duas: true }), doc, documento: DOC } });
   assert.equal(duas.data.status, 'recusado', JSON.stringify(duas.data));
   assert.match(duas.data.reason, /mais de uma pessoa/);
+});
+
+test('cadastro por scan com boné é recusado', async () => {
+  await person('lia', '714.602.380-01', 'liabone');
+  await api('POST', '/biometria/consentimento', { who: 'lia', body: { version: CONSENT_VERSION } });
+  const doc = await upload('lia', 'ROSTO-F documento');
+  const r = await api('POST', '/biometria/envio-scan', { who: 'lia', body: { ...scanBody('ROSTO-F', { cobre: 'BONE' }), doc, documento: DOC } });
+  assert.equal(r.data.status, 'recusado', JSON.stringify(r.data));
+  assert.match(r.data.reason, /boné/);
 });

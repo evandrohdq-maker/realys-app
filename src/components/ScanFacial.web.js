@@ -1,15 +1,17 @@
-// Scan facial no navegador (site realyz.com.br). Mesmo resultado do celular: 2 fotos e 2 vídeos de 3 s,
-// e quem decide é o servidor. Diferenças do celular:
+// Scan facial no navegador (site realyz.com.br). Mesmo resultado e MESMAS REGRAS do celular
+// (src/rostoRegras.js): 2 fotos e 2 vídeos de 3 s, e quem decide é o servidor. Diferenças do celular:
 //  - a câmera é aberta direto pelo navegador (getUserMedia) e mostrada em pé (3 × 4), espelhada;
 //  - o rosto é procurado com o detector do MediaPipe, carregado na hora (nada sai do computador nessa etapa);
 //  - os vídeos são gravados com o MediaRecorder do próprio navegador.
-// Só tira a foto quando há UM rosto só, dentro do contorno e no tamanho certo da etapa.
+// Só tira a foto quando há UM rosto só, de pé, de frente, encaixado na moldura e sem nada cobrindo
+// (boné, óculos escuros, máscara, mão).
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Text } from '../responsive';
 import { colors } from '../theme';
 import { useScreenSharePause } from '../screenShare';
 import FaceGuide from './FaceGuide';
+import { ETAPAS, PROPORCAO, ACERTOS_SEGUIDOS, avaliarRosto, checarCobertura } from '../rostoRegras';
 
 const MP_VER = '1.4.0';
 const MP_JS = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`;
@@ -17,15 +19,8 @@ const MP_WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/
 const MP_MODELO = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 
 const VIDEO_MS = 3000;
-const INTERVALO_MS = 250;
-const ACERTOS_SEGUIDOS = 3;
-const PROPORCAO = 3 / 4; // largura / altura da área visível (em pé)
-
-// Tamanho do rosto (largura do rosto / largura da área visível) em cada etapa.
-const ETAPAS = [
-  { fase: 'perto', titulo: 'Foto 1 de 2 · de perto', pedido: 'Encaixe o rosto no contorno', min: 0.36, max: 0.7 },
-  { fase: 'longe', titulo: 'Foto 2 de 2 · mais ampla', pedido: 'Agora afaste um pouco o rosto da câmera', min: 0.2, max: 0.33 },
-];
+const INTERVALO_MS = 200;
+const LARG_CHECAGEM = 360; // imagem pequena para conferir se tem algo cobrindo o rosto
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const falar = (t) => {
@@ -62,16 +57,23 @@ function corte(v) {
   return { x: (vw - w) / 2, y: (vh - h) / 2, w, h };
 }
 
-function avaliar(box, c, e) {
-  const cx = (box.originX + box.width / 2 - c.x) / c.w;
-  const cy = (box.originY + box.height / 2 - c.y) / c.h;
-  const tam = box.width / c.w;
-  if (tam < e.min) return { ok: false, dica: e.fase === 'perto' ? 'Chegue o rosto mais perto da câmera' : 'Chegue só um pouquinho mais perto' };
-  if (tam > e.max) return { ok: false, dica: e.fase === 'perto' ? 'Afaste só um pouquinho' : 'Afaste mais um pouco o rosto' };
-  if (Math.abs(cx - 0.5) > 0.12) return { ok: false, dica: 'Centralize o rosto no contorno' };
-  if (cy < 0.3) return { ok: false, dica: 'Abaixe um pouco o rosto' };
-  if (cy > 0.62) return { ok: false, dica: 'Suba um pouco o rosto' };
-  return { ok: true, dica: 'Perfeito! Segure assim…' };
+// Rosto do MediaPipe -> pontos na área visível (0 a 1). Pontos do detector: olho, olho, ponta do nariz, boca, orelhas.
+function pontosVisiveis(det, v, c) {
+  const kp = det.keypoints || [];
+  if (kp.length < 3) return null;
+  const vis = (k) => ({ x: (k.x * v.videoWidth - c.x) / c.w, y: (k.y * v.videoHeight - c.y) / c.h });
+  return { olhoA: vis(kp[0]), olhoB: vis(kp[1]), nariz: vis(kp[2]) };
+}
+
+// Pixels da parte visível, pequena (para checar boné, óculos escuros e máscara).
+let telaChecagem = null;
+function pixelsVisiveis(v, c) {
+  if (!telaChecagem) telaChecagem = document.createElement('canvas');
+  const W = LARG_CHECAGEM, H = Math.round(LARG_CHECAGEM / PROPORCAO);
+  telaChecagem.width = W; telaChecagem.height = H;
+  const ctx = telaChecagem.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(v, c.x, c.y, c.w, c.h, 0, 0, W, H);
+  return { px: ctx.getImageData(0, 0, W, H).data, W, H };
 }
 
 // Foto da parte visível, em JPEG (base64 sem o prefixo, como no celular).
@@ -112,6 +114,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
   const [etapa, setEtapa] = useState(0);
   const [dica, setDica] = useState('Abrindo a câmera…');
   const [certo, setCerto] = useState(false);
+  const [progresso, setProgresso] = useState(0);
   const [gravando, setGravando] = useState(false);
   const [feitas, setFeitas] = useState(0);
   const [erro, setErro] = useState('');
@@ -131,39 +134,50 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
     for (let i = 0; i < 40 && !v.videoWidth; i++) await esperar(100);
   };
 
-  // Espera um rosto só, no lugar certo, por algumas checagens seguidas.
+  // Espera um rosto só, de pé, encaixado e sem nada cobrindo, por algumas checagens seguidas.
   const esperarPosicao = async (e, detector) => {
     let seguidos = 0;
     const inicio = Date.now();
     while (ativo.current) {
       const v = video.current;
       if (!detector) {
-        // Detector não carregou: contagem regressiva (o servidor ainda recusa duas pessoas).
+        // Detector não carregou: contagem regressiva (o servidor confere o rosto e os acessórios do mesmo jeito).
         for (let s = 4; s > 0 && ativo.current; s--) { setDica(`${e.pedido} · ${s}`); await esperar(1000); }
         return true;
       }
+      let ok = false;
       try {
         const r = detector.detectForVideo(v, performance.now());
         const c = corte(v);
         // só conta rosto que aparece na área visível
-        const rostos = (r.detections || []).map((d) => d.boundingBox).filter((b) => {
+        const rostos = (r.detections || []).filter((d) => {
+          const b = d.boundingBox;
           const mx = b.originX + b.width / 2, my = b.originY + b.height / 2;
           return mx > c.x && mx < c.x + c.w && my > c.y && my < c.y + c.h && b.width / c.w > 0.08;
         });
         if (rostos.length === 0) {
-          seguidos = 0; setCerto(false);
           setDica(Date.now() - inicio > 15000 ? 'Não achei seu rosto. Procure um lugar mais iluminado' : e.pedido);
         } else if (rostos.length > 1) {
-          seguidos = 0; setCerto(false); setDica('Só uma pessoa na câmera, por favor');
+          setDica('Só uma pessoa na câmera, por favor');
         } else {
-          const a = avaliar(rostos[0], c, e);
-          setDica(a.dica); setCerto(a.ok);
-          seguidos = a.ok ? seguidos + 1 : 0;
-          if (seguidos >= ACERTOS_SEGUIDOS) return true;
+          const pts = pontosVisiveis(rostos[0], v, c);
+          const a = pts ? avaliarRosto(pts, e.fase) : { ok: false, dica: 'Mostre o rosto inteiro, sem nada na frente' };
+          let dica = a.dica;
+          if (a.ok) {
+            const img = pixelsVisiveis(v, c);
+            const emPx = (p) => ({ x: p.x * img.W, y: p.y * img.H });
+            const cobre = checarCobertura(img.px, img.W, img.H, { olhoA: emPx(pts.olhoA), olhoB: emPx(pts.olhoB), nariz: emPx(pts.nariz) });
+            if (cobre) dica = cobre.dica; else ok = true;
+          }
+          setDica(dica);
         }
       } catch (err) {
-        seguidos = 0;
+        ok = false;
       }
+      seguidos = ok ? seguidos + 1 : 0;
+      setCerto(ok); setProgresso(seguidos / ACERTOS_SEGUIDOS);
+      if (ok) setDica('Perfeito! Segure assim…');
+      if (seguidos >= ACERTOS_SEGUIDOS) return true;
       await esperar(INTERVALO_MS);
     }
     return false;
@@ -186,12 +200,12 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
       const photos = [], videos = [];
       for (let i = 0; i < ETAPAS.length; i++) {
         const e = ETAPAS[i];
-        setEtapa(i); setCerto(false); setDica(e.pedido); falar(e.pedido);
+        setEtapa(i); setCerto(false); setProgresso(0); setDica(e.pedido); falar(e.pedido);
         await esperar(i === 0 ? 500 : 1500);
         if (!(await esperarPosicao(e, detector)) || !ativo.current) return;
         setDica('Segure assim…'); setCerto(true);
         photos.push(fotografar(video.current));
-        setFeitas(i + 1);
+        setFeitas(i + 1); setProgresso(0);
         setGravando(true); setDica('Segure parado… 3 segundinhos');
         videos.push(await gravar(stream.current, VIDEO_MS));
         setGravando(false);
@@ -229,11 +243,12 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
 
         <View style={styles.camBox}>
           <video ref={video} muted playsInline autoPlay style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', background: '#000' }} />
-          <FaceGuide cor={corGuia} longe={e.fase === 'longe'} />
+          <FaceGuide cor={corGuia} longe={e.fase === 'longe'} progresso={progresso} />
           {gravando ? <View style={styles.rec}><View style={styles.recDot} /><Text style={styles.recText}>gravando</Text></View> : null}
         </View>
 
         <Text style={[styles.dica, certo && { color: colors.success }]}>{erro ? '' : dica}</Text>
+        {!erro ? <Text style={styles.regra}>Sem boné, chapéu, óculos escuros ou máscara</Text> : null}
         {erro ? <Text style={styles.erro}>{erro}</Text> : null}
         {erro ? (
           <TouchableOpacity style={styles.btn} onPress={rodar} activeOpacity={0.85}>
@@ -262,6 +277,7 @@ const styles = StyleSheet.create({
   recDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E5484D', marginRight: 5 },
   recText: { color: '#fff', fontSize: 12, fontWeight: '600' },
   dica: { color: colors.text, fontSize: 17, fontWeight: '700', textAlign: 'center', marginTop: 16, minHeight: 46, maxWidth: 520 },
+  regra: { color: colors.muted, fontSize: 12.5, textAlign: 'center', marginTop: 2 },
   erro: { color: '#B42318', textAlign: 'center', marginTop: 4, fontWeight: '600', maxWidth: 520 },
   btn: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 28, alignItems: 'center', marginTop: 12 },
   btnText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
