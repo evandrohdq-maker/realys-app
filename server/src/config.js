@@ -63,6 +63,15 @@ export function loadConfig(overrides = {}) {
     // Melhor Envio (Integrações › Permissões de acesso). Sandbox = ambiente de testes deles.
     // Sem token, a cotação fica desligada e o app mostra só a entrega local (motoboy).
     melhorEnvioToken: env.MELHOR_ENVIO_TOKEN || '',
+    // Bling (API v3, OAuth): a loja liga a conta Bling dela (ex.: com o catálogo da WeDrop) e os produtos
+    // entram no Shop; os pedidos voltam para o Bling. App criado na Central de Extensões do Bling.
+    blingClientId: env.BLING_CLIENT_ID || '',
+    blingClientSecret: env.BLING_CLIENT_SECRET || '',
+    blingRedirect: env.BLING_REDIRECT_URI || '',
+    // Licitações do PNCP: UFs lidas (padrão RS), de quantas em quantas horas e se a leitura fica ligada.
+    licitacoesUfs: (env.LICITACOES_UFS || 'RS').split(',').map((x) => x.trim()).filter(Boolean),
+    licitacoesHoras: num(env.LICITACOES_HORAS, 3),
+    licitacoesLigadas: bool(env.LICITACOES_LIGADAS, true),
     melhorEnvioSandbox: bool(env.MELHOR_ENVIO_SANDBOX, true),
     melhorEnvioEmail: env.MELHOR_ENVIO_EMAIL || 'contato@realyz.com.br',
     // Conta sem biometria aprovada é só perfil social: não compra, não contrata e não usa a carteira.

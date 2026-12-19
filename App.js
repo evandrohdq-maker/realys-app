@@ -135,6 +135,7 @@ import { ArtistSheetHost } from './src/components/ArtistSheet';
 import { ArtistShowHost } from './src/components/ArtistBooking';
 import { MediaViewerHost } from './src/components/MediaViewer';
 import { PhotoEditorHost } from './src/components/PhotoEditor';
+import { LicitacoesHost } from './src/components/Licitacoes';
 import { ServerProfileHost } from './src/components/ServerProfile';
 import { onLiveKeep } from './src/liveKeep';
 import { ComprasGateModal, useComprasStatus } from './src/components/ComprasGate';
@@ -990,6 +991,8 @@ function Shell({ inviteTick }) {
       <ArtistShowHost />
       <MediaViewerHost />
       <PhotoEditorHost />
+      {/* Licitações e orçamentos para órgãos públicos (Negócios, painel do prestador e do fornecedor). */}
+      <LicitacoesHost />
       {/* TV da aba Stream e live minimizada: janelinhas flutuantes (segure e arraste). */}
       <TvFloat bottom={150 + insets.bottom} />
       {/* Perfil de rádio/TV (abre ao tocar no nome) e a janelinha por cima dos outros apps. */}

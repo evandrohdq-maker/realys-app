@@ -1,4 +1,4 @@
-// Nota automática do prestador: o Realyz emite a NFS-e do MEI sem o prestador sair do app.
+// Nota automática do prestador: o Realyz emite a NFS-e do MEI ou da ME/EPP do Simples sem o prestador sair do app.
 // 1. O prestador dá, uma vez, a procuração eletrônica ao CNPJ do Realyz no e-CAC (serviço NFS-e, código 00233).
 // 2. Confirma aqui o CNPJ do MEI e o código do serviço.
 // 3. No serviço concluído, toca em "Emitir nota": a nota sai no CNPJ dele e o bônus vem sozinho.
@@ -51,6 +51,10 @@ export function AtivarNotaSheet({ open, onClose, info, onSaved }) {
   const [cod, setCod] = useState(conf.cTribNac || '');
   const [desc, setDesc] = useState(conf.descricao || '');
   const [proc, setProc] = useState(!!conf.procuracao);
+  // MEI ou ME/EPP do Simples Nacional (a ME/EPP informa a alíquota efetiva do Simples, que o contador passa).
+  const [regime, setRegime] = useState(conf.regime || 'mei');
+  const [aliq, setAliq] = useState(conf.aliquotaSn != null ? String(conf.aliquotaSn).replace('.', ',') : '');
+  const [im, setIm] = useState(conf.im || '');
   const [busy, setBusy] = useState(false);
   const cnpjRealyz = info && info.cnpjRealyz ? cnpjFmt(info.cnpjRealyz) : '';
   const sugestoes = (info && info.sugestoes) || [];
@@ -58,14 +62,15 @@ export function AtivarNotaSheet({ open, onClose, info, onSaved }) {
     try { await Clipboard.setStringAsync(so(cnpjRealyz)); Alert.alert('Copiado', `CNPJ do Realyz: ${cnpjRealyz}`); } catch (e) {}
   };
   const salvar = async () => {
-    if (so(cnpj).length !== 14) return Alert.alert('CNPJ', 'Digite o CNPJ do seu MEI (14 números).');
+    if (so(cnpj).length !== 14) return Alert.alert('CNPJ', 'Digite o CNPJ da sua empresa (14 números).');
+    if (regime === 'simples' && !(Number(aliq.replace(',', '.')) > 0)) return Alert.alert('Alíquota do Simples', 'Digite a alíquota efetiva do Simples (ex.: 6 ou 15,5). O seu contador passa esse número.');
     if (so(cod).length !== 6) return Alert.alert('Código do serviço', 'Escolha um dos serviços ou digite o código de 6 números.');
     if (!proc) return Alert.alert('Procuração', 'Primeiro dê a procuração ao Realyz no e-CAC (passos 1 a 3) e marque que já deu.');
     setBusy(true);
     try {
-      const r = await api('PUT', '/me/nota-automatica', { cnpj, cTribNac: so(cod), descricao: desc, procuracao: proc });
+      const r = await api('PUT', '/me/nota-automatica', { cnpj, cTribNac: so(cod), descricao: desc, procuracao: proc, regime, aliquotaSn: regime === 'simples' ? aliq : undefined, im: im || undefined });
       onSaved && onSaved(r);
-      Alert.alert('Nota automática ativada 🧾', r.disponivel ? 'Nos próximos serviços concluídos, toque em "Emitir nota" e o Realyz emite no seu MEI.' : 'Tudo pronto do seu lado. Assim que o Realyz ligar a emissão, o botão "Emitir nota" aparece nos serviços concluídos.');
+      Alert.alert('Nota automática ativada 🧾', r.disponivel ? 'Nos próximos serviços concluídos, toque em "Emitir nota" e o Realyz emite a nota no seu CNPJ.' : 'Tudo pronto do seu lado. Assim que o Realyz ligar a emissão, o botão "Emitir nota" aparece nos serviços concluídos.');
       onClose();
     } catch (e) {
       Alert.alert('Não foi possível salvar', e.message);
@@ -83,13 +88,13 @@ export function AtivarNotaSheet({ open, onClose, info, onSaved }) {
         <View style={[s.sheet, { paddingBottom: 16 + insets.bottom }]}>
           <View style={s.grip} />
           <Row>
-            <Text style={s.titulo}>🧾 Nota automática do MEI</Text>
+            <Text style={s.titulo}>🧾 Nota automática</Text>
             <TouchableOpacity onPress={onClose} accessibilityLabel="Fechar" style={{ padding: 4, marginLeft: 'auto' }}>
               <Ionicons name="close" size={22} color={colors.muted} />
             </TouchableOpacity>
           </Row>
           <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
-            <Text style={s.sub}>Faça uma vez só. Depois o Realyz emite a nota de cada serviço no seu MEI, sem você sair do app. É grátis e você pode cancelar a procuração quando quiser.</Text>
+            <Text style={s.sub}>Faça uma vez só. Depois o Realyz emite a nota de cada serviço no seu CNPJ (MEI ou ME/EPP do Simples), sem você sair do app. É grátis e você pode cancelar a procuração quando quiser.</Text>
             <Passo n="1"><Text style={s.txt}>Entre no <Text style={s.forte}>e-CAC</Text> com a sua conta gov.br (prata ou ouro).</Text>
               <Button small variant="light" title="Abrir o e-CAC" style={{ marginTop: 6, alignSelf: 'flex-start' }} onPress={() => Linking.openURL(ECAC_URL)} />
             </Passo>
@@ -102,8 +107,26 @@ export function AtivarNotaSheet({ open, onClose, info, onSaved }) {
             </Passo>
             <Passo n="3"><Text style={s.txt}>Marque só o serviço <Text style={s.forte}>NFS-e (código {(info && info.codigoProcuracao) || '00233'})</Text>, escolha a validade e confirme.</Text></Passo>
             <Passo n="4"><Text style={s.txt}>Volte aqui e preencha:</Text></Passo>
-            <Text style={s.label}>CNPJ do seu MEI</Text>
+            <Text style={s.label}>Sua empresa é</Text>
+            <Row style={{ gap: 8 }}>
+              {[['mei', 'MEI'], ['simples', 'ME ou EPP (Simples)']].map(([k, l]) => (
+                <TouchableOpacity key={k} onPress={() => setRegime(k)} style={[s.opcao, { flex: 1 }, regime === k && s.opcaoOn]}>
+                  <Ionicons name={regime === k ? 'radio-button-on' : 'radio-button-off'} size={16} color={colors.primaryDark} />
+                  <Text style={s.opcaoTxt}>{l}</Text>
+                </TouchableOpacity>
+              ))}
+            </Row>
+            <Text style={s.label}>CNPJ da empresa</Text>
             <TextInput value={cnpj} onChangeText={(t) => setCnpj(cnpjFmt(t))} keyboardType="number-pad" maxLength={18} placeholder="00.000.000/0001-00" placeholderTextColor={colors.muted} style={s.input} />
+            {regime === 'simples' ? (
+              <>
+                <Text style={s.label}>Alíquota efetiva do Simples (%)</Text>
+                <TextInput value={aliq} onChangeText={(t) => setAliq(t.replace(/[^\d,.]/g, ''))} keyboardType="decimal-pad" maxLength={6} placeholder="Ex.: 6 ou 15,5" placeholderTextColor={colors.muted} style={s.input} />
+                <Text style={s.label}>Inscrição municipal (se a prefeitura pedir)</Text>
+                <TextInput value={im} onChangeText={(t) => setIm(so(t))} keyboardType="number-pad" maxLength={15} placeholder="Opcional" placeholderTextColor={colors.muted} style={s.input} />
+                <Text style={s.mini}>O seu contador passa a alíquota do mês. O Realyz confere na Receita se o CNPJ é do Simples.</Text>
+              </>
+            ) : null}
             <Text style={s.label}>Que serviço você faz?</Text>
             {sugestoes.map((x) => (
               <TouchableOpacity key={x.codigo} onPress={() => setCod(x.codigo)} style={[s.opcao, so(cod) === x.codigo && s.opcaoOn]}>
@@ -139,7 +162,7 @@ export function EmitirNota({ c, info, onDone }) {
     try {
       const r = await api('POST', `/calls/${c.id}/emitir-nota`, { valor: v, descricao: desc.trim() || undefined });
       onDone(r);
-      Alert.alert('Nota emitida 🧾', `Nota de ${brl(r.emitida.valor)} emitida no seu MEI. Selo "Nota emitida", 1 h no topo da lista, 150 pontos e desconto nas lojas parceiras já valendo.`, [
+      Alert.alert('Nota emitida 🧾', `Nota de ${brl(r.emitida.valor)} emitida no seu CNPJ. Selo "Nota emitida", 1 h no topo da lista, 150 pontos e desconto nas lojas parceiras já valendo.`, [
         { text: 'Ver a nota', onPress: () => Linking.openURL(r.emitida.link) },
         { text: 'OK' },
       ]);

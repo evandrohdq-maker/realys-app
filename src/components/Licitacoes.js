@@ -1,0 +1,656 @@
+// Licitações e orçamentos para órgãos públicos (abre por cima de qualquer tela: abrirLicitacoes('abertas')).
+// Servidor: server/src/routes/licitacoes.js.
+//  - Abertas: licitações do PNCP (governo) da cidade que o prestador acompanha. Grátis: 1 cidade e resumo
+//    por dia. Plano Licitante (R$ 29,90/mês): até 30 cidades ou o estado, aviso na hora e checklist.
+//  - Pedidos: órgãos públicos pedem orçamento pelo Realyz. Todo mundo da cidade recebe junto (sem vantagem
+//    para quem paga). O orçamento leva 5% de taxa da plataforma, escrito no próprio orçamento.
+//  - Meus orçamentos: resultado, taxa e nota de serviço do escolhido.
+//  - Órgão: a escola, a prefeitura ou o caixa escolar cadastra o CNPJ, publica o pedido, escolhe e baixa a
+//    consolidação da pesquisa de preços em PDF.
+import React, { useEffect, useState, useCallback } from 'react';
+import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, Linking, ActivityIndicator } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Print from 'expo-print';
+import { Text, TextInput } from '../responsive';
+import { KeyboardLift } from '../keyboard';
+import { api, serverOn } from '../api';
+import { colors, brl } from '../theme';
+import { Button, Row, Chip } from './ui';
+
+let abrir = null;
+// Abre a tela de Licitações numa aba: 'abertas' | 'pedidos' | 'meus' | 'orgao' | 'plano'.
+export function abrirLicitacoes(aba = 'abertas') {
+  if (abrir) abrir(aba);
+}
+export function LicitacoesHost() {
+  const [aba, setAba] = useState(null);
+  useEffect(() => {
+    abrir = setAba;
+    return () => (abrir = null);
+  }, []);
+  if (!aba) return null;
+  return <Licitacoes inicial={aba} onClose={() => setAba(null)} />;
+}
+
+// Botão dos painéis do prestador e do fornecedor: abre Licitações e os pedidos dos órgãos.
+export function BotaoLicitacoes({ style }) {
+  return (
+    <TouchableOpacity onPress={() => abrirLicitacoes('abertas')} activeOpacity={0.85} style={[s.botao, style]} accessibilityLabel="Participar de licitações">
+      <Ionicons name="document-text-outline" size={22} color={colors.primaryDark} />
+      <View style={{ flex: 1, marginLeft: 10 }}>
+        <Text numberOfLines={1} style={s.botaoTit}>Licitações e orçamentos públicos</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.mini}>Prefeituras, escolas e órgãos da sua cidade</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
+    </TouchableOpacity>
+  );
+}
+
+const ABAS = [
+  { key: 'abertas', label: 'Licitações', icon: 'document-text-outline' },
+  { key: 'pedidos', label: 'Pedidos', icon: 'megaphone-outline' },
+  { key: 'meus', label: 'Meus', icon: 'briefcase-outline' },
+  { key: 'orgao', label: 'Órgão', icon: 'business-outline' },
+];
+const dia = (ms) => (ms ? new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'America/Sao_Paulo' }) : '');
+const diaHora = (ms) => (ms ? new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '');
+const falta = (ms) => {
+  const d = Math.ceil((ms - Date.now()) / 86400000);
+  return d <= 0 ? 'encerra hoje' : d === 1 ? 'encerra amanhã' : `faltam ${d} dias`;
+};
+const num = (t) => Number(String(t || '').replace(/\./g, '').replace(',', '.'));
+const so = (v) => String(v || '').replace(/\D/g, '');
+
+function Licitacoes({ inicial, onClose }) {
+  const insets = useSafeAreaInsets();
+  const [aba, setAba] = useState(inicial);
+  const online = serverOn();
+  return (
+    <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardLift style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={[s.topo, { paddingTop: insets.top + 8 }]}>
+          <TouchableOpacity onPress={onClose} accessibilityLabel="Voltar" style={{ padding: 6 }}>
+            <Ionicons name="chevron-back" size={24} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={s.titulo} numberOfLines={1}>Licitações e orçamentos</Text>
+          <TouchableOpacity onPress={() => setAba('plano')} accessibilityLabel="Plano Licitante" style={{ padding: 6, marginLeft: 'auto' }}>
+            <Ionicons name="star-outline" size={22} color={colors.primaryDark} />
+          </TouchableOpacity>
+        </View>
+        <View style={s.abas}>
+          {ABAS.map((a) => (
+            <TouchableOpacity key={a.key} onPress={() => setAba(a.key)} style={s.aba} accessibilityLabel={a.label}>
+              <Ionicons name={a.icon} size={18} color={aba === a.key ? colors.primaryDark : colors.menu} />
+              <Text numberOfLines={1} style={[s.abaTxt, aba === a.key && { color: colors.primaryDark, fontWeight: '800' }]}>{a.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {!online ? (
+          <ScrollView contentContainerStyle={{ padding: 16 }}>
+            <Aviso icon="cloud-offline-outline" texto="Licitações e orçamentos funcionam com a conta ligada ao servidor do Realyz. Entre com a sua conta para ver as licitações reais da sua cidade." />
+          </ScrollView>
+        ) : aba === 'abertas' ? (
+          <Abertas irPlano={() => setAba('plano')} />
+        ) : aba === 'pedidos' ? (
+          <Pedidos />
+        ) : aba === 'meus' ? (
+          <Meus />
+        ) : aba === 'orgao' ? (
+          <Orgao />
+        ) : (
+          <Plano />
+        )}
+        <View style={{ height: insets.bottom }} />
+      </KeyboardLift>
+    </Modal>
+  );
+}
+
+function Aviso({ icon = 'information-circle-outline', texto, children }) {
+  return (
+    <View style={s.aviso}>
+      <Ionicons name={icon} size={22} color={colors.primaryDark} />
+      <View style={{ flex: 1, marginLeft: 10 }}>
+        {texto ? <Text style={s.txt}>{texto}</Text> : null}
+        {children}
+      </View>
+    </View>
+  );
+}
+const useCarregar = (fn, deps = []) => {
+  const [dados, setDados] = useState(null);
+  const [erro, setErro] = useState(null);
+  const [busy, setBusy] = useState(true);
+  const rodar = useCallback(() => {
+    setBusy(true);
+    return fn()
+      .then((r) => (setDados(r), setErro(null)))
+      .catch((e) => setErro(e))
+      .finally(() => setBusy(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  useEffect(() => {
+    rodar();
+  }, [rodar]);
+  return { dados, erro, busy, rodar, setDados };
+};
+
+// ── Cidades e palavras ──
+function EscolherCidades({ prefs, plano, onSalvo }) {
+  const [lista, setLista] = useState(null);
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState((prefs && prefs.cidades) || []);
+  const [palavras, setPalavras] = useState(((prefs && prefs.palavras) || []).join(', '));
+  const max = (plano && plano.cidadesMax) || 1;
+  useEffect(() => {
+    api('GET', '/licitacoes/cidades?uf=RS').then(setLista).catch(() => setLista([]));
+  }, []);
+  const toggle = (c) => {
+    const tem = sel.some((x) => x.ibge === c.ibge);
+    if (tem) return setSel(sel.filter((x) => x.ibge !== c.ibge));
+    if (max === 1) return setSel([{ ibge: c.ibge, nome: c.nome }]);
+    if (sel.length >= max) return Alert.alert('Limite', `Até ${max} cidades.`);
+    setSel([...sel.filter((x) => x.ibge !== '*'), { ibge: c.ibge, nome: c.nome }]);
+  };
+  const salvar = async (todoEstado) => {
+    try {
+      const r = await api('PUT', '/licitacoes/prefs', { cidades: sel, palavras, todoEstado: !!todoEstado });
+      onSalvo(r);
+    } catch (e) {
+      Alert.alert('Não salvou', e.message);
+    }
+  };
+  const filtradas = (lista || []).filter((c) => !q || c.nome.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <View>
+      <Text style={s.h2}>Que cidades você acompanha?</Text>
+      <Text style={s.mini}>{max === 1 ? 'No grátis: 1 cidade. Com o plano Licitante: até 30 cidades ou o estado inteiro.' : `Plano Licitante: até ${max} cidades ou o estado inteiro.`}</Text>
+      <TextInput value={q} onChangeText={setQ} placeholder="Buscar cidade (RS)" placeholderTextColor={colors.muted} style={s.input} />
+      {!lista ? <ActivityIndicator color={colors.primaryDark} style={{ margin: 12 }} /> : null}
+      <View style={s.chips}>
+        {filtradas.slice(0, 40).map((c) => (
+          <Chip key={c.ibge} label={`${c.nome} (${c.abertas})`} active={sel.some((x) => x.ibge === c.ibge)} onPress={() => toggle(c)} />
+        ))}
+      </View>
+      {lista && !lista.length ? <Text style={s.mini}>Nenhuma licitação aberta lida ainda. O Realyz lê o portal do governo a cada 3 horas.</Text> : null}
+      <Text style={s.label}>Palavras do seu ramo (separe por vírgula)</Text>
+      <TextInput value={palavras} onChangeText={setPalavras} placeholder="Ex.: elétrica, manutenção, pintura" placeholderTextColor={colors.muted} style={s.input} />
+      <Button title="Salvar" onPress={() => salvar(false)} style={{ marginTop: 10 }} />
+      {max > 1 ? <Button variant="light" title="Acompanhar o estado inteiro" onPress={() => salvar(true)} style={{ marginTop: 8 }} /> : null}
+    </View>
+  );
+}
+
+// ── Aba Licitações (PNCP) ──
+function Abertas({ irPlano }) {
+  const [q, setQ] = useState('');
+  const [busca, setBusca] = useState('');
+  const [editando, setEditando] = useState(false);
+  const { dados, erro, busy, rodar } = useCarregar(() => api('GET', `/licitacoes${busca ? `?q=${encodeURIComponent(busca)}` : ''}`), [busca]);
+  if (busy && !dados) return <ActivityIndicator color={colors.primaryDark} style={{ marginTop: 30 }} />;
+  if (erro) return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="alert-circle-outline" texto={erro.message} /></ScrollView>;
+  if (!dados) return null;
+  if (dados.precisaCidade || editando) {
+    return (
+      <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+        <Aviso texto="Licitações abertas das prefeituras, escolas, hospitais e órgãos do governo, lidas do Portal Nacional de Contratações Públicas (PNCP). Escolha a sua cidade para começar." />
+        <EscolherCidades prefs={dados.prefs} plano={dados.plano} onSalvo={() => (setEditando(false), rodar())} />
+      </ScrollView>
+    );
+  }
+  const cidades = dados.prefs.cidades.map((c) => c.nome).join(', ');
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+      <Row>
+        <Text style={[s.mini, { flex: 1 }]} numberOfLines={2}>📍 {cidades}{dados.prefs.palavras.length ? ` · ${dados.prefs.palavras.join(', ')}` : ''}</Text>
+        <TouchableOpacity onPress={() => setEditando(true)}><Text style={s.link}>Mudar</Text></TouchableOpacity>
+      </Row>
+      <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => setBusca(q.trim())} returnKeyType="search" placeholder="Buscar: pintura, limpeza, notebook…" placeholderTextColor={colors.muted} style={s.input} />
+      {!dados.plano.ativo ? (
+        <TouchableOpacity onPress={irPlano} style={s.faixa}>
+          <Ionicons name="flash-outline" size={18} color={colors.primaryDark} />
+          <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Plano Licitante: mais cidades, aviso na hora e checklist de documentos.</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
+        </TouchableOpacity>
+      ) : null}
+      {!dados.itens.length ? <Aviso texto={busca ? `Nenhuma licitação aberta com "${busca}".` : 'Nenhuma licitação aberta agora nas suas cidades. Você recebe o aviso quando sair uma.'} /> : null}
+      {dados.itens.map((l) => (
+        <View key={l.id} style={s.card}>
+          <Row>
+            <Text style={s.tag}>{l.modalidade}</Text>
+            <Text style={[s.mini, { marginLeft: 'auto', color: colors.primaryDark, fontWeight: '700' }]}>{falta(l.encerramento)}</Text>
+          </Row>
+          <Text style={s.obj}>{l.objeto}</Text>
+          <Text style={s.mini}>{l.orgao}{l.unidade ? ` · ${l.unidade}` : ''}</Text>
+          <Text style={s.mini}>{l.cidade} · propostas até {diaHora(l.encerramento)}{l.valor ? ` · estimado ${brl(l.valor)}` : ''}</Text>
+          <Row style={{ marginTop: 8, gap: 8 }}>
+            <Button small title="Ver edital" onPress={() => Linking.openURL(l.linkPncp)} />
+            {l.link && l.link !== l.linkPncp ? <Button small variant="light" title="Onde enviar a proposta" onPress={() => Linking.openURL(l.link)} /> : null}
+          </Row>
+        </View>
+      ))}
+      {dados.documentos ? (
+        <View style={[s.card, { marginTop: 6 }]}>
+          <Text style={s.h2}>Documentos para deixar prontos</Text>
+          {dados.documentos.map((d) => (
+            <Text key={d.id} style={s.txt}>• {d.nome} <Text style={s.mini}>({d.onde})</Text></Text>
+          ))}
+          <Text style={s.mini}>O edital sempre diz a lista exata. Estes são os que quase toda licitação pede.</Text>
+        </View>
+      ) : null}
+      <Text style={[s.mini, { textAlign: 'center', marginTop: 10 }]}>Fonte: Portal Nacional de Contratações Públicas (pncp.gov.br). A proposta é enviada no sistema do órgão, pelo link do edital.</Text>
+    </ScrollView>
+  );
+}
+
+// ── Aba Pedidos (órgãos pedindo orçamento pelo Realyz) ──
+function Pedidos() {
+  const { dados, erro, busy, rodar } = useCarregar(() => api('GET', '/orcamentos-publicos'));
+  const [orcando, setOrcando] = useState(null);
+  if (busy && !dados) return <ActivityIndicator color={colors.primaryDark} style={{ marginTop: 30 }} />;
+  if (erro) return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="alert-circle-outline" texto={erro.message} /></ScrollView>;
+  if (!dados) return null;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+      <Aviso texto="Escolas, prefeituras e órgãos da sua cidade pedem orçamento aqui. Todos os prestadores e fornecedores recebem o pedido ao mesmo tempo. Os valores ficam fechados até o prazo acabar." />
+      {!dados.podeOrcar ? <Aviso icon="lock-closed-outline" texto="Para orçar, crie o seu perfil de trabalho com CNPJ (MEI, ME ou EPP) no Perfil › Perfil de trabalho." /> : null}
+      {!dados.pedidos.length ? <Aviso texto="Nenhum pedido aberto nas cidades que você acompanha. Escolha as cidades na aba Licitações." /> : null}
+      {dados.pedidos.map((p) => (
+        <View key={p.id} style={s.card}>
+          <Row>
+            <Text style={s.tag}>{p.categoria}</Text>
+            <Text style={[s.mini, { marginLeft: 'auto', color: colors.primaryDark, fontWeight: '700' }]}>{falta(p.prazo)}</Text>
+          </Row>
+          <Text style={s.obj}>{p.titulo}</Text>
+          <Text style={s.mini}>{p.orgao ? p.orgao.nome : ''} · {p.cidade}</Text>
+          <Text style={s.txt}>{p.descricao}</Text>
+          {p.itens.map((i, k) => <Text key={k} style={s.mini}>• {i.quantidade} {i.unidade} · {i.descricao}</Text>)}
+          {p.meuOrcamento ? (
+            <Text style={[s.txt, { color: colors.success, marginTop: 6 }]}>✅ Você orçou {brl(p.meuOrcamento.total)}. {p.meuOrcamento.avisoTaxa}.</Text>
+          ) : dados.podeOrcar ? (
+            <Button small title="Mandar orçamento" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => setOrcando(p)} />
+          ) : null}
+        </View>
+      ))}
+      {orcando ? <Orcar pedido={orcando} cnpjs={dados.cnpjs} onClose={() => setOrcando(null)} onEnviado={() => (setOrcando(null), rodar())} /> : null}
+    </ScrollView>
+  );
+}
+
+function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
+  const insets = useSafeAreaInsets();
+  const [valor, setValor] = useState('');
+  const [frete, setFrete] = useState('');
+  const [prazo, setPrazo] = useState('');
+  const [validade, setValidade] = useState('30');
+  const [obs, setObs] = useState('');
+  const [cnpj, setCnpj] = useState(cnpjs[0] ? cnpjs[0].cnpj : '');
+  const [decl, setDecl] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const base = num(valor) || 0;
+  const fr = num(frete) || 0;
+  const taxa = Math.round((base + fr) * 5) / 100;
+  const total = base + fr + taxa;
+  const enviar = async () => {
+    if (!(base >= 1)) return Alert.alert('Valor', 'Digite o valor do serviço ou dos produtos (sem a taxa do Realyz).');
+    if (!prazo.trim()) return Alert.alert('Prazo', 'Diga em quanto tempo entrega ou executa (ex.: 5 dias úteis).');
+    if (!decl) return Alert.alert('Declaração', 'Marque a declaração antes de enviar.');
+    Alert.alert('Enviar orçamento?', `Total para o órgão: ${brl(total)} (inclui ${brl(taxa)} de taxa do Realyz). Depois de enviado, o orçamento não muda.`, [
+      { text: 'Voltar', style: 'cancel' },
+      {
+        text: 'Enviar',
+        onPress: async () => {
+          setBusy(true);
+          try {
+            await api('POST', `/orcamentos-publicos/${pedido.id}/orcar`, { cnpj, valor: base, frete: fr, prazoEntrega: prazo, validadeDias: Number(validade) || 30, observacao: obs, declaracao: true });
+            Alert.alert('Orçamento enviado ✅', 'O órgão vê os orçamentos quando o prazo acabar. Você recebe o aviso do resultado.');
+            onEnviado();
+          } catch (e) {
+            Alert.alert('Não foi enviado', e.message);
+          } finally {
+            setBusy(false);
+          }
+        },
+      },
+    ]);
+  };
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardLift style={{ flex: 1 }}>
+        <View style={s.fundo}>
+          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
+          <View style={[s.folha, { paddingBottom: 16 + insets.bottom }]}>
+            <Row>
+              <Text style={s.h2} numberOfLines={2}>Orçamento · {pedido.titulo}</Text>
+              <TouchableOpacity onPress={onClose} style={{ marginLeft: 'auto', padding: 4 }} accessibilityLabel="Fechar"><Ionicons name="close" size={22} color={colors.muted} /></TouchableOpacity>
+            </Row>
+            <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
+              {cnpjs.length > 1 ? (
+                <View style={s.chips}>{cnpjs.map((c) => <Chip key={c.cnpj} label={c.nome} active={cnpj === c.cnpj} onPress={() => setCnpj(c.cnpj)} />)}</View>
+              ) : null}
+              <Text style={s.label}>Valor do serviço ou dos produtos (R$)</Text>
+              <TextInput value={valor} onChangeText={setValor} keyboardType="decimal-pad" placeholder="Sem a taxa do Realyz" placeholderTextColor={colors.muted} style={s.input} />
+              <Text style={s.label}>Frete (R$, se tiver)</Text>
+              <TextInput value={frete} onChangeText={setFrete} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.muted} style={s.input} />
+              <Text style={s.label}>Prazo de entrega ou execução</Text>
+              <TextInput value={prazo} onChangeText={setPrazo} placeholder="Ex.: 5 dias úteis" placeholderTextColor={colors.muted} style={s.input} />
+              <Text style={s.label}>Validade da proposta (dias)</Text>
+              <TextInput value={validade} onChangeText={(t) => setValidade(so(t))} keyboardType="number-pad" maxLength={2} style={s.input} />
+              <Text style={s.label}>Observação (opcional)</Text>
+              <TextInput value={obs} onChangeText={setObs} multiline placeholder="Garantia, marca equivalente, condições…" placeholderTextColor={colors.muted} style={[s.input, { minHeight: 60 }]} />
+              <View style={s.total}>
+                <Text style={s.mini}>Valor {brl(base)}{fr ? ` + frete ${brl(fr)}` : ''} + taxa Realyz 5% {brl(taxa)}</Text>
+                <Text style={s.totalTxt}>Total para o órgão: {brl(total)}</Text>
+                <Text style={s.mini}>No orçamento aparece: "Inclui 5% de taxa da plataforma Realyz". A taxa só é cobrada se você for escolhido e o serviço for concluído.</Text>
+              </View>
+              <TouchableOpacity onPress={() => setDecl(!decl)} style={[s.opcao, decl && s.opcaoOn]}>
+                <Ionicons name={decl ? 'checkbox' : 'square-outline'} size={18} color={colors.primaryDark} />
+                <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Declaro que este orçamento é da minha empresa, feito sem combinar preço com outras empresas.</Text>
+              </TouchableOpacity>
+              <Button title={busy ? 'Enviando…' : 'Enviar orçamento'} disabled={busy} onPress={enviar} style={{ marginTop: 12 }} />
+            </ScrollView>
+          </View>
+        </View>
+      </KeyboardLift>
+    </Modal>
+  );
+}
+
+// ── Aba Meus orçamentos ──
+function Meus() {
+  const { dados, erro, busy, rodar } = useCarregar(() => api('GET', '/orcamentos-publicos/meus'));
+  const nota = async (o) => {
+    try {
+      const r = await api('POST', `/orcamentos-publicos/meus/${o.id}/nota`, {});
+      Alert.alert('Nota emitida 🧾', `Nota de ${brl(r.valor)} emitida no seu CNPJ, no nome do órgão.`, [{ text: 'Ver a nota', onPress: () => Linking.openURL(r.link) }, { text: 'OK' }]);
+      rodar();
+    } catch (e) {
+      Alert.alert('Nota não emitida', `${e.message}\n\nVocê também pode emitir no Emissor Nacional (nfse.gov.br).`);
+    }
+  };
+  if (busy && !dados) return <ActivityIndicator color={colors.primaryDark} style={{ marginTop: 30 }} />;
+  if (erro) return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="alert-circle-outline" texto={erro.message} /></ScrollView>;
+  if (!dados) return null;
+  const rotulo = { enviado: 'Aguardando o órgão', vencedor: 'Escolhido 🎉', nao_escolhido: 'Não escolhido' };
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }}>
+      {!dados.length ? <Aviso texto="Você ainda não mandou orçamento. Os pedidos dos órgãos aparecem na aba Pedidos." /> : null}
+      {dados.map((o) => (
+        <View key={o.id} style={s.card}>
+          <Row>
+            <Text style={s.tag}>{rotulo[o.status] || o.status}</Text>
+            <Text style={[s.mini, { marginLeft: 'auto' }]}>{dia(o.enviadoEm)}</Text>
+          </Row>
+          <Text style={s.obj}>{o.titulo}</Text>
+          <Text style={s.mini}>{o.orgao}</Text>
+          <Text style={s.txt}>Total {brl(o.total)} · {o.avisoTaxa}</Text>
+          {o.status === 'vencedor' ? (
+            <>
+              <Text style={s.mini}>{o.pedidoStatus === 'concluido' ? (o.comissao === 'paga' ? 'Serviço concluído. Taxa do Realyz paga.' : 'Serviço concluído. Taxa do Realyz pendente: ponha saldo na carteira.') : 'Combine a execução com o órgão. Quando ele marcar como concluído, a taxa é cobrada.'}</Text>
+              {o.notaChave ? <Text style={[s.txt, { color: colors.success }]}>🧾 Nota emitida</Text> : <Button small variant="light" title="Emitir nota pelo Realyz" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => nota(o)} />}
+            </>
+          ) : null}
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+// ── Aba Órgão ──
+const PDF_CSS = 'body{font-family:Helvetica,Arial,sans-serif;color:#14120E;padding:24px}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}table{width:100%;border-collapse:collapse;font-size:11px}td,th{border:1px solid #E6DAC0;padding:6px;text-align:left}th{background:#F7EEDA}.m{color:#5B564B;font-size:11px}';
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+async function pdfConsolidacao(c) {
+  const linhas = c.orcamentos.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(o.empresa)}<br><span class="m">CNPJ ${esc(o.cnpj)}</span></td><td>${brl(o.valorBase)}</td><td>${brl(o.frete)}</td><td>${brl(o.taxa)}</td><td><b>${brl(o.total)}</b>${o.menor ? ' (menor)' : ''}</td><td>${esc(o.prazoEntrega)}</td><td>${o.validadeDias} dias</td><td>${diaHora(o.enviadoEm)}</td><td>${o.escolhido ? 'ESCOLHIDO' : ''}${o.alerta ? '<br>⚠ ' + esc(o.alerta) : ''}</td></tr>`).join('');
+  const itens = (c.pedido.itens || []).map((i) => `<li>${esc(i.quantidade)} ${esc(i.unidade)} · ${esc(i.descricao)}</li>`).join('');
+  const html = `<html><head><meta charset="utf-8"><style>${PDF_CSS}</style></head><body>
+<h1>${esc(c.titulo)}</h1><div class="m">${esc(c.orgao && c.orgao.nome)} · CNPJ ${esc(c.orgao && c.orgao.cnpj)}</div>
+<h2>Objeto</h2><div><b>${esc(c.pedido.titulo)}</b> (${esc(c.pedido.categoria)})</div><div>${esc(c.pedido.descricao)}</div>${itens ? `<ul>${itens}</ul>` : ''}
+<div class="m">Pedido publicado em ${diaHora(c.pedido.publicadoEm)} · prazo para orçamentos até ${diaHora(c.pedido.prazo)}</div>
+<h2>Orçamentos recebidos (${c.orcamentos.length})</h2>
+<table><tr><th>#</th><th>Empresa</th><th>Valor</th><th>Frete</th><th>Taxa Realyz</th><th>Total</th><th>Prazo</th><th>Validade</th><th>Enviado em</th><th>Situação</th></tr>${linhas}</table>
+${c.escolha ? `<h2>Justificativa da escolha</h2><div>${esc(c.escolha.motivo)}</div>` : ''}
+<p class="m">${esc(c.observacao)}</p><p class="m">Gerado pelo Realyz em ${diaHora(c.geradoEm)}.</p>
+<p style="margin-top:40px">______________________________________<br>Responsável</p></body></html>`;
+  await Print.printAsync({ html });
+}
+
+function Orgao() {
+  const { dados, erro, busy, rodar } = useCarregar(() => Promise.all([api('GET', '/orgao'), api('GET', '/orgao/pedidos')]).then(([a, b]) => ({ ...a, pedidos: b.pedidos })));
+  const [cnpj, setCnpj] = useState('');
+  const [cargo, setCargo] = useState('');
+  const [tipo, setTipo] = useState('publico');
+  const [novo, setNovo] = useState(false);
+  const [aberto, setAberto] = useState(null);
+  if (busy && !dados) return <ActivityIndicator color={colors.primaryDark} style={{ marginTop: 30 }} />;
+  if (erro) return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="alert-circle-outline" texto={erro.message} /></ScrollView>;
+  if (!dados) return null;
+  const o = dados.orgao;
+  const cadastrar = async () => {
+    if (so(cnpj).length !== 14) return Alert.alert('CNPJ', 'Digite o CNPJ do órgão ou da entidade.');
+    if (!cargo.trim()) return Alert.alert('Cargo', 'Diga o seu cargo (ex.: diretora, secretário).');
+    try {
+      await api('POST', '/orgao', { cnpj, cargo, tipo });
+      Alert.alert('Cadastro enviado', 'O Realyz confere o órgão e libera em seguida. Você recebe o aviso.');
+      rodar();
+    } catch (e) {
+      Alert.alert('Não foi possível', e.message);
+    }
+  };
+  if (!o || o.status === 'recusado') {
+    return (
+      <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+        <Aviso texto="Escola, prefeitura, secretaria, posto de saúde ou caixa escolar: peça orçamento aos prestadores e fornecedores da cidade e receba a pesquisa de preços pronta para a prestação de contas. Grátis para o órgão." />
+        {o && o.status === 'recusado' ? <Aviso icon="close-circle-outline" texto="O cadastro anterior não foi aprovado. Confira os dados ou fale com o suporte." /> : null}
+        <Text style={s.label}>Tipo</Text>
+        <View style={s.chips}>
+          <Chip label="Órgão público" active={tipo === 'publico'} onPress={() => setTipo('publico')} />
+          <Chip label="Caixa escolar / CPM" active={tipo === 'verba_publica'} onPress={() => setTipo('verba_publica')} />
+        </View>
+        <Text style={s.label}>CNPJ</Text>
+        <TextInput value={cnpj} onChangeText={setCnpj} keyboardType="number-pad" maxLength={18} placeholder="00.000.000/0001-00" placeholderTextColor={colors.muted} style={s.input} />
+        <Text style={s.label}>Seu cargo</Text>
+        <TextInput value={cargo} onChangeText={setCargo} placeholder="Ex.: Diretora, tesoureiro do CPM" placeholderTextColor={colors.muted} style={s.input} />
+        <Button title="Cadastrar órgão" onPress={cadastrar} style={{ marginTop: 12 }} />
+      </ScrollView>
+    );
+  }
+  if (o.status === 'pendente') return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="time-outline" texto={`${o.nome}: cadastro em análise pelo Realyz. Você recebe o aviso quando for liberado.`} /></ScrollView>;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+      <Text style={s.h2}>{o.nome}</Text>
+      <Text style={s.mini}>{o.cidade} · {o.responsavel} ({o.cargo})</Text>
+      <Button title="+ Novo pedido de orçamento" onPress={() => setNovo(true)} style={{ marginVertical: 12 }} />
+      {!dados.pedidos.length ? <Aviso texto="Nenhum pedido ainda. Descreva o que precisa (sem marca) e os prestadores da cidade mandam os orçamentos." /> : null}
+      {dados.pedidos.map((p) => (
+        <TouchableOpacity key={p.id} style={s.card} onPress={() => setAberto(p.id)}>
+          <Row>
+            <Text style={s.tag}>{{ aberto: p.prazoAcabou ? 'Prazo encerrado' : 'Recebendo orçamentos', escolhido: 'Escolhido', concluido: 'Concluído', cancelado: 'Cancelado' }[p.status]}</Text>
+            <Text style={[s.mini, { marginLeft: 'auto' }]}>{p.recebidos} orçamento(s)</Text>
+          </Row>
+          <Text style={s.obj}>{p.titulo}</Text>
+          <Text style={s.mini}>Prazo {diaHora(p.prazo)}</Text>
+        </TouchableOpacity>
+      ))}
+      {novo ? <NovoPedido categorias={dados.categorias} onClose={() => setNovo(false)} onCriado={() => (setNovo(false), rodar())} /> : null}
+      {aberto ? <PedidoDono id={aberto} onClose={() => (setAberto(null), rodar())} /> : null}
+    </ScrollView>
+  );
+}
+
+function NovoPedido({ categorias, onClose, onCriado }) {
+  const insets = useSafeAreaInsets();
+  const [titulo, setTitulo] = useState('');
+  const [descricao, setDescricao] = useState('');
+  const [categoria, setCategoria] = useState('Manutenção e reparos');
+  const [itens, setItens] = useState([{ descricao: '', quantidade: '1', unidade: 'un' }]);
+  const [dias, setDias] = useState('5');
+  const [busy, setBusy] = useState(false);
+  const criar = async () => {
+    setBusy(true);
+    try {
+      await api('POST', '/orgao/pedidos', { titulo, descricao, categoria, prazoDias: Number(dias) || 5, itens: itens.filter((i) => i.descricao.trim()).map((i) => ({ ...i, quantidade: num(i.quantidade) || 1 })) });
+      Alert.alert('Pedido publicado ✅', 'Os prestadores e fornecedores da cidade foram avisados ao mesmo tempo. Os orçamentos abrem quando o prazo acabar.');
+      onCriado();
+    } catch (e) {
+      Alert.alert('Não publicou', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const mudar = (k, campo, v) => setItens(itens.map((i, j) => (j === k ? { ...i, [campo]: v } : i)));
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardLift style={{ flex: 1 }}>
+        <View style={s.fundo}>
+          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
+          <View style={[s.folha, { paddingBottom: 16 + insets.bottom }]}>
+            <Row>
+              <Text style={s.h2}>Novo pedido de orçamento</Text>
+              <TouchableOpacity onPress={onClose} style={{ marginLeft: 'auto', padding: 4 }} accessibilityLabel="Fechar"><Ionicons name="close" size={22} color={colors.muted} /></TouchableOpacity>
+            </Row>
+            <ScrollView style={{ maxHeight: 540 }} keyboardShouldPersistTaps="handled">
+              <Text style={s.label}>Título</Text>
+              <TextInput value={titulo} onChangeText={setTitulo} placeholder="Ex.: Reforma da janela da biblioteca" placeholderTextColor={colors.muted} style={s.input} />
+              <Text style={s.label}>O que precisa (com medidas, sem marca)</Text>
+              <TextInput value={descricao} onChangeText={setDescricao} multiline placeholder="Descreva o serviço ou os produtos" placeholderTextColor={colors.muted} style={[s.input, { minHeight: 70 }]} />
+              <Text style={s.label}>Categoria</Text>
+              <View style={s.chips}>{categorias.map((c) => <Chip key={c} label={c} active={categoria === c} onPress={() => setCategoria(c)} />)}</View>
+              <Text style={s.label}>Itens (opcional)</Text>
+              {itens.map((i, k) => (
+                <Row key={k} style={{ gap: 6 }}>
+                  <TextInput value={i.quantidade} onChangeText={(t) => mudar(k, 'quantidade', t)} keyboardType="decimal-pad" style={[s.input, { width: 56 }]} />
+                  <TextInput value={i.unidade} onChangeText={(t) => mudar(k, 'unidade', t)} style={[s.input, { width: 56 }]} />
+                  <TextInput value={i.descricao} onChangeText={(t) => mudar(k, 'descricao', t)} placeholder="Ex.: resma de papel A4" placeholderTextColor={colors.muted} style={[s.input, { flex: 1 }]} />
+                </Row>
+              ))}
+              <TouchableOpacity onPress={() => setItens([...itens, { descricao: '', quantidade: '1', unidade: 'un' }])}><Text style={s.link}>+ item</Text></TouchableOpacity>
+              <Text style={s.label}>Prazo para receber orçamentos (dias)</Text>
+              <TextInput value={dias} onChangeText={(t) => setDias(so(t))} keyboardType="number-pad" maxLength={2} style={s.input} />
+              <Text style={s.mini}>Os orçamentos ficam fechados até o prazo acabar. Cada orçamento mostra os 5% de taxa da plataforma Realyz, pagos pela empresa escolhida.</Text>
+              <Button title={busy ? 'Publicando…' : 'Publicar pedido'} disabled={busy} onPress={criar} style={{ marginTop: 12 }} />
+            </ScrollView>
+          </View>
+        </View>
+      </KeyboardLift>
+    </Modal>
+  );
+}
+
+function PedidoDono({ id, onClose }) {
+  const insets = useSafeAreaInsets();
+  const { dados, rodar } = useCarregar(() => api('GET', `/orgao/pedidos/${id}`), [id]);
+  const [motivo, setMotivo] = useState('');
+  const [sel, setSel] = useState(null);
+  const acao = async (fn) => {
+    try {
+      await fn();
+      rodar();
+    } catch (e) {
+      Alert.alert('Não foi possível', e.message);
+    }
+  };
+  const escolher = () => acao(() => api('POST', `/orgao/pedidos/${id}/escolher`, { orcamentoId: sel, motivo }));
+  const baixar = () => acao(async () => pdfConsolidacao(await api('GET', `/orgao/pedidos/${id}/consolidacao`)));
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardLift style={{ flex: 1 }}>
+        <View style={s.fundo}>
+          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
+          <View style={[s.folha, { paddingBottom: 16 + insets.bottom }]}>
+            <Row>
+              <Text style={s.h2} numberOfLines={2}>{dados ? dados.titulo : 'Pedido'}</Text>
+              <TouchableOpacity onPress={onClose} style={{ marginLeft: 'auto', padding: 4 }} accessibilityLabel="Fechar"><Ionicons name="close" size={22} color={colors.muted} /></TouchableOpacity>
+            </Row>
+            {!dados ? <ActivityIndicator color={colors.primaryDark} style={{ margin: 20 }} /> : (
+              <ScrollView style={{ maxHeight: 560 }} keyboardShouldPersistTaps="handled">
+                <Text style={s.mini}>{dados.recebidos} orçamento(s) · prazo {diaHora(dados.prazo)}</Text>
+                {!dados.orcamentos ? <Aviso icon="lock-closed-outline" texto="Os valores ficam fechados até o prazo acabar. Assim ninguém ajusta preço depois de ver o dos outros." /> : null}
+                {(dados.orcamentos || []).map((o) => (
+                  <TouchableOpacity key={o.id} disabled={!dados.podeEscolher} onPress={() => setSel(o.id)} style={[s.card, sel === o.id && { borderColor: colors.primary, borderWidth: 2 }]}>
+                    <Row>
+                      <Text style={s.obj}>{brl(o.total)}</Text>
+                      {o.menor ? <Text style={[s.tag, { marginLeft: 8 }]}>Menor preço</Text> : null}
+                      {o.status === 'vencedor' ? <Text style={[s.tag, { marginLeft: 8 }]}>Escolhido</Text> : null}
+                    </Row>
+                    <Text style={s.txt}>{o.empresa} · CNPJ {o.cnpj}</Text>
+                    <Text style={s.mini}>{o.avisoTaxa} · prazo {o.prazoEntrega} · validade {o.validadeDias} dias</Text>
+                    {o.observacao ? <Text style={s.mini}>{o.observacao}</Text> : null}
+                    {o.alerta ? <Text style={[s.mini, { color: colors.danger }]}>⚠ {o.alerta}</Text> : null}
+                  </TouchableOpacity>
+                ))}
+                {dados.podeEscolher ? (
+                  <>
+                    <Text style={s.label}>Motivo da escolha (obrigatório se não for o menor preço ou se vieram menos de 3)</Text>
+                    <TextInput value={motivo} onChangeText={setMotivo} multiline placeholder="Ex.: menor preço com prazo menor" placeholderTextColor={colors.muted} style={[s.input, { minHeight: 50 }]} />
+                    <Button title="Escolher este orçamento" disabled={!sel} onPress={escolher} style={{ marginTop: 10 }} />
+                  </>
+                ) : null}
+                {dados.status === 'escolhido' ? <Button title="Serviço concluído" onPress={() => acao(() => api('POST', `/orgao/pedidos/${id}/concluir`))} style={{ marginTop: 10 }} /> : null}
+                {dados.orcamentos ? <Button variant="light" title="Baixar consolidação (PDF)" onPress={baixar} style={{ marginTop: 10 }} /> : null}
+                {dados.status === 'aberto' ? <Button variant="light" title="Cancelar pedido" onPress={() => acao(() => api('POST', `/orgao/pedidos/${id}/cancelar`))} style={{ marginTop: 10 }} /> : null}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </KeyboardLift>
+    </Modal>
+  );
+}
+
+// ── Plano Licitante ──
+function Plano() {
+  const { dados, rodar } = useCarregar(() => api('GET', '/licitacoes/plano'));
+  if (!dados) return <ActivityIndicator color={colors.primaryDark} style={{ marginTop: 30 }} />;
+  const assinar = () =>
+    Alert.alert('Assinar o plano Licitante?', `${brl(dados.preco)} por mês, pagos com o saldo da carteira. Renova sozinho; cancele quando quiser.`, [
+      { text: 'Voltar', style: 'cancel' },
+      { text: 'Assinar', onPress: () => api('POST', '/licitacoes/plano').then(rodar).catch((e) => Alert.alert('Não assinou', e.message)) },
+    ]);
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }}>
+      <View style={s.card}>
+        <Text style={s.h2}>⭐ Plano {dados.nome}</Text>
+        <Text style={s.obj}>{brl(dados.preco)}/mês</Text>
+        {dados.inclui.map((x) => <Text key={x} style={s.txt}>✓ {x}</Text>)}
+        <Text style={[s.mini, { marginTop: 8 }]}>Os pedidos de orçamento dos órgãos dentro do Realyz chegam para todos ao mesmo tempo, com ou sem plano.</Text>
+        {dados.ativo ? (
+          <>
+            <Text style={[s.txt, { color: colors.success, marginTop: 10 }]}>Ativo até {dia(dados.ate)}</Text>
+            <Button variant="light" small title="Cancelar renovação" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => api('DELETE', '/licitacoes/plano').then(rodar).catch(() => {})} />
+          </>
+        ) : (
+          <Button title="Assinar" onPress={assinar} style={{ marginTop: 12 }} />
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  botao: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 12, borderWidth: 1.5, borderColor: colors.primary },
+  botaoTit: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingBottom: 6, backgroundColor: colors.card },
+  titulo: { color: colors.text, fontSize: 18, fontWeight: '800', marginLeft: 4, flexShrink: 1 },
+  abas: { flexDirection: 'row', backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border },
+  aba: { flex: 1, alignItems: 'center', paddingVertical: 8 },
+  abaTxt: { color: colors.menu, fontSize: 12, marginTop: 2 },
+  aviso: { flexDirection: 'row', backgroundColor: colors.primaryLight, borderRadius: 14, padding: 12, marginBottom: 12 },
+  faixa: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 12, padding: 10, marginBottom: 10 },
+  card: { backgroundColor: colors.card, borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
+  tag: { color: colors.primaryDark, fontSize: 11, fontWeight: '800', backgroundColor: colors.primaryLight, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
+  obj: { color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 6 },
+  txt: { color: colors.text, fontSize: 13, lineHeight: 19 },
+  mini: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  h2: { color: colors.text, fontSize: 16, fontWeight: '800', marginBottom: 4, flexShrink: 1 },
+  label: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 12, marginBottom: 4 },
+  input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, marginTop: 6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  link: { color: colors.primaryDark, fontWeight: '800', padding: 6 },
+  fundo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
+  folha: { backgroundColor: colors.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16 },
+  total: { backgroundColor: colors.primaryLight, borderRadius: 12, padding: 12, marginTop: 12 },
+  totalTxt: { color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 4 },
+  opcao: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 12, backgroundColor: colors.card, marginTop: 12, borderWidth: 1, borderColor: colors.border },
+  opcaoOn: { borderColor: colors.primary },
+});

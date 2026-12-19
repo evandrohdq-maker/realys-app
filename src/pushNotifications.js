@@ -92,6 +92,8 @@ export function usePush() {
       if (go.chat && go.chat.userId) return dispatch({ type: 'OPEN_SERVER_CHAT', userId: go.chat.userId, name: go.chat.name });
       // Vídeo pronto / gravação da live: abre o editor de vídeo (em "Meus vídeos").
       if (go.editor) return require('./edicao').abrirEditor();
+      // Licitação nova, pedido de orçamento de órgão público e resultado do orçamento.
+      if (go.licitacoes) return require('./components/Licitacoes').abrirLicitacoes(go.licitacoes);
       if (go.tab) dispatch({ type: 'NAV_REQUEST', go });
     };
     // Ao abrir o app: só leva para a tela da notificação tocada. Botões (Responder / Lida) já foram

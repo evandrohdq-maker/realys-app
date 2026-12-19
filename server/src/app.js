@@ -84,6 +84,7 @@ import suporteRoutes from './routes/suporte.js';
 import dateRoutes from './routes/date.js';
 import estacoesRoutes from './routes/estacoes.js';
 import negociosRoutes, { makeNegocios } from './routes/negocios.js';
+import licitacoesRoutes from './routes/licitacoes.js';
 import gruposRoutes from './routes/grupos.js';
 import paginasRoutes from './routes/paginas.js';
 import { makeCobrancaPaginas } from './paginas.js';
@@ -256,7 +257,7 @@ export function createApp(cfg) {
   deps.clearLogin = (key) => attempts.delete(key);
   // Hub de Negócios e Arena Gamer (espaços de cada cliente, salas privadas e voz em grupo).
   deps.espacos = espacosRoutes(router, deps);
-  [authRoutes, walletRoutes, commerceRoutes, promocoesRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, crescimentoRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, cursosRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, cotacoesRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, musicaExternaRoutes, viagensRoutes, symplaRoutes, eventosUsuarioRoutes, transporteRoutes, equipeRoutes, vitrineRoutes, veiculosRoutes, internetRoutes].forEach((r) => r(router, deps));
+  [authRoutes, walletRoutes, commerceRoutes, promocoesRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, crescimentoRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, cursosRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, cotacoesRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, musicaExternaRoutes, viagensRoutes, symplaRoutes, eventosUsuarioRoutes, transporteRoutes, equipeRoutes, vitrineRoutes, veiculosRoutes, internetRoutes, licitacoesRoutes].forEach((r) => r(router, deps));
   // Hospedagem (hotéis, pousadas, temporada) com envio direto à FNRH.
   deps.hospedagem = hospedagemRoutes(router, deps);
   router.get('/health', () => ({ ok: true, name: 'Realyz', time: now() }), { auth: false });
@@ -429,5 +430,5 @@ export function createApp(cfg) {
     if (deps.conferirRastreios && deps.freteNacional && deps.freteNacional.ligado()) deps.conferirRastreios().catch(() => {});
   }, 3600000);
   if (rastreioTimer.unref) rastreioTimer.unref();
-  return { server, db, hub, wallet, cursos: deps.cursos, saqueLive: deps.saqueLive, privacidade: deps.privacidade, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, conferirRastreios: () => deps.conferirRastreios(), close: async () => { if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); clearInterval(rastreioTimer); deps.edicao.parar(); deps.acervo.parar(); deps.cursos.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
+  return { server, db, hub, wallet, cursos: deps.cursos, saqueLive: deps.saqueLive, privacidade: deps.privacidade, cobrancas: deps.cobrancas, edicao: deps.edicao, gravador: deps.gravador, crm: deps.crm, negocios: deps.negocios, conferirRastreios: () => deps.conferirRastreios(), bling: deps.bling, licitacoes: deps.licitacoes, orcamentosPublicos: deps.orcamentosPublicos, close: async () => { if (deps.licitacoes) deps.licitacoes.stop(); if (deps.bling) deps.bling.stop(); if (pixTimer) clearInterval(pixTimer); clearInterval(crmTimer); clearInterval(rastreioTimer); deps.edicao.parar(); deps.acervo.parar(); deps.cursos.parar(); deps.gravador.pararTudo(); meiValores.stop(); return close(); }, maintenance, meiValores, biometria, fiscal, pix, getnet, startPix };
 }

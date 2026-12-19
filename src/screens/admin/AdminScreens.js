@@ -6,6 +6,7 @@ import { ProtecaoAdmin, PedidosPlanoAdmin } from '../../components/NativoIA';
 import ContasTesteAdmin from '../../components/ContasTesteAdmin';
 import AdminPioneiros from './AdminPioneiros';
 import AdminVeiculos from './AdminVeiculos';
+import AdminOrgaos from './AdminOrgaos';
 import AdminInternet from './AdminInternet';
 import CrescimentoAdmin from '../../components/CrescimentoAdmin';
 
@@ -685,6 +686,7 @@ export function AdminSignups() {
       <AdminPioneiros />
       {/* Motoristas e motoboys: documento e fotos do veículo para aprovar. */}
       <AdminVeiculos />
+      <AdminOrgaos />
       {/* Operadoras de internet: carregar o contrato e os anexos que elas mandaram. */}
       <AdminInternet />
       {state.signups.map((g) => (

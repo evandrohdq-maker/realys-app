@@ -20,6 +20,7 @@ import { AnunciarSheet, MyAds } from '../../components/NegociosAnunciar';
 import { SearchBar, GlobalResults } from '../../components/Search';
 import { bate } from '../../textMatch';
 import NoticiasNegocios from '../../components/NoticiasNegocios';
+import { abrirLicitacoes } from '../../components/Licitacoes';
 
 // Setores da aba e os tipos de anúncio de cada um ([tipo, nome curto]).
 export const NEGOCIOS_GROUPS = [
@@ -40,6 +41,7 @@ export default function NegociosScreen({ explore, navigate }) {
   const [chatWith, setChatWith] = useState(null);
   const [videoWith, setVideoWith] = useState(null);
   const [announcing, setAnnouncing] = useState(false);
+  const [startups, setStartups] = useState(0); // toque no destaque Startups (abre as notícias de startups)
   // Pesquisa em Negócios: procura em imóveis, veículos e máquinas de uma vez (e no resto do Realyz).
   const [q, setQ] = useState('');
   const [buscou, setBuscou] = useState('');
@@ -48,6 +50,7 @@ export default function NegociosScreen({ explore, navigate }) {
   // Veio do menu ⋮, da busca ou da Lotus (ex.: "imóveis para alugar").
   useEffect(() => {
     if (!explore || explore.tab !== 'bens') return;
+    if (explore.group === 'licitacoes') return abrirLicitacoes(explore.aba || 'abertas');
     const g = explore.kind ? groupOfKind(explore.kind) : NEGOCIOS_GROUPS.find((x) => x.key === explore.group);
     if (!g) return;
     setGroup(g.key);
@@ -142,8 +145,25 @@ export default function NegociosScreen({ explore, navigate }) {
         ) : null}
 
         {busca ? null : <>
+        {/* Destaques: Startups (sociedade, investimento e notícias) e Licitações (governo e órgãos públicos) */}
+        <View style={st.destaques}>
+          <TouchableOpacity style={st.destaque} activeOpacity={0.85} accessibilityLabel="Startups" onPress={() => { setGroup('sociedade'); setKind('todos'); setStartups((n) => n + 1); }}>
+            <Ionicons name="rocket-outline" size={22} color={colors.primaryDark} />
+            <View style={{ flex: 1, marginLeft: 8 }}>
+              <Text numberOfLines={1} style={st.destaqueTit}>Startups</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={st.destaqueSub}>Sócios, investidores e notícias</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity style={st.destaque} activeOpacity={0.85} accessibilityLabel="Licitações" onPress={() => abrirLicitacoes('abertas')}>
+            <Ionicons name="document-text-outline" size={22} color={colors.primaryDark} />
+            <View style={{ flex: 1, marginLeft: 8 }}>
+              <Text numberOfLines={1} style={st.destaqueTit}>Licitações</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={st.destaqueSub}>Vendas para o governo</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
         {/* Notícias importantes: startups, MEI, economia, inovação e negócios da região */}
-        <NoticiasNegocios />
+        <NoticiasNegocios abrirStartups={startups} />
         {/* Comprar ou alugar (só aparece quando o setor tem as duas opções) */}
         {g.kinds.length > 1 ? (
           <View style={st.pills}>
@@ -231,6 +251,10 @@ export default function NegociosScreen({ explore, navigate }) {
 }
 
 const st = StyleSheet.create({
+  destaques: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+  destaque: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 12, borderWidth: 1.5, borderColor: colors.primary },
+  destaqueTit: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  destaqueSub: { color: colors.muted, fontSize: 11, marginTop: 1 },
   // Comprar / Alugar: seletor único e centralizado (estilo segmentado), a opção escolhida em destaque.
   pills: { flexDirection: 'row', alignSelf: 'center', width: '100%', maxWidth: 380, backgroundColor: colors.cardAlt, borderRadius: 22, padding: 4, marginBottom: 14 },
   pill: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 18 },

@@ -2,6 +2,15 @@
 
 Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro de 2026.
 
+## Licitações, orçamentos de órgãos públicos, nota ME/EPP e Bling/WeDrop (feito em 19/12/2026)
+
+Guia completo: `server/licitacoes-LEIA-ME.md`.
+- [ ] Atualizar o servidor (as licitações do RS aparecem sozinhas em até 3 horas).
+- [ ] Certificado e-CNPJ A1 do Realyz e ligar a nota (`NOTA_PRESTADOR_ATIVA=true`), testando antes na produção restrita.
+- [ ] Criar o aplicativo "Realyz" no Bling e pôr `BLING_CLIENT_ID`, `BLING_CLIENT_SECRET` e `BLING_REDIRECT_URI` no `.env`.
+- [ ] Pedido de teste com um produto da WeDrop (conferir no Bling e na WeDrop).
+- [ ] Contador ou advogado de licitações: conferir a cobrança dos 5% em compras com verba pública.
+
 ## Realyz Cursos e Livraria (publicado em 14/12/2026)
 
 - [ ] **Tarifas da GetNet** (cartão e link de pagamento) em `server/src/cursosTaxas.js` › `meios`. Pix já está sem tarifa.

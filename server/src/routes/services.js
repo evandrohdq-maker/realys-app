@@ -51,11 +51,13 @@ export function distanceKm(lat1, lng1, lat2, lng2) {
   return 6371 * 2 * Math.asin(Math.sqrt(a));
 }
 
-export default function servicesRoutes(r, { db, cfg, wallet, hub, userById, biometria, fiscal, taxaPioneiro, rede: redeDep, planos }) {
+export default function servicesRoutes(r, deps) {
+  const { db, cfg, wallet, hub, userById, biometria, fiscal, taxaPioneiro, rede: redeDep, planos } = deps;
   const notaServico = makeNotaServico(db);
   const rede = redeDep || makeRedeParceiros(db, { planos });
   const relatorio = makeRelatorio(db, { hub, userById, publicName });
   const notaPrestador = makeNotaPrestador({ db, cfg, clients: cfg.notaPrestadorClients || {} });
+  deps.notaPrestador = notaPrestador; // a nota do orçamento público (routes/licitacoes.js) usa a mesma configuração
   // Para o cliente, o prestador aparece só com o primeiro nome e a inicial do sobrenome
   // ("Carlos L."): ele não acha o prestador pelo nome completo para contratar por fora.
   // Histórico do cliente com o prestador: serviços concluídos pelo Realyz (a visita confirmada conta).

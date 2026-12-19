@@ -30,11 +30,17 @@ const filtrar = (a) => NEWS.filter((n) => {
   return !FORA.test(t) && a.filtro(n, t);
 });
 
-export default function NoticiasNegocios() {
+// abrirStartups: número que muda quando o botão Startups da aba Negócios é tocado (abre a lista de Startups e MEI).
+export default function NoticiasNegocios({ abrirStartups } = {}) {
   useLiveNews();
   const [aba, setAba] = useState('negocios');
   const [menu, setMenu] = useState(false);
   const [lista, setLista] = useState(false);
+  useEffect(() => {
+    if (!abrirStartups) return;
+    setAba('negocios');
+    setLista(true);
+  }, [abrirStartups]);
   const [aberta, setAberta] = useState(null);
   const [i, setI] = useState(0);
   const a = ABAS.find((x) => x.key === aba);

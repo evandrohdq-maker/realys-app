@@ -2439,6 +2439,132 @@ const MIGRATIONS = [
   CREATE INDEX IF NOT EXISTS promocoes_semanais_dia ON promocoes_semanais(dia, ativa);
   CREATE INDEX IF NOT EXISTS promocoes_semanais_loja ON promocoes_semanais(company_id);
   `,
+  // Licitações abertas do PNCP para os prestadores e fornecedores, plano Licitante, pedidos de orçamento
+  // de órgãos públicos (3 ou mais orçamentos, 5% da plataforma visível em cada um), catálogo do Bling
+  // (dropshipping, ex.: WeDrop) nas lojas e nota de serviço também para ME/EPP do Simples.
+  `
+  CREATE TABLE IF NOT EXISTS licitacoes (
+    id TEXT PRIMARY KEY,
+    orgao_cnpj TEXT NOT NULL,
+    orgao_nome TEXT NOT NULL,
+    unidade TEXT DEFAULT '',
+    municipio TEXT NOT NULL,
+    ibge TEXT NOT NULL,
+    uf TEXT NOT NULL,
+    modalidade TEXT NOT NULL,
+    objeto TEXT NOT NULL,
+    valor_cents INTEGER,
+    abertura INTEGER,
+    encerramento INTEGER NOT NULL,
+    link TEXT,
+    link_pncp TEXT NOT NULL,
+    busca TEXT NOT NULL,
+    lida_em INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS licitacoes_cidade ON licitacoes(ibge, encerramento);
+  CREATE INDEX IF NOT EXISTS licitacoes_fim ON licitacoes(encerramento);
+  CREATE TABLE IF NOT EXISTS lic_prefs (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    cidades TEXT NOT NULL DEFAULT '[]',
+    palavras TEXT NOT NULL DEFAULT '[]',
+    avisos INTEGER NOT NULL DEFAULT 1,
+    resumo_em TEXT,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS lic_avisados (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    lic_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, lic_id)
+  );
+  CREATE TABLE IF NOT EXISTS lic_planos (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    paid_until INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('ok','atrasado','cancelado')),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS orgaos (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    cnpj TEXT NOT NULL UNIQUE,
+    nome TEXT NOT NULL,
+    tipo TEXT NOT NULL CHECK (tipo IN ('publico','verba_publica')),
+    natureza TEXT DEFAULT '',
+    responsavel TEXT DEFAULT '',
+    cargo TEXT DEFAULT '',
+    cidade TEXT DEFAULT '',
+    ibge TEXT DEFAULT '',
+    uf TEXT DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN ('pendente','aprovado','recusado')),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS pedidos_orcamento (
+    id TEXT PRIMARY KEY,
+    orgao_id TEXT NOT NULL REFERENCES orgaos(id) ON DELETE CASCADE,
+    titulo TEXT NOT NULL,
+    descricao TEXT NOT NULL,
+    itens TEXT NOT NULL DEFAULT '[]',
+    categoria TEXT NOT NULL,
+    cidade TEXT DEFAULT '',
+    ibge TEXT DEFAULT '',
+    prazo INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('aberto','escolhido','concluido','cancelado')),
+    vencedor_id TEXT,
+    escolha_motivo TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS pedidos_orcamento_aberto ON pedidos_orcamento(status, prazo);
+  CREATE TABLE IF NOT EXISTS orcamentos_publicos (
+    id TEXT PRIMARY KEY,
+    pedido_id TEXT NOT NULL REFERENCES pedidos_orcamento(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    cnpj TEXT NOT NULL,
+    razao TEXT NOT NULL,
+    valor_base_cents INTEGER NOT NULL,
+    taxa_cents INTEGER NOT NULL,
+    total_cents INTEGER NOT NULL,
+    frete_cents INTEGER NOT NULL DEFAULT 0,
+    prazo_entrega TEXT NOT NULL,
+    validade_dias INTEGER NOT NULL,
+    observacao TEXT DEFAULT '',
+    socios TEXT DEFAULT '',
+    endereco TEXT DEFAULT '',
+    status TEXT NOT NULL CHECK (status IN ('enviado','vencedor','nao_escolhido')),
+    comissao TEXT NOT NULL DEFAULT 'nenhuma' CHECK (comissao IN ('nenhuma','pendente','paga')),
+    nota_chave TEXT,
+    nota_numero INTEGER,
+    created_at INTEGER NOT NULL,
+    UNIQUE (pedido_id, cnpj)
+  );
+  CREATE INDEX IF NOT EXISTS orcamentos_publicos_user ON orcamentos_publicos(user_id, created_at DESC);
+  CREATE TABLE IF NOT EXISTS bling_contas (
+    company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+    access_token TEXT NOT NULL,
+    refresh_token TEXT NOT NULL,
+    expira_em INTEGER NOT NULL,
+    margem_pct REAL NOT NULL DEFAULT 0,
+    ligada_em INTEGER NOT NULL,
+    ultima_leitura INTEGER,
+    produtos INTEGER NOT NULL DEFAULT 0,
+    erro TEXT
+  );
+  CREATE TABLE IF NOT EXISTS bling_estados (
+    state TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  ALTER TABLE products ADD COLUMN bling_id TEXT;
+  ALTER TABLE products ADD COLUMN bling_custo INTEGER;
+  CREATE UNIQUE INDEX IF NOT EXISTS products_bling ON products(company_id, bling_id) WHERE bling_id IS NOT NULL;
+  ALTER TABLE orders ADD COLUMN bling_pedido TEXT;
+  ALTER TABLE orders ADD COLUMN bling_status TEXT;
+  ALTER TABLE nota_prestador_cfg ADD COLUMN regime TEXT NOT NULL DEFAULT 'mei';
+  ALTER TABLE nota_prestador_cfg ADD COLUMN aliquota_sn REAL;
+  ALTER TABLE nota_prestador_cfg ADD COLUMN im TEXT;
+  `,
 ];
 
 export function openDb(file) {

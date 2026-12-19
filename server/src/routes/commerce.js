@@ -388,6 +388,8 @@ export default function commerceRoutes(r, deps) {
       return out;
     });
     for (const o of created) hub.send(o.owner, 'order', { id: o.id, buyer: user.name, total: toReais(o.total), status: 'Recebido' });
+    // Produto que veio do Bling (dropshipping, ex.: WeDrop): o pedido vai para o Bling da loja, sem travar a compra.
+    if (deps.bling) for (const o of created) deps.bling.enviarPedido(o.id).catch(() => {});
     // CRM: a compra feita pelo app fecha a etapa do atendimento desse cliente com a loja.
     if (crm) for (const o of created) try { crm.aoVender(o.owner, user, o.total, 'Shop'); } catch (e) {}
     return { teleGratis: teleGratisUsada, orders: created.map((o) => ({ id: o.id, company: o.company, total: toReais(o.total), descontoPrestador: toReais(o.desc), protection: toReais(o.prot), frete: toReais(o.frete), freteNome: o.freteNome, fromGift: toReais(o.fromGift), fromWallet: toReais(o.fromWallet), status: 'Recebido' })) };

@@ -41,6 +41,7 @@ import { askCallPermission } from '../../phone';
 import { isTransport, isWaiting, WaitCountdown, NO_SHOW_MIN } from '../../rideRules';
 import { checkFair, priceRef, refText, fareQuote, driverEarnings, TARIFFS, RIDE_FEE_PCT, SURGE_MAX } from '../../pricing';
 import { ofertasDeRota, TAXA_ROTA_PCT } from '../../rotaInteligente';
+import { BotaoLicitacoes } from '../../components/Licitacoes';
 
 // Tarifa do Realyz para motorista e motoboy: quanto o cliente paga e quanto fica com o prestador.
 function RideEarnings({ service }) {
@@ -238,6 +239,8 @@ function DriverMain({ goTo, navigate, onCadastro, secao = 'trabalhar' }) {
       <PainelHeader title={G ? 'Meus ganhos' : N ? 'Meu negócio' : 'Painel do prestador'} sub={G ? 'Quanto entrou, tarifas e destaque' : N ? 'Cadastro profissional, serviços, contratos e atendimento' : 'Chamados, GPS e pedidos perto de você'} />
       {/* Chamados de clientes de verdade, pelo servidor do Realyz (só com a conta ligada ao servidor). */}
       {T ? (<>
+      {/* Licitações do governo e pedidos de orçamento dos órgãos públicos da cidade. */}
+      <BotaoLicitacoes />
       {/* Motorista e motoboy: documento e fotos do veículo; aprovado, libera ficar disponível. */}
       {conectado(state) ? <VeiculoCard /> : null}
       <ServerProviderPanel />

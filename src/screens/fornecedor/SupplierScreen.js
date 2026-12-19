@@ -12,6 +12,7 @@ import { pickPhotos, pickVideo } from '../empresa/ProductForm';
 import { MAX_PRODUCT_PHOTOS, MAX_VIDEO_SEC } from '../../productOptions';
 import { SupplierStorefront } from '../../components/SupplierShowcase';
 import { hasPromo, unitPriceOf, coverOf, PROMO_UNTIL } from '../../supplierShop';
+import { BotaoLicitacoes } from '../../components/Licitacoes';
 
 // "Meus produtos" vem primeiro e em destaque: o fornecedor começa cadastrando os produtos dele.
 const SEGS = [
@@ -47,6 +48,8 @@ export default function SupplierScreen() {
   return (
     <Screen>
       <Title sub={`${me.name || 'Fornecedor'} · atacado B2B`}>Painel do fornecedor</Title>
+      {/* Licitações do governo e pedidos de orçamento dos órgãos públicos (vender para o governo). */}
+      <BotaoLicitacoes />
       {/* Menu do fornecedor no topo: tudo a um toque. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
         {SEGS.map(([k, label, icon]) => {

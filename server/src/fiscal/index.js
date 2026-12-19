@@ -33,6 +33,7 @@ const ORIGENS = {
   comissao_hospedagem: 'Intermediação de reserva de hospedagem',
   comissao_curso: 'Intermediação de venda de curso digital (Realyz Cursos)',
   venda_ebook: 'Venda de e-book da Livraria Realyz',
+  comissao_orcamento_publico: 'Intermediação de orçamento para órgão público',
   plano: 'Plano de divulgação para empresas',
   anuncio: 'Anúncio e destaque na plataforma',
   outro: 'Serviço de intermediação digital',

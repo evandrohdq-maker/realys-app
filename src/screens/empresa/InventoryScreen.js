@@ -7,6 +7,7 @@ import { Screen, Title, Card, Row, Button, ProductThumb, Badge } from '../../com
 import ProductForm from './ProductForm';
 import { BoostButton } from '../../components/Boost';
 import PromocoesSemana from '../../components/PromocoesSemana';
+import BlingLoja from '../../components/BlingLoja';
 import { SHOP_SECTORS } from '../../shopSectorsData';
 import { MY_COMPANY_ID, isFoodStore } from '../../data';
 import { rotuloClasse } from '../../foodClasses';
@@ -70,6 +71,9 @@ export default function InventoryScreen() {
 
       {/* Promoções da semana: programação por dia que entra sozinha na vitrine toda semana. */}
       <PromocoesSemana />
+
+      {/* Catálogo do Bling (dropshipping, ex.: WeDrop): só aparece com o servidor ligado. */}
+      <BlingLoja />
 
       {adding ? (
         <ProductForm onSave={save} onCancel={() => setAdding(false)} food={food} categoria={food && minhaLoja && isFoodStore(minhaLoja) ? minhaLoja.category : food ? 'Alimentação' : (minhaLoja && minhaLoja.category) || ''} />

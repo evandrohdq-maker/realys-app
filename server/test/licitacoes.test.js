@@ -1,0 +1,237 @@
+// Licitações (PNCP), pedidos de orçamento de órgãos públicos (5% visível, fechados até o prazo, escolha com
+// motivo, taxa só do vencedor) e Bling (importar produtos e mandar o pedido).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadConfig } from '../src/config.js';
+import { createApp } from '../src/app.js';
+import { TERMO_ADESAO_VERSAO } from '../src/termos.js';
+import { doPncp, normal } from '../src/licitacoes.js';
+import { ehAdministracaoPublica } from '../src/orcamentosPublicos.js';
+
+const PF = '4314100'; // Passo Fundo
+const contratacao = (seq, extra = {}) => ({
+  numeroControlePNCP: `87612826000190-1-0000${seq}/2026`,
+  objetoCompra: `Contratação de serviço de manutenção elétrica predial ${seq}`,
+  orgaoEntidade: { cnpj: '87612826000190', razaoSocial: 'MUNICIPIO DE PASSO FUNDO' },
+  unidadeOrgao: { codigoIbge: PF, municipioNome: 'Passo Fundo', nomeUnidade: 'Secretaria de Obras', ufSigla: 'RS' },
+  modalidadeNome: 'Pregão - Eletrônico',
+  valorTotalEstimado: 15000.5,
+  dataAberturaProposta: '2026-12-20T08:00:00',
+  dataEncerramentoProposta: '2099-12-30T08:59:00',
+  anoCompra: 2026,
+  sequencialCompra: seq,
+  situacaoCompraId: 1,
+  linkSistemaOrigem: 'https://compras.exemplo.gov.br/x',
+  ...extra,
+});
+
+const receita = {
+  '87612826000190': { razao_social: 'MUNICIPIO DE PASSO FUNDO', codigo_natureza_juridica: 1244, municipio: 'PASSO FUNDO', codigo_municipio_ibge: 4314100, uf: 'RS', descricao_situacao_cadastral: 'ATIVA' },
+  '11222333000181': { razao_social: 'EDU ELETRICA LTDA', opcao_pelo_simples: true, opcao_pelo_mei: false, municipio: 'PASSO FUNDO', codigo_municipio_ibge: 4314100, uf: 'RS', descricao_situacao_cadastral: 'ATIVA', cep: '99010000', numero: '10', qsa: [{ nome_socio: 'EDU SILVA' }] },
+  '44555666000199': { razao_social: 'LUZ FORTE ME', opcao_pelo_simples: true, municipio: 'PASSO FUNDO', codigo_municipio_ibge: 4314100, uf: 'RS', descricao_situacao_cadastral: 'ATIVA', cep: '99010000', numero: '10', qsa: [{ nome_socio: 'EDU SILVA' }] },
+  '77888999000155': { razao_social: 'VOLTS SERVICOS', opcao_pelo_mei: true, municipio: 'PASSO FUNDO', codigo_municipio_ibge: 4314100, uf: 'RS', descricao_situacao_cadastral: 'ATIVA', cep: '99020000', numero: '99', qsa: [] },
+};
+
+// Bling falso: token, produtos, contato e pedido.
+const blingChamadas = [];
+const resp = (status, body) => ({ ok: status < 400, status, json: async () => body });
+const blingHttp = async (url, op = {}) => {
+  blingChamadas.push({ url, method: op.method || 'GET', body: op.body });
+  if (url.endsWith('/oauth/token')) return resp(200, { access_token: 'tk-1', refresh_token: 'rf-1', expires_in: 21600 });
+  if (url.includes('/produtos?pagina=1')) return resp(200, { data: [
+    { id: 501, nome: 'Fone Bluetooth X', preco: 100, precoCusto: 60, situacao: 'A', estoque: { saldoVirtualTotal: 7 }, imagemURL: 'https://cdn.exemplo/fone.jpg' },
+    { id: 502, nome: 'Inativo', preco: 10, situacao: 'I' },
+  ] });
+  if (url.includes('/contatos?numeroDocumento')) return resp(200, { data: [] });
+  if (url.endsWith('/contatos')) return resp(201, { data: { id: 9001 } });
+  if (url.endsWith('/pedidos/vendas')) return resp(201, { data: { id: 7001 } });
+  if (url.includes('/pedidos/vendas/7001')) return resp(200, { data: { transporte: { volumes: [{ codigoRastreamento: 'BR123456789' }] } } });
+  return resp(404, { error: { description: 'não achei ' + url } });
+};
+
+let app, base, dir, admin;
+before(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'realyz-lic-'));
+  app = createApp(loadConfig({
+    dataDir: dir, jwtSecret: 'segredo-de-teste', testDeposits: true, adminUsername: 'chefe', adminPassword: 'Admin12345',
+    consultaCnpj: async (c) => receita[c] || { naoExiste: true },
+    buscarPncp: async (url) => (/codigoModalidadeContratacao=6&uf=RS&pagina=1/.test(url) ? { data: [contratacao(1), contratacao(2, { objetoCompra: 'Aquisição de merenda escolar' }), contratacao(3, { situacaoCompraId: 3 })], paginasRestantes: 0 } : { data: [], paginasRestantes: 0 }),
+    biometricKeys: '1:' + 'ab'.repeat(32), blingClientId: 'cli', blingClientSecret: 'seg', blingRedirect: 'https://api.exemplo/bling/retorno', blingHttp,
+  }));
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${app.server.address().port}`;
+  admin = (await call('POST', '/auth/login', null, { login: 'chefe', password: 'Admin12345' })).data.accessToken;
+});
+after(async () => {
+  await app.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+const call = async (method, path, token, body) => {
+  const res = await fetch(base + path, { method, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const txt = await res.text();
+  let data;
+  try {
+    data = JSON.parse(txt);
+  } catch (e) {
+    data = txt;
+  }
+  return { status: res.status, data };
+};
+const conta = async (name, doc, username) => {
+  const c = (await call('POST', '/auth/signup', null, { kind: 'pessoa', name, doc, username, email: `${username}@t.com`, password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: TERMO_ADESAO_VERSAO })).data;
+  const id = app.db.prepare('SELECT id FROM users WHERE username = ?').get(username).id;
+  return { ...c, id };
+};
+const perfil = (userId, cnpj, nome) => app.db.prepare("INSERT INTO perfis_trabalho (id, owner_id, tipo, cnpj, nome, status, created_at) VALUES (?,?,?,?,?,'ativo',?)").run('pt_' + cnpj, userId, 'prestador', cnpj, nome, Date.now());
+
+test('PNCP: lê, ignora suspensa, filtra palavra sem acento e respeita o limite do grátis', async () => {
+  assert.equal(doPncp(contratacao(9, { situacaoCompraId: 2 }), 6), null);
+  const row = doPncp(contratacao(9), 6);
+  assert.equal(row.ibge, PF);
+  assert.equal(row.valor_cents, 1500050);
+  assert.equal(row.link_pncp, 'https://pncp.gov.br/app/editais/87612826000190/2026/9');
+  assert.equal(normal('Elétrica Ação'), 'eletrica acao');
+  assert.ok(ehAdministracaoPublica(1244) && ehAdministracaoPublica('124-4') && !ehAdministracaoPublica(2062));
+
+  const r = (await call('POST', '/admin/licitacoes/atualizar', admin)).data;
+  assert.equal(r.novas, 2);
+  const edu = await conta('Edu Eletricista', '529.982.247-25', 'edueletrica');
+  assert.equal((await call('GET', '/licitacoes', edu.accessToken)).data.precisaCidade, true);
+  assert.equal((await call('GET', '/licitacoes/cidades', edu.accessToken)).data[0].abertas, 2);
+  // Grátis: 1 cidade só.
+  assert.equal((await call('PUT', '/licitacoes/prefs', edu.accessToken, { cidades: [{ ibge: PF, nome: 'Passo Fundo' }, { ibge: '4313508', nome: 'Palmeira' }] })).status, 402);
+  await call('PUT', '/licitacoes/prefs', edu.accessToken, { cidades: [{ ibge: PF, nome: 'Passo Fundo' }], palavras: 'elétrica, manutenção' });
+  const l = (await call('GET', '/licitacoes?q=eletrica', edu.accessToken)).data;
+  assert.equal(l.itens.length, 1);
+  assert.equal(l.itens[0].valor, 15000.5);
+  assert.equal(l.documentos, null); // checklist é do plano
+  assert.equal((await call('GET', '/licitacoes?cidade=4313508', edu.accessToken)).status, 402);
+  // Plano Licitante pela carteira.
+  assert.equal((await call('POST', '/licitacoes/plano', edu.accessToken)).status, 402);
+  await call('POST', '/wallet/deposit', edu.accessToken, { amount: 100, method: 'pix' });
+  const p = (await call('POST', '/licitacoes/plano', edu.accessToken)).data;
+  assert.equal(p.ativo, true);
+  assert.equal(p.preco, 29.9);
+  assert.equal((await call('PUT', '/licitacoes/prefs', edu.accessToken, { todoEstado: true })).data.cidades[0].ibge, '*');
+  assert.ok((await call('GET', '/licitacoes', edu.accessToken)).data.documentos.length >= 5);
+});
+
+test('Órgão público: cadastro com análise, pedido, orçamentos fechados até o prazo, 5% visível, escolha com motivo e taxa só do vencedor', async () => {
+  const sec = await conta('Maria Secretaria', '111.444.777-35', 'mariasec');
+  // Não é órgão público pela Receita.
+  assert.equal((await call('POST', '/orgao', sec.accessToken, { cnpj: '11222333000181', cargo: 'Diretora' })).status, 400);
+  const org = (await call('POST', '/orgao', sec.accessToken, { cnpj: '87612826000190', cargo: 'Secretária de Obras' })).data;
+  assert.equal(org.status, 'pendente');
+  assert.equal((await call('POST', '/orgao/pedidos', sec.accessToken, { titulo: 'Troca de fiação', descricao: 'Trocar a fiação da escola X, 40 metros' })).status, 403);
+  const pend = (await call('GET', '/admin/orgaos', admin)).data;
+  assert.equal(pend[0].publicoPelaReceita, true);
+  await call('POST', `/admin/orgaos/${org.id}/aprovar`, admin);
+
+  // Três prestadores da cidade (dois com o mesmo sócio e endereço).
+  const a = await conta('Edu A', '390.533.447-05', 'eduaa');
+  const b = await conta('Luz B', '275.484.389-23', 'luzbb');
+  const c = await conta('Volts C', '714.602.380-01', 'voltscc');
+  perfil(a.id, '11222333000181', 'Edu Elétrica');
+  perfil(b.id, '44555666000199', 'Luz Forte');
+  perfil(c.id, '77888999000155', 'Volts');
+  for (const u of [a, b, c]) await call('PUT', '/licitacoes/prefs', u.accessToken, { cidades: [{ ibge: PF, nome: 'Passo Fundo' }] });
+
+  const ped = (await call('POST', '/orgao/pedidos', sec.accessToken, { titulo: 'Troca de fiação da biblioteca', descricao: 'Trocar a fiação da biblioteca, 40 metros de cabo 2,5 mm', categoria: 'Elétrica', prazoDias: 3 })).data;
+  assert.equal(ped.status, 'aberto');
+  const vistos = (await call('GET', '/orcamentos-publicos', a.accessToken)).data;
+  assert.equal(vistos.pedidos[0].id, ped.id);
+  assert.equal((await call('GET', '/orcamentos-publicos/simular?valor=1000&frete=0', a.accessToken)).data.total, 1050);
+
+  const semDecl = await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, a.accessToken, { valor: 1000, prazoEntrega: '5 dias úteis' });
+  assert.equal(semDecl.status, 400);
+  const oa = (await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, a.accessToken, { valor: 1000, prazoEntrega: '5 dias úteis', declaracao: true })).data;
+  assert.equal(oa.total, 1050);
+  assert.equal(oa.taxa, 50);
+  assert.match(oa.avisoTaxa, /Inclui 5% de taxa da plataforma Realyz \(R\$ 50,00\)/);
+  assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, a.accessToken, { valor: 900, prazoEntrega: '2 dias', declaracao: true })).status, 409); // não muda
+  await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, b.accessToken, { valor: 1100, prazoEntrega: '3 dias', declaracao: true });
+
+  // Antes do prazo e com menos de 3: o órgão não vê valores nem escolhe.
+  let v = (await call('GET', `/orgao/pedidos/${ped.id}`, sec.accessToken)).data;
+  assert.equal(v.orcamentos, null);
+  assert.equal(v.recebidos, 2);
+  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/escolher`, sec.accessToken, { orcamentoId: oa.id })).status, 409);
+
+  await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, c.accessToken, { valor: 1200, prazoEntrega: '4 dias', declaracao: true });
+  app.db.prepare('UPDATE pedidos_orcamento SET prazo = ? WHERE id = ?').run(Date.now() - 1000, ped.id);
+  v = (await call('GET', `/orgao/pedidos/${ped.id}`, sec.accessToken)).data;
+  assert.deepEqual(v.orcamentos.map((x) => x.total), [1050, 1155, 1260]);
+  assert.equal(v.orcamentos[0].menor, true);
+  assert.ok(v.orcamentos[0].alerta && v.orcamentos[1].alerta); // mesmo sócio e endereço
+  assert.equal(v.orcamentos[2].alerta, null);
+
+  // Não escolheu o menor: precisa de motivo.
+  const oc = v.orcamentos[2];
+  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/escolher`, sec.accessToken, { orcamentoId: oc.id })).status, 400);
+  const esc = (await call('POST', `/orgao/pedidos/${ped.id}/escolher`, sec.accessToken, { orcamentoId: oc.id, motivo: 'Os dois menores têm o mesmo sócio' })).data;
+  assert.equal(esc.status, 'escolhido');
+  const cons = (await call('GET', `/orgao/pedidos/${ped.id}/consolidacao`, sec.accessToken)).data;
+  assert.equal(cons.orcamentos.find((x) => x.escolhido).empresa, 'VOLTS SERVICOS');
+  assert.equal(cons.escolha.motivo, 'Os dois menores têm o mesmo sócio');
+
+  // Concluído: taxa de R$ 60 do vencedor. Sem saldo fica pendente; com saldo, é cobrada.
+  await call('POST', `/orgao/pedidos/${ped.id}/concluir`, sec.accessToken);
+  let meus = (await call('GET', '/orcamentos-publicos/meus', c.accessToken)).data;
+  assert.equal(meus[0].status, 'vencedor');
+  assert.equal(meus[0].comissao, 'pendente');
+  await call('POST', '/wallet/deposit', c.accessToken, { amount: 100, method: 'pix' });
+  assert.equal(app.db.prepare("SELECT COUNT(*) n FROM orcamentos_publicos WHERE comissao = 'pendente'").get().n, 1);
+  // O pendente é cobrado pela rotina.
+  assert.equal(app.orcamentosPublicos.cobrarPendentes(), 1);
+  meus = (await call('GET', '/orcamentos-publicos/meus', c.accessToken)).data;
+  assert.equal(meus[0].comissao, 'paga');
+  assert.equal(Math.round((await call('GET', '/wallet', c.accessToken)).data.balance * 100), 10000 - 6000);
+  meus = (await call('GET', '/orcamentos-publicos/meus', a.accessToken)).data;
+  assert.equal(meus[0].status, 'nao_escolhido');
+  assert.equal(meus[0].comissao, 'nenhuma');
+});
+
+test('Bling: ligar pelo OAuth, importar produtos com margem e mandar o pedido pago para o Bling', async () => {
+  const dono = await conta('Loja Drop', '123.456.789-09', 'lojadrop');
+  app.db.prepare("INSERT INTO companies (id, owner_id, name, cnpj, created_at) VALUES ('cdrop', ?, 'Loja Drop', '33444555000166', 1)").run(dono.id);
+  const st = (await call('GET', '/empresa/bling', dono.accessToken)).data;
+  assert.equal(st.disponivel, true);
+  assert.equal(st.ligado, false);
+  const link = (await call('POST', '/empresa/bling/ligar', dono.accessToken)).data.url;
+  assert.match(link, /^https:\/\/www\.bling\.com\.br\/Api\/v3\/oauth\/authorize\?response_type=code&client_id=cli&state=/);
+  const state = new URL(link).searchParams.get('state');
+  assert.equal((await call('GET', '/bling/retorno?code=x&state=errado')).status, 400);
+  const ret = await call('GET', `/bling/retorno?code=abc&state=${state}`);
+  assert.equal(ret.status, 200, ret.data);
+  assert.match(ret.data, /Bling ligado/);
+  const tok = blingChamadas.find((c) => c.url.endsWith('/oauth/token'));
+  assert.match(tok.body, /grant_type=authorization_code&code=abc/);
+  // O token fica cifrado no banco.
+  assert.ok(!app.db.prepare('SELECT access_token FROM bling_contas').get().access_token.includes('tk-1'));
+
+  await call('PUT', '/empresa/bling/margem', dono.accessToken, { margem: 20 });
+  const imp = (await call('POST', '/empresa/bling/importar', dono.accessToken)).data;
+  assert.equal(imp.produtos, 1);
+  const prod = app.db.prepare("SELECT * FROM products WHERE company_id = 'cdrop' AND bling_id = '501'").get();
+  assert.equal(prod.price, 12000); // R$ 100 + 20%
+  assert.equal(prod.stock, 7);
+  assert.equal(prod.bling_custo, 6000);
+
+  // Pedido pago (gravado direto) → vai para o Bling.
+  const cli = await conta('Cliente Drop', '987.654.321-00', 'clidrop');
+  app.db.prepare("INSERT INTO orders (id, buyer_id, company_id, total, from_gift, from_wallet, fee, address, status, created_at, updated_at) VALUES ('o_drop', ?, 'cdrop', 12000, 0, 12000, 0, 'Rua A, 10', 'Recebido', ?, ?)").run(cli.id, Date.now(), Date.now());
+  app.db.prepare("INSERT INTO order_items (order_id, product_id, name, price, qty) VALUES ('o_drop', ?, 'Fone Bluetooth X', 12000, 1)").run(prod.id);
+  const env = await app.bling.enviarPedido('o_drop');
+  assert.equal(env.blingPedido, 7001);
+  const corpo = JSON.parse(blingChamadas.find((c) => c.url.endsWith('/pedidos/vendas')).body);
+  assert.equal(corpo.numeroLoja, 'o_drop');
+  assert.equal(corpo.itens[0].produto.id, 501);
+  assert.equal(corpo.itens[0].valor, 120);
+  assert.equal(await app.bling.conferirRastreios(), 1);
+  const o = app.db.prepare("SELECT rastreio, status FROM orders WHERE id = 'o_drop'").get();
+  assert.equal(o.rastreio, 'BR123456789');
+  assert.equal(o.status, 'A caminho');
+});

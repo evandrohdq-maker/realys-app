@@ -80,6 +80,16 @@ export const AVISOS = {
   pedido_fornecedor: (d) => ({ title: 'Pedido de fornecedor', body: d.status ? `Pedido ${({ confirmado: 'confirmado', recusado: 'recusado', recebido: 'recebido' })[d.status] || d.status}` : `${d.comprador || 'Empresa'} pediu ${d.qtd || ''} de ${d.produto || ''}`, go: { tab: 'painel' } }),
   comentario: (d) => ({ title: `${d.fromName || 'Alguém'} comentou no seu post`, body: short(d.text), go: { tab: 'stories' } }),
   deposit: (d) => ({ title: 'Depósito confirmado', body: `${brl(d.amount)} na sua carteira`, go: { tab: 'perfil' } }),
+  // Licitações (PNCP) e pedidos de orçamento de órgãos públicos. go.licitacoes: aba da tela de Licitações.
+  licitacao: (d) => ({ title: `Licitação nova · ${short(d.cidade, 30)}`, body: short(`${d.modalidade || ''}: ${d.objeto || ''}`), go: { licitacoes: 'abertas' } }),
+  'licitacao-resumo': (d) => ({ title: 'Licitações abertas hoje', body: `${d.abertas} licitação(ões) aberta(s) em ${short(d.cidade, 30)}. Toque para ver.`, go: { licitacoes: 'abertas' } }),
+  'orcamento-publico': (d) => ({ title: `Pedido de orçamento · ${short(d.orgao, 40)}`, body: short(d.titulo), go: { licitacoes: 'pedidos' } }),
+  'orcamento-recebido': (d) => ({ title: 'Orçamento recebido', body: short(`${d.titulo}: ${d.recebidos} orçamento(s) até agora.`), go: { licitacoes: 'orgao' } }),
+  'orcamento-resultado': (d) => ({ title: d.cancelado ? 'Pedido cancelado pelo órgão' : d.venceu ? 'Seu orçamento foi escolhido 🎉' : 'Orçamento não escolhido', body: short(`${d.orgao}: ${d.titulo}`), go: { licitacoes: 'meus' } }),
+  'orcamento-concluido': (d) => ({ title: 'Serviço concluído pelo órgão', body: short(`${d.titulo}. Emita a nota pelo Realyz.`), go: { licitacoes: 'meus' } }),
+  'orcamento-taxa': (d) => ({ title: 'Taxa do Realyz pendente', body: short(d.aviso), go: { tab: 'perfil' } }),
+  'orgao-cadastro': (d) => ({ title: d.status === 'aprovado' ? 'Órgão liberado no Realyz ✅' : 'Cadastro do órgão não aprovado', body: short(d.nome), go: { licitacoes: 'orgao' } }),
+  'bling-erro': (d) => ({ title: 'Pedido não foi para o Bling', body: short(`Pedido ${d.orderId}: ${d.erro}`), go: { tab: 'painel' } }),
 };
 
 export function makePush({ db, cfg }) {

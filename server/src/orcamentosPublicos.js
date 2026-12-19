@@ -1,0 +1,370 @@
+// Pedidos de orçamento de órgãos públicos dentro do Realyz.
+//
+// Quem pede: órgão público (prefeitura, secretaria, escola, posto de saúde, câmara, autarquia) ou entidade
+// que gasta verba pública (caixa escolar, CPM, APM, conselho escolar). O cadastro passa pelo administrador
+// do Realyz antes de liberar, para ninguém se passar por um órgão.
+//
+// Regras (pensadas para a pesquisa de preços valer na prestação de contas, como pede o PDDE e a Lei 14.133):
+//  - Aviso IGUAL para todos: todo prestador e fornecedor que acompanha a cidade recebe o pedido no mesmo
+//    momento. Plano pago não dá vantagem aqui.
+//  - Cada empresa manda o próprio orçamento, com o próprio CNPJ, uma vez por pedido. Depois de enviado,
+//    ninguém muda (nem o Realyz).
+//  - Os valores ficam fechados até o prazo acabar: nem o órgão nem os concorrentes veem antes.
+//  - A taxa do Realyz (5%) aparece no orçamento: "inclui 5% de taxa da plataforma Realyz". O valor que vale
+//    na pesquisa é o total.
+//  - Alerta quando dois orçamentos do mesmo pedido têm sócio ou endereço em comum (sinal de orçamento combinado).
+//  - O órgão escolhe e registra o motivo (obrigatório se vieram menos de 3 orçamentos ou se não escolheu o menor).
+//  - A taxa é cobrada só do vencedor, quando o órgão marca o serviço como concluído (pela carteira do vencedor;
+//    sem saldo, fica pendente e o servidor tenta de novo).
+import { fail, newId, now, toReais } from './http.js';
+import { tx } from './db.js';
+import { consultarCnpj } from './trabalho.js';
+
+const DIA = 86400000;
+export const TAXA_ORCAMENTO_PCT = 5;
+export const CATEGORIAS_ORCAMENTO = [
+  'Manutenção e reparos', 'Obras e reformas', 'Limpeza e conservação', 'Elétrica', 'Hidráulica', 'Pintura',
+  'Jardinagem', 'Informática e tecnologia', 'Material de escritório', 'Material escolar e pedagógico',
+  'Alimentação', 'Material de limpeza', 'Móveis e equipamentos', 'Transporte e fretes', 'Eventos', 'Saúde', 'Outros',
+];
+const so = (v) => String(v || '').replace(/\D/g, '');
+const corta = (t, n) => {
+  const s = String(t || '').replace(/\s+/g, ' ').trim();
+  return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
+};
+const brl = (c) => 'R$ ' + (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+// Natureza jurídica 1xxx = administração pública (Receita Federal).
+export const ehAdministracaoPublica = (nat) => /^1\d{2}-?\d$/.test(String(nat || '').trim()) || /^1\d{3}$/.test(so(nat));
+
+export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, notaPrestador, agora = () => Date.now() }) {
+  const avisar = (userId, tipo, dados) => {
+    try {
+      if (hub) hub.send(userId, tipo, dados);
+    } catch (e) {}
+  };
+
+  // CNPJ com que a conta pode orçar: perfil de trabalho ativo ou empresa (loja/fornecedor).
+  const cnpjsDaConta = (userId) => {
+    const out = db.prepare("SELECT cnpj, nome FROM perfis_trabalho WHERE owner_id = ? AND status = 'ativo'").all(userId).map((x) => ({ cnpj: so(x.cnpj), nome: x.nome }));
+    const c = db.prepare('SELECT cnpj, name FROM companies WHERE owner_id = ?').get(userId);
+    if (c) out.push({ cnpj: so(c.cnpj), nome: c.name });
+    return [...new Map(out.filter((x) => x.cnpj.length === 14).map((x) => [x.cnpj, x])).values()];
+  };
+  const podeOrcar = (userId) => cnpjsDaConta(userId).length > 0;
+
+  // ── Órgão ──
+  const orgaoDe = (userId) => db.prepare('SELECT * FROM orgaos WHERE owner_id = ?').get(userId);
+  const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.tipo, responsavel: o.responsavel, cargo: o.cargo, cidade: o.cidade, status: o.status } : null);
+  async function cadastrarOrgao(user, body = {}) {
+    const cnpj = so(body.cnpj);
+    if (cnpj.length !== 14) fail(400, 'Digite o CNPJ do órgão ou da entidade (14 números).');
+    const tipo = body.tipo === 'verba_publica' ? 'verba_publica' : 'publico';
+    const responsavel = corta(body.responsavel || user.name, 120);
+    const cargo = corta(body.cargo, 80);
+    if (!cargo) fail(400, 'Informe o seu cargo (ex.: diretora, secretário de obras, tesoureiro do CPM).');
+    const ja = db.prepare('SELECT owner_id FROM orgaos WHERE cnpj = ?').get(cnpj);
+    if (ja && ja.owner_id !== user.id) fail(409, 'Esse CNPJ já tem uma conta de órgão no Realyz. Fale com o suporte.');
+    const d = await consultarCnpj(cfg, cnpj);
+    if (d && d.naoExiste) fail(400, 'Esse CNPJ não existe na Receita.');
+    if (d && d.descricao_situacao_cadastral && !/ativa/i.test(d.descricao_situacao_cadastral)) fail(400, 'Esse CNPJ não está ativo na Receita.');
+    const natureza = d ? String(d.codigo_natureza_juridica || '') : '';
+    if (tipo === 'publico' && d && !ehAdministracaoPublica(natureza)) fail(400, 'Pela Receita, esse CNPJ não é de órgão público. Se for caixa escolar, CPM ou associação que usa verba pública, escolha essa opção.');
+    const nome = corta((d && (d.razao_social || d.nome_fantasia)) || body.nome, 150);
+    if (!nome) fail(400, 'Informe o nome do órgão.');
+    const t = agora();
+    const id = ja ? orgaoDe(user.id).id : newId('org');
+    db.prepare(`INSERT INTO orgaos (id, owner_id, cnpj, nome, tipo, natureza, responsavel, cargo, cidade, ibge, uf, status, created_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,'pendente',?,?)
+      ON CONFLICT(owner_id) DO UPDATE SET cnpj = excluded.cnpj, nome = excluded.nome, tipo = excluded.tipo, natureza = excluded.natureza,
+        responsavel = excluded.responsavel, cargo = excluded.cargo, cidade = excluded.cidade, ibge = excluded.ibge, uf = excluded.uf, status = 'pendente', updated_at = excluded.updated_at`)
+      .run(id, user.id, cnpj, nome, tipo, natureza, responsavel, cargo, corta(d && d.municipio, 80) || corta(body.cidade, 80), so(d && d.codigo_municipio_ibge).slice(0, 7), corta(d && d.uf, 2), t, t);
+    return orgaoView(orgaoDe(user.id));
+  }
+  const pendentesAdmin = () => db.prepare("SELECT o.*, u.name AS usuario, u.email FROM orgaos o JOIN users u ON u.id = o.owner_id WHERE o.status = 'pendente' ORDER BY o.created_at").all()
+    .map((o) => ({ ...orgaoView(o), natureza: o.natureza, usuario: o.usuario, email: o.email, publicoPelaReceita: ehAdministracaoPublica(o.natureza) }));
+  function decidirOrgao(id, aprovar) {
+    const o = db.prepare('SELECT * FROM orgaos WHERE id = ?').get(id);
+    if (!o) fail(404, 'Órgão não encontrado.');
+    db.prepare('UPDATE orgaos SET status = ?, updated_at = ? WHERE id = ?').run(aprovar ? 'aprovado' : 'recusado', agora(), id);
+    avisar(o.owner_id, 'orgao-cadastro', { status: aprovar ? 'aprovado' : 'recusado', nome: o.nome });
+    return orgaoView(db.prepare('SELECT * FROM orgaos WHERE id = ?').get(id));
+  }
+  const exigirOrgao = (user) => {
+    const o = orgaoDe(user.id);
+    if (!o) fail(403, 'Cadastre o órgão primeiro (CNPJ, cargo e responsável).', 'sem_orgao');
+    if (o.status !== 'aprovado') fail(403, o.status === 'pendente' ? 'O cadastro do órgão está em análise pelo Realyz. Você recebe o aviso quando for liberado.' : 'O cadastro do órgão não foi aprovado. Fale com o suporte.', 'orgao_' + o.status);
+    return o;
+  };
+
+  // ── Pedido ──
+  function criarPedido(user, body = {}) {
+    const o = exigirOrgao(user);
+    const titulo = corta(body.titulo, 120);
+    const descricao = corta(body.descricao, 3000);
+    if (titulo.length < 5) fail(400, 'Dê um título ao pedido (ex.: "Reforma da janela da biblioteca").');
+    if (descricao.length < 15) fail(400, 'Descreva o que precisa, com quantidade e medidas. Sem marca.');
+    const categoria = CATEGORIAS_ORCAMENTO.includes(body.categoria) ? body.categoria : 'Outros';
+    const itens = (Array.isArray(body.itens) ? body.itens : [])
+      .map((i) => ({ descricao: corta(i && i.descricao, 200), quantidade: Number(i && i.quantidade) > 0 ? Number(i.quantidade) : 1, unidade: corta((i && i.unidade) || 'un', 20) }))
+      .filter((i) => i.descricao)
+      .slice(0, 50);
+    const dias = Math.min(30, Math.max(2, Math.round(Number(body.prazoDias) || 5)));
+    const t = agora();
+    const id = newId('po');
+    db.prepare(`INSERT INTO pedidos_orcamento (id, orgao_id, titulo, descricao, itens, categoria, cidade, ibge, prazo, status, created_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,'aberto',?,?)`).run(id, o.id, titulo, descricao, JSON.stringify(itens), categoria, o.cidade, o.ibge, t + dias * DIA, t, t);
+    // Aviso igual para todos os que acompanham a cidade (ou o estado inteiro), com ou sem plano.
+    const quem = db.prepare('SELECT user_id, cidades FROM lic_prefs WHERE avisos = 1').all()
+      .filter((p) => p.user_id !== user.id && JSON.parse(p.cidades).some((c) => c.ibge === o.ibge || c.ibge === '*'))
+      .filter((p) => podeOrcar(p.user_id));
+    for (const p of quem) avisar(p.user_id, 'orcamento-publico', { id, titulo, orgao: o.nome, cidade: o.cidade, prazo: t + dias * DIA });
+    return pedidoView(db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(id), { dono: true });
+  }
+
+  const contar = (pedidoId) => db.prepare('SELECT COUNT(*) n FROM orcamentos_publicos WHERE pedido_id = ?').get(pedidoId).n;
+  function pedidoView(p, { dono = false, userId = null } = {}) {
+    const o = db.prepare('SELECT * FROM orgaos WHERE id = ?').get(p.orgao_id);
+    const prazoAcabou = p.prazo <= agora();
+    const base = {
+      id: p.id,
+      titulo: p.titulo,
+      descricao: p.descricao,
+      itens: JSON.parse(p.itens || '[]'),
+      categoria: p.categoria,
+      cidade: p.cidade,
+      prazo: p.prazo,
+      prazoAcabou,
+      status: p.status,
+      orgao: o ? { nome: o.nome, cnpj: o.cnpj, tipo: o.tipo } : null,
+      recebidos: contar(p.id),
+      taxaPct: TAXA_ORCAMENTO_PCT,
+    };
+    if (userId) {
+      const meu = db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ? AND user_id = ?').get(p.id, userId);
+      base.meuOrcamento = meu ? orcView(meu, true) : null;
+    }
+    if (dono) {
+      // Fechados até o prazo: o órgão só vê quantos chegaram.
+      base.orcamentos = prazoAcabou || p.status !== 'aberto' ? orcamentosDoPedido(p.id) : null;
+      base.podeEscolher = prazoAcabou && p.status === 'aberto' && base.recebidos > 0;
+    }
+    return base;
+  }
+  const orcView = (r, meu = false) => ({
+    id: r.id,
+    empresa: r.razao,
+    cnpj: r.cnpj,
+    valorBase: toReais(r.valor_base_cents),
+    frete: toReais(r.frete_cents),
+    taxa: toReais(r.taxa_cents),
+    total: toReais(r.total_cents),
+    avisoTaxa: `Inclui ${TAXA_ORCAMENTO_PCT}% de taxa da plataforma Realyz (${brl(r.taxa_cents)})`,
+    prazoEntrega: r.prazo_entrega,
+    validadeDias: r.validade_dias,
+    observacao: r.observacao,
+    enviadoEm: r.created_at,
+    status: r.status,
+    ...(meu ? { comissao: r.comissao, notaChave: r.nota_chave } : {}),
+  });
+  function orcamentosDoPedido(pedidoId) {
+    const rows = db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ? ORDER BY total_cents, created_at').all(pedidoId);
+    // Sócio ou endereço em comum entre dois orçamentos do mesmo pedido.
+    const alerta = (r) => {
+      const meus = (r.socios || '').split('|').filter(Boolean);
+      return rows.some((x) => x.id !== r.id && ((r.endereco && x.endereco === r.endereco) || meus.some((s) => (x.socios || '').split('|').includes(s))));
+    };
+    return rows.map((r, i) => ({ ...orcView(r), menor: i === 0, alerta: alerta(r) ? 'Tem sócio ou endereço em comum com outro orçamento deste pedido. Confira antes de escolher.' : null }));
+  }
+
+  function meusPedidos(user) {
+    const o = orgaoDe(user.id);
+    if (!o) return { orgao: null, pedidos: [] };
+    return { orgao: orgaoView(o), pedidos: db.prepare('SELECT * FROM pedidos_orcamento WHERE orgao_id = ? ORDER BY created_at DESC LIMIT 100').all(o.id).map((p) => pedidoView(p, { dono: true })) };
+  }
+  function verPedidoDono(user, id) {
+    const o = exigirOrgao(user);
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(id, o.id);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    return pedidoView(p, { dono: true });
+  }
+
+  // Abertos para quem orça: os da(s) cidade(s) que ele acompanha (ou uma cidade pedida).
+  function abertos(user, { cidade } = {}) {
+    const pr = db.prepare('SELECT cidades FROM lic_prefs WHERE user_id = ?').get(user.id);
+    let ibges = pr ? JSON.parse(pr.cidades).map((c) => c.ibge) : [];
+    if (cidade) ibges = [so(cidade).slice(0, 7)];
+    const t = agora();
+    const rows = ibges.includes('*')
+      ? db.prepare("SELECT * FROM pedidos_orcamento WHERE status = 'aberto' AND prazo > ? ORDER BY prazo LIMIT 200").all(t)
+      : ibges.length
+        ? db.prepare(`SELECT * FROM pedidos_orcamento WHERE status = 'aberto' AND prazo > ? AND ibge IN (${ibges.map(() => '?').join(',')}) ORDER BY prazo LIMIT 200`).all(t, ...ibges)
+        : [];
+    return { podeOrcar: podeOrcar(user.id), cnpjs: cnpjsDaConta(user.id), pedidos: rows.map((p) => pedidoView(p, { userId: user.id })) };
+  }
+
+  // ── Orçamento ──
+  async function enviarOrcamento(user, pedidoId, body = {}) {
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(pedidoId);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    if (p.status !== 'aberto' || p.prazo <= agora()) fail(409, 'O prazo desse pedido já acabou.');
+    const o = db.prepare('SELECT * FROM orgaos WHERE id = ?').get(p.orgao_id);
+    if (o.owner_id === user.id) fail(400, 'O órgão não orça o próprio pedido.');
+    const meus = cnpjsDaConta(user.id);
+    if (!meus.length) fail(403, 'Para orçar, crie seu perfil de trabalho com CNPJ (MEI, ME ou EPP) no Perfil › Perfil de trabalho.', 'sem_cnpj');
+    const cnpj = so(body.cnpj) || meus[0].cnpj;
+    const meu = meus.find((m) => m.cnpj === cnpj);
+    if (!meu) fail(400, 'Use um CNPJ da sua conta.');
+    if (db.prepare('SELECT 1 FROM orcamentos_publicos WHERE pedido_id = ? AND (cnpj = ? OR user_id = ?)').get(p.id, cnpj, user.id)) fail(409, 'Você já mandou orçamento para esse pedido. Depois de enviado, ele não muda.');
+    const base = Math.round(Number(body.valor) * 100);
+    if (!Number.isFinite(base) || base < 100) fail(400, 'Informe o valor do serviço ou dos produtos (sem a taxa do Realyz).');
+    if (base > 100000000) fail(400, 'Valor alto demais para pedido de orçamento. Use a licitação oficial.');
+    const frete = Math.max(0, Math.round(Number(body.frete || 0) * 100));
+    const prazoEntrega = corta(body.prazoEntrega, 80);
+    if (!prazoEntrega) fail(400, 'Informe o prazo de entrega ou de execução (ex.: "5 dias úteis").');
+    const validade = Math.min(90, Math.max(5, Math.round(Number(body.validadeDias) || 30)));
+    if (!body.declaracao) fail(400, 'Confirme a declaração: o orçamento é seu, sem combinação com outras empresas.');
+    // Sócios e endereço pela Receita, para o alerta de orçamento combinado.
+    const d = await consultarCnpj(cfg, cnpj);
+    if (d && d.descricao_situacao_cadastral && !/ativa/i.test(d.descricao_situacao_cadastral)) fail(400, 'Seu CNPJ não está ativo na Receita. Regularize antes de orçar.');
+    const socios = d && Array.isArray(d.qsa) ? d.qsa.map((s) => so(s.cnpj_cpf_do_socio) || String(s.nome_socio || '').toUpperCase().trim()).filter(Boolean).join('|') : '';
+    const endereco = d ? [so(d.cep), String(d.numero || '').trim().toUpperCase()].filter(Boolean).join('-') : '';
+    const taxa = Math.round(((base + frete) * TAXA_ORCAMENTO_PCT) / 100);
+    const id = newId('op');
+    db.prepare(`INSERT INTO orcamentos_publicos (id, pedido_id, user_id, cnpj, razao, valor_base_cents, taxa_cents, total_cents, frete_cents, prazo_entrega, validade_dias, observacao, socios, endereco, status, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'enviado',?)`)
+      .run(id, p.id, user.id, cnpj, corta((d && d.razao_social) || meu.nome, 150), base, taxa, base + frete + taxa, frete, prazoEntrega, validade, corta(body.observacao, 1000), socios, endereco, agora());
+    avisar(o.owner_id, 'orcamento-recebido', { pedidoId: p.id, titulo: p.titulo, recebidos: contar(p.id) });
+    return orcView(db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ?').get(id), true);
+  }
+
+  // Simulação para o app mostrar o total antes de enviar.
+  const simular = (valor, frete = 0) => {
+    const base = Math.round(Number(valor) * 100) || 0;
+    const fr = Math.round(Number(frete) * 100) || 0;
+    const taxa = Math.round(((base + fr) * TAXA_ORCAMENTO_PCT) / 100);
+    return { valorBase: toReais(base), frete: toReais(fr), taxa: toReais(taxa), total: toReais(base + fr + taxa), avisoTaxa: `Inclui ${TAXA_ORCAMENTO_PCT}% de taxa da plataforma Realyz (${brl(taxa)})` };
+  };
+
+  function meusOrcamentos(user) {
+    return db.prepare('SELECT o.*, p.titulo, p.status AS pedido_status, g.nome AS orgao FROM orcamentos_publicos o JOIN pedidos_orcamento p ON p.id = o.pedido_id JOIN orgaos g ON g.id = p.orgao_id WHERE o.user_id = ? ORDER BY o.created_at DESC LIMIT 100')
+      .all(user.id).map((r) => ({ ...orcView(r, true), pedidoId: r.pedido_id, titulo: r.titulo, orgao: r.orgao, pedidoStatus: r.pedido_status }));
+  }
+
+  // ── Escolha, conclusão e taxa ──
+  function escolher(user, pedidoId, body = {}) {
+    const o = exigirOrgao(user);
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(pedidoId, o.id);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    if (p.status !== 'aberto') fail(409, 'Esse pedido já teve escolha.');
+    const lista = orcamentosDoPedido(p.id);
+    if (!lista.length) fail(409, 'Ainda não chegou nenhum orçamento.');
+    if (p.prazo > agora()) fail(409, 'Os orçamentos abrem quando o prazo acabar. Aí você escolhe.');
+    const esc = lista.find((x) => x.id === body.orcamentoId);
+    if (!esc) fail(400, 'Escolha um dos orçamentos do pedido.');
+    const motivo = corta(body.motivo, 500);
+    if ((lista.length < 3 || !esc.menor) && motivo.length < 10) fail(400, lista.length < 3 ? 'Vieram menos de 3 orçamentos: registre o motivo (ex.: "só 2 empresas atendem a cidade").' : 'Você não escolheu o menor preço: registre o motivo (qualidade, prazo, frete…).');
+    tx(db, () => {
+      db.prepare("UPDATE pedidos_orcamento SET status = 'escolhido', vencedor_id = ?, escolha_motivo = ?, updated_at = ? WHERE id = ?").run(esc.id, motivo || 'Menor preço', agora(), p.id);
+      db.prepare("UPDATE orcamentos_publicos SET status = CASE WHEN id = ? THEN 'vencedor' ELSE 'nao_escolhido' END WHERE pedido_id = ?").run(esc.id, p.id);
+    });
+    for (const r of db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ?').all(p.id)) {
+      avisar(r.user_id, 'orcamento-resultado', { pedidoId: p.id, titulo: p.titulo, venceu: r.id === esc.id, orgao: o.nome });
+    }
+    return verPedidoDono(user, p.id);
+  }
+
+  // Cobra os 5% do vencedor pela carteira. Sem saldo: fica pendente e tenta de novo depois.
+  function cobrar(r) {
+    try {
+      tx(db, () => {
+        wallet.pay(r.user_id, r.taxa_cents, 'Taxas', `Taxa Realyz (${TAXA_ORCAMENTO_PCT}%) do orçamento público`, r.id);
+        wallet.move('realys', 'saldo', r.taxa_cents, 'Taxas', 'Taxa de orçamento público', r.id);
+        if (fiscal) fiscal.registrar({ origem: 'comissao_orcamento_publico', ref: r.id, tomadorId: r.user_id, valorCents: r.taxa_cents });
+        db.prepare("UPDATE orcamentos_publicos SET comissao = 'paga' WHERE id = ?").run(r.id);
+      });
+      return true;
+    } catch (e) {
+      db.prepare("UPDATE orcamentos_publicos SET comissao = 'pendente' WHERE id = ?").run(r.id);
+      avisar(r.user_id, 'orcamento-taxa', { valor: toReais(r.taxa_cents), aviso: `Ponha ${brl(r.taxa_cents)} na carteira para quitar a taxa do Realyz do serviço para o órgão.` });
+      return false;
+    }
+  }
+  function concluir(user, pedidoId) {
+    const o = exigirOrgao(user);
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(pedidoId, o.id);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    if (p.status !== 'escolhido') fail(409, p.status === 'concluido' ? 'Já está concluído.' : 'Escolha um orçamento primeiro.');
+    db.prepare("UPDATE pedidos_orcamento SET status = 'concluido', updated_at = ? WHERE id = ?").run(agora(), p.id);
+    const r = db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ?').get(p.vencedor_id);
+    if (r && r.comissao === 'nenhuma') cobrar(r);
+    avisar(r.user_id, 'orcamento-concluido', { pedidoId: p.id, titulo: p.titulo, orgao: o.nome });
+    return verPedidoDono(user, p.id);
+  }
+  const cobrarPendentes = () => {
+    let n = 0;
+    for (const r of db.prepare("SELECT * FROM orcamentos_publicos WHERE comissao = 'pendente' LIMIT 200").all()) if (cobrarSemAviso(r)) n++;
+    return n;
+  };
+  const cobrarSemAviso = (r) => {
+    try {
+      tx(db, () => {
+        wallet.pay(r.user_id, r.taxa_cents, 'Taxas', `Taxa Realyz (${TAXA_ORCAMENTO_PCT}%) do orçamento público`, r.id);
+        wallet.move('realys', 'saldo', r.taxa_cents, 'Taxas', 'Taxa de orçamento público', r.id);
+        if (fiscal) fiscal.registrar({ origem: 'comissao_orcamento_publico', ref: r.id, tomadorId: r.user_id, valorCents: r.taxa_cents });
+        db.prepare("UPDATE orcamentos_publicos SET comissao = 'paga' WHERE id = ?").run(r.id);
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+  function cancelarPedido(user, pedidoId) {
+    const o = exigirOrgao(user);
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(pedidoId, o.id);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    if (p.status !== 'aberto') fail(409, 'Só dá para cancelar pedido ainda aberto.');
+    db.prepare("UPDATE pedidos_orcamento SET status = 'cancelado', updated_at = ? WHERE id = ?").run(agora(), p.id);
+    for (const r of db.prepare('SELECT user_id FROM orcamentos_publicos WHERE pedido_id = ?').all(p.id)) avisar(r.user_id, 'orcamento-resultado', { pedidoId: p.id, titulo: p.titulo, cancelado: true, orgao: o.nome });
+    return { ok: true };
+  }
+
+  // Nota de serviço do vencedor (pelo Realyz), no nome do órgão.
+  async function emitirNota(user, orcamentoId, body = {}) {
+    const r = db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ? AND user_id = ?').get(orcamentoId, user.id);
+    if (!r) fail(404, 'Orçamento não encontrado.');
+    if (r.status !== 'vencedor') fail(409, 'A nota é do orçamento escolhido pelo órgão.');
+    if (r.nota_chave) fail(409, 'Esse serviço já tem nota.');
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(r.pedido_id);
+    const o = db.prepare('SELECT * FROM orgaos WHERE id = ?').get(p.orgao_id);
+    if (!notaPrestador) fail(503, 'A emissão de nota não está disponível.');
+    const n = await notaPrestador.emitirAvulsa(user, {
+      cnpj: r.cnpj,
+      valorCents: r.total_cents,
+      descricao: corta(body.descricao, 2000) || `${p.titulo}. ${p.descricao}`.slice(0, 2000),
+      tomador: { doc: o.cnpj, nome: o.nome },
+    });
+    db.prepare('UPDATE orcamentos_publicos SET nota_chave = ?, nota_numero = ? WHERE id = ?').run(n.chave, n.numero, r.id);
+    return n;
+  }
+
+  // Relatório de consolidação da pesquisa de preços (o app transforma em PDF).
+  function consolidacao(user, pedidoId) {
+    const v = verPedidoDono(user, pedidoId);
+    if (!v.orcamentos) fail(409, 'Os orçamentos abrem quando o prazo acabar.');
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(pedidoId);
+    return {
+      titulo: 'Consolidação da pesquisa de preços',
+      orgao: v.orgao,
+      pedido: { titulo: v.titulo, descricao: v.descricao, itens: v.itens, categoria: v.categoria, publicadoEm: p.created_at, prazo: v.prazo },
+      orcamentos: v.orcamentos.map((x) => ({ empresa: x.empresa, cnpj: x.cnpj, total: x.total, valorBase: x.valorBase, frete: x.frete, taxa: x.taxa, prazoEntrega: x.prazoEntrega, validadeDias: x.validadeDias, enviadoEm: x.enviadoEm, menor: x.menor, alerta: x.alerta, escolhido: x.status === 'vencedor' })),
+      escolha: p.vencedor_id ? { motivo: p.escolha_motivo } : null,
+      observacao: `Orçamentos enviados pelas próprias empresas pelo Realyz, com CNPJ e data, sem alteração depois do envio. Cada valor inclui ${TAXA_ORCAMENTO_PCT}% de taxa da plataforma Realyz.`,
+      geradoEm: agora(),
+    };
+  }
+
+  return {
+    cadastrarOrgao, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, meusPedidos, verPedidoDono, abertos,
+    enviarOrcamento, simular, meusOrcamentos, escolher, concluir, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
+  };
+}
