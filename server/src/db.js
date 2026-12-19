@@ -2564,6 +2564,14 @@ const MIGRATIONS = [
   ALTER TABLE nota_prestador_cfg ADD COLUMN regime TEXT NOT NULL DEFAULT 'mei';
   ALTER TABLE nota_prestador_cfg ADD COLUMN aliquota_sn REAL;
   ALTER TABLE nota_prestador_cfg ADD COLUMN im TEXT;
+  -- Avisos do teto do MEI já mandados no ano (um por nível: atencao, excedeu, desenquadrado).
+  CREATE TABLE IF NOT EXISTS mei_avisos (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    ano INTEGER NOT NULL,
+    nivel TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, ano, nivel)
+  );
   `,
 ];
 

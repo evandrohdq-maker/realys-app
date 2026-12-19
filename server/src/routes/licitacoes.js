@@ -3,6 +3,7 @@ import { fail } from '../http.js';
 import { makeLicitacoes, DOCUMENTOS_BASICOS } from '../licitacoes.js';
 import { makeOrcamentosPublicos, CATEGORIAS_ORCAMENTO, TAXA_ORCAMENTO_PCT } from '../orcamentosPublicos.js';
 import { makeBling } from '../bling.js';
+import { makeMeiTeto } from '../meiTeto.js';
 
 const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -11,6 +12,8 @@ export default function licitacoesRoutes(r, deps) {
   const lic = deps.licitacoes || (deps.licitacoes = makeLicitacoes({ db, cfg, wallet, hub, fiscal, buscar: cfg.buscarPncp }));
   const orc = deps.orcamentosPublicos || (deps.orcamentosPublicos = makeOrcamentosPublicos({ db, cfg, wallet, hub, fiscal, notaPrestador: deps.notaPrestador }));
   const bling = deps.bling || (deps.bling = makeBling({ db, cfg, cipher, hub, http: cfg.blingHttp }));
+  // Aviso do teto do MEI só para quem trabalha (indica um contador do Realyz).
+  const meiTeto = deps.meiTeto || (deps.meiTeto = makeMeiTeto({ db, fiscal, hub }));
 
   // ── Licitações do PNCP ──
   r.get('/licitacoes', ({ user, query }) => lic.listar(user.id, { cidade: query && query.cidade, q: query && query.q, limite: query && query.limite }));
@@ -68,6 +71,7 @@ export default function licitacoesRoutes(r, deps) {
   if (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT) {
     lic.start();
     bling.start();
+    meiTeto.start();
     const t = setInterval(() => orc.cobrarPendentes(), 6 * 3600000);
     t.unref?.();
   }

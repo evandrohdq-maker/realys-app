@@ -18,6 +18,7 @@
 import { buscarJson as buscarJsonPadrao } from './acervoFontes.js';
 import { fail, newId, now, toReais } from './http.js';
 import { tx } from './db.js';
+import { tetoMei } from './fiscal/impostos.js';
 
 const DIA = 86400000;
 const HORA = 3600000;
@@ -211,8 +212,36 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
       ? db.prepare('SELECT * FROM licitacoes WHERE encerramento > ? ORDER BY encerramento LIMIT 2000').all(t)
       : db.prepare(`SELECT * FROM licitacoes WHERE encerramento > ? AND ibge IN (${ibges.map(() => '?').join(',')}) ORDER BY encerramento LIMIT 2000`).all(t, ...ibges);
     const termos = q ? normal(q).split(/\s+/).filter((w) => w.length >= 3) : [];
+    const mei = dadosMei(userId, rows);
     const itens = rows.filter((r) => (termos.length ? termos.every((w) => r.busca.includes(w)) : true)).slice(0, Math.min(Number(limite) || 60, 200)).map(view);
-    return { plano: planoView(userId), prefs: p, itens, documentos: pago ? DOCUMENTOS_BASICOS : null, atualizadoEm: ultimaLeitura };
+    return { plano: planoView(userId), prefs: p, itens, documentos: pago ? DOCUMENTOS_BASICOS : null, atualizadoEm: ultimaLeitura, mei };
+  }
+
+  // Dados para o MEI decidir se vale virar ME: quantas licitações abertas nas cidades dele passam do teto
+  // anual do MEI (um contrato só já estouraria) e quanto ele já usou do teto pelo Realyz. ME/EPP não recebe.
+  function dadosMei(userId, rows) {
+    const cfgNota = db.prepare('SELECT regime FROM nota_prestador_cfg WHERE owner_id = ?').get(userId);
+    if (cfgNota && cfgNota.regime === 'simples') return null;
+    const trabalha = db.prepare("SELECT 1 FROM perfis_trabalho WHERE owner_id = ? AND status = 'ativo' UNION SELECT 1 FROM companies WHERE owner_id = ?").get(userId, userId);
+    if (!trabalha) return null;
+    const ano = new Date(agora() - 3 * HORA).getUTCFullYear();
+    const teto = tetoMei(ano) * 100;
+    const comValor = rows.filter((r) => r.valor_cents != null);
+    const acima = comValor.filter((r) => r.valor_cents > teto);
+    let usado = null;
+    try {
+      usado = fiscal && fiscal.meiDe ? fiscal.meiDe(userId, ano) : null;
+    } catch (e) {}
+    return {
+      teto: toReais(teto),
+      abertas: rows.length,
+      comValor: comValor.length,
+      acimaDoTeto: acima.length,
+      pctAcima: comValor.length ? Math.round((acima.length / comValor.length) * 100) : 0,
+      somaAcima: toReais(acima.reduce((s, r) => s + r.valor_cents, 0)),
+      usadoPct: usado ? usado.usadoPct : null,
+      recebidoAno: usado ? usado.recebido : null,
+    };
   }
 
   // Cidades que têm licitação aberta (para o seletor do app), com a quantidade.

@@ -17,6 +17,7 @@ import { KeyboardLift } from '../keyboard';
 import { api, serverOn } from '../api';
 import { colors, brl } from '../theme';
 import { Button, Row, Chip } from './ui';
+import { useStore } from '../store';
 
 let abrir = null;
 // Abre a tela de Licitações numa aba: 'abertas' | 'pedidos' | 'meus' | 'orgao' | 'plano'.
@@ -66,6 +67,12 @@ function Licitacoes({ inicial, onClose }) {
   const insets = useSafeAreaInsets();
   const [aba, setAba] = useState(inicial);
   const online = serverOn();
+  const { dispatch } = useStore();
+  // Leva para Serviços › Contador (contadores cadastrados no Realyz).
+  const contador = () => {
+    onClose();
+    setTimeout(() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'servicos', service: 'contador' } }), 250);
+  };
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardLift style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -91,7 +98,7 @@ function Licitacoes({ inicial, onClose }) {
             <Aviso icon="cloud-offline-outline" texto="Licitações e orçamentos funcionam com a conta ligada ao servidor do Realyz. Entre com a sua conta para ver as licitações reais da sua cidade." />
           </ScrollView>
         ) : aba === 'abertas' ? (
-          <Abertas irPlano={() => setAba('plano')} />
+          <Abertas irPlano={() => setAba('plano')} onContador={contador} />
         ) : aba === 'pedidos' ? (
           <Pedidos />
         ) : aba === 'meus' ? (
@@ -183,7 +190,25 @@ function EscolherCidades({ prefs, plano, onSalvo }) {
 }
 
 // ── Aba Licitações (PNCP) ──
-function Abertas({ irPlano }) {
+// Para o MEI, com os dados da cidade dele: quantas licitações abertas passam do teto anual do MEI
+// (um contrato só já estoura) e quanto ele já usou. Indica um contador do Realyz para virar ME.
+function CartaoMei({ mei, onContador }) {
+  if (!mei || !mei.abertas) return null;
+  return (
+    <View style={[s.card, { borderColor: colors.primary, borderWidth: 1.5 }]}>
+      <Text style={s.h2}>É MEI? Veja os números da sua região</Text>
+      <Text style={s.txt}>
+        <Text style={{ fontWeight: '800' }}>{mei.acimaDoTeto}</Text> de {mei.comValor} licitações abertas com valor informado ({mei.pctAcima}%) passam de {brl(mei.teto)}, o teto do MEI para o ano inteiro.
+        {mei.acimaDoTeto ? ` Juntas somam ${brl(mei.somaAcima)}.` : ''}
+      </Text>
+      {mei.usadoPct != null ? <Text style={s.txt}>Você já usou <Text style={{ fontWeight: '800' }}>{Math.round(mei.usadoPct)}%</Text> do seu teto pelo Realyz este ano ({brl(mei.recebidoAno)}).</Text> : null}
+      <Text style={[s.mini, { marginTop: 6 }]}>O MEI pode participar e tem as vantagens de pequena empresa. Mas cada contrato conta no teto: para pegar contratos maiores, ou vários no ano, o caminho mais seguro é virar ME.</Text>
+      <Button small title="Falar com um contador do Realyz" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={onContador} />
+    </View>
+  );
+}
+
+function Abertas({ irPlano, onContador }) {
   const [q, setQ] = useState('');
   const [busca, setBusca] = useState('');
   const [editando, setEditando] = useState(false);
@@ -214,6 +239,7 @@ function Abertas({ irPlano }) {
           <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
         </TouchableOpacity>
       ) : null}
+      <CartaoMei mei={dados.mei} onContador={onContador} />
       {!dados.itens.length ? <Aviso texto={busca ? `Nenhuma licitação aberta com "${busca}".` : 'Nenhuma licitação aberta agora nas suas cidades. Você recebe o aviso quando sair uma.'} /> : null}
       {dados.itens.map((l) => (
         <View key={l.id} style={s.card}>
@@ -342,6 +368,7 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
               <View style={s.total}>
                 <Text style={s.mini}>Valor {brl(base)}{fr ? ` + frete ${brl(fr)}` : ''} + taxa Realyz 5% {brl(taxa)}</Text>
                 <Text style={s.totalTxt}>Total para o órgão: {brl(total)}</Text>
+                {total > 81000 ? <Text style={[s.mini, { color: colors.danger }]}>Se você for MEI: esse valor sozinho passa do teto anual do MEI (R$ 81 mil em 2026). Fale com um contador antes de enviar.</Text> : null}
                 <Text style={s.mini}>No orçamento aparece: "Inclui 5% de taxa da plataforma Realyz". A taxa só é cobrada se você for escolhido e o serviço for concluído.</Text>
               </View>
               <TouchableOpacity onPress={() => setDecl(!decl)} style={[s.opcao, decl && s.opcaoOn]}>

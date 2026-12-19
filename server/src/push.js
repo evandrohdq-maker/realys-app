@@ -89,6 +89,8 @@ export const AVISOS = {
   'orcamento-concluido': (d) => ({ title: 'Serviço concluído pelo órgão', body: short(`${d.titulo}. Emita a nota pelo Realyz.`), go: { licitacoes: 'meus' } }),
   'orcamento-taxa': (d) => ({ title: 'Taxa do Realyz pendente', body: short(d.aviso), go: { tab: 'perfil' } }),
   'orgao-cadastro': (d) => ({ title: d.status === 'aprovado' ? 'Órgão liberado no Realyz ✅' : 'Cadastro do órgão não aprovado', body: short(d.nome), go: { licitacoes: 'orgao' } }),
+  // Teto do MEI (só prestador e loja): indica um contador do Realyz em Serviços.
+  'mei-teto': (d) => ({ title: d.nivel === 'atencao' ? `Você já usou ${Math.round(d.usadoPct || 80)}% do teto do MEI` : 'Teto do MEI ultrapassado', body: short(`${d.aviso || ''} Fale com um contador do Realyz.`, 140), go: { tab: 'servicos', service: 'contador' } }),
   'bling-erro': (d) => ({ title: 'Pedido não foi para o Bling', body: short(`Pedido ${d.orderId}: ${d.erro}`), go: { tab: 'painel' } }),
 };
 

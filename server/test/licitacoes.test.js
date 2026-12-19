@@ -138,6 +138,13 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
   perfil(b.id, '44555666000199', 'Luz Forte');
   perfil(c.id, '77888999000155', 'Volts');
   for (const u of [a, b, c]) await call('PUT', '/licitacoes/prefs', u.accessToken, { cidades: [{ ibge: PF, nome: 'Passo Fundo' }] });
+  // Dados para o MEI: licitações abertas na cidade e quantas passam do teto anual (aqui nenhuma).
+  const meiA = (await call('GET', '/licitacoes', a.accessToken)).data.mei;
+  assert.equal(meiA.abertas, 2);
+  assert.equal(meiA.acimaDoTeto, 0);
+  assert.equal(meiA.teto, 81000);
+  app.db.prepare("UPDATE licitacoes SET valor_cents = 50000000 WHERE id LIKE '%00001/2026'").run();
+  assert.equal((await call('GET', '/licitacoes', a.accessToken)).data.mei.acimaDoTeto, 1);
 
   const ped = (await call('POST', '/orgao/pedidos', sec.accessToken, { titulo: 'Troca de fiação da biblioteca', descricao: 'Trocar a fiação da biblioteca, 40 metros de cabo 2,5 mm', categoria: 'Elétrica', prazoDias: 3 })).data;
   assert.equal(ped.status, 'aberto');
@@ -234,4 +241,16 @@ test('Bling: ligar pelo OAuth, importar produtos com margem e mandar o pedido pa
   const o = app.db.prepare("SELECT rastreio, status FROM orders WHERE id = 'o_drop'").get();
   assert.equal(o.rastreio, 'BR123456789');
   assert.equal(o.status, 'A caminho');
+});
+
+test('Teto do MEI: avisa só quem trabalha, uma vez por nível, indicando contador', async () => {
+  const enviados = [];
+  const { makeMeiTeto } = await import('../src/meiTeto.js');
+  const fiscalFalso = { meiDe: (id) => (id === app.db.prepare("SELECT owner_id FROM perfis_trabalho LIMIT 1").get().owner_id ? { nivel: 'atencao', usadoPct: 83, aviso: 'Já usou 80% do teto do MEI deste ano.' } : { nivel: 'ok' }) };
+  const m = makeMeiTeto({ db: app.db, fiscal: fiscalFalso, hub: { send: (u, t, d) => enviados.push({ u, t, d }) } });
+  assert.equal(m.avisar(), 1);
+  assert.equal(enviados[0].t, 'mei-teto');
+  assert.equal(m.avisar(), 0); // não repete o mesmo nível no ano
+  const { AVISOS } = await import('../src/push.js');
+  assert.deepEqual(AVISOS['mei-teto'](enviados[0].d).go, { tab: 'servicos', service: 'contador' });
 });
