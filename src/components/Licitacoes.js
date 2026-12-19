@@ -40,54 +40,29 @@ export function AdicionalLicitacoes() {
   };
   useEffect(() => { if (serverOn()) carregar(); }, []);
   if (!c || !p) return null;
-  const fazer = (titulo, texto, fn) =>
-    Alert.alert(titulo, texto, [
+  const fazer = (titulo, fn) =>
+    Alert.alert(titulo, '', [
       { text: 'Voltar', style: 'cancel' },
       { text: 'Confirmar', onPress: () => { setBusy(true); fn().then(carregar).catch((e) => Alert.alert(titulo, e.message)).finally(() => setBusy(false)); } },
     ]);
   const anual = c.plano === 'anual';
-  const total = anual ? c.totalAnual : c.totalMensal;
+  const valor = c.temPlanoLoja ? `${brl(anual ? c.totalAnual : c.totalMensal)}${anual ? '/ano' : '/mês'}` : `${brl(p.preco)}/mês`;
   return (
     <View style={[s.cadeado, { borderStyle: 'solid', marginTop: 12 }]}>
       <Row>
         <Ionicons name="business-outline" size={18} color={colors.primaryDark} />
-        <Text style={[s.txt, { fontWeight: '800', marginLeft: 6, flex: 1 }]}>{c.temPlanoLoja ? 'Plano Combo · Loja + Licitações' : 'Licitações para a sua loja'}</Text>
+        <Text style={[s.txt, { fontWeight: '800', marginLeft: 6, flex: 1 }]}>{c.temPlanoLoja ? 'Plano Combo · Loja + Licitações' : 'Licitações'}</Text>
+        <Text style={[s.txt, { fontWeight: '800' }]}>{valor}</Text>
       </Row>
-      <Text style={[s.mini, { marginTop: 4 }]}>Venda para escolas, prefeituras e órgãos: veja os pedidos completos dos órgãos no Realyz e mande orçamento, com aviso na hora de cada pedido novo.</Text>
-      {c.temPlanoLoja ? (
-        <>
-          <Text style={[s.txt, { marginTop: 6 }]}>
-            {anual ? `Plano anual ${brl(c.lojaAnual)} + Licitações ${brl(c.licitacoesMes * 12)} − ${brl(c.descontoMes)} = ` : `Plano da loja ${brl(c.lojaMensal)} + Licitações ${brl(c.licitacoesMes)} − ${brl(c.descontoMes)} = `}
-            <Text style={{ fontWeight: '800' }}>{brl(total)}{anual ? ' por ano' : ' por mês'}</Text>
-          </Text>
-          {c.ativo ? (
-            <>
-              <Text style={[s.txt, { color: colors.success, marginTop: 6 }]}>✅ Combo ligado: uma cobrança só, junto com o plano da loja.</Text>
-              <Row style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                <Button small title="Ver os pedidos dos órgãos" onPress={() => abrirLicitacoes('pedidos')} />
-                <Button small variant="light" title="Desligar o combo" disabled={busy} onPress={() => fazer('Desligar o combo?', 'As Licitações continuam até o vencimento já pago. Depois, a cobrança volta a ser só a do plano da loja.', () => api('DELETE', '/licitacoes/combo'))} />
-              </Row>
-            </>
-          ) : (
-            <Row style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-              <Button small title="Ligar o Plano Combo" disabled={busy} onPress={() => fazer('Ligar o Plano Combo?', `Agora é cobrada só a parte das Licitações até o vencimento do plano da loja, pela carteira. Depois, uma cobrança só de ${brl(total)}${anual ? ' por ano' : ' por mês'}.`, () => api('POST', '/licitacoes/combo'))} />
-              <Button small variant="light" title="Ver a prévia" onPress={() => abrirLicitacoes('pedidos')} />
-            </Row>
-          )}
-        </>
-      ) : p.ativo ? (
-        <>
-          <Text style={[s.txt, { color: colors.success, marginTop: 6 }]}>✅ Plano Licitante ativo até {dia(p.ate)}</Text>
-          <Text style={s.mini}>Quando escolher o plano da loja, junte os dois no Plano Combo e pague {brl(c.descontoMes)} a menos.</Text>
-        </>
+      {c.ativo || (!c.temPlanoLoja && p.ativo) ? (
+        <Row style={{ gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Text style={[s.txt, { color: colors.success }]}>✅ Ativo</Text>
+          <Button small title="Ver os pedidos dos órgãos" onPress={() => abrirLicitacoes('pedidos')} />
+          {c.ativo ? <Button small variant="light" title="Desligar" disabled={busy} onPress={() => fazer('Desligar o combo?', () => api('DELETE', '/licitacoes/combo'))} /> : null}
+        </Row>
       ) : (
-        <>
-          <Text style={[s.mini, { marginTop: 4 }]}>Plano Licitante: {brl(p.preco)} por mês. Com o plano da loja, vira Plano Combo: {brl(c.totalMensal)} por mês pelos dois ({brl(c.descontoMes)} a menos).</Text>
-          <Row style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-            <Button small title={`Assinar Licitações (${brl(p.preco)}/mês)`} disabled={busy} onPress={() => fazer('Assinar o plano Licitante?', `${brl(p.preco)} por mês, pagos com o saldo da carteira. Renova sozinho; cancele quando quiser.`, () => api('POST', '/licitacoes/plano'))} />
-            <Button small variant="light" title="Ver a prévia" onPress={() => abrirLicitacoes('pedidos')} />
-          </Row>
-        </>
+        <Button small title={c.temPlanoLoja ? 'Ativar o combo' : 'Assinar'} disabled={busy} style={{ marginTop: 8, alignSelf: 'flex-start' }}
+          onPress={() => (c.temPlanoLoja ? fazer(`Ativar o Plano Combo por ${valor}?`, () => api('POST', '/licitacoes/combo')) : fazer(`Assinar Licitações por ${valor}?`, () => api('POST', '/licitacoes/plano')))} />
       )}
     </View>
   );
@@ -1353,7 +1328,7 @@ function Plano() {
         <Text style={s.h2}>⭐ Plano {dados.nome}</Text>
         <Text style={s.obj}>{brl(dados.preco)}/mês</Text>
         {dados.inclui.map((x) => <Text key={x} style={s.txt}>✓ {x}</Text>)}
-        <Text style={[s.mini, { marginTop: 8 }]}>Sem o plano, você vê as licitações do governo e uma prévia dos pedidos dos órgãos, mas não participa. Loja ou distribuidora: no Plano Combo, o plano da loja e as Licitações saem R$ 5 mais baratos juntos.</Text>
+        <Text style={[s.mini, { marginTop: 8 }]}>Sem o plano, você vê as licitações do governo e uma prévia dos pedidos dos órgãos, mas não participa.</Text>
         {dados.ativo ? (
           <>
             <Text style={[s.txt, { color: colors.success, marginTop: 10 }]}>{dados.combo ? 'Incluído no seu Plano Combo da loja' : dados.renova ? `Ativo até ${dia(dados.ate)}` : `Vale até ${dia(dados.ate)} (sem renovar)`}</Text>
