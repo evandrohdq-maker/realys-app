@@ -1,9 +1,9 @@
 // Termo de adesão do Realyz (texto igual ao do servidor: server/src/termos.js). Gerado a partir dele.
-export const TERMO_ADESAO_VERSAO = "2026-12-adesao-v26";
+export const TERMO_ADESAO_VERSAO = "2026-12-adesao-v27";
 export const TERMO_ADESAO = {
-  "versao": "2026-12-adesao-v26",
+  "versao": "2026-12-adesao-v27",
   "titulo": "Termo de Adesão ao aplicativo Realyz",
-  "atualizado": "13 de dezembro de 2026",
+  "atualizado": "19 de dezembro de 2026",
   "itens": [
     {
       "titulo": "1. Objeto",
@@ -118,6 +118,10 @@ export const TERMO_ADESAO = {
       "texto": "Quem quiser se apresentar no Realyz com uma profissão regulamentada precisa cadastrar a carteira dela (por exemplo, OAB para advogados, CRM para médicos, carteira funcional para policiais e bombeiros), que é conferida pela equipe do Realyz antes de ser aprovada. Para isso o Realyz confere: (a) o registro no conselho, por consulta automática quando disponível (positivo ou negativo na hora) ou pela equipe; (b) se o nome no conselho e na carteira é o mesmo da conta; (c) se o rosto da foto da carteira é o mesmo do cadastro biométrico (a foto é comparada e descartada); e (d) para servidores públicos, o e-mail institucional do órgão, por código, ou a confirmação direta com o órgão. Usar profissão ou carteira falsa leva ao encerramento da conta e é crime. O cadastro é opcional. O profissional pode pedir sigilo: a profissão não aparece no perfil público e os atendimentos ficam registrados só dentro do Realyz; para servidores públicos, o sigilo vem ligado. Servidores públicos não prestam serviço para o Realyz e não têm vínculo com a plataforma; se escolherem atender alguém pelo Realyz, o atendimento é gratuito e sem taxa do Realyz. Depois de aprovado, o profissional pode ativar o recebimento de casos (denúncias, pedidos de socorro e emergências da sua área) para analisar e decidir se quer acompanhar. Nesses casos, o nome de quem pediu não é mostrado, a denúncia anônima continua anônima e a localização exata só aparece em perigo ou emergência. Enquanto não houver convênio com o governo, esse é um canal entre o profissional e o cliente, que não substitui os canais oficiais."
     },
     {
+      "titulo": "25-C. Licitações e orçamentos para órgãos públicos",
+      "texto": "Na área de Licitações, o Realyz mostra licitações abertas lidas do Portal Nacional de Contratações Públicas (PNCP) e recebe pedidos de orçamento de órgãos públicos e de entidades que usam verba pública (como caixas escolares), cadastrados e conferidos pelo Realyz. Ao prestar serviço ou fornecer pelo Realyz, e ao solicitar orçamentos como órgão, você aceita estas regras: (a) o orçamento é preenchido dentro do Realyz, com o CNPJ da sua empresa, uma vez por pedido, e não pode ser mudado depois de enviado; (b) a cada orçamento são somados 5% de taxa da plataforma Realyz sobre o valor e o frete, escritos no próprio orçamento (\"Inclui 5% de taxa da plataforma Realyz\"); o valor que vale na pesquisa de preços é o total; (c) a taxa só é devida se o órgão escolher o seu orçamento e marcar o serviço como concluído, e é descontada do saldo da sua carteira Realyz; sem saldo, fica pendente, e você não pode mandar novos orçamentos até quitá-la; fechar com o órgão por fora um pedido recebido pelo Realyz não tira a taxa; (d) antes de começar o orçamento, o Realyz mostra os documentos que o órgão pede; você só envia com os documentos em dia na sua pasta de documentos e, ao enviar, autoriza o Realyz a entregar cópia deles somente a esse órgão, junto com o orçamento e a consolidação da pesquisa de preços; (e) você declara que o orçamento é seu, feito sem combinar preço com outras empresas, e que os documentos são verdadeiros: o Realyz mostra o código de autenticidade, mas não garante o documento, que é de responsabilidade da empresa; orçamento combinado ou documento falso levam ao encerramento da conta e podem ser crime; (f) os pedidos dos órgãos chegam a todos os prestadores e fornecedores da cidade ao mesmo tempo, com ou sem plano pago, e os valores ficam fechados até o prazo acabar; (g) o Realyz não substitui a publicação oficial das contratações nem o sistema do órgão nas licitações, em que a proposta é enviada pela própria empresa; e (h) o plano Licitante (aviso na hora de licitações em mais cidades) é opcional e renovado pela carteira, e pode ser cancelado quando quiser."
+    },
+    {
       "titulo": "26. A Lotus, assistente do Realyz",
       "texto": "A Lotus é a inteligência artificial do Realyz. Ela segue regras fixas: (a) nunca age sozinha: só responde quando é chamada e só faz o que você pediu, dentro dos serviços oferecidos pelo Realyz; (b) nunca contrata, agenda, compra ou chama um serviço sem a sua confirmação, pelo botão na tela ou, para quem cadastrou a voz do dono (item 5), respondendo as duas perguntas de confirmação com a própria voz; (c) nunca movimenta dinheiro sem a sua autorização: não paga, não transfere, não saca e não usa pontos sozinha; (d) nunca envia mensagens a ninguém por conta própria e nunca entra nas conversas entre pessoas; (e) nunca lê nem usa conversas privadas, chamadas, dados do Date, carteira ou pedidos de outras pessoas, e só aprende com o que é público no Realyz; (f) nunca interfere nas relações humanas: não incentiva brigas, traições, mentiras, discriminação, racismo ou qualquer conduta de mau caráter; e (g) nunca ajuda a publicar nudez, pornografia ou conteúdo sexual envolvendo crianças ou adolescentes. As respostas da Lotus são informativas, podem conter erros e não substituem a orientação de um profissional; confira antes de decidir."
     },
@@ -143,6 +147,7 @@ export const TERMO_ADESAO = {
     }
   ]
 };
+
 export const TERMO_EMPRESA_VERSAO = "2026-11-empresa-v6";
 export const TERMO_EMPRESA = {
   "versao": "2026-11-empresa-v6",

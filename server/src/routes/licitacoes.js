@@ -1,7 +1,9 @@
 // Rotas de Licitações (PNCP), pedidos de orçamento de órgãos públicos e Bling (dropshipping).
+import { existsSync, statSync, createReadStream } from 'node:fs';
+import { join } from 'node:path';
 import { fail } from '../http.js';
 import { makeLicitacoes, DOCUMENTOS_BASICOS } from '../licitacoes.js';
-import { makeOrcamentosPublicos, CATEGORIAS_ORCAMENTO, TAXA_ORCAMENTO_PCT } from '../orcamentosPublicos.js';
+import { makeOrcamentosPublicos, CATEGORIAS_ORCAMENTO, TAXA_ORCAMENTO_PCT, TIPOS_DOC } from '../orcamentosPublicos.js';
 import { makeBling } from '../bling.js';
 import { makeMeiTeto } from '../meiTeto.js';
 
@@ -28,7 +30,7 @@ export default function licitacoesRoutes(r, deps) {
   r.post('/admin/licitacoes/atualizar', () => lic.atualizar(), { auth: 'admin' });
 
   // ── Órgão público ──
-  r.get('/orgao', ({ user }) => ({ orgao: orc.orgaoDe(user.id), categorias: CATEGORIAS_ORCAMENTO, taxaPct: TAXA_ORCAMENTO_PCT }));
+  r.get('/orgao', ({ user }) => ({ orgao: orc.orgaoDe(user.id), categorias: CATEGORIAS_ORCAMENTO, taxaPct: TAXA_ORCAMENTO_PCT, tiposDocumento: Object.entries(TIPOS_DOC).map(([tipo, t]) => ({ tipo, nome: t.nome })) }));
   r.post('/orgao', ({ user, body }) => orc.cadastrarOrgao(user, body || {}));
   r.get('/orgao/pedidos', ({ user }) => orc.meusPedidos(user));
   r.post('/orgao/pedidos', ({ user, body }) => orc.criarPedido(user, body || {}));
@@ -37,6 +39,29 @@ export default function licitacoesRoutes(r, deps) {
   r.post('/orgao/pedidos/:id/concluir', ({ user, params }) => orc.concluir(user, params.id));
   r.post('/orgao/pedidos/:id/cancelar', ({ user, params }) => orc.cancelarPedido(user, params.id));
   r.get('/orgao/pedidos/:id/consolidacao', ({ user, params }) => orc.consolidacao(user, params.id));
+  // Documento de uma empresa, para o órgão (só depois do prazo).
+  const enviarArquivo = (res, a) => {
+    const file = join(cfg.dataDir, 'media', a.mediaId);
+    if (!existsSync(file)) fail(404, 'Arquivo não encontrado.');
+    res.writeHead(200, { 'Content-Type': a.mime, 'Content-Length': statSync(file).size, 'Content-Disposition': `attachment; filename="${a.nome}"`, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+    createReadStream(file).pipe(res);
+  };
+  r.get('/orgao/pedidos/:id/orcamentos/:oid/documentos/:tipo', ({ user, params, res }) => enviarArquivo(res, orc.arquivoParaOrgao(user, params.id, params.oid, params.tipo)));
+  // Conferência pública do PDF da pesquisa de preços (QR Code do PDF).
+  r.get('/v/orc/:codigo', ({ params, res }) => {
+    const c = orc.conferir(params.codigo);
+    const dt = (t) => (t ? new Date(t).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '');
+    const corpo = !c
+      ? '<p>⚠️ Código não encontrado. Confira se digitou certo.</p>'
+      : `<p>${c.confere ? '✅ Confere: os orçamentos e documentos são os mesmos registrados no Realyz.' : '⚠️ Não confere: algo mudou depois do registro. Fale com o Realyz.'}</p>
+<h2>${esc(c.titulo)}</h2><p class="m">${esc(c.orgao && c.orgao.nome)} · CNPJ ${esc(c.orgao && c.orgao.cnpj)} · publicado em ${dt(c.publicadoEm)} · prazo ${dt(c.prazo)}</p>
+${c.orcamentos.map((o) => `<div class="o"><b>${esc(o.empresa)}</b> · CNPJ ${esc(o.cnpj)}${o.escolhido ? ' · <b>ESCOLHIDO</b>' : ''}<br>Total R$ ${o.total.toFixed(2).replace('.', ',')} · enviado em ${dt(o.enviadoEm)}<br><span class="m">${o.documentos.map((d) => `${esc(d.nome)}${d.validade ? ` (válida até ${esc(d.validade.split('-').reverse().join('/'))})` : ''}${d.codigo ? ` · código ${esc(d.codigo)}` : ''}`).join('<br>')}</span></div>`).join('')}`;
+    const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Realyz · conferência</title>
+<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:28px 18px;color:#1b1b1f;background:#fbf8f1}h1{color:#b07a0c}h2{font-size:18px}.m{color:#7a7468;font-size:13px}.o{background:#fff;border-radius:12px;padding:12px;margin:10px 0}</style>
+<body><h1>Realyz · conferência da pesquisa de preços</h1>${corpo}<p class="m">Realyz · Pessoas reais. Negócios reais.</p></body></html>`;
+    res.writeHead(c ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+    res.end(html);
+  }, { auth: false });
   r.get('/admin/orgaos', () => orc.pendentesAdmin(), { auth: 'admin' });
   r.post('/admin/orgaos/:id/aprovar', ({ params }) => orc.decidirOrgao(params.id, true), { auth: 'admin' });
   r.post('/admin/orgaos/:id/recusar', ({ params }) => orc.decidirOrgao(params.id, false), { auth: 'admin' });
@@ -46,6 +71,12 @@ export default function licitacoesRoutes(r, deps) {
   r.get('/orcamentos-publicos/simular', ({ query }) => orc.simular(query && query.valor, query && query.frete));
   r.post('/orcamentos-publicos/:id/orcar', ({ user, params, body }) => orc.enviarOrcamento(user, params.id, body || {}));
   r.get('/orcamentos-publicos/meus', ({ user }) => orc.meusOrcamentos(user));
+  r.get('/orcamentos-publicos/:id/preparar', ({ user, params }) => orc.preparar(user, params.id));
+  // Pasta de documentos (certidões, cartão CNPJ...).
+  r.get('/trabalho/documentos', ({ user }) => orc.meusDocs(user));
+  r.put('/trabalho/documentos/:tipo', ({ user, params, body }) => orc.salvarDoc(user, params.tipo, body || {}));
+  r.delete('/trabalho/documentos/:tipo', ({ user, params }) => orc.apagarDoc(user, params.tipo));
+  r.get('/trabalho/documentos/:tipo/arquivo', ({ user, params, res }) => enviarArquivo(res, orc.arquivoMeu(user, params.tipo)));
   r.post('/orcamentos-publicos/meus/:id/nota', ({ user, params, body }) => orc.emitirNota(user, params.id, body || {}));
 
   // ── Bling (loja) ──

@@ -8,13 +8,17 @@
 //  - Órgão: a escola, a prefeitura ou o caixa escolar cadastra o CNPJ, publica o pedido, escolhe e baixa a
 //    consolidação da pesquisa de preços em PDF.
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, Linking, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, Linking, ActivityIndicator, Platform } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Print from 'expo-print';
 import { Text, TextInput } from '../responsive';
 import { KeyboardLift } from '../keyboard';
-import { api, serverOn } from '../api';
+import { api, serverOn, uploadMedia, authToken, API_URL } from '../api';
+import { abrirArquivoProtegido } from '../abrirArquivo';
+import { qrSvg } from '../compartilhar';
 import { colors, brl } from '../theme';
 import { Button, Row, Chip } from './ui';
 import { useStore } from '../store';
@@ -32,6 +36,18 @@ export function LicitacoesHost() {
   }, []);
   if (!aba) return null;
   return <Licitacoes inicial={aba} onClose={() => setAba(null)} />;
+}
+
+// Selo do órgão: Gov verificado (órgão público) ou Verba pública verificada (caixa escolar, CPM...).
+export function SeloGov({ selo, style }) {
+  if (!selo) return null;
+  const gov = selo === 'gov';
+  return (
+    <View style={[s.selo, style]}>
+      <Ionicons name={gov ? 'shield-checkmark' : 'ribbon-outline'} size={13} color={colors.primaryDark} />
+      <Text style={s.seloTxt}>{gov ? 'Gov verificado' : 'Verba pública verificada'}</Text>
+    </View>
+  );
 }
 
 // Botão dos painéis do prestador e do fornecedor: abre Licitações e os pedidos dos órgãos.
@@ -100,7 +116,7 @@ function Licitacoes({ inicial, onClose }) {
         ) : aba === 'abertas' ? (
           <Abertas irPlano={() => setAba('plano')} onContador={contador} />
         ) : aba === 'pedidos' ? (
-          <Pedidos />
+          <Pedidos irPasta={() => setAba('meus')} />
         ) : aba === 'meus' ? (
           <Meus />
         ) : aba === 'orgao' ? (
@@ -271,9 +287,54 @@ function Abertas({ irPlano, onContador }) {
 }
 
 // ── Aba Pedidos (órgãos pedindo orçamento pelo Realyz) ──
-function Pedidos() {
+// Antes de começar o orçamento: documentos que o órgão pede (em dia ou faltando) e a regra dos 5%.
+function Preparar({ pedido, onClose, onComecar, onPasta }) {
+  const insets = useSafeAreaInsets();
+  const { dados } = useCarregar(() => api('GET', `/orcamentos-publicos/${pedido.id}/preparar`), [pedido.id]);
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={s.fundo}>
+        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
+        <View style={[s.folha, { paddingBottom: 16 + insets.bottom }]}>
+          <Row>
+            <Text style={s.h2} numberOfLines={2}>Antes de começar · {pedido.titulo}</Text>
+            <TouchableOpacity onPress={onClose} style={{ marginLeft: 'auto', padding: 4 }} accessibilityLabel="Fechar"><Ionicons name="close" size={22} color={colors.muted} /></TouchableOpacity>
+          </Row>
+          {!dados ? <ActivityIndicator color={colors.primaryDark} style={{ margin: 20 }} /> : (
+            <ScrollView style={{ maxHeight: 520 }}>
+              <Text style={s.label}>{dados.documentos.length ? 'Documentos que o órgão pede' : 'O órgão não pediu documentos.'}</Text>
+              {dados.documentos.map((d) => (
+                <View key={d.tipo} style={s.docLinha}>
+                  <Ionicons name={d.valido ? 'checkmark-circle' : 'close-circle'} size={18} color={d.valido ? colors.success : colors.danger} />
+                  <View style={{ flex: 1, marginLeft: 8 }}>
+                    <Text style={s.txt}>{d.nome}</Text>
+                    <Text style={s.mini}>{d.valido ? (d.validade ? `Em dia até ${dataBR(d.validade)}` : 'Na sua pasta') : d.enviado ? 'Vencida: envie uma nova' : `Falta · ${d.onde}`}</Text>
+                  </View>
+                </View>
+              ))}
+              <View style={s.total}>
+                <Text style={s.txt}>{dados.regra}</Text>
+              </View>
+              {dados.podeComecar ? (
+                <Button title="Começar orçamento" onPress={onComecar} style={{ marginTop: 12 }} />
+              ) : (
+                <>
+                  <Text style={[s.mini, { color: colors.danger, marginTop: 10 }]}>{dados.faltam ? `Faltam ${dados.faltam} documento(s) em dia para orçar.` : 'Crie o seu perfil de trabalho com CNPJ para orçar.'}</Text>
+                  {dados.faltam ? <Button title="Ir para a pasta de documentos" onPress={onPasta} style={{ marginTop: 10 }} /> : null}
+                </>
+              )}
+            </ScrollView>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function Pedidos({ irPasta }) {
   const { dados, erro, busy, rodar } = useCarregar(() => api('GET', '/orcamentos-publicos'));
   const [orcando, setOrcando] = useState(null);
+  const [preparando, setPreparando] = useState(null);
   if (busy && !dados) return <ActivityIndicator color={colors.primaryDark} style={{ marginTop: 30 }} />;
   if (erro) return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="alert-circle-outline" texto={erro.message} /></ScrollView>;
   if (!dados) return null;
@@ -289,16 +350,21 @@ function Pedidos() {
             <Text style={[s.mini, { marginLeft: 'auto', color: colors.primaryDark, fontWeight: '700' }]}>{falta(p.prazo)}</Text>
           </Row>
           <Text style={s.obj}>{p.titulo}</Text>
-          <Text style={s.mini}>{p.orgao ? p.orgao.nome : ''} · {p.cidade}</Text>
+          <Row style={{ flexWrap: 'wrap' }}>
+            <Text style={s.mini}>{p.orgao ? p.orgao.nome : ''} · {p.cidade}</Text>
+            <SeloGov selo={p.orgao && p.orgao.selo} style={{ marginLeft: 6 }} />
+          </Row>
           <Text style={s.txt}>{p.descricao}</Text>
           {p.itens.map((i, k) => <Text key={k} style={s.mini}>• {i.quantidade} {i.unidade} · {i.descricao}</Text>)}
+          {p.documentos && p.documentos.length ? <Text style={s.mini}>📁 Pede: {p.documentos.map((d) => d.nome).join(' · ')}</Text> : null}
           {p.meuOrcamento ? (
             <Text style={[s.txt, { color: colors.success, marginTop: 6 }]}>✅ Você orçou {brl(p.meuOrcamento.total)}. {p.meuOrcamento.avisoTaxa}.</Text>
           ) : dados.podeOrcar ? (
-            <Button small title="Mandar orçamento" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => setOrcando(p)} />
+            <Button small title="Mandar orçamento" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => setPreparando(p)} />
           ) : null}
         </View>
       ))}
+      {preparando ? <Preparar pedido={preparando} onClose={() => setPreparando(null)} onComecar={() => (setOrcando(preparando), setPreparando(null))} onPasta={() => (setPreparando(null), irPasta())} /> : null}
       {orcando ? <Orcar pedido={orcando} cnpjs={dados.cnpjs} onClose={() => setOrcando(null)} onEnviado={() => (setOrcando(null), rodar())} /> : null}
     </ScrollView>
   );
@@ -313,6 +379,8 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
   const [obs, setObs] = useState('');
   const [cnpj, setCnpj] = useState(cnpjs[0] ? cnpjs[0].cnpj : '');
   const [decl, setDecl] = useState(false);
+  const [autorizo, setAutorizo] = useState(false);
+  const docs = pedido.documentos || [];
   const [busy, setBusy] = useState(false);
   const base = num(valor) || 0;
   const fr = num(frete) || 0;
@@ -322,6 +390,7 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
     if (!(base >= 1)) return Alert.alert('Valor', 'Digite o valor do serviço ou dos produtos (sem a taxa do Realyz).');
     if (!prazo.trim()) return Alert.alert('Prazo', 'Diga em quanto tempo entrega ou executa (ex.: 5 dias úteis).');
     if (!decl) return Alert.alert('Declaração', 'Marque a declaração antes de enviar.');
+    if (docs.length && !autorizo) return Alert.alert('Documentos', 'Autorize o envio dos seus documentos a este órgão.');
     Alert.alert('Enviar orçamento?', `Total para o órgão: ${brl(total)} (inclui ${brl(taxa)} de taxa do Realyz). Depois de enviado, o orçamento não muda.`, [
       { text: 'Voltar', style: 'cancel' },
       {
@@ -329,7 +398,7 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
         onPress: async () => {
           setBusy(true);
           try {
-            await api('POST', `/orcamentos-publicos/${pedido.id}/orcar`, { cnpj, valor: base, frete: fr, prazoEntrega: prazo, validadeDias: Number(validade) || 30, observacao: obs, declaracao: true });
+            await api('POST', `/orcamentos-publicos/${pedido.id}/orcar`, { cnpj, valor: base, frete: fr, prazoEntrega: prazo, validadeDias: Number(validade) || 30, observacao: obs, declaracao: true, autorizoDocs: autorizo });
             Alert.alert('Orçamento enviado ✅', 'O órgão vê os orçamentos quando o prazo acabar. Você recebe o aviso do resultado.');
             onEnviado();
           } catch (e) {
@@ -375,12 +444,90 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
                 <Ionicons name={decl ? 'checkbox' : 'square-outline'} size={18} color={colors.primaryDark} />
                 <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Declaro que este orçamento é da minha empresa, feito sem combinar preço com outras empresas.</Text>
               </TouchableOpacity>
+              {docs.length ? (
+                <TouchableOpacity onPress={() => setAutorizo(!autorizo)} style={[s.opcao, autorizo && s.opcaoOn]}>
+                  <Ionicons name={autorizo ? 'checkbox' : 'square-outline'} size={18} color={colors.primaryDark} />
+                  <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Autorizo o Realyz a entregar a este órgão os documentos pedidos ({docs.map((d) => d.nome).join(', ')}).</Text>
+                </TouchableOpacity>
+              ) : null}
               <Button title={busy ? 'Enviando…' : 'Enviar orçamento'} disabled={busy} onPress={enviar} style={{ marginTop: 12 }} />
             </ScrollView>
           </View>
         </View>
       </KeyboardLift>
     </Modal>
+  );
+}
+
+// ── Pasta de documentos (certidões, cartão CNPJ...) ──
+const dataBR = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
+const dataISO = (br) => {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(br || '').trim());
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+};
+function PastaDocumentos() {
+  const { dados, rodar } = useCarregar(() => api('GET', '/trabalho/documentos'));
+  const [editando, setEditando] = useState(null);
+  const [validade, setValidade] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!dados) return <ActivityIndicator color={colors.primaryDark} style={{ margin: 12 }} />;
+  const abrir = (d) => {
+    setEditando(d);
+    setValidade(dataBR(d.validade));
+    setCodigo(d.codigo || '');
+  };
+  const enviar = async () => {
+    const d = editando;
+    if (d.pedeValidade && !dataISO(validade)) return Alert.alert('Validade', 'Digite a data de validade da certidão (dd/mm/aaaa).');
+    const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/jpeg', 'image/png'], copyToCacheDirectory: true });
+    if (r.canceled || !r.assets || !r.assets[0]) return;
+    const a = r.assets[0];
+    setBusy(true);
+    try {
+      const url = await uploadMedia(a.uri, a.mimeType || (/\.pdf$/i.test(a.name || '') ? 'application/pdf' : 'image/jpeg'), 'privado');
+      await api('PUT', `/trabalho/documentos/${d.tipo}`, { arquivo: url, validade: d.pedeValidade ? dataISO(validade) : undefined, codigo });
+      setEditando(null);
+      rodar();
+    } catch (e) {
+      Alert.alert('Não foi possível', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={s.card}>
+      <Text style={s.h2}>📁 Pasta de documentos</Text>
+      <Text style={s.mini}>Envie uma vez. Quando um órgão pedir, eles vão junto com o seu orçamento, só para aquele órgão. Avisamos antes de cada certidão vencer.</Text>
+      {dados.map((d) => (
+        <View key={d.tipo} style={s.docLinha}>
+          <Ionicons name={d.valido ? 'checkmark-circle' : d.enviado ? 'alert-circle' : 'ellipse-outline'} size={18} color={d.valido ? colors.success : d.enviado ? colors.danger : colors.muted} />
+          <View style={{ flex: 1, marginLeft: 8 }}>
+            <Text style={s.txt}>{d.nome}</Text>
+            <Text style={s.mini}>{d.enviado ? (d.valido ? (d.validade ? `Válida até ${dataBR(d.validade)}` : 'Enviado') : `Venceu em ${dataBR(d.validade)}: envie uma nova`) : d.onde}</Text>
+          </View>
+          {d.enviado ? <TouchableOpacity onPress={() => abrirArquivoProtegido(d.arquivo, { mime: d.mime, nome: d.mime === 'application/pdf' ? `${d.tipo}.pdf` : `${d.tipo}.jpg` })}><Text style={s.link}>Ver</Text></TouchableOpacity> : null}
+          <TouchableOpacity onPress={() => abrir(d)}><Text style={s.link}>{d.enviado ? 'Trocar' : 'Enviar'}</Text></TouchableOpacity>
+        </View>
+      ))}
+      {editando ? (
+        <View style={s.total}>
+          <Text style={s.h2}>{editando.nome}</Text>
+          {editando.pedeValidade ? (
+            <>
+              <Text style={s.label}>Válida até (está escrito na certidão)</Text>
+              <TextInput value={validade} onChangeText={setValidade} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/aaaa" placeholderTextColor={colors.muted} style={s.input} />
+            </>
+          ) : null}
+          <Text style={s.label}>Código de autenticidade (se tiver)</Text>
+          <TextInput value={codigo} onChangeText={setCodigo} maxLength={80} placeholder="Para o órgão conferir no site oficial" placeholderTextColor={colors.muted} style={s.input} />
+          <Row style={{ gap: 8, marginTop: 10 }}>
+            <Button small title={busy ? 'Enviando…' : 'Escolher arquivo (PDF ou foto)'} disabled={busy} onPress={enviar} />
+            <Button small variant="light" title="Cancelar" onPress={() => setEditando(null)} />
+          </Row>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -401,7 +548,9 @@ function Meus() {
   if (!dados) return null;
   const rotulo = { enviado: 'Aguardando o órgão', vencedor: 'Escolhido 🎉', nao_escolhido: 'Não escolhido' };
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
+    <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+      <PastaDocumentos />
+      <Text style={[s.h2, { marginTop: 6 }]}>Meus orçamentos</Text>
       {!dados.length ? <Aviso texto="Você ainda não mandou orçamento. Os pedidos dos órgãos aparecem na aba Pedidos." /> : null}
       {dados.map((o) => (
         <View key={o.id} style={s.card}>
@@ -425,20 +574,66 @@ function Meus() {
 }
 
 // ── Aba Órgão ──
-const PDF_CSS = 'body{font-family:Helvetica,Arial,sans-serif;color:#14120E;padding:24px}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}table{width:100%;border-collapse:collapse;font-size:11px}td,th{border:1px solid #E6DAC0;padding:6px;text-align:left}th{background:#F7EEDA}.m{color:#5B564B;font-size:11px}';
+const PDF_CSS = '.pg{page-break-before:always}.doc{margin:10px 0}.doc img{max-width:100%;max-height:900px;margin-top:6px;border:1px solid #E6DAC0}body{font-family:Helvetica,Arial,sans-serif;color:#14120E;padding:24px}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}table{width:100%;border-collapse:collapse;font-size:11px}td,th{border:1px solid #E6DAC0;padding:6px;text-align:left}th{background:#F7EEDA}.m{color:#5B564B;font-size:11px}';
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+// Baixa um documento protegido e devolve em base64 (para pôr a foto da certidão dentro do PDF).
+async function base64Protegido(path) {
+  const token = await authToken();
+  if (Platform.OS === 'web') {
+    const r = await fetch(API_URL + path, { headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    return await new Promise((res) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result).split(',')[1] || null);
+      fr.onerror = () => res(null);
+      fr.readAsDataURL(blob);
+    });
+  }
+  const d = await FileSystem.downloadAsync(API_URL + path, `${FileSystem.cacheDirectory}doc-${Date.now()}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (d.status !== 200) return null;
+  return FileSystem.readAsStringAsync(d.uri, { encoding: 'base64' });
+}
+
+// PDF completo para o órgão: consolidação, cada orçamento numa página, os documentos de cada empresa
+// (fotos dentro do PDF; PDFs listados com o código para conferir) e o QR Code de conferência.
 async function pdfConsolidacao(c) {
   const linhas = c.orcamentos.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(o.empresa)}<br><span class="m">CNPJ ${esc(o.cnpj)}</span></td><td>${brl(o.valorBase)}</td><td>${brl(o.frete)}</td><td>${brl(o.taxa)}</td><td><b>${brl(o.total)}</b>${o.menor ? ' (menor)' : ''}</td><td>${esc(o.prazoEntrega)}</td><td>${o.validadeDias} dias</td><td>${diaHora(o.enviadoEm)}</td><td>${o.escolhido ? 'ESCOLHIDO' : ''}${o.alerta ? '<br>⚠ ' + esc(o.alerta) : ''}</td></tr>`).join('');
   const itens = (c.pedido.itens || []).map((i) => `<li>${esc(i.quantidade)} ${esc(i.unidade)} · ${esc(i.descricao)}</li>`).join('');
+  const paginas = [];
+  for (const [i, o] of c.orcamentos.entries()) {
+    const docs = [];
+    for (const d of o.documentos || []) {
+      const info = `<b>${esc(d.nome)}</b>${d.validade ? ` · válida até ${dataBR(d.validade)}` : ''}${d.codigo ? ` · código de autenticidade ${esc(d.codigo)}` : ''}`;
+      if (/^image\//.test(d.mime)) {
+        const b64 = await base64Protegido(d.arquivo).catch(() => null);
+        docs.push(`<div class="doc">${info}${b64 ? `<br><img src="data:${d.mime};base64,${b64}">` : '<br><span class="m">(abra no app para ver)</span>'}</div>`);
+      } else {
+        docs.push(`<div class="doc">${info}<br><span class="m">Arquivo PDF anexado no Realyz: abra no app, na tela do pedido, para ver e imprimir.</span></div>`);
+      }
+    }
+    paginas.push(`<div class="pg"><h2>Orçamento ${i + 1} · ${esc(o.empresa)}</h2>
+<div>CNPJ ${esc(o.cnpj)} · enviado em ${diaHora(o.enviadoEm)}${o.escolhido ? ' · <b>ESCOLHIDO</b>' : ''}</div>
+<table><tr><th>Valor</th><th>Frete</th><th>Taxa da plataforma Realyz (5%)</th><th>Total</th></tr><tr><td>${brl(o.valorBase)}</td><td>${brl(o.frete)}</td><td>${brl(o.taxa)}</td><td><b>${brl(o.total)}</b></td></tr></table>
+<div>Prazo de entrega ou execução: ${esc(o.prazoEntrega)} · validade da proposta: ${o.validadeDias} dias</div>
+${o.observacao ? `<div>Observação: ${esc(o.observacao)}</div>` : ''}
+<div class="m">Inclui 5% de taxa da plataforma Realyz. A empresa declarou que o orçamento é dela, sem combinação de preço com outras empresas.</div>
+${docs.length ? `<h2>Documentos da empresa</h2>${docs.join('')}` : ''}</div>`);
+  }
+  const qr = c.linkConferencia ? qrSvg(c.linkConferencia, 110) : '';
   const html = `<html><head><meta charset="utf-8"><style>${PDF_CSS}</style></head><body>
-<h1>${esc(c.titulo)}</h1><div class="m">${esc(c.orgao && c.orgao.nome)} · CNPJ ${esc(c.orgao && c.orgao.cnpj)}</div>
+<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h1>${esc(c.titulo)}</h1><div class="m">${esc(c.orgao && c.orgao.nome)} · CNPJ ${esc(c.orgao && c.orgao.cnpj)}</div></div>
+<div style="text-align:center">${qr}<div class="m">Conferir: ${esc(c.codigo || '')}</div></div></div>
 <h2>Objeto</h2><div><b>${esc(c.pedido.titulo)}</b> (${esc(c.pedido.categoria)})</div><div>${esc(c.pedido.descricao)}</div>${itens ? `<ul>${itens}</ul>` : ''}
 <div class="m">Pedido publicado em ${diaHora(c.pedido.publicadoEm)} · prazo para orçamentos até ${diaHora(c.pedido.prazo)}</div>
 <h2>Orçamentos recebidos (${c.orcamentos.length})</h2>
 <table><tr><th>#</th><th>Empresa</th><th>Valor</th><th>Frete</th><th>Taxa Realyz</th><th>Total</th><th>Prazo</th><th>Validade</th><th>Enviado em</th><th>Situação</th></tr>${linhas}</table>
 ${c.escolha ? `<h2>Justificativa da escolha</h2><div>${esc(c.escolha.motivo)}</div>` : ''}
-<p class="m">${esc(c.observacao)}</p><p class="m">Gerado pelo Realyz em ${diaHora(c.geradoEm)}.</p>
-<p style="margin-top:40px">______________________________________<br>Responsável</p></body></html>`;
+<p class="m">${esc(c.observacao)}</p>
+<p class="m">Para conferir que nada mudou depois do envio, aponte a câmera para o QR Code ou abra ${esc(c.linkConferencia || '')}.</p>
+<p style="margin-top:40px">______________________________________<br>Responsável</p>
+${paginas.join('')}
+<p class="m">Gerado pelo Realyz em ${diaHora(c.geradoEm)}.</p></body></html>`;
   await Print.printAsync({ html });
 }
 
@@ -485,7 +680,10 @@ function Orgao() {
   if (o.status === 'pendente') return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="time-outline" texto={`${o.nome}: cadastro em análise pelo Realyz. Você recebe o aviso quando for liberado.`} /></ScrollView>;
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-      <Text style={s.h2}>{o.nome}</Text>
+      <Row style={{ flexWrap: 'wrap' }}>
+        <Text style={s.h2}>{o.nome}</Text>
+        <SeloGov selo={o.selo} style={{ marginLeft: 6 }} />
+      </Row>
       <Text style={s.mini}>{o.cidade} · {o.responsavel} ({o.cargo})</Text>
       <Button title="+ Novo pedido de orçamento" onPress={() => setNovo(true)} style={{ marginVertical: 12 }} />
       {!dados.pedidos.length ? <Aviso texto="Nenhum pedido ainda. Descreva o que precisa (sem marca) e os prestadores da cidade mandam os orçamentos." /> : null}
@@ -499,24 +697,25 @@ function Orgao() {
           <Text style={s.mini}>Prazo {diaHora(p.prazo)}</Text>
         </TouchableOpacity>
       ))}
-      {novo ? <NovoPedido categorias={dados.categorias} onClose={() => setNovo(false)} onCriado={() => (setNovo(false), rodar())} /> : null}
+      {novo ? <NovoPedido categorias={dados.categorias} tiposDocumento={dados.tiposDocumento} onClose={() => setNovo(false)} onCriado={() => (setNovo(false), rodar())} /> : null}
       {aberto ? <PedidoDono id={aberto} onClose={() => (setAberto(null), rodar())} /> : null}
     </ScrollView>
   );
 }
 
-function NovoPedido({ categorias, onClose, onCriado }) {
+function NovoPedido({ categorias, tiposDocumento = [], onClose, onCriado }) {
   const insets = useSafeAreaInsets();
   const [titulo, setTitulo] = useState('');
   const [descricao, setDescricao] = useState('');
   const [categoria, setCategoria] = useState('Manutenção e reparos');
   const [itens, setItens] = useState([{ descricao: '', quantidade: '1', unidade: 'un' }]);
   const [dias, setDias] = useState('5');
+  const [docsPedidos, setDocsPedidos] = useState([]);
   const [busy, setBusy] = useState(false);
   const criar = async () => {
     setBusy(true);
     try {
-      await api('POST', '/orgao/pedidos', { titulo, descricao, categoria, prazoDias: Number(dias) || 5, itens: itens.filter((i) => i.descricao.trim()).map((i) => ({ ...i, quantidade: num(i.quantidade) || 1 })) });
+      await api('POST', '/orgao/pedidos', { titulo, descricao, categoria, prazoDias: Number(dias) || 5, documentos: docsPedidos, itens: itens.filter((i) => i.descricao.trim()).map((i) => ({ ...i, quantidade: num(i.quantidade) || 1 })) });
       Alert.alert('Pedido publicado ✅', 'Os prestadores e fornecedores da cidade foram avisados ao mesmo tempo. Os orçamentos abrem quando o prazo acabar.');
       onCriado();
     } catch (e) {
@@ -552,6 +751,17 @@ function NovoPedido({ categorias, onClose, onCriado }) {
                 </Row>
               ))}
               <TouchableOpacity onPress={() => setItens([...itens, { descricao: '', quantidade: '1', unidade: 'un' }])}><Text style={s.link}>+ item</Text></TouchableOpacity>
+              <Text style={s.label}>Documentos que as empresas devem mandar junto</Text>
+              {tiposDocumento.map((t) => {
+                const on = docsPedidos.includes(t.tipo);
+                return (
+                  <TouchableOpacity key={t.tipo} onPress={() => setDocsPedidos(on ? docsPedidos.filter((x) => x !== t.tipo) : [...docsPedidos, t.tipo])} style={s.docLinha}>
+                    <Ionicons name={on ? 'checkbox' : 'square-outline'} size={18} color={colors.primaryDark} />
+                    <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>{t.nome}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+              <Text style={s.mini}>Só orça quem tiver esses documentos em dia. Eles chegam junto com os orçamentos e no PDF.</Text>
               <Text style={s.label}>Prazo para receber orçamentos (dias)</Text>
               <TextInput value={dias} onChangeText={(t) => setDias(so(t))} keyboardType="number-pad" maxLength={2} style={s.input} />
               <Text style={s.mini}>Os orçamentos ficam fechados até o prazo acabar. Cada orçamento mostra os 5% de taxa da plataforma Realyz, pagos pela empresa escolhida.</Text>
@@ -604,6 +814,13 @@ function PedidoDono({ id, onClose }) {
                     <Text style={s.mini}>{o.avisoTaxa} · prazo {o.prazoEntrega} · validade {o.validadeDias} dias</Text>
                     {o.observacao ? <Text style={s.mini}>{o.observacao}</Text> : null}
                     {o.alerta ? <Text style={[s.mini, { color: colors.danger }]}>⚠ {o.alerta}</Text> : null}
+                    {(o.documentos || []).map((d) => (
+                      <Row key={d.tipo} style={{ marginTop: 4 }}>
+                        <Ionicons name="document-attach-outline" size={15} color={colors.primaryDark} />
+                        <Text style={[s.mini, { flex: 1, marginLeft: 6, marginTop: 0 }]}>{d.nome}{d.validade ? ` · válida até ${dataBR(d.validade)}` : ''}{d.codigo ? ` · código ${d.codigo}` : ''}</Text>
+                        <TouchableOpacity onPress={() => abrirArquivoProtegido(d.arquivo, { mime: d.mime, nome: d.mime === 'application/pdf' ? `${d.tipo}.pdf` : `${d.tipo}.jpg` })}><Text style={s.link}>Abrir</Text></TouchableOpacity>
+                      </Row>
+                    ))}
                   </TouchableOpacity>
                 ))}
                 {dados.podeEscolher ? (
@@ -614,7 +831,7 @@ function PedidoDono({ id, onClose }) {
                   </>
                 ) : null}
                 {dados.status === 'escolhido' ? <Button title="Serviço concluído" onPress={() => acao(() => api('POST', `/orgao/pedidos/${id}/concluir`))} style={{ marginTop: 10 }} /> : null}
-                {dados.orcamentos ? <Button variant="light" title="Baixar consolidação (PDF)" onPress={baixar} style={{ marginTop: 10 }} /> : null}
+                {dados.orcamentos ? <Button title="Baixar PDF completo (pesquisa de preços, orçamentos e documentos)" onPress={baixar} style={{ marginTop: 10 }} /> : null}
                 {dados.status === 'aberto' ? <Button variant="light" title="Cancelar pedido" onPress={() => acao(() => api('POST', `/orgao/pedidos/${id}/cancelar`))} style={{ marginTop: 10 }} /> : null}
               </ScrollView>
             )}
@@ -657,6 +874,9 @@ function Plano() {
 const s = StyleSheet.create({
   botao: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 12, borderWidth: 1.5, borderColor: colors.primary },
   botaoTit: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  selo: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
+  seloTxt: { color: colors.primaryDark, fontSize: 11, fontWeight: '800', marginLeft: 3 },
+  docLinha: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingBottom: 6, backgroundColor: colors.card },
   titulo: { color: colors.text, fontSize: 18, fontWeight: '800', marginLeft: 4, flexShrink: 1 },
   abas: { flexDirection: 'row', backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border },

@@ -11,6 +11,9 @@ Feito em 19/12/2026. Código pronto e testado (`server/test/licitacoes.test.js`)
 | Taxa de 5% | mesmo arquivo | Somada no orçamento e escrita nele: "Inclui 5% de taxa da plataforma Realyz". Cobrada só do vencedor, quando o órgão marca "concluído", pela carteira (sem saldo: fica pendente e o servidor tenta de novo a cada 6 h) |
 | Nota de serviço | `src/notaPrestador.js` | Agora vale para MEI **e** ME/EPP do Simples (com a alíquota do Simples e a inscrição municipal). Também emite a nota do orçamento público, no nome do órgão |
 | Bling / WeDrop | `src/bling.js` | A loja liga o Bling (OAuth), os produtos entram no Shop (com margem opcional), o pedido pago vai para o Bling, o rastreio volta para o cliente. Relê preço e estoque a cada 2 h |
+| Documentos e PDF | `src/orcamentosPublicos.js` | O órgão marca os documentos que quer. Antes de começar o orçamento, o prestador vê o que o órgão pede (em dia ou faltando) e a regra dos 5%. Só envia com tudo em dia na pasta de documentos e autorizando o envio. Depois do prazo, o órgão baixa um PDF completo: pesquisa de preços, cada orçamento, os documentos e um QR Code de conferência (`/v/orc/CODIGO`) |
+| Selo Gov | mesmo arquivo | Órgão liberado pelo Realyz ganha o selo **Gov verificado** (órgão público pela Receita) ou **Verba pública verificada** (caixa escolar, CPM) |
+| Termo de adesão | `src/termos.js` (item 25-C, versão v27) | Regras dos orçamentos públicos, taxa de 5%, autorização dos documentos e declaração de que não houve combinação. Quem já aceitou é convidado a aceitar a versão nova |
 | Telas no app | `src/components/Licitacoes.js`, `BlingLoja.js`, `screens/admin/AdminOrgaos.js` | Negócios: destaques **Startups** e **Licitações**. Painel do prestador (Trabalhar) e do fornecedor (Painel): botão **Licitações e orçamentos públicos**. Estoque da loja: cartão **Catálogo do Bling**. Admin: **Órgãos públicos para liberar** |
 
 ## O que você precisa fazer

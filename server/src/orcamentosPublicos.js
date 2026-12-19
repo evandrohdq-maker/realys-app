@@ -16,6 +16,7 @@
 //  - O órgão escolhe e registra o motivo (obrigatório se vieram menos de 3 orçamentos ou se não escolheu o menor).
 //  - A taxa é cobrada só do vencedor, quando o órgão marca o serviço como concluído (pela carteira do vencedor;
 //    sem saldo, fica pendente e o servidor tenta de novo).
+import { createHash, randomBytes } from 'node:crypto';
 import { fail, newId, now, toReais } from './http.js';
 import { tx } from './db.js';
 import { consultarCnpj } from './trabalho.js';
@@ -27,6 +28,20 @@ export const CATEGORIAS_ORCAMENTO = [
   'Jardinagem', 'Informática e tecnologia', 'Material de escritório', 'Material escolar e pedagógico',
   'Alimentação', 'Material de limpeza', 'Móveis e equipamentos', 'Transporte e fretes', 'Eventos', 'Saúde', 'Outros',
 ];
+// Documentos que o órgão pode pedir (validade: tem data de vencimento; onde: onde tirar e conferir).
+export const TIPOS_DOC = {
+  cnpj: { nome: 'Cartão CNPJ', validade: false, onde: 'Receita Federal (gratuito)' },
+  contrato: { nome: 'Contrato social ou Certificado do MEI (CCMEI)', validade: false, onde: 'Junta Comercial ou Portal do Empreendedor' },
+  federal: { nome: 'Certidão negativa federal e da dívida ativa da União', validade: true, onde: 'Receita Federal (gratuito)' },
+  estadual: { nome: 'Certidão negativa estadual', validade: true, onde: 'Secretaria da Fazenda do estado (gratuito)' },
+  municipal: { nome: 'Certidão negativa municipal', validade: true, onde: 'Prefeitura da sua cidade' },
+  fgts: { nome: 'Certificado de regularidade do FGTS (CRF)', validade: true, onde: 'Caixa (gratuito)' },
+  trabalhista: { nome: 'Certidão negativa de débitos trabalhistas (CNDT)', validade: true, onde: 'TST (gratuito)' },
+  falencia: { nome: 'Certidão negativa de falência', validade: true, onde: 'Tribunal de Justiça do estado' },
+  alvara: { nome: 'Alvará de funcionamento', validade: true, onde: 'Prefeitura da sua cidade' },
+  atestado: { nome: 'Atestado de capacidade técnica', validade: false, onde: 'Emitido por um cliente anterior' },
+};
+const hojeBR = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(0, 10);
 const so = (v) => String(v || '').replace(/\D/g, '');
 const corta = (t, n) => {
   const s = String(t || '').replace(/\s+/g, ' ').trim();
@@ -54,7 +69,10 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
 
   // ── Órgão ──
   const orgaoDe = (userId) => db.prepare('SELECT * FROM orgaos WHERE owner_id = ?').get(userId);
-  const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.tipo, responsavel: o.responsavel, cargo: o.cargo, cidade: o.cidade, status: o.status } : null);
+  // Selo do órgão: "Gov verificado" (órgão público confirmado pela Receita e liberado pelo Realyz) ou
+// "Verba pública verificada" (caixa escolar, CPM e entidades com verba pública, liberadas pelo Realyz).
+const seloDe = (o) => (o && o.status === 'aprovado' ? (o.tipo === 'publico' && ehAdministracaoPublica(o.natureza) ? 'gov' : 'verba_publica') : null);
+const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.tipo, responsavel: o.responsavel, cargo: o.cargo, cidade: o.cidade, status: o.status, selo: seloDe(o) } : null);
   async function cadastrarOrgao(user, body = {}) {
     const cnpj = so(body.cnpj);
     if (cnpj.length !== 14) fail(400, 'Digite o CNPJ do órgão ou da entidade (14 números).');
@@ -109,10 +127,11 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
       .filter((i) => i.descricao)
       .slice(0, 50);
     const dias = Math.min(30, Math.max(2, Math.round(Number(body.prazoDias) || 5)));
+    const exigidos = [...new Set((Array.isArray(body.documentos) ? body.documentos : []).filter((t) => TIPOS_DOC[t]))];
     const t = agora();
     const id = newId('po');
-    db.prepare(`INSERT INTO pedidos_orcamento (id, orgao_id, titulo, descricao, itens, categoria, cidade, ibge, prazo, status, created_at, updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,'aberto',?,?)`).run(id, o.id, titulo, descricao, JSON.stringify(itens), categoria, o.cidade, o.ibge, t + dias * DIA, t, t);
+    db.prepare(`INSERT INTO pedidos_orcamento (id, orgao_id, titulo, descricao, itens, categoria, cidade, ibge, prazo, status, docs_exigidos, created_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,'aberto',?,?,?)`).run(id, o.id, titulo, descricao, JSON.stringify(itens), categoria, o.cidade, o.ibge, t + dias * DIA, JSON.stringify(exigidos), t, t);
     // Aviso igual para todos os que acompanham a cidade (ou o estado inteiro), com ou sem plano.
     const quem = db.prepare('SELECT user_id, cidades FROM lic_prefs WHERE avisos = 1').all()
       .filter((p) => p.user_id !== user.id && JSON.parse(p.cidades).some((c) => c.ibge === o.ibge || c.ibge === '*'))
@@ -135,9 +154,10 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
       prazo: p.prazo,
       prazoAcabou,
       status: p.status,
-      orgao: o ? { nome: o.nome, cnpj: o.cnpj, tipo: o.tipo } : null,
+      orgao: o ? { nome: o.nome, cnpj: o.cnpj, tipo: o.tipo, selo: seloDe(o) } : null,
       recebidos: contar(p.id),
       taxaPct: TAXA_ORCAMENTO_PCT,
+      documentos: JSON.parse(p.docs_exigidos || '[]').map((t) => ({ tipo: t, nome: TIPOS_DOC[t] ? TIPOS_DOC[t].nome : t })),
     };
     if (userId) {
       const meu = db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ? AND user_id = ?').get(p.id, userId);
@@ -164,6 +184,7 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
     observacao: r.observacao,
     enviadoEm: r.created_at,
     status: r.status,
+    documentos: JSON.parse(r.docs || '[]').map((d) => ({ tipo: d.tipo, nome: d.nome, validade: d.validade, codigo: d.codigo, mime: d.mime, arquivo: `/orgao/pedidos/${r.pedido_id}/orcamentos/${r.id}/documentos/${d.tipo}` })),
     ...(meu ? { comissao: r.comissao, notaChave: r.nota_chave } : {}),
   });
   function orcamentosDoPedido(pedidoId) {
@@ -202,6 +223,59 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
     return { podeOrcar: podeOrcar(user.id), cnpjs: cnpjsDaConta(user.id), pedidos: rows.map((p) => pedidoView(p, { userId: user.id })) };
   }
 
+  // ── Pasta de documentos de quem orça ──
+  const docValido = (d, t = agora()) => !!d && (!TIPOS_DOC[d.tipo] || !TIPOS_DOC[d.tipo].validade || (d.validade && d.validade >= hojeBR(t)));
+  const docsDe = (userId) => db.prepare('SELECT * FROM docs_trabalho WHERE user_id = ?').all(userId);
+  function meusDocs(user) {
+    const tem = Object.fromEntries(docsDe(user.id).map((d) => [d.tipo, d]));
+    return Object.entries(TIPOS_DOC).map(([tipo, t]) => {
+      const d = tem[tipo];
+      return { tipo, nome: t.nome, onde: t.onde, pedeValidade: t.validade, enviado: !!d, valido: docValido(d), validade: d ? d.validade : null, codigo: d ? d.codigo : '', mime: d ? d.mime : null, arquivo: d ? `/trabalho/documentos/${tipo}/arquivo` : null };
+    });
+  }
+  function salvarDoc(user, tipo, body = {}) {
+    const t = TIPOS_DOC[tipo];
+    if (!t) fail(400, 'Tipo de documento desconhecido.');
+    const mid = (/media\/([^/.?]+)/.exec(String(body.arquivo || '')) || [])[1] || String(body.mediaId || '').replace(/\..*$/, '');
+    const m = mid && db.prepare('SELECT id, owner_id, mime FROM media WHERE id = ?').get(mid);
+    if (!m || m.owner_id !== user.id) fail(400, 'Envie o arquivo do documento (PDF ou foto).');
+    if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(m.mime)) fail(400, 'O documento tem que ser PDF ou foto.');
+    let validade = null;
+    if (t.validade) {
+      validade = String(body.validade || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(validade)) fail(400, 'Informe a data de validade que está na certidão.');
+      if (validade < hojeBR(agora())) fail(400, 'Essa certidão já venceu. Tire uma nova (quase todas são gratuitas e saem na hora).');
+    }
+    db.prepare(`INSERT INTO docs_trabalho (user_id, tipo, media_id, mime, validade, codigo, updated_at) VALUES (?,?,?,?,?,?,?)
+      ON CONFLICT(user_id, tipo) DO UPDATE SET media_id = excluded.media_id, mime = excluded.mime, validade = excluded.validade, codigo = excluded.codigo, updated_at = excluded.updated_at`)
+      .run(user.id, tipo, m.id, m.mime, validade, corta(body.codigo, 80), agora());
+    return meusDocs(user);
+  }
+  const apagarDoc = (user, tipo) => (db.prepare('DELETE FROM docs_trabalho WHERE user_id = ? AND tipo = ?').run(user.id, tipo), meusDocs(user));
+  const arquivoMeu = (user, tipo) => {
+    const d = db.prepare('SELECT * FROM docs_trabalho WHERE user_id = ? AND tipo = ?').get(user.id, tipo);
+    if (!d) fail(404, 'Documento não encontrado.');
+    return { mediaId: d.media_id, mime: d.mime, nome: `${tipo}${d.mime === 'application/pdf' ? '.pdf' : '.jpg'}` };
+  };
+
+  // Antes de começar o orçamento: o que o órgão pede, o que já está em dia e a regra da taxa.
+  function preparar(user, pedidoId) {
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(pedidoId);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    const exigidos = JSON.parse(p.docs_exigidos || '[]');
+    const tem = Object.fromEntries(docsDe(user.id).map((d) => [d.tipo, d]));
+    const lista = exigidos.map((tipo) => ({ tipo, nome: TIPOS_DOC[tipo].nome, onde: TIPOS_DOC[tipo].onde, enviado: !!tem[tipo], valido: docValido(tem[tipo]), validade: tem[tipo] ? tem[tipo].validade : null }));
+    const faltam = lista.filter((d) => !d.valido);
+    return {
+      pedido: { id: p.id, titulo: p.titulo, prazo: p.prazo, aberto: p.status === 'aberto' && p.prazo > agora() },
+      documentos: lista,
+      faltam: faltam.length,
+      podeComecar: !faltam.length && podeOrcar(user.id),
+      taxaPct: TAXA_ORCAMENTO_PCT,
+      regra: `O orçamento é preenchido aqui e sai com ${TAXA_ORCAMENTO_PCT}% de taxa da plataforma Realyz somados e escritos nele, como está no Termo de Adesão (item 25-C). A taxa só é cobrada se o órgão escolher o seu orçamento e o serviço for concluído.`,
+    };
+  }
+
   // ── Orçamento ──
   async function enviarOrcamento(user, pedidoId, body = {}) {
     const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(pedidoId);
@@ -210,6 +284,7 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
     const o = db.prepare('SELECT * FROM orgaos WHERE id = ?').get(p.orgao_id);
     if (o.owner_id === user.id) fail(400, 'O órgão não orça o próprio pedido.');
     const meus = cnpjsDaConta(user.id);
+    if (db.prepare("SELECT 1 FROM orcamentos_publicos WHERE user_id = ? AND comissao = 'pendente'").get(user.id)) fail(402, 'Você tem taxa do Realyz pendente de um orçamento público. Ponha saldo na carteira para quitar e voltar a orçar.', 'taxa_pendente');
     if (!meus.length) fail(403, 'Para orçar, crie seu perfil de trabalho com CNPJ (MEI, ME ou EPP) no Perfil › Perfil de trabalho.', 'sem_cnpj');
     const cnpj = so(body.cnpj) || meus[0].cnpj;
     const meu = meus.find((m) => m.cnpj === cnpj);
@@ -223,6 +298,12 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
     if (!prazoEntrega) fail(400, 'Informe o prazo de entrega ou de execução (ex.: "5 dias úteis").');
     const validade = Math.min(90, Math.max(5, Math.round(Number(body.validadeDias) || 30)));
     if (!body.declaracao) fail(400, 'Confirme a declaração: o orçamento é seu, sem combinação com outras empresas.');
+    const exigidos = JSON.parse(p.docs_exigidos || '[]');
+    const tem = Object.fromEntries(docsDe(user.id).map((d) => [d.tipo, d]));
+    const faltam = exigidos.filter((t) => !docValido(tem[t]));
+    if (faltam.length) fail(409, `Faltam documentos em dia: ${faltam.map((t) => TIPOS_DOC[t].nome).join(', ')}. Envie na sua pasta de documentos e volte.`, 'docs_faltando');
+    if (exigidos.length && !body.autorizoDocs) fail(400, 'Autorize o envio dos seus documentos a este órgão.');
+    const docs = exigidos.map((t) => ({ tipo: t, nome: TIPOS_DOC[t].nome, mediaId: tem[t].media_id, mime: tem[t].mime, validade: tem[t].validade, codigo: tem[t].codigo }));
     // Sócios e endereço pela Receita, para o alerta de orçamento combinado.
     const d = await consultarCnpj(cfg, cnpj);
     if (d && d.descricao_situacao_cadastral && !/ativa/i.test(d.descricao_situacao_cadastral)) fail(400, 'Seu CNPJ não está ativo na Receita. Regularize antes de orçar.');
@@ -230,9 +311,9 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
     const endereco = d ? [so(d.cep), String(d.numero || '').trim().toUpperCase()].filter(Boolean).join('-') : '';
     const taxa = Math.round(((base + frete) * TAXA_ORCAMENTO_PCT) / 100);
     const id = newId('op');
-    db.prepare(`INSERT INTO orcamentos_publicos (id, pedido_id, user_id, cnpj, razao, valor_base_cents, taxa_cents, total_cents, frete_cents, prazo_entrega, validade_dias, observacao, socios, endereco, status, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'enviado',?)`)
-      .run(id, p.id, user.id, cnpj, corta((d && d.razao_social) || meu.nome, 150), base, taxa, base + frete + taxa, frete, prazoEntrega, validade, corta(body.observacao, 1000), socios, endereco, agora());
+    db.prepare(`INSERT INTO orcamentos_publicos (id, pedido_id, user_id, cnpj, razao, valor_base_cents, taxa_cents, total_cents, frete_cents, prazo_entrega, validade_dias, observacao, socios, endereco, status, docs, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'enviado',?,?)`)
+      .run(id, p.id, user.id, cnpj, corta((d && d.razao_social) || meu.nome, 150), base, taxa, base + frete + taxa, frete, prazoEntrega, validade, corta(body.observacao, 1000), socios, endereco, JSON.stringify(docs), agora());
     avisar(o.owner_id, 'orcamento-recebido', { pedidoId: p.id, titulo: p.titulo, recebidos: contar(p.id) });
     return orcView(db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ?').get(id), true);
   }
@@ -347,16 +428,55 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
     return n;
   }
 
+  // O órgão baixa um documento de uma empresa (só depois do prazo, só do próprio pedido).
+  function arquivoParaOrgao(user, pedidoId, orcamentoId, tipo) {
+    const o = exigirOrgao(user);
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(pedidoId, o.id);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    if (p.status === 'aberto' && p.prazo > agora()) fail(409, 'Os documentos abrem com os orçamentos, quando o prazo acabar.');
+    const r = db.prepare('SELECT docs FROM orcamentos_publicos WHERE id = ? AND pedido_id = ?').get(orcamentoId, p.id);
+    const d = r && JSON.parse(r.docs || '[]').find((x) => x.tipo === tipo);
+    if (!d) fail(404, 'Documento não encontrado.');
+    return { mediaId: d.mediaId, mime: d.mime, nome: `${tipo}${d.mime === 'application/pdf' ? '.pdf' : '.jpg'}` };
+  }
+
+  // Código de conferência da pesquisa de preços: o conteúdo (orçamentos e documentos) vira uma impressão
+  // digital (hash). Quem recebe o PDF abre /v/orc/CODIGO e confere que nada mudou.
+  const conteudoDe = (p) => JSON.stringify({
+    pedido: [p.id, p.titulo, p.created_at, p.prazo],
+    orcamentos: db.prepare('SELECT id, cnpj, total_cents, created_at, docs FROM orcamentos_publicos WHERE pedido_id = ? ORDER BY id').all(p.id)
+      .map((r) => [r.id, r.cnpj, r.total_cents, r.created_at, JSON.parse(r.docs || '[]').map((d) => [d.tipo, d.mediaId, d.validade])]),
+  });
+  function codigoDe(p) {
+    const hash = createHash('sha256').update(conteudoDe(p)).digest('hex');
+    if (p.codigo && p.hash === hash) return p.codigo;
+    const codigo = p.codigo || randomBytes(6).toString('base64url').replace(/[-_]/g, 'x').slice(0, 8).toUpperCase();
+    db.prepare('UPDATE pedidos_orcamento SET codigo = ?, hash = ? WHERE id = ?').run(codigo, hash, p.id);
+    return codigo;
+  }
+  function conferir(codigo) {
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE codigo = ?').get(String(codigo || '').toUpperCase());
+    if (!p) return null;
+    const o = db.prepare('SELECT nome, cnpj FROM orgaos WHERE id = ?').get(p.orgao_id);
+    const confere = createHash('sha256').update(conteudoDe(p)).digest('hex') === p.hash;
+    const orcs = db.prepare('SELECT razao, cnpj, total_cents, created_at, status, docs FROM orcamentos_publicos WHERE pedido_id = ? ORDER BY total_cents').all(p.id)
+      .map((r) => ({ empresa: r.razao, cnpj: r.cnpj, total: toReais(r.total_cents), enviadoEm: r.created_at, escolhido: r.status === 'vencedor', documentos: JSON.parse(r.docs || '[]').map((d) => ({ nome: d.nome, validade: d.validade, codigo: d.codigo })) }));
+    return { confere, orgao: o, titulo: p.titulo, publicadoEm: p.created_at, prazo: p.prazo, orcamentos: orcs };
+  }
+
   // Relatório de consolidação da pesquisa de preços (o app transforma em PDF).
   function consolidacao(user, pedidoId) {
     const v = verPedidoDono(user, pedidoId);
     if (!v.orcamentos) fail(409, 'Os orçamentos abrem quando o prazo acabar.');
     const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(pedidoId);
+    const codigo = codigoDe(p);
     return {
       titulo: 'Consolidação da pesquisa de preços',
       orgao: v.orgao,
       pedido: { titulo: v.titulo, descricao: v.descricao, itens: v.itens, categoria: v.categoria, publicadoEm: p.created_at, prazo: v.prazo },
-      orcamentos: v.orcamentos.map((x) => ({ empresa: x.empresa, cnpj: x.cnpj, total: x.total, valorBase: x.valorBase, frete: x.frete, taxa: x.taxa, prazoEntrega: x.prazoEntrega, validadeDias: x.validadeDias, enviadoEm: x.enviadoEm, menor: x.menor, alerta: x.alerta, escolhido: x.status === 'vencedor' })),
+      orcamentos: v.orcamentos.map((x) => ({ id: x.id, empresa: x.empresa, cnpj: x.cnpj, total: x.total, valorBase: x.valorBase, frete: x.frete, taxa: x.taxa, prazoEntrega: x.prazoEntrega, validadeDias: x.validadeDias, observacao: x.observacao, enviadoEm: x.enviadoEm, menor: x.menor, alerta: x.alerta, escolhido: x.status === 'vencedor', documentos: x.documentos })),
+      codigo,
+      linkConferencia: `${cfg.publicUrl || 'https://api.realyz.com.br'}/v/orc/${codigo}`,
       escolha: p.vencedor_id ? { motivo: p.escolha_motivo } : null,
       observacao: `Orçamentos enviados pelas próprias empresas pelo Realyz, com CNPJ e data, sem alteração depois do envio. Cada valor inclui ${TAXA_ORCAMENTO_PCT}% de taxa da plataforma Realyz.`,
       geradoEm: agora(),
@@ -365,6 +485,6 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
 
   return {
     cadastrarOrgao, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, meusPedidos, verPedidoDono, abertos,
-    enviarOrcamento, simular, meusOrcamentos, escolher, concluir, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
+    enviarOrcamento, simular, meusOrcamentos, meusDocs, salvarDoc, apagarDoc, arquivoMeu, preparar, arquivoParaOrgao, conferir, escolher, concluir, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
   };
 }

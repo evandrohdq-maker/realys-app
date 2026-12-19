@@ -128,7 +128,8 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
   assert.equal((await call('POST', '/orgao/pedidos', sec.accessToken, { titulo: 'Troca de fiação', descricao: 'Trocar a fiação da escola X, 40 metros' })).status, 403);
   const pend = (await call('GET', '/admin/orgaos', admin)).data;
   assert.equal(pend[0].publicoPelaReceita, true);
-  await call('POST', `/admin/orgaos/${org.id}/aprovar`, admin);
+  assert.equal(org.selo, null); // sem selo até o Realyz liberar
+  assert.equal((await call('POST', `/admin/orgaos/${org.id}/aprovar`, admin)).data.selo, 'gov');
 
   // Três prestadores da cidade (dois com o mesmo sócio e endereço).
   const a = await conta('Edu A', '390.533.447-05', 'eduaa');
@@ -253,4 +254,56 @@ test('Teto do MEI: avisa só quem trabalha, uma vez por nível, indicando contad
   assert.equal(m.avisar(), 0); // não repete o mesmo nível no ano
   const { AVISOS } = await import('../src/push.js');
   assert.deepEqual(AVISOS['mei-teto'](enviados[0].d).go, { tab: 'servicos', service: 'contador' });
+});
+
+test('Documentos: o órgão pede, o prestador vê antes de começar, só envia em dia, o órgão baixa e confere pelo código', async () => {
+  const { writeFileSync, mkdirSync } = await import('node:fs');
+  const sec = await conta('Ana Diretora', '456.123.789-55', 'anadiretora');
+  receita['87612826000190'] = { ...receita['87612826000190'] };
+  app.db.prepare("DELETE FROM orgaos WHERE cnpj = '87612826000190'").run();
+  const org = (await call('POST', '/orgao', sec.accessToken, { cnpj: '87612826000190', cargo: 'Diretora' })).data;
+  await call('POST', `/admin/orgaos/${org.id}/aprovar`, admin);
+  const tipos = (await call('GET', '/orgao', sec.accessToken)).data.tiposDocumento;
+  assert.ok(tipos.some((t) => t.tipo === 'federal'));
+  const ped = (await call('POST', '/orgao/pedidos', sec.accessToken, { titulo: 'Pintura da sala 3', descricao: 'Pintar a sala 3 da escola, 40 m² de parede', documentos: ['cnpj', 'federal', 'inventado'] })).data;
+  assert.deepEqual(ped.documentos.map((d) => d.tipo), ['cnpj', 'federal']);
+
+  const pr = await conta('Pinta Bem', '741.852.963-55', 'pintabem');
+  receita['55666777000188'] = { razao_social: 'PINTA BEM', opcao_pelo_mei: true, municipio: 'PASSO FUNDO', codigo_municipio_ibge: 4314100, uf: 'RS', descricao_situacao_cadastral: 'ATIVA', cep: '99030000', numero: '5', qsa: [] };
+  perfil(pr.id, '55666777000188', 'Pinta Bem');
+  let prep = (await call('GET', `/orcamentos-publicos/${ped.id}/preparar`, pr.accessToken)).data;
+  assert.equal(prep.faltam, 2);
+  assert.equal(prep.podeComecar, false);
+  assert.match(prep.regra, /5% de taxa da plataforma Realyz/);
+  assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, pr.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true })).status, 409);
+
+  // Sobe os arquivos (registro de mídia do próprio prestador).
+  mkdirSync(join(dir, 'media'), { recursive: true });
+  for (const [id, mime] of [['mcnpj', 'application/pdf'], ['mfed', 'image/jpeg']]) {
+    writeFileSync(join(dir, 'media', id), Buffer.from('%PDF-teste ' + id));
+    app.db.prepare("INSERT INTO media (id, owner_id, mime, size, created_at, uso, moderacao) VALUES (?,?,?,?,?,'privado','liberado')").run(id, pr.id, mime, 20, Date.now());
+  }
+  assert.equal((await call('PUT', '/trabalho/documentos/federal', pr.accessToken, { arquivo: '/media/mfed.jpg', validade: '2020-01-01' })).status, 400); // vencida
+  await call('PUT', '/trabalho/documentos/federal', pr.accessToken, { arquivo: '/media/mfed.jpg', validade: '2099-12-31', codigo: 'ABCD.1234' });
+  await call('PUT', '/trabalho/documentos/cnpj', pr.accessToken, { mediaId: 'mcnpj' });
+  prep = (await call('GET', `/orcamentos-publicos/${ped.id}/preparar`, pr.accessToken)).data;
+  assert.equal(prep.podeComecar, true);
+  assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, pr.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true })).status, 400); // falta autorizar
+  const o = (await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, pr.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true, autorizoDocs: true })).data;
+  assert.equal(o.total, 525);
+
+  // Antes do prazo o órgão não baixa; depois baixa e confere pelo código.
+  assert.equal((await fetch(`${base}/orgao/pedidos/${ped.id}/orcamentos/${o.id}/documentos/federal`, { headers: { Authorization: `Bearer ${sec.accessToken}` } })).status, 409);
+  app.db.prepare('UPDATE pedidos_orcamento SET prazo = ? WHERE id = ?').run(Date.now() - 1000, ped.id);
+  const arq = await fetch(`${base}/orgao/pedidos/${ped.id}/orcamentos/${o.id}/documentos/federal`, { headers: { Authorization: `Bearer ${sec.accessToken}` } });
+  assert.equal(arq.status, 200);
+  assert.equal(arq.headers.get('content-type'), 'image/jpeg');
+  assert.equal((await fetch(`${base}/orgao/pedidos/${ped.id}/orcamentos/${o.id}/documentos/federal`, { headers: { Authorization: `Bearer ${pr.accessToken}` } })).status, 403); // não é órgão
+  const cons = (await call('GET', `/orgao/pedidos/${ped.id}/consolidacao`, sec.accessToken)).data;
+  assert.equal(cons.orcamentos[0].documentos.length, 2);
+  assert.match(cons.linkConferencia, /\/v\/orc\/[A-Z0-9x]{8}$/);
+  const v = await call('GET', `/v/orc/${cons.codigo}`);
+  assert.match(v.data, /Confere/);
+  assert.match(v.data, /ABCD\.1234/);
+  assert.equal((await call('GET', '/v/orc/NAOEXISTE')).status, 404);
 });

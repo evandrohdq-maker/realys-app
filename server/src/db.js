@@ -2564,6 +2564,23 @@ const MIGRATIONS = [
   ALTER TABLE nota_prestador_cfg ADD COLUMN regime TEXT NOT NULL DEFAULT 'mei';
   ALTER TABLE nota_prestador_cfg ADD COLUMN aliquota_sn REAL;
   ALTER TABLE nota_prestador_cfg ADD COLUMN im TEXT;
+  -- Pasta de documentos de quem trabalha (certidões, cartão CNPJ...), um de cada tipo, com validade e código
+  -- de autenticidade. O órgão marca quais quer no pedido; o orçamento leva uma cópia da referência.
+  CREATE TABLE IF NOT EXISTS docs_trabalho (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    tipo TEXT NOT NULL,
+    media_id TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    validade TEXT,
+    codigo TEXT DEFAULT '',
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, tipo)
+  );
+  ALTER TABLE pedidos_orcamento ADD COLUMN docs_exigidos TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE pedidos_orcamento ADD COLUMN codigo TEXT;
+  ALTER TABLE pedidos_orcamento ADD COLUMN hash TEXT;
+  CREATE UNIQUE INDEX IF NOT EXISTS pedidos_orcamento_codigo ON pedidos_orcamento(codigo) WHERE codigo IS NOT NULL;
+  ALTER TABLE orcamentos_publicos ADD COLUMN docs TEXT NOT NULL DEFAULT '[]';
   -- Avisos do teto do MEI já mandados no ano (um por nível: atencao, excedeu, desenquadrado).
   CREATE TABLE IF NOT EXISTS mei_avisos (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
