@@ -5,6 +5,7 @@ import { View, TouchableOpacity, Alert } from 'react-native';
 import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
+import { AdicionalLicitacoes } from './Licitacoes';
 import { colors, brl } from '../theme';
 import { LOJA_PLANOS, LOJA_MENSAL, LOJA_ANUAL, LOJA_GRATIS_DIAS, LOJA_COMISSAO_PCT, lojaStatus, lojaPlano, lojaPrimeiraCobranca } from '../planoLoja';
 
@@ -65,6 +66,8 @@ export default function PlanoLojaCard() {
           <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>Sem escolher um plano, o pedido não pode ser aceito.</Text>
         </>
       ) : null}
+
+      <AdicionalLicitacoes />
 
       <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: 8 }}>
         Quer aparecer mais? Publicidade avulsa, preço fechado: registro R$ 9,90 · primeiro nas buscas R$ 14,90 por dia (R$ 79,90 a semana) · banner da vitrine R$ 39,90 por dia (R$ 199,90 a semana).

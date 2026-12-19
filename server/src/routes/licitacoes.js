@@ -24,6 +24,15 @@ export default function licitacoesRoutes(r, deps) {
   r.get('/licitacoes/prefs', ({ user }) => ({ prefs: lic.prefs(user.id), plano: lic.planoView(user.id) }));
   r.put('/licitacoes/prefs', ({ user, body }) => lic.salvarPrefs(user.id, body || {}));
   r.get('/licitacoes/plano', ({ user }) => lic.planoView(user.id));
+  // Plano Combo (loja + Licitações num plano só, R$ 5 mais barato por cobrança). Só para quem tem loja.
+  const minhaLoja = (user) => {
+    const c = db.prepare('SELECT * FROM companies WHERE owner_id = ?').get(user.id);
+    if (!c) fail(404, 'O Plano Combo é para lojas e distribuidores com o plano da loja.');
+    return c;
+  };
+  r.get('/licitacoes/combo', ({ user }) => deps.lojaPlano.comboView(minhaLoja(user)));
+  r.post('/licitacoes/combo', ({ user }) => deps.lojaPlano.ativarCombo(minhaLoja(user)));
+  r.delete('/licitacoes/combo', ({ user }) => deps.lojaPlano.desativarCombo(minhaLoja(user)));
   r.post('/licitacoes/plano', ({ user }) => lic.assinar(user.id));
   r.delete('/licitacoes/plano', ({ user }) => lic.cancelar(user.id));
   r.get('/licitacoes/item/:id', ({ params }) => lic.detalhe(params.id));

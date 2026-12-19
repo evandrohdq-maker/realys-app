@@ -119,12 +119,22 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
     }
     return p;
   };
+  // Plano Combo da loja (loja + Licitações): o acesso vem do plano da loja em dia.
+  const comboAte = (userId) => {
+    try {
+      const r = db.prepare("SELECT lp.paid_until FROM loja_planos lp JOIN companies c ON c.id = lp.company_id WHERE c.owner_id = ? AND lp.combo = 1 AND lp.status = 'ok' AND lp.paid_until > ?").get(userId, agora());
+      return r ? r.paid_until : 0;
+    } catch { return 0; }
+  };
+  // Cancelado continua valendo até o fim do período já pago (só não renova).
+  const valeAte = (p) => (p && (p.status === 'ok' || p.status === 'cancelado') && p.paid_until > agora() ? p.paid_until : 0);
   const temPlano = (userId) => {
-    const p = plano(userId);
-    return !!(p && p.status === 'ok' && p.paid_until > agora());
+    if (comboAte(userId)) return true;
+    return !!valeAte(plano(userId));
   };
   function assinar(userId) {
     const p = db.prepare('SELECT * FROM lic_planos WHERE user_id = ?').get(userId);
+    if (comboAte(userId)) fail(409, 'As Licitações já estão no seu Plano Combo da loja.');
     if (p && p.status === 'ok' && p.paid_until > agora()) fail(409, 'Seu plano Licitante já está ativo.');
     tx(db, () => {
       const ref = newId('lp');
@@ -133,7 +143,7 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
       if (fiscal) fiscal.registrar({ origem: 'plano', ref, tomadorId: userId, valorCents: PLANO_LICITANTE.cents, descricao: 'Plano Licitante (alertas de licitação)' });
       const t = agora();
       db.prepare(`INSERT INTO lic_planos (user_id, paid_until, status, created_at, updated_at) VALUES (?,?,'ok',?,?)
-        ON CONFLICT(user_id) DO UPDATE SET paid_until = excluded.paid_until, status = 'ok', updated_at = excluded.updated_at`).run(userId, t + PLANO_LICITANTE.dias * DIA, t, t);
+        ON CONFLICT(user_id) DO UPDATE SET paid_until = MAX(lic_planos.paid_until, ?) + ?, status = 'ok', updated_at = excluded.updated_at`).run(userId, t + PLANO_LICITANTE.dias * DIA, t, t, t, PLANO_LICITANTE.dias * DIA);
     });
     return planoView(userId);
   }
@@ -143,13 +153,16 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
   }
   const planoView = (userId) => {
     const p = plano(userId);
-    const ativo = !!(p && p.status === 'ok' && p.paid_until > agora());
+    const combo = comboAte(userId);
+    const ativo = !!combo || !!valeAte(p);
     return {
       nome: PLANO_LICITANTE.nome,
       preco: toReais(PLANO_LICITANTE.cents),
       ativo,
-      ate: p ? p.paid_until : null,
-      status: p ? p.status : null,
+      combo: !!combo,
+      ate: combo || (p ? p.paid_until : null),
+      status: combo ? 'ok' : p ? p.status : null,
+      renova: !!combo || !!(p && p.status === 'ok'),
       cidadesMax: ativo ? CIDADES_PLANO : CIDADES_GRATIS,
       inclui: ['Participar dos pedidos de orçamento dos órgãos cadastrados no Realyz (escolas, prefeituras, secretarias): o Realyz junta os 3 orçamentos e entrega ao órgão', 'Aviso na hora de cada pedido novo dos órgãos', 'Aviso na hora das licitações do governo em até 30 cidades ou no estado inteiro', 'Checklist dos documentos para participar'],
     };

@@ -612,3 +612,33 @@ test('Fornecedor (conta de empresa) também participa com o plano Licitante pago
   assert.ok(l.pedidos.every((p) => !p.previa));
   assert.ok(id);
 });
+
+test('Plano Combo da loja: plano da loja + Licitações menos R$ 5, numa cobrança só', async () => {
+  const sg = await call('POST', '/auth/signup', null, { kind: 'empresa', titularNome: 'Bia Loja', titularCpf: '86288366757', name: 'Loja Combo', doc: '27.865.757/0001-02', username: 'lojacombo', email: 'contato@lojacombo.com', password: 'senha1234', nascimento: '1988-01-02', aceiteTermos: TERMO_ADESAO_VERSAO, segment: 'Mercado' });
+  assert.equal(sg.status, 201, JSON.stringify(sg.data));
+  const tok = sg.data.accessToken;
+  let c = (await call('GET', '/licitacoes/combo', tok)).data;
+  assert.equal(c.totalMensal, 74.8); // 49,90 + 29,90 − 5
+  assert.equal(c.totalAnual, 802.9); // 449,10 + 358,80 − 5
+  assert.equal((await call('POST', '/licitacoes/combo', tok)).status, 409); // falta o plano da loja
+  await call('POST', '/companies/me/plano', tok, { plan: 'mensal' });
+  await call('POST', '/wallet/deposit', tok, { amount: 200, method: 'pix' });
+  c = (await call('POST', '/licitacoes/combo', tok)).data;
+  assert.equal(c.ativo, true);
+  assert.ok(c.cobrado > 0 && c.cobrado <= 24.9); // parte das Licitações até o vencimento (mês grátis da loja)
+  assert.equal((await call('GET', '/licitacoes/plano', tok)).data.combo, true);
+  assert.equal((await call('GET', '/orcamentos-publicos', tok)).data.assinante, true);
+  // No vencimento: uma cobrança só de R$ 74,80.
+  const db = app.db;
+  const cid = db.prepare("SELECT id FROM companies WHERE name = 'Loja Combo'").get().id;
+  db.prepare('UPDATE loja_planos SET paid_until = ? WHERE company_id = ?').run(Date.now() - 1000, cid);
+  const antes = (await call('GET', '/wallet', tok)).data.balance;
+  const pl = (await call('GET', '/companies/me/plano', tok)).data.plano;
+  assert.equal(pl.valor, 74.8);
+  assert.equal(Math.round((antes - (await call('GET', '/wallet', tok)).data.balance) * 100), 7480);
+  // Desligar: as Licitações valem até o vencimento já pago.
+  c = (await call('DELETE', '/licitacoes/combo', tok)).data;
+  assert.equal(c.ativo, false);
+  assert.equal((await call('GET', '/orcamentos-publicos', tok)).data.assinante, true);
+  assert.equal((await call('GET', '/companies/me/plano', tok)).data.plano.valor, 49.9);
+});

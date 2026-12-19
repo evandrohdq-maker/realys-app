@@ -2664,6 +2664,8 @@ const MIGRATIONS = [
     decidido_em INTEGER,
     updated_at INTEGER NOT NULL
   );`,
+  // Plano Combo: plano da loja + Licitações num plano só, com R$ 5 de desconto por mês.
+  `ALTER TABLE loja_planos ADD COLUMN combo INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 export function openDb(file) {
