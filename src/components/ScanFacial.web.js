@@ -4,7 +4,7 @@
 //  - o rosto é procurado com o detector do MediaPipe, carregado na hora (nada sai do computador nessa etapa);
 //  - os vídeos são gravados com o MediaRecorder do próprio navegador.
 // Só tira a foto quando há UM rosto só, de pé, de frente, encaixado na moldura e sem nada cobrindo
-// (boné, óculos escuros, máscara, mão).
+// (boné, óculos, máscara, mão).
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Text } from '../responsive';
@@ -65,7 +65,7 @@ function pontosVisiveis(det, v, c) {
   return { olhoA: vis(kp[0]), olhoB: vis(kp[1]), nariz: vis(kp[2]) };
 }
 
-// Pixels da parte visível, pequena (para checar boné, óculos escuros e máscara).
+// Pixels da parte visível, pequena (para checar boné, óculos e máscara).
 let telaChecagem = null;
 function pixelsVisiveis(v, c) {
   if (!telaChecagem) telaChecagem = document.createElement('canvas');
@@ -230,7 +230,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
 
   const fechar = () => { ativo.current = false; pararCamera(); onClose && onClose(); };
   const e = ETAPAS[etapa];
-  const corGuia = certo ? colors.success : 'rgba(255,255,255,0.95)';
+  const corGuia = certo ? colors.success : colors.primaryDark;
 
   return (
     <Modal visible={!!visible} animationType="slide" onRequestClose={fechar}>
@@ -248,7 +248,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
         </View>
 
         <Text style={[styles.dica, certo && { color: colors.success }]}>{erro ? '' : dica}</Text>
-        {!erro ? <Text style={styles.regra}>Sem boné, chapéu, óculos escuros ou máscara</Text> : null}
+        {!erro ? <Text style={styles.regra}>Sem boné, chapéu, óculos ou máscara</Text> : null}
         {erro ? <Text style={styles.erro}>{erro}</Text> : null}
         {erro ? (
           <TouchableOpacity style={styles.btn} onPress={rodar} activeOpacity={0.85}>

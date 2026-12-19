@@ -6,7 +6,7 @@
 #   POST /scan      { videos: [b64, b64], photos: [b64, b64] }
 #                   -> { live, movement, embedding: [512] | null, faces, multi, cobertura }
 #                      multi: mais de um rosto numa foto
-#                      cobertura: null, ou 'testa' (boné/chapéu/capuz), 'oculos' (óculos escuros), 'mascara' (máscara/mão)
+#                      cobertura: null, ou 'testa' (boné/chapéu/capuz), 'oculos' (óculos de qualquer tipo), 'mascara' (máscara/mão)
 #                   Scan completo: 2 vídeos de 3 s (movimento e prova de vida) + 2 fotos (aproximado e afastado).
 #
 # Variáveis:
@@ -151,7 +151,7 @@ def doc_quality(img):
 
 # Nada cobrindo o rosto. Mesma ideia do app (src/rostoRegras.js): a pele de referência é a das
 # bochechas, logo abaixo dos olhos (ela aparece com boné e com óculos escuros). Compara com ela:
-#   nariz (máscara/mão), olhos (óculos escuros bem mais escuros) e testa (boné, chapéu, capuz).
+#   nariz (máscara/mão), olhos (óculos escuros ou a ponte de qualquer armação) e testa/aba (boné, chapéu, capuz).
 def _ycbcr_patch(img, cx, cy, rw, rh):
     import cv2
     h, w = img.shape[:2]
@@ -172,8 +172,91 @@ def _parecido(patch, ref):
     return float(ok.mean())
 
 
+LUZ_MINIMA = 30  # abaixo disso não dá para conferir as cores: não recusa por cobertura (culpa da luz, não do rosto)
+
+
+def _ycc_px(img, x, y):
+    b, g, r = [float(v) for v in img[y, x]]
+    Y = 0.299 * r + 0.587 * g + 0.114 * b
+    return Y, 128 + 0.5 * r - 0.4187 * g - 0.0813 * b, 128 - 0.1687 * r - 0.3313 * g + 0.5 * b  # Y, Cr, Cb
+
+
+def _eh_pele(img, x, y, ref):
+    import numpy as np
+    Y, Cr, Cb = _ycc_px(img, x, y)
+    return np.hypot(Cr - ref[1], Cb - ref[2]) < 13 and ref[0] * 0.5 < Y < ref[0] * 1.7 + 10
+
+
+def _ponte_de_oculos(img, mx, my, ux, uy, vx, vy, d, ref_y):
+    """Óculos de qualquer tipo: a ponte da armação entre os olhos faz uma linha fina que a pele não tem."""
+    h, w = img.shape[:2]
+    k = max(2, round(0.05 * d))
+    larg = max(3, round(0.18 * d))
+    linhas = []
+    for t in range(round(-0.2 * d), round(0.12 * d) + 1):
+        vals = []
+        for o in range(-larg // 2, larg // 2 + 1):
+            x, y = round(mx + ux * o + vx * t), round(my + uy * o + vy * t)
+            if 0 <= x < w and 0 <= y < h:
+                vals.append(_ycc_px(img, x, y)[0])
+        linhas.append(sum(vals) / len(vals) if vals else None)
+    limite = max(8.0, 0.15 * ref_y)
+    for i in range(k, len(linhas) - k):
+        m, a, b = linhas[i], linhas[i - k], linhas[i + k]
+        if m is None or a is None or b is None:
+            continue
+        if min(a, b) - m > limite or m - max(a, b) > limite:
+            return True
+    return False
+
+
+def _aba_de_bone(img, mx, my, ux, uy, vx, vy, d, ref):
+    """Boné em cima da cabeça: a aba corta o alto da testa numa linha bem reta e de borda marcada.
+    A linha do cabelo é curva e mais suave. Olha a forma, não a cor."""
+    h, w = img.shape[:2]
+    passo = max(1, round(d / 120))  # foto grande: não precisa olhar pixel por pixel
+    pega = lambda ao, t: (round(mx + ux * ao * d - vx * t), round(my + uy * ao * d - vy * t))
+    fim = []
+    for ao in (-0.5, -0.25, 0, 0.25, 0.5):
+        achou, fora = None, 0
+        for t in range(round(0.55 * d), round(1.9 * d) + 1, passo):
+            pele = n = 0
+            o = -0.04
+            while o <= 0.04:
+                x, y = pega(ao + o, t)
+                if not (0 <= x < w and 0 <= y < h):
+                    return False
+                n += 1
+                pele += 1 if _eh_pele(img, x, y, ref) else 0
+                o += passo / d
+            if pele / n < 0.5:
+                fora += 1
+                if fora >= 2:
+                    achou = t - passo
+                    break
+            else:
+                fora = 0
+        if achou is None:
+            return False
+        fim.append(achou)
+    if not (0.85 <= fim[2] / d <= 1.7):
+        return False
+    if (max(fim) - min(fim)) / d > 0.05:
+        return False
+    salto = 0.0
+    margem = max(2, round(0.025 * d))
+    for i, ao in ((1, -0.25), (2, 0), (3, 0.25)):
+        dx_, dy_ = pega(ao, fim[i] - margem)
+        px_, py_ = pega(ao, fim[i] + margem + passo)
+        if not (0 <= py_ < h):
+            return False
+        salto += abs(_ycc_px(img, dx_, dy_)[0] - _ycc_px(img, px_, py_)[0]) / 3
+    return salto > max(20.0, 0.3 * float(ref[0]))
+
+
 def cobertura(img):
-    """None se o rosto está à mostra; senão 'mascara', 'oculos' ou 'testa'."""
+    """None se o rosto está à mostra; senão 'mascara', 'oculos' ou 'testa'.
+    Não existe padrão de cor de pele: tudo é comparado com a pele da própria pessoa (bochechas)."""
     import numpy as np
     box, _ = find_face(img)
     if box is None:
@@ -187,7 +270,8 @@ def cobertura(img):
         achados = sorted(achados, key=lambda e: e[2] * e[3], reverse=True)[:2]
         if len(achados) == 2:
             olhos = sorted([(x + ex + ew / 2, y + ey + eh / 2) for ex, ey, ew, eh in achados])
-    if len(olhos) != 2:  # sem os olhos achados, usa a posição típica no quadro do rosto
+    achou_olhos = len(olhos) == 2
+    if not achou_olhos:  # sem os olhos achados, usa a posição típica no quadro do rosto
         olhos = [(x + 0.3 * w, y + 0.4 * h), (x + 0.7 * w, y + 0.4 * h)]
     (ax, ay), (bx, by) = olhos
     d = float(np.hypot(bx - ax, by - ay))
@@ -202,7 +286,9 @@ def cobertura(img):
     if pe is None or pd is None:
         return None
     ref = (np.concatenate([pe, pd])).mean(axis=0)  # Y, Cr, Cb
-    if not (ref[1] >= 128 and ref[1] - ref[2] >= 6 and ref[0] > 35):
+    if ref[0] < LUZ_MINIMA:
+        return None
+    if not (ref[1] >= 125 and ref[1] - ref[2] >= 2):  # cor que pele nenhuma tem (pano de máscara)
         return 'mascara'
     if _parecido(_ycbcr_patch(img, *pt(mx, my, 0.55), 0.3 * d, 0.22 * d), ref) < 0.3:
         return 'mascara'
@@ -210,10 +296,14 @@ def cobertura(img):
     od = _ycbcr_patch(img, bx, by, 0.32 * d, 0.18 * d)
     if oe is not None and od is not None and (oe[:, 0].mean() + od[:, 0].mean()) / 2 < ref[0] * 0.42:
         return 'oculos'
+    if achou_olhos and _ponte_de_oculos(img, mx, my, ux, uy, vx, vy, d, float(ref[0])):
+        return 'oculos'
     tx, ty = pt(mx, my, -0.75)
     if ty - 0.12 * d < 0:
         return 'testa'
     if _parecido(_ycbcr_patch(img, tx, ty, 0.6 * d, 0.24 * d), ref) < 0.5:
+        return 'testa'
+    if achou_olhos and _aba_de_bone(img, mx, my, ux, uy, vx, vy, d, ref):
         return 'testa'
     return None
 

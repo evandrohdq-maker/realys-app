@@ -14,8 +14,8 @@ export const CONSENT_VERSION = '2026-11-v1';
 
 // Algo cobrindo o rosto no scan: não é permitido (atrapalha ou muda a identificação).
 const COBERTURA = {
-  testa: 'A testa está coberta. Faça o scan sem boné, chapéu ou capuz.',
-  oculos: 'Os olhos estão cobertos. Faça o scan sem óculos escuros.',
+  testa: 'A testa ou a cabeça está coberta. Faça o scan sem boné, chapéu ou capuz.',
+  oculos: 'Os olhos estão cobertos. Faça o scan sem óculos.',
   mascara: 'O rosto está coberto. Faça o scan sem máscara e sem a mão na frente.',
 };
 const motivoCobertura = (c) => COBERTURA[c] || 'Algo está cobrindo o rosto. Faça o scan com o rosto todo à mostra.';
@@ -158,7 +158,7 @@ export function makeBiometria({ db, cfg, matcher, cipher }) {
 
     const live = await matcher.liveness(selfie);
     checks.prova_de_vida = Number(live.score);
-    if (!live.live) return { status: 'recusado', reason: 'Prova de vida não confirmada. Tire a selfie de novo, com boa luz e sem óculos escuros.' };
+    if (!live.live) return { status: 'recusado', reason: 'Prova de vida não confirmada. Tire a selfie de novo, com boa luz e sem óculos.' };
 
     const eSelfie = await matcher.embed(selfie);
     if (!eSelfie) return { status: 'em_analise', reason: 'Rosto não encontrado com clareza. Revisão manual.' };
@@ -197,7 +197,7 @@ export function makeBiometria({ db, cfg, matcher, cipher }) {
     const sim = e ? similarity(openVec(r.template), e) : 0;
     const ok = !!e && sim >= cfg.biometricVerifyMin;
     log(userId, 'verificacao', `${purpose}${callId ? ' ' + callId : ''}: ${ok ? 'ok' : 'falhou'}`);
-    if (!ok) fail(403, 'Não reconhecemos o seu rosto. Tente de novo, com boa luz e sem óculos escuros.', 'rosto_nao_confere');
+    if (!ok) fail(403, 'Não reconhecemos o seu rosto. Tente de novo, com boa luz e sem óculos.', 'rosto_nao_confere');
     const t = now();
     db.prepare('INSERT INTO biometria_checks (id, user_id, purpose, call_id, created_at) VALUES (?,?,?,?,?)').run(newId('ck'), userId, purpose, callId || null, t);
     db.prepare('UPDATE biometria SET last_verified_at = ?, updated_at = ? WHERE id = ?').run(t, t, r.id);
@@ -221,7 +221,7 @@ export function makeBiometria({ db, cfg, matcher, cipher }) {
     const sim = similarity(openVec(r.template), Float32Array.from(res.embedding));
     const ok = sim >= cfg.biometricVerifyMin;
     log(userId, 'verificacao_scan', `${purpose}${callId ? ' ' + callId : ''}: ${ok ? 'ok' : 'falhou'} (${Math.round(sim * 100)}%)`);
-    if (!ok) fail(403, 'Não reconhecemos o seu rosto. Tente de novo, com boa luz e sem óculos escuros.', 'rosto_nao_confere');
+    if (!ok) fail(403, 'Não reconhecemos o seu rosto. Tente de novo, com boa luz e sem óculos.', 'rosto_nao_confere');
     const t = now();
     db.prepare('INSERT INTO biometria_checks (id, user_id, purpose, call_id, created_at) VALUES (?,?,?,?,?)').run(newId('ck'), userId, purpose, callId || null, t);
     db.prepare('UPDATE biometria SET last_verified_at = ?, updated_at = ? WHERE id = ?').run(t, t, r.id);
@@ -307,7 +307,7 @@ export function makeBiometria({ db, cfg, matcher, cipher }) {
     const sim = e ? similarity(openVec(r.template), e) : 0;
     const ok = !!e && sim >= cfg.biometricVerifyMin;
     log(u.id, 'aparelho_novo', ok ? 'confirmado' : 'falhou');
-    if (!ok) fail(403, 'Não reconhecemos o seu rosto. Tente de novo, com boa luz e sem óculos escuros.', 'rosto_nao_confere');
+    if (!ok) fail(403, 'Não reconhecemos o seu rosto. Tente de novo, com boa luz e sem óculos.', 'rosto_nao_confere');
     const token = newId('apt');
     db.prepare('INSERT INTO aparelho_checks (id, user_id, device_key, created_at) VALUES (?,?,?,?)').run(token, u.id, deviceKey, now());
     return { aparelhoToken: token, expiresInSec: cfg.biometricCheckTtlMin * 60 };

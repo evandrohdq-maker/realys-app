@@ -1,5 +1,5 @@
 // Guia em formato de rosto (testa arredondada, bochechas, mandíbula afinando e queixo) por cima da câmera.
-// Fora do rosto a imagem fica um pouco escurecida, para a pessoa saber onde encaixar.
+// Fora do rosto a imagem fica coberta por um véu claro (creme do Realyz), para a pessoa saber onde encaixar.
 // Versão do navegador (SVG). No celular: FaceGuide.js.
 import React from 'react';
 import { ESCALA_MOLDURA } from '../rostoRegras';
@@ -14,7 +14,7 @@ export default function FaceGuide({ cor = '#FFFFFF', longe = false, escala = 1, 
   const ty = 65 - 65 * s - (longe ? 4 : 2);
   return (
     <svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid meet" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} aria-hidden="true">
-      <path fillRule="evenodd" fill="rgba(0,0,0,0.38)" d={`M-200,-200 H300 V330 H-200 Z ${ROSTO}`} transform={`translate(${tx} ${ty}) scale(${s})`} />
+      <path fillRule="evenodd" fill="rgba(251,248,241,0.55)" d={`M-200,-200 H300 V330 H-200 Z ${ROSTO}`} transform={`translate(${tx} ${ty}) scale(${s})`} />
       <path d={ROSTO} fill="none" stroke={cor} strokeWidth={2.4 / s} transform={`translate(${tx} ${ty}) scale(${s})`} style={{ transition: 'stroke .25s' }} />
       {progresso > 0 ? (
         <path d={ROSTO} fill="none" stroke="#22C55E" strokeWidth={5 / s} strokeLinecap="round" pathLength={1} strokeDasharray={`${Math.min(1, progresso)} 1`} transform={`translate(${tx} ${ty}) scale(${s})`} style={{ transition: 'stroke-dasharray .3s' }} />

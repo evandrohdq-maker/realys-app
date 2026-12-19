@@ -5,7 +5,7 @@
 // O que é conferido antes de bater cada foto:
 //   1) um rosto só, de pé (não deitado nem de ponta-cabeça), de frente;
 //   2) o rosto encaixado na moldura em formato de rosto (tamanho e posição da etapa);
-//   3) nada cobrindo o rosto: boné/chapéu/capuz (testa), óculos escuros (olhos), máscara/mão (nariz).
+//   3) nada cobrindo o rosto: boné/chapéu/capuz (testa ou em cima da cabeça), óculos de qualquer tipo, máscara/mão (nariz).
 // O servidor confere tudo de novo: o app só ajuda a pessoa a acertar.
 
 export const PROPORCAO = 3 / 4; // largura / altura da área visível
@@ -66,7 +66,7 @@ export function avaliarRosto(rosto, fase) {
   if (nariz < 0.35) return { ok: false, dica: 'Abaixe um pouco o queixo', encaixe: 0.3 };
   if (nariz > 1.0) return { ok: false, dica: 'Levante um pouco o queixo', encaixe: 0.3 };
 
-  if (rosto.olhosAbertos != null && rosto.olhosAbertos < 0.15) return { ok: false, dica: 'Abra bem os olhos (sem óculos escuros)', encaixe: 0.4 };
+  if (rosto.olhosAbertos != null && rosto.olhosAbertos < 0.15) return { ok: false, dica: 'Abra bem os olhos (sem óculos)', encaixe: 0.4 };
 
   // Tamanho: num rosto que preenche a moldura, a distância entre os olhos é ~38% da largura da moldura.
   const tam = d / m.largura;
@@ -83,7 +83,7 @@ export function avaliarRosto(rosto, fase) {
   return { ok: true, dica: 'Perfeito! Segure assim…', encaixe: 1 };
 }
 
-// ---------- Nada cobrindo o rosto (boné, óculos escuros, máscara, mão) ----------
+// ---------- Nada cobrindo o rosto (boné, óculos, máscara, mão) ----------
 // Olha a cor de pedaços do rosto numa imagem pequena (RGBA). A pele de referência é a das
 // bochechas, logo abaixo dos olhos: ela aparece com boné e com óculos escuros.
 // px: Uint8Array/Uint8ClampedArray RGBA; W, H: tamanho da imagem; pontos em pixels dessa imagem.
@@ -117,7 +117,84 @@ function parecidoComPele(p, ref) {
   return bons / p.amostra.length;
 }
 
-const pareceRealPele = (ref) => ref && ref.Cr >= 128 && ref.Cr - ref.Cb >= 6 && ref.Y > 35;
+// Pouca luz: abaixo disso as cores não dão para conferir. A culpa é da luz, nunca do rosto da pessoa.
+// Não existe um "padrão de cor de pele": tudo é comparado com a pele da própria pessoa (as bochechas),
+// para funcionar igual em qualquer tom de pele.
+export const LUZ_MINIMA = 30;
+// Bochechas tingidas de um jeito que pele nenhuma tem (pano de máscara azul, preto, branco…).
+// Bem folgado de propósito: pele clara ou escura sempre puxa um pouco para o vermelho.
+const pareceRealPele = (ref) => ref.Cr >= 125 && ref.Cr - ref.Cb >= 2;
+
+function luz(px, W, x, y) {
+  const i = (y * W + x) * 4;
+  return 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+}
+
+function ehPele(px, W, x, y, ref) {
+  const i = (y * W + x) * 4;
+  const r = px[i], g = px[i + 1], b = px[i + 2];
+  const Y = 0.299 * r + 0.587 * g + 0.114 * b;
+  const Cb = 128 - 0.1687 * r - 0.3313 * g + 0.5 * b, Cr = 128 + 0.5 * r - 0.4187 * g - 0.0813 * b;
+  return Math.hypot(Cb - ref.Cb, Cr - ref.Cr) < 13 && Y > ref.Y * 0.5 && Y < ref.Y * 1.7 + 10;
+}
+
+// Óculos de grau ou de sol: a ponte da armação, entre os olhos, faz uma linha fina
+// (mais escura ou mais clara) que a pele do nariz não tem. Olha a forma, não a cor da pele.
+function temPonteDeOculos(px, W, H, base, ux, uy, vx, vy, d, refY) {
+  const k = Math.max(2, Math.round(0.05 * d)); // distância para comparar com o que está em volta
+  const larg = Math.max(3, Math.round(0.18 * d));
+  const linhas = [];
+  for (let t = Math.round(-0.2 * d); t <= Math.round(0.12 * d); t++) {
+    let soma = 0, n = 0;
+    for (let o = -larg / 2; o <= larg / 2; o++) {
+      const x = Math.round(base.x + ux * o + vx * t), y = Math.round(base.y + uy * o + vy * t);
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      soma += luz(px, W, x, y); n += 1;
+    }
+    linhas.push(n ? soma / n : null);
+  }
+  const limite = Math.max(8, 0.15 * refY);
+  for (let i = k; i < linhas.length - k; i++) {
+    const m = linhas[i], a = linhas[i - k], b = linhas[i + k];
+    if (m == null || a == null || b == null) continue;
+    if (Math.min(a, b) - m > limite || m - Math.max(a, b) > limite) return true;
+  }
+  return false;
+}
+
+// Boné em cima da cabeça (mesmo com a testa aparecendo): a aba corta o alto da testa numa linha
+// bem reta e com a borda marcada. A linha do cabelo é curva e mais suave.
+// Olha a forma, não a cor (cabelo escuro e boné escuro têm a mesma cor).
+function temAbaDeBone(px, W, H, meio, ux, uy, vx, vy, d, ref) {
+  const fim = [];
+  const pega = (ao, t) => ({ x: Math.round(meio.x + ux * ao * d - vx * t), y: Math.round(meio.y + uy * ao * d - vy * t) });
+  for (const ao of [-0.5, -0.25, 0, 0.25, 0.5]) {
+    let achou = null, fora = 0;
+    for (let t = Math.round(0.55 * d); t <= Math.round(1.9 * d); t++) {
+      let pele = 0, n = 0;
+      for (let o = -0.04; o <= 0.04; o += 1 / d) {
+        const q = pega(ao + o, t);
+        if (q.x < 0 || q.y < 0 || q.x >= W || q.y >= H) return false; // a foto acaba antes: não dá para saber
+        n += 1; if (ehPele(px, W, q.x, q.y, ref)) pele += 1;
+      }
+      if (pele / n < 0.5) { fora += 1; if (fora >= 2) { achou = t - 1; break; } } else fora = 0;
+    }
+    if (achou == null) return false; // pele até lá em cima (testa alta, careca): sem boné
+    fim.push(achou);
+  }
+  const centro = fim[2] / d;
+  if (centro < 0.85 || centro > 1.7) return false;
+  if ((Math.max(...fim) - Math.min(...fim)) / d > 0.05) return false; // linha curva: cabelo
+  // borda marcada: logo abaixo e logo acima da linha a claridade muda de uma vez
+  let salto = 0;
+  for (const ao of [-0.25, 0, 0.25]) {
+    const t = fim[[-0.25, 0, 0.25].indexOf(ao) + 1];
+    const de = pega(ao, t - 2), pa = pega(ao, t + 3);
+    if (pa.y < 0) return false;
+    salto += Math.abs(luz(px, W, de.x, de.y) - luz(px, W, pa.x, pa.y)) / 3;
+  }
+  return salto > Math.max(20, 0.3 * ref.Y);
+}
 
 // pts = { olhoA, olhoB, nariz } em pixels da imagem px (W × H).
 // Retorna null se está tudo à mostra, ou { motivo, dica }.
@@ -137,7 +214,10 @@ export function checarCobertura(px, W, H, pts) {
   if (!pE || !pD) return null;
   const ref = { Y: (pE.Y + pD.Y) / 2, Cb: (pE.Cb + pD.Cb) / 2, Cr: (pE.Cr + pD.Cr) / 2 };
 
-  // Bochechas sem cor de pele: máscara (ou rosto coberto).
+  // Escuro demais para conferir: pede luz (nunca diz que a pessoa está de máscara).
+  if (ref.Y < LUZ_MINIMA) return { motivo: 'luz', dica: 'Procure um lugar mais iluminado' };
+
+  // Bochechas com uma cor que pele nenhuma tem: máscara (ou rosto coberto).
   if (!pareceRealPele(ref)) return { motivo: 'mascara', dica: 'Tire a máscara ou o que cobre o rosto' };
 
   // Nariz: máscara ou mão na frente.
@@ -148,12 +228,16 @@ export function checarCobertura(px, W, H, pts) {
   // Olhos: óculos escuros deixam a região dos olhos bem mais escura que a pele.
   const oE = mediaYCbCr(px, W, H, e1.x, e1.y, 0.32 * d, 0.18 * d);
   const oD = mediaYCbCr(px, W, H, e2.x, e2.y, 0.32 * d, 0.18 * d);
-  if (oE && oD && (oE.Y + oD.Y) / 2 < ref.Y * 0.42) return { motivo: 'oculos', dica: 'Tire os óculos escuros' };
+  if (oE && oD && (oE.Y + oD.Y) / 2 < ref.Y * 0.42) return { motivo: 'oculos', dica: 'Tire os óculos' };
+  // Qualquer óculos (de grau também): a ponte da armação entre os olhos.
+  if (temPonteDeOculos(px, W, H, meio, ux, uy, vx, vy, d, ref.Y)) return { motivo: 'oculos', dica: 'Tire os óculos' };
 
   // Testa: boné, chapéu, capuz ou cabelo tampando. A testa fica acima das sobrancelhas.
   const testaP = ponto(meio, 0, -0.75);
   if (testaP.y - 0.12 * d < 0) return { motivo: 'testa', dica: 'Abaixe um pouco o celular: a testa precisa aparecer' };
   const ts = mediaYCbCr(px, W, H, testaP.x, testaP.y, 0.6 * d, 0.24 * d);
   if (parecidoComPele(ts, ref) < 0.5) return { motivo: 'testa', dica: 'Tire o boné, chapéu ou o que cobre a testa' };
+  // Boné em cima da cabeça, com a testa aparecendo.
+  if (temAbaDeBone(px, W, H, meio, ux, uy, vx, vy, d, ref)) return { motivo: 'testa', dica: 'Tire o boné ou chapéu' };
   return null;
 }

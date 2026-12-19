@@ -1,5 +1,5 @@
 // Guia em formato de rosto (testa arredondada, bochechas, mandíbula afinando e queixo) por cima da câmera.
-// Fora do rosto a imagem fica um pouco escurecida. No celular desenha com o Skia; sem ele, cai num oval simples.
+// Fora do rosto a imagem fica coberta por um véu claro (creme do Realyz), sem escurecer. No celular desenha com o Skia; sem ele, cai num oval simples.
 // A versão do navegador está em FaceGuide.web.js.
 // progresso (0 a 1): um traço verde vai "fechando" em volta do rosto enquanto a pessoa segura parada.
 import React, { useState } from 'react';
@@ -34,7 +34,7 @@ export default function FaceGuide({ cor = '#FFFFFF', longe = false, escala = 1, 
     const fora = Skia.Path.Make(); fora.addRect(Skia.XYWHRect(0, 0, box.w, box.h)); fora.addPath(rosto); fora.setFillType(FillType.EvenOdd);
     corpo = (
       <>
-        <Path path={fora} color="rgba(0,0,0,0.38)" />
+        <Path path={fora} color="rgba(251,248,241,0.55)" />
         <Path path={rosto} color={cor} style="stroke" strokeWidth={4} />
         {progresso > 0 ? <Path path={rosto} color="#22C55E" style="stroke" strokeWidth={8} strokeCap="round" start={0} end={Math.min(1, progresso)} /> : null}
       </>

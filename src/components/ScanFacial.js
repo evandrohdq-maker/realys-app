@@ -3,7 +3,7 @@
 //      fechando em volta do rosto e o app bate a 1ª foto sozinho; grava 3 s de vídeo;
 //   2) a moldura fica menor e o app pede para afastar o celular do rosto -> encaixou, bate a 2ª foto e grava mais 3 s.
 // Só bate a foto com UM rosto, de pé, de frente, encaixado e SEM nada cobrindo
-// (boné/chapéu/capuz, óculos escuros, máscara ou mão). O servidor confere tudo de novo.
+// (boné/chapéu/capuz, óculos, máscara ou mão). O servidor confere tudo de novo.
 //
 // Como mede: cada checagem tira uma foto rápida (sem animação de obturador, por isso a tela não pisca),
 // corta só a parte que aparece na tela (3 × 4), reduz para 360 × 480 e procura o rosto com o ML Kit
@@ -291,7 +291,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
   const fechar = () => { ativo.current = false; Speech.stop(); onClose && onClose(); };
 
   const e = ETAPAS[etapa];
-  const corGuia = certo ? colors.success : 'rgba(255,255,255,0.9)';
+  const corGuia = certo ? colors.success : colors.primaryDark;
   return (
     <Modal visible={!!visible} animationType="slide" onRequestClose={fechar}>
       <View style={styles.wrap}>
@@ -324,7 +324,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
         </View>
 
         <Text style={[styles.dica, certo && { color: colors.success }]}>{erro ? '' : dica}</Text>
-        {!erro ? <Text style={styles.regra}>Sem boné, chapéu, óculos escuros ou máscara</Text> : null}
+        {!erro ? <Text style={styles.regra}>Sem boné, chapéu, óculos ou máscara</Text> : null}
         {erro ? <Text style={styles.erro}>{erro}</Text> : null}
         {erro ? (
           <TouchableOpacity style={styles.btn} onPress={tentarDeNovo} activeOpacity={0.85}>
