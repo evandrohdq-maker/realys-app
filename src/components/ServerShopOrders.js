@@ -279,7 +279,7 @@ export default function ServerShopOrders() {
   const { state, dispatch } = useStore();
   const [list, setList] = useState(null);
   const [face, setFace] = useState(null); // { id, status }
-  const on = conectado(state) && (state.user.roles || []).includes('empresa');
+  const on = conectado(state) && ((state.user.roles || []).includes('empresa') || (state.user.roles || []).includes('orgao')); // órgão: eventos e vendas da comunidade
 
   const load = useCallback(() => {
     api('GET', '/companies/me/orders').then(setList).catch(() => setList([]));

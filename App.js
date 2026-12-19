@@ -135,7 +135,8 @@ import { ArtistSheetHost } from './src/components/ArtistSheet';
 import { ArtistShowHost } from './src/components/ArtistBooking';
 import { MediaViewerHost } from './src/components/MediaViewer';
 import { PhotoEditorHost } from './src/components/PhotoEditor';
-import { LicitacoesHost } from './src/components/Licitacoes';
+import { LicitacoesHost, PerfilOrgaoHost } from './src/components/Licitacoes';
+import { OrgaoScreen, SolicitacoesOrgaoScreen, EventosOrgaoScreen } from './src/screens/orgao/OrgaoScreens';
 import { ServerProfileHost } from './src/components/ServerProfile';
 import { onLiveKeep } from './src/liveKeep';
 import { ComprasGateModal, useComprasStatus } from './src/components/ComprasGate';
@@ -266,6 +267,18 @@ const TABS = {
     // Operadora de internet: planos, contrato, mapa de cobertura (KMZ) e pedidos (Painel › Internet).
     { key: 'internetOp', label: 'Internet', icon: 'wifi-outline', Comp: InternetEmpresaScreen, hidden: true },
   ],
+  // Órgão público (prefeitura, escola, secretaria, caixa escolar): conta própria criada no Cadastre-se.
+  // Perfil do órgão com vitrine e localização, solicitações de orçamento e serviço aos prestadores e
+  // eventos e vendas da comunidade (ingresso, lanche, arrecadações).
+  orgao: [
+    { key: 'orgao', label: 'Órgão', icon: 'library-outline', Comp: OrgaoScreen },
+    { key: 'solicitacoes', label: 'Solicitações', icon: 'document-text-outline', Comp: SolicitacoesOrgaoScreen },
+    { key: 'eventos', label: 'Eventos', icon: 'calendar-outline', Comp: EventosOrgaoScreen },
+    { key: 'stories', label: 'Início', icon: 'people-circle-outline', Comp: StoriesScreen },
+    { key: 'perfil', label: 'Perfil', icon: 'person-circle-outline', Comp: ProfileScreen },
+    { key: 'estoque', label: 'Produtos', icon: 'file-tray-stacked-outline', Comp: InventoryScreen, hidden: true },
+    { key: 'caixa', label: 'Caixa', icon: 'wallet-outline', Comp: FinanceScreen, hidden: true },
+  ],
   // Sem botão "Início": ele repetia a Community. A Community é o feed (o mesmo do usuário).
   prestador: [
     { key: 'prestar', label: 'Trabalhar', icon: 'navigate-circle-outline', Comp: DriverScreen },
@@ -297,7 +310,7 @@ const TABS = {
 };
 
 // Símbolo de cada perfil no botãozinho de troca do cabeçalho.
-const ROLE_ICONS = { cliente: 'person', prestador: 'construct', empresa: 'business', fornecedor: 'cube', admin: 'shield-checkmark' };
+const ROLE_ICONS = { cliente: 'person', prestador: 'construct', empresa: 'business', fornecedor: 'cube', orgao: 'library', admin: 'shield-checkmark' };
 
 function Shell({ inviteTick }) {
   const { state, dispatch } = useStore();
@@ -993,6 +1006,8 @@ function Shell({ inviteTick }) {
       <PhotoEditorHost />
       {/* Licitações e orçamentos para órgãos públicos (Negócios, painel do prestador e do fornecedor). */}
       <LicitacoesHost />
+      {/* Perfil público de um órgão (aberto pelo nome do órgão num pedido de orçamento). */}
+      <PerfilOrgaoHost />
       {/* TV da aba Stream e live minimizada: janelinhas flutuantes (segure e arraste). */}
       <TvFloat bottom={150 + insets.bottom} />
       {/* Perfil de rádio/TV (abre ao tocar no nome) e a janelinha por cima dos outros apps. */}

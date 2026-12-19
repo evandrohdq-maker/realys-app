@@ -32,6 +32,10 @@ export default function licitacoesRoutes(r, deps) {
   // ── Órgão público ──
   r.get('/orgao', ({ user }) => ({ orgao: orc.orgaoDe(user.id), categorias: CATEGORIAS_ORCAMENTO, taxaPct: TAXA_ORCAMENTO_PCT, tiposDocumento: Object.entries(TIPOS_DOC).map(([tipo, t]) => ({ tipo, nome: t.nome })), portes: Object.entries(PORTES).map(([porte, nome]) => ({ porte, nome })) }));
   r.post('/orgao', ({ user, body }) => orc.cadastrarOrgao(user, body || {}));
+  r.put('/orgao/perfil', ({ user, body }) => orc.salvarPerfil(user, body || {}));
+  r.post('/orgao/vitrine', ({ user, body }) => orc.addVitrine(user, body || {}));
+  r.delete('/orgao/vitrine/:item', ({ user, params }) => orc.tirarVitrine(user, params.item));
+  r.get('/orgaos/:id', ({ params }) => orc.perfilPublico(params.id));
   r.get('/orgao/pedidos', ({ user }) => orc.meusPedidos(user));
   r.post('/orgao/pedidos', ({ user, body }) => orc.criarPedido(user, body || {}));
   r.get('/orgao/pedidos/:id', ({ user, params }) => orc.verPedidoDono(user, params.id));

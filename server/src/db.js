@@ -2596,6 +2596,20 @@ const MIGRATIONS = [
     PRIMARY KEY (user_id, ano, nivel)
   );
   `,
+  // Órgão público como perfil (conta própria criada no "Cadastre-se"): descrição, localização, contatos
+  // oficiais e vitrine (obras, eventos e ações). Eventos e vendas (ingressos, lanche) usam a loja da conta.
+  `
+  ALTER TABLE orgaos ADD COLUMN descricao TEXT DEFAULT '';
+  ALTER TABLE orgaos ADD COLUMN endereco TEXT DEFAULT '';
+  ALTER TABLE orgaos ADD COLUMN lat REAL;
+  ALTER TABLE orgaos ADD COLUMN lng REAL;
+  ALTER TABLE orgaos ADD COLUMN telefone TEXT DEFAULT '';
+  ALTER TABLE orgaos ADD COLUMN email_oficial TEXT DEFAULT '';
+  ALTER TABLE orgaos ADD COLUMN site TEXT DEFAULT '';
+  ALTER TABLE orgaos ADD COLUMN horario TEXT DEFAULT '';
+  ALTER TABLE orgaos ADD COLUMN foto TEXT;
+  ALTER TABLE orgaos ADD COLUMN vitrine TEXT NOT NULL DEFAULT '[]';
+  `,
 ];
 
 export function openDb(file) {

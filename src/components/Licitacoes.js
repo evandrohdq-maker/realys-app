@@ -8,7 +8,7 @@
 //  - Órgão: a escola, a prefeitura ou o caixa escolar cadastra o CNPJ, publica o pedido, escolhe e baixa a
 //    consolidação da pesquisa de preços em PDF.
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, Linking, ActivityIndicator, Platform } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Modal, ScrollView, Alert, Linking, ActivityIndicator, Platform, Image } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,6 +36,72 @@ export function LicitacoesHost() {
   }, []);
   if (!aba) return null;
   return <Licitacoes inicial={aba} onClose={() => setAba(null)} />;
+}
+
+// Perfil público do órgão (abre por cima, de qualquer tela): abrirPerfilOrgao(id).
+let abrirPerfil = null;
+export const abrirPerfilOrgao = (id) => abrirPerfil && abrirPerfil(id);
+export function PerfilOrgaoHost() {
+  const [id, setId] = useState(null);
+  useEffect(() => {
+    abrirPerfil = setId;
+    return () => (abrirPerfil = null);
+  }, []);
+  if (!id) return null;
+  return <PerfilOrgaoPublico id={id} onClose={() => setId(null)} />;
+}
+function PerfilOrgaoPublico({ id, onClose }) {
+  const insets = useSafeAreaInsets();
+  const { dados, erro } = useCarregar(() => api('GET', `/orgaos/${id}`), [id]);
+  return (
+    <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+        <View style={s.topo}>
+          <TouchableOpacity onPress={onClose} accessibilityLabel="Voltar" style={{ padding: 6 }}><Ionicons name="chevron-back" size={24} color={colors.text} /></TouchableOpacity>
+          <Text style={s.titulo} numberOfLines={1}>Perfil do órgão</Text>
+        </View>
+        {erro ? <Aviso icon="alert-circle-outline" texto={erro.message} /> : !dados ? <ActivityIndicator color={colors.primaryDark} style={{ marginTop: 30 }} /> : <CartaoOrgao o={dados} />}
+      </View>
+    </Modal>
+  );
+}
+// Cartão do perfil do órgão (usado no perfil público e na tela do próprio órgão).
+export function CartaoOrgao({ o, rodape = null }) {
+  const foto = (u) => (u && u.startsWith('/') ? API_URL + u : u);
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <View style={[s.card, { alignItems: 'center' }]}>
+        {o.foto ? <Image source={{ uri: foto(o.foto) }} style={s.logo} /> : <View style={[s.logo, { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight }]}><Ionicons name="library-outline" size={34} color={colors.primaryDark} /></View>}
+        <Text style={[s.h2, { textAlign: 'center', marginTop: 8 }]}>{o.nome}</Text>
+        <SeloGov selo={o.selo} style={{ marginTop: 4 }} />
+        <Text style={[s.mini, { textAlign: 'center' }]}>{[o.cidade, o.uf].filter(Boolean).join('/')}{o.cnpj ? ` · CNPJ ${o.cnpj}` : ''}</Text>
+        {o.responsavel ? <Text style={[s.mini, { textAlign: 'center' }]}>{o.responsavel}{o.cargo ? ` · ${o.cargo}` : ''}</Text> : null}
+        {o.abertos != null ? <Text style={[s.mini, { textAlign: 'center' }]}>{o.abertos} solicitação(ões) aberta(s) · {o.concluidos} serviço(s) concluído(s)</Text> : null}
+      </View>
+      {o.descricao ? <View style={s.card}><Text style={s.txt}>{o.descricao}</Text></View> : null}
+      <View style={s.card}>
+        {o.endereco ? <TouchableOpacity onPress={() => Linking.openURL(o.lat != null ? `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.endereco + ' ' + (o.cidade || ''))}`)} style={s.docLinha}><Ionicons name="location-outline" size={18} color={colors.primaryDark} /><Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>{o.endereco}</Text><Text style={s.link}>Mapa</Text></TouchableOpacity> : null}
+        {o.telefone ? <TouchableOpacity onPress={() => Linking.openURL(`tel:${so(o.telefone)}`)} style={s.docLinha}><Ionicons name="call-outline" size={18} color={colors.primaryDark} /><Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>{o.telefone}</Text></TouchableOpacity> : null}
+        {o.emailOficial ? <View style={s.docLinha}><Ionicons name="mail-outline" size={18} color={colors.primaryDark} /><Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>{o.emailOficial}</Text></View> : null}
+        {o.site ? <TouchableOpacity onPress={() => Linking.openURL(o.site)} style={s.docLinha}><Ionicons name="globe-outline" size={18} color={colors.primaryDark} /><Text style={[s.txt, { flex: 1, marginLeft: 8 }]} numberOfLines={1}>{o.site}</Text></TouchableOpacity> : null}
+        {o.horario ? <View style={s.docLinha}><Ionicons name="time-outline" size={18} color={colors.primaryDark} /><Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>{o.horario}</Text></View> : null}
+      </View>
+      {o.vitrine && o.vitrine.length ? (
+        <View style={s.card}>
+          <Text style={s.h2}>Vitrine</Text>
+          <View style={s.vitrine}>
+            {o.vitrine.map((v) => (
+              <View key={v.id} style={s.vitrineItem}>
+                <Image source={{ uri: foto(v.arquivo) }} style={s.vitrineImg} />
+                {v.legenda ? <Text style={s.mini} numberOfLines={2}>{v.legenda}</Text> : null}
+                {rodape ? rodape(v) : null}
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </ScrollView>
+  );
 }
 
 // Selo do órgão: Gov verificado (órgão público) ou Verba pública verificada (caixa escolar, CPM...).
@@ -68,7 +134,6 @@ const ABAS = [
   { key: 'abertas', label: 'Licitações', icon: 'document-text-outline' },
   { key: 'pedidos', label: 'Pedidos', icon: 'megaphone-outline' },
   { key: 'meus', label: 'Meus', icon: 'briefcase-outline' },
-  { key: 'orgao', label: 'Órgão', icon: 'business-outline' },
 ];
 const dia = (ms) => (ms ? new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'America/Sao_Paulo' }) : '');
 const diaHora = (ms) => (ms ? new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '');
@@ -119,8 +184,6 @@ function Licitacoes({ inicial, onClose }) {
           <Pedidos irPasta={() => setAba('meus')} />
         ) : aba === 'meus' ? (
           <Meus />
-        ) : aba === 'orgao' ? (
-          <Orgao />
         ) : (
           <Plano />
         )}
@@ -406,7 +469,8 @@ function Pedidos({ irPasta }) {
           </Row>
           <Text style={s.obj}>{p.titulo}</Text>
           <Row style={{ flexWrap: 'wrap' }}>
-            <Text style={s.mini}>{p.orgao ? p.orgao.nome : ''} · {p.cidade}</Text>
+            <TouchableOpacity onPress={() => p.orgao && abrirPerfilOrgao(p.orgao.id)}><Text style={[s.mini, { color: colors.primaryDark, fontWeight: '700' }]}>{p.orgao ? p.orgao.nome : ''}</Text></TouchableOpacity>
+            <Text style={s.mini}> · {p.cidade}</Text>
             <SeloGov selo={p.orgao && p.orgao.selo} style={{ marginLeft: 6 }} />
           </Row>
           <Text style={s.txt}>{p.descricao}</Text>
@@ -817,46 +881,21 @@ ${paginas.join('')}
   await Print.printAsync({ html });
 }
 
-function Orgao() {
+// Solicitações do órgão público (tela Solicitações do perfil Órgão). O cadastro do órgão é feito no
+// "Cadastre-se › Órgão público"; aqui ficam os pedidos de orçamento, a escolha e o relatório.
+export function PedidosOrgao({ abrirNovo = 0 }) {
   const { dados, erro, busy, rodar } = useCarregar(() => Promise.all([api('GET', '/orgao'), api('GET', '/orgao/pedidos')]).then(([a, b]) => ({ ...a, pedidos: b.pedidos })));
-  const [cnpj, setCnpj] = useState('');
-  const [cargo, setCargo] = useState('');
-  const [tipo, setTipo] = useState('publico');
   const [novo, setNovo] = useState(false);
   const [aberto, setAberto] = useState(null);
+  useEffect(() => {
+    if (abrirNovo) setNovo(true);
+  }, [abrirNovo]);
   if (busy && !dados) return <ActivityIndicator color={colors.primaryDark} style={{ marginTop: 30 }} />;
   if (erro) return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="alert-circle-outline" texto={erro.message} /></ScrollView>;
   if (!dados) return null;
   const o = dados.orgao;
-  const cadastrar = async () => {
-    if (so(cnpj).length !== 14) return Alert.alert('CNPJ', 'Digite o CNPJ do órgão ou da entidade.');
-    if (!cargo.trim()) return Alert.alert('Cargo', 'Diga o seu cargo (ex.: diretora, secretário).');
-    try {
-      await api('POST', '/orgao', { cnpj, cargo, tipo });
-      Alert.alert('Cadastro enviado', 'O Realyz confere o órgão e libera em seguida. Você recebe o aviso.');
-      rodar();
-    } catch (e) {
-      Alert.alert('Não foi possível', e.message);
-    }
-  };
-  if (!o || o.status === 'recusado') {
-    return (
-      <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-        <Aviso texto="Escola, prefeitura, secretaria, posto de saúde ou caixa escolar: peça orçamento aos prestadores e fornecedores da cidade e receba a pesquisa de preços pronta para a prestação de contas. Grátis para o órgão." />
-        {o && o.status === 'recusado' ? <Aviso icon="close-circle-outline" texto="O cadastro anterior não foi aprovado. Confira os dados ou fale com o suporte." /> : null}
-        <Text style={s.label}>Tipo</Text>
-        <View style={s.chips}>
-          <Chip label="Órgão público" active={tipo === 'publico'} onPress={() => setTipo('publico')} />
-          <Chip label="Caixa escolar / CPM" active={tipo === 'verba_publica'} onPress={() => setTipo('verba_publica')} />
-        </View>
-        <Text style={s.label}>CNPJ</Text>
-        <TextInput value={cnpj} onChangeText={setCnpj} keyboardType="number-pad" maxLength={18} placeholder="00.000.000/0001-00" placeholderTextColor={colors.muted} style={s.input} />
-        <Text style={s.label}>Seu cargo</Text>
-        <TextInput value={cargo} onChangeText={setCargo} placeholder="Ex.: Diretora, tesoureiro do CPM" placeholderTextColor={colors.muted} style={s.input} />
-        <Button title="Cadastrar órgão" onPress={cadastrar} style={{ marginTop: 12 }} />
-      </ScrollView>
-    );
-  }
+  if (!o) return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso texto="Esta área é da conta de órgão público. Crie em Cadastre-se › Órgão público." /></ScrollView>;
+  if (o.status === 'recusado') return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="close-circle-outline" texto="O cadastro do órgão não foi aprovado. Fale com o suporte do Realyz." /></ScrollView>;
   if (o.status === 'pendente') return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="time-outline" texto={`${o.nome}: cadastro em análise pelo Realyz. Você recebe o aviso quando for liberado.`} /></ScrollView>;
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
@@ -865,7 +904,7 @@ function Orgao() {
         <SeloGov selo={o.selo} style={{ marginLeft: 6 }} />
       </Row>
       <Text style={s.mini}>{o.cidade} · {o.responsavel} ({o.cargo})</Text>
-      <Button title="+ Novo pedido de orçamento" onPress={() => setNovo(true)} style={{ marginVertical: 12 }} />
+      <Button title="+ Nova solicitação" onPress={() => setNovo(true)} style={{ marginVertical: 12 }} />
       {!dados.pedidos.length ? <Aviso texto="Nenhum pedido ainda. Descreva o que precisa (sem marca) e os prestadores da cidade mandam os orçamentos." /> : null}
       {dados.pedidos.map((p) => (
         <TouchableOpacity key={p.id} style={s.card} onPress={() => setAberto(p.id)}>
@@ -1109,6 +1148,10 @@ const s = StyleSheet.create({
   seloTxt: { color: colors.primaryDark, fontSize: 11, fontWeight: '800', marginLeft: 3 },
   anexo: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, maxWidth: 200 },
   anexoTxt: { color: colors.primaryDark, fontSize: 12, marginLeft: 4, flexShrink: 1 },
+  logo: { width: 84, height: 84, borderRadius: 42 },
+  vitrine: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  vitrineItem: { width: '48%' },
+  vitrineImg: { width: '100%', aspectRatio: 1, borderRadius: 12, backgroundColor: colors.primaryLight },
   docLinha: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingBottom: 6, backgroundColor: colors.card },
   titulo: { color: colors.text, fontSize: 18, fontWeight: '800', marginLeft: 4, flexShrink: 1 },

@@ -47,5 +47,6 @@ export const ROLE_LABELS = {
   empresa: 'Empresa',
   prestador: 'Prestador',
   fornecedor: 'Fornecedor',
+  orgao: 'Órgão público',
   admin: 'Administrador',
 };

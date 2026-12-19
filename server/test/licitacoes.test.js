@@ -85,6 +85,13 @@ const conta = async (name, doc, username) => {
   const id = app.db.prepare('SELECT id FROM users WHERE username = ?').get(username).id;
   return { ...c, id };
 };
+// Conta de órgão público (Cadastre-se › Órgão público): CNPJ do órgão e o responsável.
+const contaOrgao = async (nome, cnpj, username, responsavel = 'Maria Responsavel', cpf = '390.533.447-05') => {
+  const c = (await call('POST', '/auth/signup', null, { kind: 'orgao', name: nome, doc: cnpj, username, email: `${username}@orgao.gov.br`, password: 'senha1234', titularNome: responsavel, titularCpf: cpf, cargo: 'Secretária', tipoOrgao: 'publico', aceiteTermos: TERMO_ADESAO_VERSAO }));
+  assert.equal(c.status, 201, JSON.stringify(c.data));
+  await new Promise((r) => setTimeout(r, 60)); // a Receita completa cidade e natureza em segundo plano
+  return { ...c.data, id: app.db.prepare('SELECT id FROM users WHERE username = ?').get(username).id };
+};
 const perfil = (userId, cnpj, nome) => app.db.prepare("INSERT INTO perfis_trabalho (id, owner_id, tipo, cnpj, nome, status, created_at) VALUES (?,?,?,?,?,'ativo',?)").run('pt_' + cnpj, userId, 'prestador', cnpj, nome, Date.now());
 
 test('PNCP: lê, ignora suspensa, filtra palavra sem acento e respeita o limite do grátis', async () => {
@@ -120,11 +127,19 @@ test('PNCP: lê, ignora suspensa, filtra palavra sem acento e respeita o limite 
 });
 
 test('Órgão público: cadastro com análise, pedido, orçamentos fechados até o prazo, 5% visível, escolha com motivo e taxa só do vencedor', async () => {
-  const sec = await conta('Maria Secretaria', '111.444.777-35', 'mariasec');
-  // Não é órgão público pela Receita.
-  assert.equal((await call('POST', '/orgao', sec.accessToken, { cnpj: '11222333000181', cargo: 'Diretora' })).status, 400);
-  const org = (await call('POST', '/orgao', sec.accessToken, { cnpj: '87612826000190', cargo: 'Secretária de Obras' })).data;
+  // Pessoa não vira órgão: órgão tem conta própria, criada no Cadastre-se.
+  const pessoa = await conta('Maria Secretaria', '111.444.777-35', 'mariasec');
+  assert.equal((await call('POST', '/orgao', pessoa.accessToken, { cnpj: '87612826000190', cargo: 'Diretora' })).status, 403);
+  const sec = await contaOrgao('Prefeitura de Passo Fundo', '87612826000190', 'prefpf');
+  const me = (await call('GET', '/me', sec.accessToken)).data;
+  assert.ok(JSON.stringify(me).includes('"orgao"'));
+  const org = (await call('GET', '/orgao', sec.accessToken)).data.orgao;
   assert.equal(org.status, 'pendente');
+  assert.equal(org.cidade, 'PASSO FUNDO'); // completado pela Receita
+  // Perfil do órgão: descrição, localização, contatos e vitrine.
+  const pf = (await call('PUT', '/orgao/perfil', sec.accessToken, { descricao: 'Prefeitura municipal', endereco: 'Rua Bento Gonçalves, 1', lat: -28.26, lng: -52.4, telefone: '54 3316-7000', site: 'https://www.pmpf.rs.gov.br', horario: 'Seg a sex, 8h às 17h' })).data;
+  assert.equal(pf.lat, -28.26);
+  assert.equal((await call('PUT', '/orgao/perfil', sec.accessToken, { site: 'pmpf.rs.gov.br' })).status, 400);
   assert.equal((await call('POST', '/orgao/pedidos', sec.accessToken, { titulo: 'Troca de fiação', descricao: 'Trocar a fiação da escola X, 40 metros' })).status, 403);
   const pend = (await call('GET', '/admin/orgaos', admin)).data;
   assert.equal(pend[0].publicoPelaReceita, true);
@@ -265,10 +280,9 @@ test('Teto do MEI: avisa só quem trabalha, uma vez por nível, indicando contad
 
 test('Documentos: o órgão pede, o prestador vê antes de começar, só envia em dia, o órgão baixa e confere pelo código', async () => {
   const { writeFileSync, mkdirSync } = await import('node:fs');
-  const sec = await conta('Ana Diretora', '456.123.789-55', 'anadiretora');
-  receita['87612826000190'] = { ...receita['87612826000190'] };
-  app.db.prepare("DELETE FROM orgaos WHERE cnpj = '87612826000190'").run();
-  const org = (await call('POST', '/orgao', sec.accessToken, { cnpj: '87612826000190', cargo: 'Diretora' })).data;
+  receita['99887766000105'] = { razao_social: 'ESCOLA ESTADUAL EXEMPLO', codigo_natureza_juridica: 1023, municipio: 'PASSO FUNDO', codigo_municipio_ibge: 4314100, uf: 'RS', descricao_situacao_cadastral: 'ATIVA' };
+  const sec = await contaOrgao('Escola Estadual Exemplo', '99887766000105', 'escolaex', 'Ana Diretora', '456.123.789-55');
+  const org = (await call('GET', '/orgao', sec.accessToken)).data.orgao;
   await call('POST', `/admin/orgaos/${org.id}/aprovar`, admin);
   const tipos = (await call('GET', '/orgao', sec.accessToken)).data.tiposDocumento;
   assert.ok(tipos.some((t) => t.tipo === 'federal'));

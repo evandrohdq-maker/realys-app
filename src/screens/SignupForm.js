@@ -36,7 +36,10 @@ export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
       return {};
     }
   })();
-  const [kind, setKind] = useState(veio.empresa || kindInicial === 'empresa' ? 'empresa' : 'pessoa'); // pessoa | empresa
+  const [kind, setKind] = useState(veio.empresa || kindInicial === 'empresa' ? 'empresa' : kindInicial === 'orgao' ? 'orgao' : 'pessoa'); // pessoa | empresa | orgao
+  // Órgão público: cargo de quem cadastra e o tipo (órgão público ou entidade com verba pública).
+  const [cargo, setCargo] = useState('');
+  const [tipoOrgao, setTipoOrgao] = useState('publico');
   const [name, setName] = useState('');
   const [doc, setDoc] = useState('');
   // Empresa: quem abriu o CNPJ. É ele quem faz a biometria, com o documento dele.
@@ -58,7 +61,9 @@ export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
   const refs = { doc: useRef(), username: useRef(), email: useRef(), phone: useRef(), password: useRef(), confirm: useRef() };
   const next = (k) => () => refs[k].current && refs[k].current.focus();
 
-  const empresa = kind === 'empresa';
+  // Órgão público também é conta de CNPJ (como a empresa), com o responsável no lugar do titular.
+  const orgao = kind === 'orgao';
+  const empresa = kind === 'empresa' || orgao;
   const docDigits = onlyDigits(doc);
   const docFull = docDigits.length === (empresa ? 14 : 11);
   const docOk = empresa ? validCnpj(doc) : validCpf(doc);
@@ -69,10 +74,11 @@ export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
   };
 
   const problems = () => {
-    if (name.trim().length < 3) return empresa ? 'Digite o nome da empresa.' : 'Digite seu nome completo.';
+    if (name.trim().length < 3) return orgao ? 'Digite o nome do órgão (ex.: Escola Estadual ..., Prefeitura de ...).' : empresa ? 'Digite o nome da empresa.' : 'Digite seu nome completo.';
     if (!empresa && name.trim().split(/\s+/).length < 2) return 'Digite nome e sobrenome.';
     if (!docOk) return empresa ? 'CNPJ inválido. Confira os números.' : 'CPF inválido. Confira os números.';
-    if (empresa && titularNome.trim().split(/\s+/).length < 2) return 'Digite o nome completo do titular do CNPJ.';
+    if (empresa && titularNome.trim().split(/\s+/).length < 2) return orgao ? 'Digite o nome completo do responsável pelo órgão.' : 'Digite o nome completo do titular do CNPJ.';
+    if (orgao && cargo.trim().length < 3) return 'Digite o seu cargo no órgão (ex.: diretora, secretário de obras).';
     if (empresa && !validCpf(titularCpf)) return 'CPF do titular do CNPJ inválido. Confira os números.';
     if (!empresa) {
       const age = ageFromBirth(birth);
@@ -100,7 +106,7 @@ export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
       if (bio === 'falhou') return Alert.alert('Biometria não confirmada', 'Não deu para confirmar que é você. Tente de novo ou crie a conta sem biometria por enquanto.');
       // Pessoa: o perfil social sai do questionário (Gamer, Artista, Estudante...).
       const social = empresa ? null : quiz.manual && quiz.social ? quiz.social : calcSocial(quiz);
-      const { account, error } = await createAccount({ kind, name, doc, username, email, phone, password, birth: empresa ? null : birth, titularNome, titularCpf, social, about: empresa ? '' : quiz.about, work: empresa ? '' : quiz.work, bio: bio === 'ok' });
+      const { account, error } = await createAccount({ kind, name, doc, username, email, phone, password, birth: empresa ? null : birth, titularNome, titularCpf, cargo, tipoOrgao, social, about: empresa ? '' : quiz.about, work: empresa ? '' : quiz.work, bio: bio === 'ok' });
       if (error) return Alert.alert('Não foi possível cadastrar', error);
       await saveAccepted(account.id); // versão e data do aceite do termo
       Alert.alert(
@@ -149,6 +155,7 @@ export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
         {[
           ['pessoa', 'person-outline', 'Pessoa', 'CPF · cliente e prestador'],
           ['empresa', 'business-outline', 'Empresa', 'CNPJ · loja e fornecedor'],
+          ['orgao', 'library-outline', 'Órgão público', 'Prefeitura, escola, secretaria'],
         ].map(([k, icon, title, sub]) => (
           <TouchableOpacity key={k} style={[styles.kind, kind === k && styles.kindOn]} onPress={() => switchKind(k)} activeOpacity={0.85}>
             <Ionicons name={icon} size={22} color={kind === k ? colors.primary : colors.muted} />
@@ -160,12 +167,12 @@ export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
 
       {/* Os campos são chamados como função para o teclado não fechar a cada letra. */}
       {Field({
-        icon: empresa ? 'storefront-outline' : 'person-outline',
-        label: empresa ? 'Nome da empresa' : 'Nome completo',
+        icon: orgao ? 'library-outline' : empresa ? 'storefront-outline' : 'person-outline',
+        label: orgao ? 'Nome do órgão' : empresa ? 'Nome da empresa' : 'Nome completo',
         children: (
           <TextInput
             style={authStyles.input}
-            placeholder={empresa ? 'Como a empresa aparece no Realyz' : 'Seu nome e sobrenome'}
+            placeholder={orgao ? 'Ex.: Escola Estadual Joaquim Fagundes' : empresa ? 'Como a empresa aparece no Realyz' : 'Seu nome e sobrenome'}
             placeholderTextColor={colors.muted}
             value={name}
             onChangeText={setName}
@@ -196,7 +203,7 @@ export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
         ),
       })}
       {/* Ainda não tem CNPJ? O caminho para abrir o MEI (grátis, no gov.br), com a ocupação certa. */}
-      {empresa ? (
+      {empresa && !orgao ? (
         <TouchableOpacity onPress={() => setMeiOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', marginTop: -4, marginBottom: 10 }} accessibilityLabel="Ainda não tenho CNPJ: como abrir o MEI">
           <Ionicons name="school-outline" size={16} color={colors.primary} />
           <Text style={{ color: colors.primaryDark, fontWeight: '800', marginLeft: 6 }}>Ainda não tem CNPJ? Veja como abrir seu MEI (grátis)</Text>
@@ -207,8 +214,8 @@ export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
       {empresa
         ? Field({
             icon: 'person-outline',
-            label: 'Titular do CNPJ',
-            help: 'Quem abriu a empresa. É essa pessoa que faz a biometria, com o documento dela.',
+            label: orgao ? 'Responsável pelo órgão' : 'Titular do CNPJ',
+            help: orgao ? 'Quem responde pelo órgão no Realyz (diretor, secretário, tesoureiro). Faz a biometria com o documento dele.' : 'Quem abriu a empresa. É essa pessoa que faz a biometria, com o documento dela.',
             children: (
               <TextInput style={authStyles.input} placeholder="Nome completo do titular" placeholderTextColor={colors.muted} value={titularNome} onChangeText={setTitularNome} autoCapitalize="words" />
             ),
@@ -217,7 +224,7 @@ export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
       {empresa
         ? Field({
             icon: 'card-outline',
-            label: 'CPF do titular',
+            label: orgao ? 'CPF do responsável' : 'CPF do titular',
             ok: onlyDigits(titularCpf).length === 11 ? validCpf(titularCpf) : undefined,
             help: onlyDigits(titularCpf).length === 11 && !validCpf(titularCpf) ? 'CPF inválido. Confira os números.' : 'O documento da biometria tem que ser desse CPF.',
             children: (
@@ -225,6 +232,28 @@ export default function SignupForm({ onDone, onGoLogin, kindInicial }) {
             ),
           })
         : null}
+
+      {orgao
+        ? Field({
+            icon: 'ribbon-outline',
+            label: 'Seu cargo',
+            help: 'O Realyz confere o órgão antes de liberar o selo Gov e as solicitações.',
+            children: <TextInput style={authStyles.input} placeholder="Ex.: Diretora, Secretário de Obras" placeholderTextColor={colors.muted} value={cargo} onChangeText={setCargo} autoCapitalize="words" />,
+          })
+        : null}
+      {orgao ? (
+        <View style={[styles.kinds, { marginTop: 10 }]}>
+          {[
+            ['publico', 'Órgão público', 'Prefeitura, escola pública, secretaria, posto'],
+            ['verba_publica', 'Verba pública', 'Caixa escolar, CPM, APM, associação'],
+          ].map(([k, title, sub]) => (
+            <TouchableOpacity key={k} style={[styles.kind, tipoOrgao === k && styles.kindOn]} onPress={() => setTipoOrgao(k)} activeOpacity={0.85}>
+              <Text style={[styles.kindTitle, tipoOrgao === k && { color: colors.primaryDark }]}>{title}</Text>
+              <Text style={styles.kindSub}>{sub}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
 
       {empresa
         ? null

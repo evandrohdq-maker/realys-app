@@ -35,16 +35,18 @@ export async function entrarNoServidor(loginText, password) {
 export async function cadastrarNoServidor(acc, password) {
   if (!serverOn()) return null;
   return apiSignup({
-    kind: acc.kind === 'empresa' ? 'empresa' : 'pessoa',
+    kind: acc.kind === 'empresa' || acc.kind === 'orgao' ? acc.kind : 'pessoa',
     name: acc.name,
     doc: acc.doc,
     username: acc.username,
     email: acc.email,
     phone: acc.phone,
     password,
-    nascimento: acc.kind === 'empresa' ? undefined : acc.birth,
-    titularNome: acc.kind === 'empresa' ? acc.titularNome : undefined,
-    titularCpf: acc.kind === 'empresa' ? acc.titularCpf : undefined,
+    nascimento: acc.kind === 'empresa' || acc.kind === 'orgao' ? undefined : acc.birth,
+    titularNome: acc.kind === 'empresa' || acc.kind === 'orgao' ? acc.titularNome : undefined,
+    titularCpf: acc.kind === 'empresa' || acc.kind === 'orgao' ? acc.titularCpf : undefined,
+    cargo: acc.kind === 'orgao' ? acc.cargo : undefined,
+    tipoOrgao: acc.kind === 'orgao' ? acc.tipoOrgao : undefined,
     aceiteTermos: TERMO_ADESAO_VERSAO,
     socialClass: acc.social && acc.social.cls ? acc.social.cls : undefined,
     about: acc.about || '',
@@ -85,6 +87,8 @@ export function rolesDoServidor(u) {
   // Conta de administrador ou analista no servidor: todos os perfis, para ver e testar o app inteiro.
   if ((u.roles || []).some((r) => r === 'admin' || r === 'analista')) return ['admin', 'cliente', 'empresa', 'prestador', 'fornecedor'];
   const t = u.trabalho || [];
+  // Órgão público: o perfil Órgão (solicitações, eventos e vendas) e o social para acompanhar o feed.
+  if ((u.roles || []).includes('orgao')) return ['orgao'];
   // Empresa que também presta serviço (ex.: vende e instala ar-condicionado): ganha o perfil de prestador
   // na mesma conta, com o mesmo CNPJ.
   if (u.kind === 'empresa') return ['empresa', 'fornecedor', ...((u.roles || []).includes('prestador') ? ['prestador'] : []), ...(u.socialTitular ? ['cliente'] : [])];

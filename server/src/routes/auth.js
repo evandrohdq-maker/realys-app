@@ -103,7 +103,12 @@ export default function authRoutes(r, { db, cfg, wallet, publicUser, limitLogin,
   // Cadastro de usuário (CPF) ou empresa (CNPJ). Empresa já ganha a página da empresa.
   r.post('/auth/signup', ({ body }) => {
     if (body.aceiteTermos !== TERMO_ADESAO_VERSAO) fail(400, 'Leia e aceite o termo de adesão para criar sua conta.', 'termos');
-    const kind = body.kind === 'empresa' ? 'empresa' : 'pessoa';
+    // Órgão público (prefeitura, escola, secretaria, caixa escolar): conta de CNPJ como a empresa, com o
+    // responsável no lugar do titular. Perfil próprio (Órgão) e loja para eventos e vendas da comunidade.
+    const orgao = body.kind === 'orgao';
+    const kind = body.kind === 'empresa' || orgao ? 'empresa' : 'pessoa';
+    const cargo = orgao ? str(body.cargo, 'o seu cargo (ex.: diretora, secretário de obras)', { min: 3, max: 80 }) : null;
+    const tipoOrgao = body.tipoOrgao === 'verba_publica' ? 'verba_publica' : 'publico';
     // Nascimento: pessoa física informa; o Realyz não aceita menor de 18 anos.
     const nascimento = parseNascimento(body.nascimento ?? body.birth);
     if (body.nascimento || body.birth) {
@@ -124,14 +129,14 @@ export default function authRoutes(r, { db, cfg, wallet, publicUser, limitLogin,
     if (pp) fail(400, pp);
     // Empresa: nome e CPF do titular (quem abriu o CNPJ). É ele quem faz a biometria, com o documento dele.
     const titularCpf = kind === 'empresa' ? onlyDigits(body.titularCpf) : null;
-    const titularNome = kind === 'empresa' ? str(body.titularNome, 'o nome do titular do CNPJ', { min: 5, max: 80 }) : null;
-    if (kind === 'empresa' && !validCpf(titularCpf)) fail(400, 'CPF do titular do CNPJ inválido. Confira os números.');
+    const titularNome = kind === 'empresa' ? str(body.titularNome, orgao ? 'o nome do responsável pelo órgão' : 'o nome do titular do CNPJ', { min: 5, max: 80 }) : null;
+    if (kind === 'empresa' && !validCpf(titularCpf)) fail(400, orgao ? 'CPF do responsável inválido. Confira os números.' : 'CPF do titular do CNPJ inválido. Confira os números.');
     if (db.prepare('SELECT 1 FROM users WHERE doc = ?').get(doc)) fail(409, `Já existe uma conta com este ${kind === 'empresa' ? 'CNPJ' : 'CPF'}. Use "Entrar".`);
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) fail(409, 'Esse usuário já está em uso. Escolha outro.');
     if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) fail(409, 'Já existe uma conta com este e-mail.');
 
     const id = newId('u');
-    const roles = kind === 'empresa' ? ['empresa', 'fornecedor', 'usuario'] : ['usuario'];
+    const roles = orgao ? ['orgao', 'usuario'] : kind === 'empresa' ? ['empresa', 'fornecedor', 'usuario'] : ['usuario'];
     const user = tx(db, () => {
       db.prepare(
         `INSERT INTO users (id, kind, name, username, doc, email, phone, pass_hash, roles, social_class, about, nascimento, maior_idade, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
@@ -140,14 +145,30 @@ export default function authRoutes(r, { db, cfg, wallet, publicUser, limitLogin,
       wallet.ensure(id);
       if (kind === 'empresa') {
         db.prepare('UPDATE users SET titular_nome = ?, titular_cpf = ? WHERE id = ?').run(titularNome, titularCpf, id);
-        db.prepare('INSERT INTO companies (id, owner_id, name, cnpj, segment, created_at) VALUES (?,?,?,?,?,?)').run(newId('e'), id, name, doc, String(body.segment || '').slice(0, 60), now());
+        db.prepare('INSERT INTO companies (id, owner_id, name, cnpj, segment, created_at) VALUES (?,?,?,?,?,?)').run(newId('e'), id, name, doc, orgao ? 'Órgão público' : String(body.segment || '').slice(0, 60), now());
+      }
+      if (orgao) {
+        // Fica em análise até o Realyz conferir (selo Gov). A Receita completa cidade e natureza depois.
+        db.prepare(`INSERT INTO orgaos (id, owner_id, cnpj, nome, tipo, natureza, responsavel, cargo, cidade, ibge, uf, status, created_at, updated_at)
+          VALUES (?,?,?,?,?,'',?,?,'','','','pendente',?,?)`).run(newId('org'), id, doc, name, tipoOrgao, titularNome, cargo, now(), now());
       }
       return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
     });
     db.prepare('UPDATE users SET prazo_bio = ? WHERE id = ?').run(now() + 7 * 86400000, user.id); // 7 dias sem biometria
     enviarCodigoEmail(user).catch(() => {}); // confirmação do e-mail (não trava o cadastro)
+    if (orgao) completarOrgao(user.id, doc).catch(() => {});
     return startSession(user, body.device);
   }, { auth: false, status: 201 });
+
+  // Órgão recém-cadastrado: cidade, código IBGE e natureza jurídica pela Receita (sem travar o cadastro).
+  async function completarOrgao(userId, cnpj) {
+    const { consultarCnpj } = await import('../trabalho.js');
+    const d = await consultarCnpj(cfg, cnpj);
+    if (!d || d.naoExiste) return;
+    db.prepare("UPDATE orgaos SET natureza = ?, cidade = ?, ibge = ?, uf = ?, endereco = CASE WHEN endereco = '' THEN ? ELSE endereco END, updated_at = ? WHERE owner_id = ?").run(
+      String(d.codigo_natureza_juridica || ''), String(d.municipio || '').slice(0, 80), String(d.codigo_municipio_ibge || '').replace(/\D/g, '').slice(0, 7), String(d.uf || '').slice(0, 2),
+      [d.descricao_tipo_de_logradouro, d.logradouro, d.numero, d.bairro].filter(Boolean).join(' ').slice(0, 200), now(), userId);
+  }
 
   // Cadastro rápido (hall acessível): só nome, e-mail e senha. A conta nasce no modo visitante:
   // navega, segue e conversa. CPF, nascimento, celular e biometria ficam para quando for comprar

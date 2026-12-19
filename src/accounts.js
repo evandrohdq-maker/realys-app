@@ -121,6 +121,8 @@ const saveAccounts = (list) => AsyncStorage.setItem(ACCOUNTS_KEY, JSON.stringify
 
 // O usuário (objeto que entra no app) a partir da conta cadastrada.
 export function userFromAccount(acc) {
+  // Órgão público: perfil próprio (Órgão), com solicitações, eventos e vendas da comunidade.
+  if (acc.kind === 'orgao') return { id: acc.id, serverId: acc.serverId || null, name: acc.name, username: acc.username, verified: acc.bio !== false, roles: ['orgao'], cnpj: formatCnpj(acc.doc) };
   if (acc.kind === 'empresa') {
     return { id: acc.id, serverId: acc.serverId || null, name: acc.name, username: acc.username, verified: acc.bio !== false, roles: ['empresa', 'fornecedor'], cnpj: formatCnpj(acc.doc) }; // empresa nasce só na parte empresarial
   }
@@ -157,20 +159,22 @@ export function ageFromBirth(birth) {
 
 // bio: a pessoa confirmou a biometria no cadastro? Sem ela a conta nasce no modo social
 // (só interage; não compra nem usa serviços) até fazer a biometria.
-export async function createAccount({ kind, name, doc, username, email, phone, password, social = null, about = '', work = '', birth = null, bio = true, titularNome = '', titularCpf = '' }) {
-  if (kind !== 'empresa' && !(ageFromBirth(birth) >= 18)) return { error: 'O Realyz é só para maiores de 18 anos.' };
+export async function createAccount({ kind, name, doc, username, email, phone, password, social = null, about = '', work = '', birth = null, bio = true, titularNome = '', titularCpf = '', cargo = '', tipoOrgao = 'publico' }) {
+  const cnpjConta = kind === 'empresa' || kind === 'orgao'; // órgão público também é conta de CNPJ
+  if (!cnpjConta && !(ageFromBirth(birth) >= 18)) return { error: 'O Realyz é só para maiores de 18 anos.' };
   const list = await loadAccounts();
   const d = onlyDigits(doc);
   const u = cleanUsername(username);
   const mail = email.trim().toLowerCase();
-  if (list.some((a) => a.doc === d)) return { error: `Já existe uma conta com este ${kind === 'empresa' ? 'CNPJ' : 'CPF'}. Use "Entrar".` };
+  if (list.some((a) => a.doc === d)) return { error: `Já existe uma conta com este ${cnpjConta ? 'CNPJ' : 'CPF'}. Use "Entrar".` };
   if (list.some((a) => a.username === u)) return { error: 'Esse usuário já está em uso. Escolha outro.' };
   if (list.some((a) => a.email === mail)) return { error: 'Já existe uma conta com este e-mail.' };
   const salt = toHex(Crypto.getRandomBytes(16));
   const account = {
     id: 'u' + toHex(Crypto.getRandomBytes(6)),
     kind,
-    ...(kind === 'empresa' ? { titularNome: String(titularNome).trim(), titularCpf: onlyDigits(titularCpf) } : null),
+    ...(cnpjConta ? { titularNome: String(titularNome).trim(), titularCpf: onlyDigits(titularCpf) } : null),
+    ...(kind === 'orgao' ? { cargo: String(cargo).trim(), tipoOrgao } : null),
     name: name.trim(),
     doc: d,
     username: u,
@@ -181,7 +185,7 @@ export async function createAccount({ kind, name, doc, username, email, phone, p
     social, // perfil social: { cls, sub, extra } (ex.: Gamer · Streamer)
     about: about.trim(),
     work: work.trim(),
-    birth: kind === 'empresa' ? null : birth, // DD/MM/AAAA (na versão final, conferida no documento)
+    birth: cnpjConta ? null : birth, // DD/MM/AAAA (na versão final, conferida no documento)
     bio: !!bio,
     createdAt: new Date().toISOString(),
   };

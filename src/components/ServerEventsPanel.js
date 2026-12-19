@@ -16,7 +16,7 @@ const VAZIO = { title: '', when: '', place: '', city: 'Passo Fundo - RS', price:
 
 export default function ServerEventsPanel() {
   const { state, dispatch } = useStore();
-  const on = conectado(state) && (state.user.roles || []).includes('empresa');
+  const on = conectado(state) && ((state.user.roles || []).includes('empresa') || (state.user.roles || []).includes('orgao')); // órgão: eventos e vendas da comunidade
   const [list, setList] = useState(null);
   const [novo, setNovo] = useState(false);
   const [f, setF] = useState(VAZIO);

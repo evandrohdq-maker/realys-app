@@ -82,9 +82,14 @@ export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, nota
   // Selo do órgão: "Gov verificado" (órgão público confirmado pela Receita e liberado pelo Realyz) ou
 // "Verba pública verificada" (caixa escolar, CPM e entidades com verba pública, liberadas pelo Realyz).
 const seloDe = (o) => (o && o.status === 'aprovado' ? (o.tipo === 'publico' && ehAdministracaoPublica(o.natureza) ? 'gov' : 'verba_publica') : null);
-const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.tipo, responsavel: o.responsavel, cargo: o.cargo, cidade: o.cidade, status: o.status, selo: seloDe(o) } : null);
+const orgaoView = (o) => (o ? {
+  id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.tipo, responsavel: o.responsavel, cargo: o.cargo, cidade: o.cidade, uf: o.uf, status: o.status, selo: seloDe(o),
+  descricao: o.descricao || '', endereco: o.endereco || '', lat: o.lat, lng: o.lng, telefone: o.telefone || '', emailOficial: o.email_oficial || '', site: o.site || '', horario: o.horario || '',
+  foto: o.foto || null, vitrine: JSON.parse(o.vitrine || '[]'),
+} : null);
   async function cadastrarOrgao(user, body = {}) {
-    const cnpj = so(body.cnpj);
+    if (!(Array.isArray(user.roles) ? user.roles : JSON.parse(user.roles || '[]')).includes('orgao')) fail(403, 'Órgão público tem conta própria: crie em "Cadastre-se › Órgão público".', 'conta_orgao');
+    const cnpj = so(body.cnpj || user.doc);
     if (cnpj.length !== 14) fail(400, 'Digite o CNPJ do órgão ou da entidade (14 números).');
     const tipo = body.tipo === 'verba_publica' ? 'verba_publica' : 'publico';
     const responsavel = corta(body.responsavel || user.name, 120);
@@ -108,6 +113,52 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
       .run(id, user.id, cnpj, nome, tipo, natureza, responsavel, cargo, corta(d && d.municipio, 80) || corta(body.cidade, 80), so(d && d.codigo_municipio_ibge).slice(0, 7), corta(d && d.uf, 2), t, t);
     return orgaoView(orgaoDe(user.id));
   }
+  // Perfil do órgão: descrição, localização, contatos oficiais, foto e vitrine (obras, eventos, ações).
+  function salvarPerfil(user, body = {}) {
+    const o = orgaoDe(user.id);
+    if (!o) fail(404, 'Conta de órgão não encontrada.');
+    const lat = Number(body.lat);
+    const lng = Number(body.lng);
+    const okGeo = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    const site = corta(body.site, 200);
+    if (site && !/^https?:\/\//i.test(site)) fail(400, 'O site precisa começar com https://');
+    const foto = body.foto === null ? null : body.foto ? String(body.foto).slice(0, 300) : o.foto;
+    db.prepare(`UPDATE orgaos SET descricao = ?, endereco = ?, lat = ?, lng = ?, telefone = ?, email_oficial = ?, site = ?, horario = ?, foto = ?, updated_at = ? WHERE id = ?`).run(
+      corta(body.descricao, 2000), corta(body.endereco, 200), okGeo ? lat : o.lat, okGeo ? lng : o.lng, corta(body.telefone, 30), corta(body.emailOficial, 120).toLowerCase(), site, corta(body.horario, 120), foto, agora(), o.id);
+    return orgaoView(orgaoDe(user.id));
+  }
+  function addVitrine(user, body = {}) {
+    const o = orgaoDe(user.id);
+    if (!o) fail(404, 'Conta de órgão não encontrada.');
+    const v = JSON.parse(o.vitrine || '[]');
+    if (v.length >= 60) fail(400, 'A vitrine aceita até 60 itens. Tire alguns antigos.');
+    const url = String(body.arquivo || '');
+    const mid = (/media\/([^/.?]+)/.exec(url) || [])[1];
+    const m = mid && db.prepare('SELECT id, owner_id, mime FROM media WHERE id = ?').get(mid);
+    if (!m || m.owner_id !== user.id || !/^(image|video)\//.test(m.mime)) fail(400, 'Envie a foto ou o vídeo pelo app.');
+    v.unshift({ id: newId('vt'), arquivo: url.replace(/^https?:\/\/[^/]+/, ''), mime: m.mime, legenda: corta(body.legenda, 300), criadoEm: agora() });
+    db.prepare('UPDATE orgaos SET vitrine = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(v), agora(), o.id);
+    return orgaoView(orgaoDe(user.id));
+  }
+  function tirarVitrine(user, itemId) {
+    const o = orgaoDe(user.id);
+    if (!o) fail(404, 'Conta de órgão não encontrada.');
+    const v = JSON.parse(o.vitrine || '[]').filter((x) => x.id !== itemId);
+    db.prepare('UPDATE orgaos SET vitrine = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(v), agora(), o.id);
+    return orgaoView(orgaoDe(user.id));
+  }
+  // Perfil público (o que prestadores e a população veem): sem CPF do responsável.
+  function perfilPublico(id) {
+    const o = db.prepare("SELECT * FROM orgaos WHERE id = ? AND status = 'aprovado'").get(id);
+    if (!o) fail(404, 'Órgão não encontrado.');
+    const v = orgaoView(o);
+    delete v.cnpj;
+    v.cnpj = o.cnpj; // CNPJ é público
+    v.abertos = db.prepare("SELECT COUNT(*) n FROM pedidos_orcamento WHERE orgao_id = ? AND status = 'aberto' AND prazo > ?").get(o.id, agora()).n;
+    v.concluidos = db.prepare("SELECT COUNT(*) n FROM pedidos_orcamento WHERE orgao_id = ? AND status = 'concluido'").get(o.id).n;
+    return v;
+  }
+
   const pendentesAdmin = () => db.prepare("SELECT o.*, u.name AS usuario, u.email FROM orgaos o JOIN users u ON u.id = o.owner_id WHERE o.status = 'pendente' ORDER BY o.created_at").all()
     .map((o) => ({ ...orgaoView(o), natureza: o.natureza, usuario: o.usuario, email: o.email, publicoPelaReceita: ehAdministracaoPublica(o.natureza) }));
   function decidirOrgao(id, aprovar) {
@@ -173,7 +224,7 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
       prazo: p.prazo,
       prazoAcabou,
       status: p.status,
-      orgao: o ? { nome: o.nome, cnpj: o.cnpj, tipo: o.tipo, selo: seloDe(o) } : null,
+      orgao: o ? { id: o.id, nome: o.nome, cnpj: o.cnpj, tipo: o.tipo, selo: seloDe(o), foto: o.foto || null } : null,
       recebidos: contar(p.id),
       taxaPct: TAXA_ORCAMENTO_PCT,
       documentos: JSON.parse(p.docs_exigidos || '[]').map((t) => ({ tipo: t, nome: TIPOS_DOC[t] ? TIPOS_DOC[t].nome : t })),
@@ -590,7 +641,7 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
   }
 
   return {
-    cadastrarOrgao, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, meusPedidos, verPedidoDono, abertos,
+    cadastrarOrgao, salvarPerfil, addVitrine, tirarVitrine, perfilPublico, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, meusPedidos, verPedidoDono, abertos,
     enviarOrcamento, simular, meusOrcamentos, anexoDoPedido, enviarRelatorio, minhasCompras, fotoDoRelatorio, meusDocs, salvarDoc, apagarDoc, arquivoMeu, preparar, arquivoParaOrgao, conferir, escolher, concluir, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
   };
 }
