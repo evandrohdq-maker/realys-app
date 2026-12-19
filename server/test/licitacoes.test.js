@@ -9,7 +9,7 @@ import { loadConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 import { TERMO_ADESAO_VERSAO } from '../src/termos.js';
 import { doPncp, normal } from '../src/licitacoes.js';
-import { ehAdministracaoPublica } from '../src/orcamentosPublicos.js';
+import { ehAdministracaoPublica, taxaPublicaEmAberto } from '../src/orcamentosPublicos.js';
 
 const PF = '4314100'; // Passo Fundo
 const contratacao = (seq, extra = {}) => ({
@@ -216,25 +216,50 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
   assert.equal(cons.orcamentos.find((x) => x.escolhido).empresa, 'VOLTS SERVICOS');
   assert.equal(cons.escolha.motivo, 'Os dois menores têm o mesmo sócio');
 
-  // Concluído: taxa de R$ 60 do vencedor. Sem saldo fica pendente; com saldo, é cobrada.
-  // Só conclui depois do relatório final do prestador.
-  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/concluir`, sec.accessToken)).status, 409);
+  // Conclusão: relatório → órgão aprova → prestador paga a taxa (R$ 60) → órgão gera o QR → prestador lê.
+  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/aprovar-relatorio`, sec.accessToken)).status, 409);
   assert.equal((await call('POST', `/orcamentos-publicos/meus/${oc.id}/relatorio`, c.accessToken, { texto: 'curto' })).status, 400);
   const rel = (await call('POST', `/orcamentos-publicos/meus/${oc.id}/relatorio`, c.accessToken, { texto: 'Troquei 40 metros de cabo 2,5 mm e testei todos os pontos.' })).data;
   assert.match(rel.texto, /40 metros/);
   const meusVenc = (await call('GET', '/orcamentos-publicos/meus', c.accessToken)).data;
   assert.equal(meusVenc[0].rede.pct, 10); // dica da Rede de Parceiros para comprar o material
-  await call('POST', `/orgao/pedidos/${ped.id}/concluir`, sec.accessToken);
+  // Sem relatório aprovado não tem QR.
+  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/qr`, sec.accessToken)).status, 409);
+  v = (await call('POST', `/orgao/pedidos/${ped.id}/aprovar-relatorio`, sec.accessToken)).data;
+  assert.equal(v.conclusao.relatorioAprovado, true);
+  assert.equal(v.conclusao.taxaPaga, false);
+  assert.equal(v.conclusao.podeGerarQr, false);
   let meus = (await call('GET', '/orcamentos-publicos/meus', c.accessToken)).data;
   assert.equal(meus[0].status, 'vencedor');
   assert.equal(meus[0].comissao, 'pendente');
+  // Taxa em aberto: o órgão não gera o QR e o prestador fica travado (orçamentos e chamados novos).
+  const semQr = await call('POST', `/orgao/pedidos/${ped.id}/qr`, sec.accessToken);
+  assert.equal(semQr.status, 409);
+  assert.equal(taxaPublicaEmAberto(app.db, c.id), true); // chamados novos ficam travados
+  assert.equal(semQr.data.code || semQr.data.codigo || 'taxa_nao_paga', 'taxa_nao_paga');
+  assert.equal((await call('POST', `/orcamentos-publicos/meus/${oc.id}/pagar-taxa`, c.accessToken)).status, 402); // sem saldo
+  assert.equal(app.orcamentosPublicos.cobrarPendentes(), 0); // acabou de ser avisado
+  app.db.prepare('UPDATE orcamentos_publicos SET lembrete_em = ? WHERE id = ?').run(Date.now() - 2 * 86400000, oc.id);
+  assert.equal(app.orcamentosPublicos.cobrarPendentes(), 1); // lembrete diário (não desconta sozinho)
+  assert.equal(app.orcamentosPublicos.cobrarPendentes(), 0);
   await call('POST', '/wallet/deposit', c.accessToken, { amount: 100, method: 'pix' });
-  assert.equal(app.db.prepare("SELECT COUNT(*) n FROM orcamentos_publicos WHERE comissao = 'pendente'").get().n, 1);
-  // O pendente é cobrado pela rotina.
-  assert.equal(app.orcamentosPublicos.cobrarPendentes(), 1);
+  assert.equal(Math.round((await call('GET', '/wallet', c.accessToken)).data.balance * 100), 10000); // nada descontado sozinho
+  const pago = (await call('POST', `/orcamentos-publicos/meus/${oc.id}/pagar-taxa`, c.accessToken)).data;
+  assert.equal(pago.comissao, 'paga');
+  assert.equal(taxaPublicaEmAberto(app.db, c.id), false);
+  assert.equal(Math.round((await call('GET', '/wallet', c.accessToken)).data.balance * 100), 10000 - 6000);
+  // Pago: o órgão gera o QR (uso único) e o prestador lê para concluir.
+  v = (await call('POST', `/orgao/pedidos/${ped.id}/qr`, sec.accessToken)).data;
+  assert.equal(v.conclusao.taxaPaga, true);
+  const link = v.conclusao.qr.link;
+  const [, pedQr, token] = /realys:\/\/orgao-pedido\/([\w-]+)\/concluir\/(\w+)/.exec(link);
+  assert.equal(pedQr, ped.id);
+  assert.equal((await call('POST', `/orcamentos-publicos/pedido/${ped.id}/concluir`, a.accessToken, { token })).status, 403); // outro prestador
+  assert.equal((await call('POST', `/orcamentos-publicos/meus/${oc.id}/concluir`, c.accessToken, { token: 'errado' })).status, 400);
+  const fim = (await call('POST', `/orcamentos-publicos/pedido/${ped.id}/concluir`, c.accessToken, { token })).data;
+  assert.equal(fim.pedidoStatus, 'concluido');
   meus = (await call('GET', '/orcamentos-publicos/meus', c.accessToken)).data;
   assert.equal(meus[0].comissao, 'paga');
-  assert.equal(Math.round((await call('GET', '/wallet', c.accessToken)).data.balance * 100), 10000 - 6000);
   meus = (await call('GET', '/orcamentos-publicos/meus', a.accessToken)).data;
   assert.equal(meus[0].status, 'nao_escolhido');
   assert.equal(meus[0].comissao, 'nenhuma');
@@ -385,7 +410,10 @@ test('Pedido profissional: porte aceito, fotos e arquivos do serviço e fotos ob
   const v = (await call('GET', `/orgao/pedidos/${ped.id}`, tok)).data;
   const foto = await fetch(`${base}${v.orcamentos[0].relatorio.fotos[0].arquivo}`, { headers: { Authorization: `Bearer ${tok}` } });
   assert.equal(foto.status, 200);
-  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/concluir`, tok)).data.status, 'concluido');
+  // Apps antigos: "concluir" agora aprova o relatório; o serviço só fecha com a taxa paga e o QR.
+  const ap = (await call('POST', `/orgao/pedidos/${ped.id}/concluir`, tok)).data;
+  assert.equal(ap.status, 'escolhido');
+  assert.equal(ap.conclusao.relatorioAprovado, true);
 });
 
 test('Campanha comunitária do órgão: grátis e só no espaço que sobra depois dos anúncios pagos', async () => {

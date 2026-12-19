@@ -22,6 +22,7 @@ import { qrSvg } from '../compartilhar';
 import { colors, brl } from '../theme';
 import { Button, Row, Chip } from './ui';
 import { useStore } from '../store';
+import { ConclusaoDoOrgao, ConclusaoDoPrestador } from './ConclusaoOrgao';
 
 let abrir = null;
 // Abre a tela de Licitações numa aba: 'abertas' | 'pedidos' | 'meus' | 'orgao' | 'plano'.
@@ -794,7 +795,7 @@ function Meus() {
           <Text style={s.txt}>Total {brl(o.total)} · {o.avisoTaxa}</Text>
           {o.status === 'vencedor' ? (
             <>
-              <Text style={s.mini}>{o.pedidoStatus === 'concluido' ? (o.comissao === 'paga' ? 'Serviço concluído. Taxa do Realyz paga.' : 'Serviço concluído. Taxa do Realyz pendente: ponha saldo na carteira.') : 'Combine a execução com o órgão. Quando ele marcar como concluído, a taxa é cobrada.'}</Text>
+              {o.pedidoStatus === 'escolhido' && !o.relatorio ? <Text style={s.mini}>Combine a execução com o órgão. No fim, mande o relatório, pague a taxa do Realyz e leia o QR Code do órgão para concluir.</Text> : null}
               {o.rede ? (
                 <View style={[s.total, { marginTop: 8 }]}>
                   <Text style={s.txt}>🤝 {o.rede.dica}</Text>
@@ -802,8 +803,9 @@ function Meus() {
                 </View>
               ) : null}
               {o.pedidoStatus === 'escolhido' ? (
-                o.relatorio ? <Text style={[s.txt, { color: colors.success, marginTop: 6 }]}>📝 Relatório enviado. Aguardando o órgão concluir.</Text> : <Button small title="Fazer o relatório final" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => setRelatando(o)} />
+                o.relatorio ? null : <Button small title="Fazer o relatório final" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => setRelatando(o)} />
               ) : null}
+              <ConclusaoDoPrestador orc={o} onChange={rodar} />
               {o.notaChave ? <Text style={[s.txt, { color: colors.success }]}>🧾 Nota emitida</Text> : <Button small variant="light" title="Emitir nota pelo Realyz" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => nota(o)} />}
             </>
           ) : null}
@@ -1159,11 +1161,7 @@ function PedidoDono({ id, onClose }) {
                     <Button title="Escolher este orçamento" disabled={!sel} onPress={escolher} style={{ marginTop: 10 }} />
                   </>
                 ) : null}
-                {dados.status === 'escolhido' ? (
-                  (dados.orcamentos || []).some((o) => o.status === 'vencedor' && o.relatorio)
-                    ? <Button title="Conferi o relatório: serviço concluído" onPress={() => acao(() => api('POST', `/orgao/pedidos/${id}/concluir`))} style={{ marginTop: 10 }} />
-                    : <Aviso icon="time-outline" texto="Aguardando o relatório final do prestador para concluir." />
-                ) : null}
+                {dados.status === 'escolhido' || dados.status === 'concluido' ? <ConclusaoDoOrgao pedidoId={id} conclusao={dados.conclusao} onChange={() => rodar()} /> : null}
                 {dados.orcamentos ? <Button title="Baixar PDF completo (pesquisa de preços, orçamentos e documentos)" onPress={baixar} style={{ marginTop: 10 }} /> : null}
                 {dados.status === 'aberto' ? <Button variant="light" title="Cancelar pedido" onPress={() => acao(() => api('POST', `/orgao/pedidos/${id}/cancelar`))} style={{ marginTop: 10 }} /> : null}
               </ScrollView>

@@ -37,6 +37,8 @@ export function lerNumeroPncp(txt) {
   if (m) return { cnpj: m[1], seq: Number(m[3]), ano: m[2], id: `${m[1]}-1-${String(Number(m[3])).padStart(6, '0')}/${m[2]}` };
   return null;
 }
+// A taxa de um serviço para órgão está em aberto? (bloqueia orçamentos e chamados novos)
+export const taxaPublicaEmAberto = (db, userId) => { try { return !!db.prepare("SELECT 1 FROM orcamentos_publicos WHERE user_id = ? AND comissao = 'pendente'").get(userId); } catch { return false; } };
 export function taxaOrcamentoCents(baseCents) {
   const v = Math.max(0, Math.round(Number(baseCents) || 0));
   const ate = Math.min(v, TAXA_ORCAMENTO_FAIXA_CENTS);
@@ -293,6 +295,7 @@ const orgaoView = (o) => (o ? {
       exigeFotos: !!p.exige_fotos,
       licitacao: licitacaoView(p),
     };
+    if (dono) base.conclusao = conclusaoView(p);
     if (userId) {
       const meu = db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ? AND user_id = ?').get(p.id, userId);
       base.meuOrcamento = meu ? orcView(meu, true) : null;
@@ -421,7 +424,7 @@ const orgaoView = (o) => (o ? {
     const o = db.prepare('SELECT * FROM orgaos WHERE id = ?').get(p.orgao_id);
     if (o.owner_id === user.id) fail(400, 'O órgão não orça o próprio pedido.');
     const meus = cnpjsDaConta(user.id);
-    if (db.prepare("SELECT 1 FROM orcamentos_publicos WHERE user_id = ? AND comissao = 'pendente'").get(user.id)) fail(402, 'Você tem taxa do Realyz pendente de um orçamento público. Ponha saldo na carteira para quitar e voltar a orçar.', 'taxa_pendente');
+    if (db.prepare("SELECT 1 FROM orcamentos_publicos WHERE user_id = ? AND comissao = 'pendente'").get(user.id)) fail(402, 'Você tem a taxa do Realyz de um serviço para órgão público em aberto. Pague em Licitações › Meus para voltar a orçar.', 'taxa_pendente');
     if (!meus.length) fail(403, 'Para orçar, crie seu perfil de trabalho com CNPJ (MEI, ME ou EPP) no Perfil › Perfil de trabalho.', 'sem_cnpj');
     const cnpj = so(body.cnpj) || meus[0].cnpj;
     const meu = meus.find((m) => m.cnpj === cnpj);
@@ -471,6 +474,9 @@ const orgaoView = (o) => (o ? {
       .all(user.id).map((r) => {
         const v = { ...orcView(r, true), pedidoId: r.pedido_id, titulo: r.titulo, orgao: r.orgao, pedidoStatus: r.pedido_status };
         if (r.status === 'vencedor') {
+          const pd = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(r.pedido_id);
+          v.relatorioAprovado = !!pd.relatorio_aprovado_em;
+          v.podePagarTaxa = r.comissao !== 'paga' && pd.status !== 'cancelado';
           v.exigeFotos = !!db.prepare('SELECT exige_fotos FROM pedidos_orcamento WHERE id = ?').get(r.pedido_id).exige_fotos;
           // Rede de Parceiros: material do serviço com 10% nas lojas parceiras, pagando pelo Realyz.
           const st = rede ? rede.prestador(user.id) : null;
@@ -503,53 +509,115 @@ const orgaoView = (o) => (o ? {
     return verPedidoDono(user, p.id);
   }
 
-  // Cobra a taxa do vencedor pela carteira. Sem saldo: fica pendente e tenta de novo depois.
-  function cobrar(r) {
-    try {
-      tx(db, () => {
-        wallet.pay(r.user_id, r.taxa_cents, 'Taxas', 'Taxa Realyz do orçamento público', r.id);
-        wallet.move('realys', 'saldo', r.taxa_cents, 'Taxas', 'Taxa de orçamento público', r.id);
-        if (fiscal) fiscal.registrar({ origem: 'comissao_orcamento_publico', ref: r.id, tomadorId: r.user_id, valorCents: r.taxa_cents });
-        db.prepare("UPDATE orcamentos_publicos SET comissao = 'paga' WHERE id = ?").run(r.id);
-      });
-      return true;
-    } catch (e) {
-      db.prepare("UPDATE orcamentos_publicos SET comissao = 'pendente' WHERE id = ?").run(r.id);
-      avisar(r.user_id, 'orcamento-taxa', { valor: toReais(r.taxa_cents), aviso: `Ponha ${brl(r.taxa_cents)} na carteira para quitar a taxa do Realyz do serviço para o órgão.` });
-      return false;
-    }
+  // ── Conclusão: relatório aprovado → prestador paga a taxa → órgão gera o QR → prestador lê e encerra ──
+  // Sem a taxa paga, o órgão não consegue gerar o QR e o serviço fica em aberto. Enquanto a taxa estiver em
+  // aberto, o prestador não manda orçamentos nem aceita chamados novos no Realyz.
+  const QR_VALIDADE = DIA;
+  const linkQr = (p) => `realys://orgao-pedido/${p.id}/concluir/${p.qr_token}`;
+  const vencedorDe = (p) => (p.vencedor_id ? db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ?').get(p.vencedor_id) : null);
+  function conclusaoView(p) {
+    if (!p.vencedor_id) return null;
+    const r = vencedorDe(p);
+    const paga = !!r && r.comissao === 'paga';
+    const qrValido = paga && p.status === 'escolhido' && p.qr_token && p.qr_expira > agora();
+    return {
+      relatorioEnviado: !!(r && r.relatorio),
+      relatorioAprovado: !!p.relatorio_aprovado_em,
+      taxa: r ? toReais(r.taxa_cents) : null,
+      taxaPaga: paga,
+      taxaPagaEm: r ? r.taxa_paga_em || null : null,
+      podeGerarQr: p.status === 'escolhido' && !!p.relatorio_aprovado_em && paga,
+      qr: qrValido ? { link: linkQr(p), expira: p.qr_expira } : null,
+      concluido: p.status === 'concluido',
+    };
   }
-  function concluir(user, pedidoId) {
+
+  // 1) O órgão aprova o relatório final. A taxa passa a ser devida pelo prestador.
+  function aprovarRelatorio(user, pedidoId) {
     const o = exigirOrgao(user);
     const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(pedidoId, o.id);
     if (!p) fail(404, 'Pedido não encontrado.');
     if (p.status !== 'escolhido') fail(409, p.status === 'concluido' ? 'Já está concluído.' : 'Escolha um orçamento primeiro.');
-    const venc = db.prepare('SELECT relatorio FROM orcamentos_publicos WHERE id = ?').get(p.vencedor_id);
-    if (!venc || !venc.relatorio) fail(409, 'Aguarde o relatório final do prestador (com as fotos, se você pediu) antes de concluir.', 'sem_relatorio');
-    db.prepare("UPDATE pedidos_orcamento SET status = 'concluido', updated_at = ? WHERE id = ?").run(agora(), p.id);
-    const r = db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ?').get(p.vencedor_id);
-    if (r && r.comissao === 'nenhuma') cobrar(r);
-    avisar(r.user_id, 'orcamento-concluido', { pedidoId: p.id, titulo: p.titulo, orgao: o.nome });
+    const r = vencedorDe(p);
+    if (!r || !r.relatorio) fail(409, 'Aguarde o relatório final do prestador (com as fotos, se você pediu).', 'sem_relatorio');
+    if (!p.relatorio_aprovado_em) {
+      db.prepare('UPDATE pedidos_orcamento SET relatorio_aprovado_em = ?, updated_at = ? WHERE id = ?').run(agora(), agora(), p.id);
+      if (r.comissao === 'nenhuma') db.prepare("UPDATE orcamentos_publicos SET comissao = 'pendente', lembrete_em = ? WHERE id = ?").run(agora(), r.id);
+      if (r.comissao !== 'paga') avisar(r.user_id, 'orcamento-aprovado', { pedidoId: p.id, titulo: p.titulo, orgao: o.nome, valor: toReais(r.taxa_cents) });
+    }
     return verPedidoDono(user, p.id);
   }
+
+  // 2) O prestador paga a taxa do Realyz pela carteira. O órgão é avisado e já pode gerar o QR.
+  function pagarTaxa(user, orcamentoId) {
+    const r = db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ? AND user_id = ?').get(orcamentoId, user.id);
+    if (!r) fail(404, 'Orçamento não encontrado.');
+    if (r.status !== 'vencedor') fail(409, 'A taxa é só do orçamento escolhido pelo órgão.');
+    if (r.comissao === 'paga') fail(409, 'A taxa deste serviço já está paga.');
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(r.pedido_id);
+    if (p.status === 'cancelado') fail(409, 'Este pedido foi cancelado.');
+    const saldo = db.prepare('SELECT balance FROM wallets WHERE user_id = ?').get(user.id);
+    if (!saldo || saldo.balance < r.taxa_cents) fail(402, `Saldo insuficiente. Coloque ${brl(r.taxa_cents - ((saldo && saldo.balance) || 0))} na carteira por Pix e toque em pagar de novo.`, 'saldo_insuficiente');
+    tx(db, () => {
+      wallet.pay(r.user_id, r.taxa_cents, 'Taxas', 'Taxa Realyz do orçamento público', r.id);
+      wallet.move('realys', 'saldo', r.taxa_cents, 'Taxas', 'Taxa de orçamento público', r.id);
+      if (fiscal) fiscal.registrar({ origem: 'comissao_orcamento_publico', ref: r.id, tomadorId: r.user_id, valorCents: r.taxa_cents });
+      db.prepare("UPDATE orcamentos_publicos SET comissao = 'paga', taxa_paga_em = ? WHERE id = ?").run(agora(), r.id);
+    });
+    const og = db.prepare('SELECT owner_id FROM orgaos WHERE id = ?').get(p.orgao_id);
+    avisar(og.owner_id, 'orcamento-taxa-paga', { pedidoId: p.id, titulo: p.titulo, empresa: r.razao, aprovado: !!p.relatorio_aprovado_em });
+    return meusOrcamentos(user).find((x) => x.id === r.id);
+  }
+
+  // 3) O órgão gera o QR Code de conclusão (só com a taxa paga). Uso único, vale 24 h; vencido, gera outro.
+  function gerarQr(user, pedidoId) {
+    const o = exigirOrgao(user);
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(pedidoId, o.id);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    if (p.status !== 'escolhido') fail(409, p.status === 'concluido' ? 'Já está concluído.' : 'Escolha um orçamento primeiro.');
+    if (!p.relatorio_aprovado_em) fail(409, 'Aprove o relatório final do prestador primeiro.', 'relatorio_nao_aprovado');
+    const r = vencedorDe(p);
+    if (!r || r.comissao !== 'paga') fail(409, 'O prestador ainda não pagou a taxa do Realyz. O QR de conclusão sai assim que ele pagar, e você recebe um aviso.', 'taxa_nao_paga');
+    if (!(p.qr_token && p.qr_expira > agora())) {
+      db.prepare('UPDATE pedidos_orcamento SET qr_token = ?, qr_expira = ?, updated_at = ? WHERE id = ?').run(randomBytes(16).toString('hex'), agora() + QR_VALIDADE, agora(), p.id);
+    }
+    return verPedidoDono(user, p.id);
+  }
+
+  // 4) O prestador lê o QR na tela do órgão (ou abre o link que o órgão mandou) e o serviço é concluído.
+  function concluirPorQr(user, orcamentoId, token) {
+    const r = db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ? AND user_id = ?').get(orcamentoId, user.id);
+    if (!r) fail(404, 'Orçamento não encontrado.');
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(r.pedido_id);
+    if (p.vencedor_id !== r.id) fail(403, 'Esse serviço não é seu.');
+    if (p.status === 'concluido') fail(409, 'Esse serviço já está concluído.');
+    if (r.comissao !== 'paga') fail(402, 'Pague a taxa do Realyz para concluir o serviço.', 'taxa_nao_paga');
+    if (!p.qr_token || p.qr_expira <= agora() || String(token || '') !== p.qr_token) fail(400, 'QR Code vencido ou errado. Peça ao órgão para gerar outro.', 'qr_invalido');
+    db.prepare("UPDATE pedidos_orcamento SET status = 'concluido', qr_token = NULL, updated_at = ? WHERE id = ?").run(agora(), p.id);
+    const o = db.prepare('SELECT * FROM orgaos WHERE id = ?').get(p.orgao_id);
+    avisar(r.user_id, 'orcamento-concluido', { pedidoId: p.id, titulo: p.titulo, orgao: o.nome });
+    avisar(o.owner_id, 'orcamento-encerrado', { pedidoId: p.id, titulo: p.titulo, empresa: r.razao });
+    return meusOrcamentos(user).find((x) => x.id === r.id);
+  }
+  // Conclusão a partir do link do QR (realys://orgao-pedido/ID/concluir/TOKEN).
+  function concluirPorLink(user, pedidoId, token) {
+    const r = db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ? AND user_id = ? AND status = ?').get(pedidoId, user.id, 'vencedor');
+    if (!r) fail(403, 'Esse QR é do serviço de outro prestador.');
+    return concluirPorQr(user, r.id, token);
+  }
+
+  // Lembrete diário para quem está com a taxa em aberto (a taxa não é descontada sozinha: o prestador paga).
   const cobrarPendentes = () => {
     let n = 0;
-    for (const r of db.prepare("SELECT * FROM orcamentos_publicos WHERE comissao = 'pendente' LIMIT 200").all()) if (cobrarSemAviso(r)) n++;
+    const limite = agora() - DIA;
+    for (const r of db.prepare("SELECT * FROM orcamentos_publicos WHERE comissao = 'pendente' AND (lembrete_em IS NULL OR lembrete_em < ?) LIMIT 200").all(limite)) {
+      db.prepare('UPDATE orcamentos_publicos SET lembrete_em = ? WHERE id = ?').run(agora(), r.id);
+      avisar(r.user_id, 'orcamento-taxa', { valor: toReais(r.taxa_cents), aviso: `Pague ${brl(r.taxa_cents)} de taxa do Realyz para o órgão gerar o QR de conclusão. Até lá, o serviço fica em aberto e você não aceita novos trabalhos no Realyz.` });
+      n++;
+    }
     return n;
   };
-  const cobrarSemAviso = (r) => {
-    try {
-      tx(db, () => {
-        wallet.pay(r.user_id, r.taxa_cents, 'Taxas', 'Taxa Realyz do orçamento público', r.id);
-        wallet.move('realys', 'saldo', r.taxa_cents, 'Taxas', 'Taxa de orçamento público', r.id);
-        if (fiscal) fiscal.registrar({ origem: 'comissao_orcamento_publico', ref: r.id, tomadorId: r.user_id, valorCents: r.taxa_cents });
-        db.prepare("UPDATE orcamentos_publicos SET comissao = 'paga' WHERE id = ?").run(r.id);
-      });
-      return true;
-    } catch (e) {
-      return false;
-    }
-  };
+
   function cancelarPedido(user, pedidoId) {
     const o = exigirOrgao(user);
     const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(pedidoId, o.id);
@@ -702,7 +770,7 @@ const orgaoView = (o) => (o ? {
   }
 
   return {
-    cadastrarOrgao, salvarPerfil, addVitrine, tirarVitrine, perfilPublico, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, buscarLicitacao, meusPedidos, verPedidoDono, abertos,
-    enviarOrcamento, simular, meusOrcamentos, anexoDoPedido, enviarRelatorio, minhasCompras, fotoDoRelatorio, meusDocs, salvarDoc, apagarDoc, arquivoMeu, preparar, arquivoParaOrgao, conferir, escolher, concluir, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
+    cadastrarOrgao, salvarPerfil, addVitrine, tirarVitrine, perfilPublico, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, buscarLicitacao, aprovarRelatorio, pagarTaxa, gerarQr, concluirPorQr, concluirPorLink, concluir: aprovarRelatorio, meusPedidos, verPedidoDono, abertos,
+    enviarOrcamento, simular, meusOrcamentos, anexoDoPedido, enviarRelatorio, minhasCompras, fotoDoRelatorio, meusDocs, salvarDoc, apagarDoc, arquivoMeu, preparar, arquivoParaOrgao, conferir, escolher, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
   };
 }

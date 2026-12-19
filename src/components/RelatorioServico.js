@@ -22,7 +22,7 @@ import { STATUS_RELATORIO, MAX_FOTOS, lerQr, verRelatorio, enviarRelatorio, pedi
 const hora = (t) => (t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
 
 // QR Code limpo (sem nada no meio), com a margem branca que os leitores precisam.
-function QrServico({ valor, tamanho = 220 }) {
+export function QrServico({ valor, tamanho = 220 }) {
   const m = useMemo(() => {
     try {
       return qrMatriz(valor);

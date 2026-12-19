@@ -41,7 +41,10 @@ export default function licitacoesRoutes(r, deps) {
   r.post('/orgao/pedidos', ({ user, body }) => orc.criarPedido(user, body || {}));
   r.get('/orgao/pedidos/:id', ({ user, params }) => orc.verPedidoDono(user, params.id));
   r.post('/orgao/pedidos/:id/escolher', ({ user, params, body }) => orc.escolher(user, params.id, body || {}));
-  r.post('/orgao/pedidos/:id/concluir', ({ user, params }) => orc.concluir(user, params.id));
+  // Conclusão: o órgão aprova o relatório; depois que o prestador paga a taxa, o órgão gera o QR de conclusão.
+  r.post('/orgao/pedidos/:id/aprovar-relatorio', ({ user, params }) => orc.aprovarRelatorio(user, params.id));
+  r.post('/orgao/pedidos/:id/concluir', ({ user, params }) => orc.aprovarRelatorio(user, params.id)); // apps antigos
+  r.post('/orgao/pedidos/:id/qr', ({ user, params }) => orc.gerarQr(user, params.id));
   r.post('/orgao/pedidos/:id/cancelar', ({ user, params }) => orc.cancelarPedido(user, params.id));
   r.get('/orgao/pedidos/:id/consolidacao', ({ user, params }) => orc.consolidacao(user, params.id));
   // Documento de uma empresa, para o órgão (só depois do prazo).
@@ -79,6 +82,9 @@ ${c.orcamentos.map((o) => `<div class="o"><b>${esc(o.empresa)}</b> · CNPJ ${esc
   r.get('/orcamentos-publicos/meus', ({ user }) => orc.meusOrcamentos(user));
   r.get('/orcamentos-publicos/:id/anexos/:mid', ({ user, params, res }) => enviarArquivo(res, orc.anexoDoPedido(user, params.id, params.mid)));
   r.get('/orcamentos-publicos/compras', ({ user }) => orc.minhasCompras(user));
+  r.post('/orcamentos-publicos/meus/:id/pagar-taxa', ({ user, params }) => orc.pagarTaxa(user, params.id));
+  r.post('/orcamentos-publicos/meus/:id/concluir', ({ user, params, body }) => orc.concluirPorQr(user, params.id, body && body.token));
+  r.post('/orcamentos-publicos/pedido/:id/concluir', ({ user, params, body }) => orc.concluirPorLink(user, params.id, body && body.token));
   r.post('/orcamentos-publicos/meus/:id/relatorio', ({ user, params, body }) => orc.enviarRelatorio(user, params.id, body || {}));
   r.get('/orcamentos-publicos/:id/preparar', ({ user, params }) => orc.preparar(user, params.id));
   // Pasta de documentos (certidões, cartão CNPJ...).

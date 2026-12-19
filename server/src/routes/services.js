@@ -13,6 +13,7 @@ import { makeRelatorio } from '../relatorioServico.js';
 import { makeNotaPrestador } from '../notaPrestador.js';
 
 const CALL_STATUS = ['Solicitado', 'Aceito', 'A caminho', 'Chegou', 'Concluído', 'Recusado', 'Cancelado'];
+import { taxaPublicaEmAberto } from '../orcamentosPublicos.js';
 import { veiculoAprovado, TIPO_DO_SERVICO } from './veiculos.js';
 const TRANSPORT = ['motorista', 'motoboy', 'frete', 'carro', 'moto', 'van'];
 // Próxima corrida: motorista terminando uma corrida com destino até 2,5 km do embarque do novo passageiro,
@@ -361,6 +362,8 @@ export default function servicesRoutes(r, deps) {
     // Serviço na casa do cliente (não é transporte): finaliza pelo relatório aprovado e o QR Code do cliente.
     if (body.status === 'Concluído' && !TRANSPORT.includes(c.service)) fail(409, 'Para finalizar, envie o relatório do serviço. O cliente aprova e você lê o QR Code dele.', 'relatorio_obrigatorio');
     // Verificação facial: o prestador confirma o rosto para aceitar e para finalizar cada serviço.
+    // Taxa do Realyz de um serviço para órgão público em aberto: não aceita chamados novos até pagar.
+    if (c.provider_id === user.id && c.status === 'Solicitado' && body.status === 'Aceito' && taxaPublicaEmAberto(db, user.id)) fail(402, 'Você tem a taxa do Realyz de um serviço para órgão público em aberto. Pague em Licitações › Meus para voltar a aceitar chamados.', 'taxa_pendente');
     if (c.provider_id === user.id && c.status === 'Solicitado' && body.status === 'Aceito') biometria.consume(user.id, 'aceite', c.id);
     if (c.provider_id === user.id && body.status === 'Concluído') biometria.consume(user.id, 'finalizacao', c.id);
     tx(db, () => {

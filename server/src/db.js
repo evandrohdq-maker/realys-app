@@ -2618,6 +2618,13 @@ const MIGRATIONS = [
   ALTER TABLE pedidos_orcamento ADD COLUMN licitacao_processo TEXT;
   ALTER TABLE pedidos_orcamento ADD COLUMN licitacao_info TEXT;
   CREATE INDEX IF NOT EXISTS pedidos_orcamento_licitacao ON pedidos_orcamento(licitacao_id);`,
+  // Conclusão do serviço para o órgão: o órgão aprova o relatório, o prestador paga a taxa do Realyz e só
+  // então o órgão gera o QR Code de conclusão (uso único, 24 h), que o prestador lê para encerrar.
+  `ALTER TABLE pedidos_orcamento ADD COLUMN relatorio_aprovado_em INTEGER;
+  ALTER TABLE pedidos_orcamento ADD COLUMN qr_token TEXT;
+  ALTER TABLE pedidos_orcamento ADD COLUMN qr_expira INTEGER;
+  ALTER TABLE orcamentos_publicos ADD COLUMN taxa_paga_em INTEGER;
+  ALTER TABLE orcamentos_publicos ADD COLUMN lembrete_em INTEGER;`,
 ];
 
 export function openDb(file) {
