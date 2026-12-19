@@ -144,7 +144,7 @@ const initialState = {
   viewProfile: null, // id do membro cujo perfil está aberto (abre por cima de qualquer tela)
   myStories: [], // stories que o próprio usuário publicou
   savedReels: {}, // Reels salvos (botão Salvar)
-  savedPosts: {}, // posts salvos (segurar o marcador do post): só o dono vê
+  savedPosts: {}, // posts salvos (toque no marcador do post): só o dono vê
   clipesColecoes: [], // coleções de clipes do YouTube (Músicas): [{ id, nome, itens: [{ id, videoId, title, artist, cover, link }] }]
   enderecos: [], // endereços de entrega do cliente: [{ id, apelido, cep, rua, numero, complemento, bairro, cidade, uf, telefone, padrao }]
   colecoes: [], // coleções dos Salvos: [{ id, nome, itens: ['reel:ID', 'post:ID'] }] (como no Instagram)

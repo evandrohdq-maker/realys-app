@@ -213,7 +213,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
   const repostado = !!(state.repostedReels || {})[reel.id];
   const dadosSalvo = { id: reel.id, title: reel.title, user: owner, poster: typeof reel.poster === 'string' ? reel.poster : null, video: typeof reel.video === 'string' ? reel.video : null };
   const salvar = () => dispatch({ type: 'SAVE_REEL', reel: dadosSalvo });
-  // Segurar o marcador: escolher a coleção (como no Instagram).
+  // Toque no marcador: já salva e abre a escolha da coleção (como no Instagram).
   const [colecao, setColecao] = useState(false);
   const repostar = () => {
     if (repostado) return Alert.alert('Repost', 'Você já repostou este Reel no seu perfil.');
@@ -292,7 +292,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
           <Ionicons name="paper-plane-outline" size={27} color="#fff" />
           <Text numberOfLines={1} style={styles.sideText}>{shortNum(reel.shares || 0)}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.sideBtn} onPress={salvar} onLongPress={() => (setPaused(true), setColecao(true))} delayLongPress={350} accessibilityLabel={salvo ? 'Tirar dos salvos. Segure para escolher a coleção' : 'Salvar. Segure para escolher a coleção'}>
+        <TouchableOpacity style={styles.sideBtn} onPress={() => (setPaused(true), setColecao(true))} accessibilityLabel={salvo ? 'Salvo. Toque para mudar a coleção ou tirar dos salvos' : 'Salvar e escolher a coleção'}>
           <Ionicons name={salvo ? 'bookmark' : 'bookmark-outline'} size={27} color={salvo ? '#F5C331' : '#fff'} />
           <Text numberOfLines={1} style={styles.sideText}>{n(reel.saves, salvo)}</Text>
         </TouchableOpacity>

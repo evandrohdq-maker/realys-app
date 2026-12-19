@@ -1154,27 +1154,21 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                     {shared[it.p.id] ? <Text numberOfLines={1} style={styles.postActText}>{shared[it.p.id]}</Text> : null}
                   </TouchableOpacity>
                   <View style={{ flex: 1 }} />
-                  {/* Meu post: destacar (atalho no mural, na vitrine ou numa pasta de destaques).
-                      Post dos outros: fixar no mural do meu perfil (posts que curti). */}
+                  {/* Botão Salvar (como no Instagram):
+                      - o toque já salva (só você vê) e abre a janela para escolher a coleção;
+                      - nessa janela tem também "Expor no meu mural" e "Tirar dos salvos".
+                      No meu próprio post, "Expor no meu mural" abre o Destacar (mural, vitrine ou destaques). */}
                   <TouchableOpacity
                     style={[styles.postAct, { marginRight: 0 }]}
                     hitSlop={6}
                     onPress={() => {
-                      if (it.p.author === userName || (it.p.server && state.user && it.p.authorId === state.user.serverId)) {
-                        return abrirDestacar({ kind: 'post', id: it.p.serverId || it.p.id, image: it.p.image || null, video: it.p.video || null, text: it.p.text || '' });
-                      }
-                      dispatch({ type: 'MURAL_ADD', item: { id: 'm' + Date.now(), at: Date.now(), time: 'agora', type: 'post', postId: it.p.id, author: it.p.author, text: it.p.text, image: it.p.image } });
-                      if (Platform.OS === 'android') ToastAndroid.show('Fixado no seu mural', ToastAndroid.SHORT);
-                    }}
-                    // Segurar: salvar só para você, numa coleção (Perfil › Salvos).
-                    onLongPress={() => {
                       const d = postParaSalvar(it.p);
-                      setSalvarPost({ kind: 'post', id: d.id, data: d });
+                      const meu = it.p.author === userName || (it.p.server && state.user && it.p.authorId === state.user.serverId);
+                      setSalvarPost({ kind: 'post', id: d.id, data: d, post: it.p, meu });
                     }}
-                    delayLongPress={350}
-                    accessibilityLabel="Fixar no meu mural. Segure para salvar numa coleção"
+                    accessibilityLabel="Salvar: escolher a coleção ou expor no mural"
                   >
-                    <Ionicons name={(state.mural && state.mural.items.some((x) => x.postId === it.p.id)) || (state.savedPosts || {})[it.p.serverId || it.p.id] ? 'bookmark' : 'bookmark-outline'} size={20} color={colors.text} />
+                    <Ionicons name={(state.savedPosts || {})[it.p.serverId || it.p.id] ? 'bookmark' : 'bookmark-outline'} size={20} color={colors.text} />
                   </TouchableOpacity>
                 </View>
                 {(it.p.server ? it.p.likes : it.p.likes + (liked[it.p.id] ? 1 : 0)) > 0 ? (
@@ -1240,7 +1234,26 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
             texto={compartilhando ? `${compartilhando.author} no Realyz:\n\n${compartilhando.text || ''}`.trim() : ''}
             onCompartilhou={() => compartilhando && setShared((x) => ({ ...x, [compartilhando.id]: (x[compartilhando.id] || 0) + 1 }))}
           />
-          <SalvarEmColecao alvo={salvarPost} onClose={() => setSalvarPost(null)} />
+          <SalvarEmColecao
+            alvo={salvarPost}
+            onClose={() => setSalvarPost(null)}
+            mural={(() => {
+              if (!salvarPost || !salvarPost.post) return null;
+              const p = salvarPost.post;
+              if (salvarPost.meu) {
+                // Meu post: escolhe onde destacar (mural, vitrine ou pasta de destaques).
+                return { on: false, meu: true, onToggle: () => (setSalvarPost(null), setTimeout(() => abrirDestacar({ kind: 'post', id: p.serverId || p.id, image: p.image || null, video: p.video || null, text: p.text || '' }), 0)) };
+              }
+              const noMural = state.mural && state.mural.items.find((x) => x.postId === p.id);
+              return {
+                on: !!noMural,
+                onToggle: () => {
+                  if (noMural) dispatch({ type: 'MURAL_REMOVE', id: noMural.id });
+                  else dispatch({ type: 'MURAL_ADD', item: { id: 'm' + Date.now(), at: Date.now(), time: 'agora', type: 'post', postId: p.id, author: p.author, text: p.text, image: p.image } });
+                },
+              };
+            })()}
+          />
           <ComoSheet visible={!!curtirComo} titulo="Curtir como" onClose={() => setCurtirComo(null)} onPick={(id) => curtirComo && curtir(curtirComo.serverId, id || null).catch((e) => Alert.alert('Curtir', e.message))} />
         </View>
       ) : null}

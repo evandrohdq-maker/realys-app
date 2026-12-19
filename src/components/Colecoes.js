@@ -1,6 +1,6 @@
 // Salvos em coleções, como no Instagram. Só o dono vê.
-// - Segurar o marcador de um post (Início) ou de um Reel abre "Salvar em coleção".
-//   No post, o toque continua fixando no mural, como antes; no Reel, o toque salva.
+// - O toque no marcador (post do Início ou Reel) já salva e abre "Salvar em coleção".
+//   No post do Início, essa janela também tem "Expor no meu mural".
 // - Perfil › Salvos: "Todos" e as coleções da pessoa (criar, renomear, apagar), com os itens em grade.
 // Itens das coleções: 'reel:ID' ou 'post:ID'. Apagar uma coleção não tira os itens dos Salvos.
 import React, { useEffect, useMemo, useState } from 'react';
@@ -33,7 +33,8 @@ export function estaSalvo(state, alvo) {
 }
 
 // Tela por cima: "Salvar em coleção". Ao abrir, o item já fica salvo (como no Instagram).
-export function SalvarEmColecao({ alvo, onClose }) {
+// mural (opcional) = { on, onToggle, meu } — mostra a opção "Expor no meu mural" (posts do Início).
+export function SalvarEmColecao({ alvo, onClose, mural }) {
   const { state, dispatch } = useStore();
   const insets = useSafeAreaInsets();
   const [nova, setNova] = useState('');
@@ -76,7 +77,26 @@ export function SalvarEmColecao({ alvo, onClose }) {
             </View>
             <Text style={st.sub}>Escolha as coleções. Só você vê os seus salvos.</Text>
 
-            <ScrollView style={{ maxHeight: 340 }} keyboardShouldPersistTaps="handled">
+            {mural ? (
+              <TouchableOpacity
+                style={[st.row, st.muralRow]}
+                onPress={mural.onToggle}
+                accessibilityLabel={mural.meu ? 'Expor no meu mural, na vitrine ou nos destaques' : mural.on ? 'Tirar do meu mural' : 'Expor no meu mural'}
+                accessibilityState={{ checked: !!mural.on }}
+              >
+                <View style={[st.capa, { width: 44, height: 44 }, st.muralIco]}>
+                  <Ionicons name="pin" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <Text style={st.rowT}>Expor no meu mural</Text>
+                  <Text style={st.rowS}>{mural.meu ? 'Escolha: mural, vitrine ou destaques' : mural.on ? 'Aparece no seu perfil para os outros' : 'Mostra no seu perfil para os outros verem'}</Text>
+                </View>
+                {mural.meu ? <Ionicons name="chevron-forward" size={20} color={colors.muted} /> : <Ionicons name={mural.on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={mural.on ? colors.primary : colors.muted} />}
+              </TouchableOpacity>
+            ) : null}
+
+            <Text style={st.secao}>Coleções</Text>
+            <ScrollView style={{ maxHeight: 300 }} keyboardShouldPersistTaps="handled">
               {cols.map((c) => {
                 const on = c.itens.includes(k);
                 return (
@@ -197,7 +217,7 @@ export function SalvosComColecoes() {
   const reelsDaGrade = itens.filter((x) => x.kind === 'reel').map((x) => x.reel);
 
   if (!lista.length && !cols.length) {
-    return <Text style={st.small}>Toque no marcador dos Reels ou segure o marcador de um post para salvar. Ficam aqui, só para você, e dá para separar em coleções.</Text>;
+    return <Text style={st.small}>Toque no marcador de um post ou Reel para salvar e escolher a coleção. Ficam aqui, só para você.</Text>;
   }
 
   const abrir = (x) => {
@@ -373,6 +393,9 @@ const st = StyleSheet.create({
   tirarT: { color: '#E5484D', fontWeight: '700', fontSize: 13 },
   pronto: { backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 22, paddingVertical: 10 },
   prontoT: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  muralRow: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 12, marginBottom: 4 },
+  muralIco: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  secao: { color: colors.muted, fontSize: 11, fontWeight: '800', letterSpacing: 0.5, marginTop: 8, marginBottom: 2, textTransform: 'uppercase' },
   small: { color: colors.muted, fontSize: 12, marginTop: 2, marginBottom: 8 },
   col: { width: 74, marginRight: 10, alignItems: 'center' },
   colOn: { borderRadius: 14, borderWidth: 2, borderColor: colors.primary, padding: 1 },
