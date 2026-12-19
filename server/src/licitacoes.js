@@ -10,7 +10,8 @@
 //
 // Quem usa:
 //  - Grátis: vê as licitações da cidade dele (1 cidade) e recebe um resumo por dia.
-//  - Plano Licitante (R$ 29,90/mês, pela carteira): várias cidades ou o estado inteiro, aviso na hora
+//  - Plano Licitante (R$ 29,90/mês, pela carteira): participar (orçar) dos pedidos dos órgãos do Realyz;
+//    várias cidades ou o estado inteiro, aviso na hora
 //    para cada licitação nova que bate com as palavras dele e checklist de documentos.
 // As licitações são informação pública: vender o aviso rápido não tira a vez de ninguém na disputa
 // (é o que fazem os sites de alerta de licitação). Os pedidos de orçamento dos órgãos DENTRO do Realyz
@@ -150,7 +151,7 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
       ate: p ? p.paid_until : null,
       status: p ? p.status : null,
       cidadesMax: ativo ? CIDADES_PLANO : CIDADES_GRATIS,
-      inclui: ['Licitações de até 30 cidades ou do estado inteiro', 'Aviso na hora para cada licitação nova com as suas palavras', 'Checklist dos documentos para participar'],
+      inclui: ['Participar dos pedidos de orçamento dos órgãos cadastrados no Realyz (escolas, prefeituras, secretarias): o Realyz junta os 3 orçamentos e entrega ao órgão', 'Aviso na hora de cada pedido novo dos órgãos', 'Aviso na hora das licitações do governo em até 30 cidades ou no estado inteiro', 'Checklist dos documentos para participar'],
     };
   };
 

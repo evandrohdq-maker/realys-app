@@ -94,7 +94,10 @@ const brl = (c) => 'R$ ' + (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=
 // Natureza jurídica 1xxx = administração pública (Receita Federal).
 export const ehAdministracaoPublica = (nat) => /^1\d{2}-?\d$/.test(String(nat || '').trim()) || /^1\d{3}$/.test(so(nat));
 
-export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, notaPrestador, rede, agora = () => Date.now() }) {
+export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, notaPrestador, rede, temPlano: temPlanoDep, agora = () => Date.now() }) {
+  // Participar dos pedidos dos órgãos (orçar) é do plano Licitante. Ver é livre para todos.
+  const temPlano = temPlanoDep || ((userId) => { const p = db.prepare('SELECT * FROM lic_planos WHERE user_id = ?').get(userId); return !!(p && p.status === 'ok' && p.paid_until > agora()); });
+  const exigirPlano = (userId) => { if (!temPlano(userId)) fail(402, 'Para participar dos pedidos dos órgãos, assine o plano Licitante (R$ 29,90 por mês). Ver os pedidos é grátis.', 'plano_licitante'); };
   const avisar = (userId, tipo, dados) => {
     try {
       if (hub) hub.send(userId, tipo, dados);
@@ -270,7 +273,7 @@ const orgaoView = (o) => (o ? {
     const quem = db.prepare('SELECT user_id, cidades FROM lic_prefs WHERE avisos = 1').all()
       .filter((p) => p.user_id !== user.id && JSON.parse(p.cidades).some((c) => c.ibge === o.ibge || c.ibge === '*'))
       .filter((p) => cnpjsDaConta(p.user_id).some((c) => !bloqueado(c.cnpj)));
-    for (const p of quem) avisar(p.user_id, 'orcamento-publico', { id, titulo, orgao: o.nome, cidade: o.cidade, prazo: t + dias * DIA });
+    for (const p of quem) avisar(p.user_id, 'orcamento-publico', { id, titulo, orgao: o.nome, cidade: o.cidade, prazo: t + dias * DIA, assinante: temPlano(p.user_id) });
     // "Bustadinha" gratuita: a solicitação aparece no painel dos prestadores e na busca de serviços da
     // região, só nos espaços de anúncio que sobram depois dos pagos, até o prazo.
     campanhaComunitaria(db, { userId: user.id, alvo: id, alvoTipo: 'pedido', classe: 'casa', endsAt: t + dias * DIA, lat: o.lat, lng: o.lng, cidade: o.cidade });
@@ -568,7 +571,7 @@ const orgaoView = (o) => (o ? {
       : ibges.length
         ? db.prepare(`SELECT * FROM pedidos_orcamento WHERE status = 'aberto' AND prazo > ? AND ibge IN (${ibges.map(() => '?').join(',')}) ORDER BY prazo LIMIT 200`).all(t, ...ibges)
         : [];
-    return { podeOrcar: podeOrcar(user.id), cnpjs: cnpjsDaConta(user.id), pedidos: rows.map((p) => pedidoView(p, { userId: user.id })) };
+    return { podeOrcar: podeOrcar(user.id), assinante: temPlano(user.id), precoPlano: 29.9, cnpjs: cnpjsDaConta(user.id), pedidos: rows.map((p) => pedidoView(p, { userId: user.id })) };
   }
 
   // ── Pasta de documentos de quem orça ──
@@ -610,6 +613,7 @@ const orgaoView = (o) => (o ? {
   function preparar(user, pedidoId) {
     const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(pedidoId);
     if (!p) fail(404, 'Pedido não encontrado.');
+    exigirPlano(user.id);
     const exigidos = JSON.parse(p.docs_exigidos || '[]');
     const tem = Object.fromEntries(docsDe(user.id).map((d) => [d.tipo, d]));
     const lista = exigidos.map((tipo) => ({ tipo, nome: TIPOS_DOC[tipo].nome, onde: TIPOS_DOC[tipo].onde, enviado: !!tem[tipo], valido: docValido(tem[tipo]), validade: tem[tipo] ? tem[tipo].validade : null }));
@@ -631,6 +635,7 @@ const orgaoView = (o) => (o ? {
     const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(pedidoId);
     if (!p) fail(404, 'Pedido não encontrado.');
     if (p.status !== 'aberto' || p.prazo <= agora()) fail(409, 'O prazo desse pedido já acabou.');
+    exigirPlano(user.id);
     const o = db.prepare('SELECT * FROM orgaos WHERE id = ?').get(p.orgao_id);
     if (o.owner_id === user.id) fail(400, 'O órgão não orça o próprio pedido.');
     const meus = cnpjsDaConta(user.id);

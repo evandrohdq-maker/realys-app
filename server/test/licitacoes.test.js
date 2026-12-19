@@ -86,13 +86,15 @@ const conta = async (name, doc, username) => {
   return { ...c, id };
 };
 // Conta de órgão público (Cadastre-se › Órgão público): CNPJ do órgão e o responsável.
-const contaOrgao = async (nome, cnpj, username, responsavel = 'Maria Responsavel', cpf = '390.533.447-05') => {
+const contaOrgao = async (nome, cnpj, username, responsavel = 'Maria Responsavel', cpf = '398.112.774-94') => {
   const c = (await call('POST', '/auth/signup', null, { kind: 'orgao', name: nome, doc: cnpj, username, email: `${username}@orgao.gov.br`, password: 'senha1234', titularNome: responsavel, titularCpf: cpf, cargo: 'Secretária', tipoOrgao: 'publico', aceiteTermos: TERMO_ADESAO_VERSAO }));
   assert.equal(c.status, 201, JSON.stringify(c.data));
   await new Promise((r) => setTimeout(r, 60)); // a Receita completa cidade e natureza em segundo plano
   return { ...c.data, id: app.db.prepare('SELECT id FROM users WHERE username = ?').get(username).id };
 };
-const perfil = (userId, cnpj, nome) => app.db.prepare("INSERT INTO perfis_trabalho (id, owner_id, tipo, cnpj, nome, status, created_at) VALUES (?,?,?,?,?,'ativo',?)").run('pt_' + cnpj, userId, 'prestador', cnpj, nome, Date.now());
+// Plano Licitante ativo (para orçar nos pedidos dos órgãos).
+const assinante = (userId) => app.db.prepare("INSERT OR REPLACE INTO lic_planos (user_id, paid_until, status, created_at, updated_at) VALUES (?, ?, 'ok', ?, ?)").run(userId, Date.now() + 30 * 86400000, Date.now(), Date.now());
+const perfil = (userId, cnpj, nome) => (assinante(userId), app.db.prepare("INSERT INTO perfis_trabalho (id, owner_id, tipo, cnpj, nome, status, created_at) VALUES (?,?,?,?,?,'ativo',?)").run('pt_' + cnpj, userId, 'prestador', cnpj, nome, Date.now()));
 
 test('PNCP: lê, ignora suspensa, filtra palavra sem acento e respeita o limite do grátis', async () => {
   assert.equal(doPncp(contratacao(9, { situacaoCompraId: 2 }), 6), null);
@@ -153,7 +155,7 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
   assert.equal((await call('POST', `/admin/orgaos/${org.id}/aprovar`, admin)).data.selo, 'gov');
 
   // Três prestadores da cidade (dois com o mesmo sócio e endereço).
-  const a = await conta('Edu A', '390.533.447-05', 'eduaa');
+  const a = await conta('Edu A', '398.112.774-94', 'eduaa');
   const b = await conta('Luz B', '275.484.389-23', 'luzbb');
   const c = await conta('Volts C', '714.602.380-01', 'voltscc');
   perfil(a.id, '11222333000181', 'Edu Elétrica');
@@ -571,4 +573,19 @@ test('Situação do prestador: amarelo, vermelho (sai dos pedidos e do ranking),
   // O Realyz pode tirar uma avaliação que não segue as regras.
   assert.equal((await call('POST', `/admin/avaliacoes-orgao/avx${n}/remover`, admin, { motivo: 'Avaliação de outro serviço, não deste' })).data.ok, true);
   assert.notEqual(orc.situacaoView(CN).faixa, 'vermelho');
+});
+
+test('Pedidos dos órgãos: quem não assina o plano Licitante vê, mas não orça', async () => {
+  const u = await conta('Gil Pinturas', '852.963.147-19', 'gilpinturas');
+  perfil(u.id, '45997418000153', 'Gil Pinturas');
+  app.db.prepare('DELETE FROM lic_planos WHERE user_id = ?').run(u.id);
+  await call('PUT', '/licitacoes/prefs', u.accessToken, { cidades: [{ ibge: PF, nome: 'Passo Fundo' }] });
+  const ped = app.db.prepare("SELECT id FROM pedidos_orcamento WHERE status = 'aberto' AND prazo > ? LIMIT 1").get(Date.now());
+  const lista = (await call('GET', '/orcamentos-publicos', u.accessToken)).data;
+  assert.equal(lista.assinante, false);
+  if (ped) {
+    const r = await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, u.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true, chavePix: 'pix@empresa.com.br' });
+    assert.equal(r.status, 402);
+    assert.equal((await call('GET', `/orcamentos-publicos/${ped.id}/preparar`, u.accessToken)).status, 402);
+  }
 });

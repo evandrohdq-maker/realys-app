@@ -83,7 +83,7 @@ export const AVISOS = {
   // Licitações (PNCP) e pedidos de orçamento de órgãos públicos. go.licitacoes: aba da tela de Licitações.
   licitacao: (d) => ({ title: `Licitação nova · ${short(d.cidade, 30)}`, body: short(`${d.modalidade || ''}: ${d.objeto || ''}`), go: { licitacoes: 'abertas' } }),
   'licitacao-resumo': (d) => ({ title: 'Licitações abertas hoje', body: `${d.abertas} licitação(ões) aberta(s) em ${short(d.cidade, 30)}. Toque para ver.`, go: { licitacoes: 'abertas' } }),
-  'orcamento-publico': (d) => ({ title: `Pedido de orçamento · ${short(d.orgao, 40)}`, body: short(d.titulo), go: { licitacoes: 'pedidos' } }),
+  'orcamento-publico': (d) => ({ title: `Pedido de orçamento · ${short(d.orgao, 40)}`, body: short(d.assinante === false ? `${d.titulo}. Assine o plano Licitante para orçar.` : d.titulo), go: { licitacoes: 'pedidos' } }),
   'orcamento-recebido': (d) => ({ title: 'Orçamento recebido', body: short(`${d.titulo}: ${d.recebidos} orçamento(s) até agora.`), go: { tab: 'solicitacoes' } }),
   'orcamento-resultado': (d) => ({ title: d.cancelado ? 'Pedido cancelado pelo órgão' : d.venceu ? 'Seu orçamento foi escolhido 🎉' : 'Orçamento não escolhido', body: short(`${d.orgao}: ${d.titulo}${d.venceu ? '. Compre o material com 10% nas lojas Parceiras Realyz.' : ''}`), go: { licitacoes: 'meus' } }),
   'orcamento-relatorio': (d) => ({ title: 'Relatório do serviço recebido', body: short(`${d.empresa}: ${d.titulo}. Confira e aprove o relatório.`), go: { tab: 'solicitacoes' } }),

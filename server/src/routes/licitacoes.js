@@ -12,7 +12,7 @@ const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 export default function licitacoesRoutes(r, deps) {
   const { db, cfg, wallet, hub, fiscal, cipher } = deps;
   const lic = deps.licitacoes || (deps.licitacoes = makeLicitacoes({ db, cfg, wallet, hub, fiscal, buscar: cfg.buscarPncp }));
-  const orc = deps.orcamentosPublicos || (deps.orcamentosPublicos = makeOrcamentosPublicos({ db, cfg, wallet, hub, fiscal, notaPrestador: deps.notaPrestador, rede: deps.rede }));
+  const orc = deps.orcamentosPublicos || (deps.orcamentosPublicos = makeOrcamentosPublicos({ db, cfg, wallet, hub, fiscal, notaPrestador: deps.notaPrestador, rede: deps.rede, temPlano: lic.temPlano }));
   const bling = deps.bling || (deps.bling = makeBling({ db, cfg, cipher, hub, http: cfg.blingHttp }));
   // Aviso do teto do MEI só para quem trabalha (indica um contador do Realyz).
   const meiTeto = deps.meiTeto || (deps.meiTeto = makeMeiTeto({ db, fiscal, hub }));

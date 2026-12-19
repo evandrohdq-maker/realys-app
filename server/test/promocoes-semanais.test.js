@@ -18,7 +18,7 @@ before(async () => {
   const res = await fetch(base + '/auth/signup', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind: 'empresa', titularNome: 'Titular Teste', titularCpf: '52998224725', name: 'Mercado Sol', doc: '11.222.333/0001-81', username: 'mercadosol', email: 'contato@mercadosol.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v30', segment: 'Mercado' }),
+    body: JSON.stringify({ kind: 'empresa', titularNome: 'Titular Teste', titularCpf: '52998224725', name: 'Mercado Sol', doc: '11.222.333/0001-81', username: 'mercadosol', email: 'contato@mercadosol.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v31', segment: 'Mercado' }),
   });
   token = (await res.json()).accessToken;
   db = app.db;
@@ -77,12 +77,16 @@ test('a mesma promoção em vários dias, a lista da semana e o horário', async
   // Horário: fora da janela não vale.
   const promo = makePromocoes(db);
   const row = db.prepare('SELECT * FROM products WHERE id = ?').get(ids.arroz);
-  db.prepare("UPDATE promocoes_semanais SET dia = ? WHERE nome = 'Happy hour' AND dia = 1").run(hoje);
+  const movida = db.prepare("SELECT id FROM promocoes_semanais WHERE nome = 'Happy hour' AND dia = 1").get();
+  db.prepare('UPDATE promocoes_semanais SET dia = ? WHERE id = ?').run(hoje, movida.id);
   promo.limpar();
   const t = Date.parse(`${agora().data}T15:00:00-03:00`);
   assert.equal(promo.precoAgora(row, t).cents, row.price);
   const t2 = Date.parse(`${agora().data}T19:30:00-03:00`);
   assert.equal(promo.precoAgora(row, t2).cents, Math.round(row.price * 0.9));
+  // Volta para segunda: senão, rodando o teste entre 18h e 21h, o happy hour de hoje muda os preços dos próximos testes.
+  db.prepare('UPDATE promocoes_semanais SET dia = 1 WHERE id = ?').run(movida.id);
+  promo.limpar();
 });
 
 test('pausar a promoção tira o preço da vitrine', async () => {

@@ -183,7 +183,7 @@ function Licitacoes({ inicial, onClose }) {
         ) : aba === 'abertas' ? (
           <Abertas irPlano={() => setAba('plano')} onContador={contador} />
         ) : aba === 'pedidos' ? (
-          <Pedidos irPasta={() => setAba('meus')} />
+          <Pedidos irPasta={() => setAba('meus')} irPlano={() => setAba('plano')} />
         ) : aba === 'meus' ? (
           <Meus />
         ) : (
@@ -435,7 +435,7 @@ function Abertas({ irPlano, onContador }) {
       {!dados.plano.ativo ? (
         <TouchableOpacity onPress={irPlano} style={s.faixa}>
           <Ionicons name="flash-outline" size={18} color={colors.primaryDark} />
-          <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Plano Licitante: aviso na hora de até 30 cidades (ou o estado inteiro) e checklist de documentos.</Text>
+          <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Plano Licitante: participe dos pedidos de orçamento dos órgãos do Realyz e receba aviso na hora.</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
         </TouchableOpacity>
       ) : null}
@@ -528,7 +528,7 @@ function Preparar({ pedido, onClose, onComecar, onPasta }) {
   );
 }
 
-function Pedidos({ irPasta }) {
+function Pedidos({ irPasta, irPlano }) {
   const { dados, erro, busy, rodar } = useCarregar(() => api('GET', '/orcamentos-publicos'), [], '/orcamentos-publicos');
   const [orcando, setOrcando] = useState(null);
   const [preparando, setPreparando] = useState(null);
@@ -536,7 +536,14 @@ function Pedidos({ irPasta }) {
   if (!dados) return null;
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-      <Aviso texto="Escolas, prefeituras e órgãos da sua cidade pedem orçamento aqui. Todos os prestadores e fornecedores recebem o pedido ao mesmo tempo. Os valores ficam fechados até o prazo acabar." />
+      <Aviso texto="Escolas, prefeituras e órgãos cadastrados no Realyz pedem orçamento aqui. O Realyz junta os 3 orçamentos e entrega ao órgão. Os valores ficam fechados até o prazo acabar." />
+      {dados.podeOrcar && dados.assinante === false ? (
+        <TouchableOpacity onPress={irPlano} style={[s.faixa, { borderColor: colors.primary, borderWidth: 1.5 }]}>
+          <Ionicons name="star-outline" size={18} color={colors.primaryDark} />
+          <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Ver os pedidos é grátis. Para participar e mandar orçamento, assine o plano Licitante ({brl(dados.precoPlano || 29.9)} por mês).</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
+        </TouchableOpacity>
+      ) : null}
       {!dados.podeOrcar ? <Aviso icon="lock-closed-outline" texto="Para orçar, crie o seu perfil de trabalho com CNPJ (MEI, ME ou EPP) no Perfil › Perfil de trabalho." /> : null}
       <BotaoRanking />
       {!dados.pedidos.length ? <Aviso texto="Nenhum pedido aberto nas cidades que você acompanha. Escolha as cidades na aba Licitações." /> : null}
@@ -561,6 +568,8 @@ function Pedidos({ irPasta }) {
           <Anexos anexos={p.anexos} />
           {p.meuOrcamento ? (
             <Text style={[s.txt, { color: colors.success, marginTop: 6 }]}>✅ Você orçou {brl(p.meuOrcamento.total)}. {p.meuOrcamento.avisoTaxa}.</Text>
+          ) : dados.podeOrcar && dados.assinante === false ? (
+            <Button small variant="light" title="Assinar para participar" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={irPlano} />
           ) : dados.podeOrcar ? (
             <Button small title="Mandar orçamento" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => setPreparando(p)} />
           ) : null}
@@ -1269,7 +1278,7 @@ function Plano() {
         <Text style={s.h2}>⭐ Plano {dados.nome}</Text>
         <Text style={s.obj}>{brl(dados.preco)}/mês</Text>
         {dados.inclui.map((x) => <Text key={x} style={s.txt}>✓ {x}</Text>)}
-        <Text style={[s.mini, { marginTop: 8 }]}>Os pedidos de orçamento dos órgãos dentro do Realyz chegam para todos ao mesmo tempo, com ou sem plano.</Text>
+        <Text style={[s.mini, { marginTop: 8 }]}>Sem o plano, você vê as licitações e os pedidos dos órgãos de graça, mas não participa.</Text>
         {dados.ativo ? (
           <>
             <Text style={[s.txt, { color: colors.success, marginTop: 10 }]}>Ativo até {dia(dados.ate)}</Text>
