@@ -52,7 +52,7 @@ export function avaliarRosto(rosto, fase) {
   const dx = b.x - a.x, dy = b.y - a.y;
   const d = Math.hypot(dx, dy); // distância entre os olhos
   const meio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  if (d < 0.02) return { ok: false, dica: 'Encaixe seu rosto na moldura', encaixe: 0 };
+  if (d < 0.02) return { ok: false, dica: 'Enquadre o seu rosto na moldura', encaixe: 0 };
 
   // De pé: olhos lado a lado e o nariz ABAIXO dos olhos (pega rosto deitado e de ponta-cabeça).
   const inclinacao = graus(Math.atan2(dy, dx));
