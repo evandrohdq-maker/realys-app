@@ -13,6 +13,7 @@ import PrestarServicosCard from '../../components/PrestarServicosCard';
 import ServerShopOrders from '../../components/ServerShopOrders';
 import { CargasLoja, OfertasFornecedor } from '../../components/Logistica';
 import ServerEventsPanel from '../../components/ServerEventsPanel';
+import { BotaoLicitacoes } from '../../components/Licitacoes';
 import AtendenteIA from '../../components/AtendenteIA';
 import { PlanosIA, PainelInteligencia } from '../../components/NativoIA';
 import { ReelComposer } from '../StoriesScreen';
@@ -49,6 +50,8 @@ export default function DashboardScreen({ goTo, navigate }) {
           { label: 'Saldo do período', value: brl(entradas - saidas) },
         ]}
       />
+      {/* Lojas e distribuidores também vendem para escolas, prefeituras e órgãos (plano Licitante). */}
+      <BotaoLicitacoes />
 
       <PlanoLojaCard />
       {/* Empresa que também presta serviço: o cadastro de prestador na mesma conta. */}
