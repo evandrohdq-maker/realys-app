@@ -428,7 +428,7 @@ const normalTxt = (t) => String(t || '').toLowerCase().normalize('NFD').replace(
 // Compartilhar a licitação (as informações são públicas: dá para indicar para um amigo).
 const compartilharLicitacao = (l) =>
   Share.share({
-    message: `📢 Licitação aberta · ${l.cidade}\n${l.objeto}\n${l.orgao}${l.valor ? `\nValor estimado: ${brl(l.valor)}` : ''}\nPropostas até ${diaHora(l.encerramento)}\nEdital: ${l.linkPncp}\n\nVi no Realyz: realyz.com.br`,
+    message: `📢 Licitação aberta · ${l.cidade}\n${l.objeto}\n${l.orgao}${l.valor ? `\nValor estimado: ${brl(l.valor)}` : ''}\nPropostas até ${diaHora(l.encerramento)}\n\nVeja no Realyz: realyz.com.br`,
   }).catch(() => {});
 
 function Abertas({ irPlano, onContador }) {
@@ -498,10 +498,13 @@ function Abertas({ irPlano, onContador }) {
               <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
             </TouchableOpacity>
           ) : null}
-          <Row style={{ marginTop: 8, gap: 8 }}>
-            <Button small title="Ver edital" onPress={() => Linking.openURL(l.linkPncp)} />
-            {l.link && l.link !== l.linkPncp ? <Button small variant="light" title="Onde enviar a proposta" onPress={() => Linking.openURL(l.link)} /> : null}
-          </Row>
+          {/* Edital e onde mandar a proposta: só para assinantes (assim o prestador participa pelo Realyz). */}
+          {dados.plano.ativo && l.linkPncp ? (
+            <Row style={{ marginTop: 8, gap: 8 }}>
+              <Button small title="Ver edital" onPress={() => Linking.openURL(l.linkPncp)} />
+              {l.link && l.link !== l.linkPncp ? <Button small variant="light" title="Onde enviar a proposta" onPress={() => Linking.openURL(l.link)} /> : null}
+            </Row>
+          ) : null}
           <TouchableOpacity onPress={() => compartilharLicitacao(l)} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }} accessibilityLabel="Indicar para um amigo">
             <Ionicons name="share-social-outline" size={18} color={colors.primaryDark} />
             <Text style={[s.link, { marginLeft: 6 }]}>Indicar para um amigo</Text>

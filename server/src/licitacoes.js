@@ -237,6 +237,8 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
     const termos = q ? normal(q).split(/\s+/).filter((w) => w.length >= 3) : [];
     const mei = dadosMei(userId, rows);
     const itens = rows.filter((r) => (termos.length ? termos.every((w) => r.busca.includes(w)) : true)).slice(0, Math.min(Number(limite) || 60, 200)).map(view);
+    // Edital e link de envio da proposta só para quem assina (o prestador participa pelo Realyz).
+    if (!temPlano(userId)) for (const it of itens) { it.linkPncp = null; it.link = null; }
     return { plano: planoView(userId), prefs: p, itens, total: rows.length, filtro: todo ? 'todas' : ibges.length === 1 ? ibges[0] : 'minhas', documentos: pago ? DOCUMENTOS_BASICOS : null, atualizadoEm: ultimaLeitura, mei };
   }
 
