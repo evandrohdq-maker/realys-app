@@ -15,8 +15,8 @@ export const PROPORCAO = 3 / 4; // largura / altura da área visível
 export const ESCALA_MOLDURA = { perto: 0.84, longe: 0.46 };
 
 export const ETAPAS = [
-  { fase: 'perto', titulo: 'Foto 1 de 2 · de perto', pedido: 'Encaixe seu rosto na moldura' },
-  { fase: 'longe', titulo: 'Foto 2 de 2 · mais de longe', pedido: 'Agora afaste o celular do rosto e encaixe o rosto na moldura menor' },
+  { fase: 'perto', titulo: 'Foto 1 de 2 · de perto', pedido: 'Enquadre o seu rosto na moldura' },
+  { fase: 'longe', titulo: 'Foto 2 de 2 · mais de longe', pedido: 'Afaste o celular do rosto' },
 ];
 
 export const ACERTOS_SEGUIDOS = 3; // checagens certas seguidas antes de bater a foto (a moldura vai fechando)
