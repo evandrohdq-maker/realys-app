@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Print from 'expo-print';
 import { Text, TextInput } from '../responsive';
 import { KeyboardLift } from '../keyboard';
-import { api, serverOn, uploadMedia, authToken, API_URL } from '../api';
+import { api, serverOn, uploadMedia, authToken, API_URL, respostaGuardada } from '../api';
 import { abrirArquivoProtegido } from '../abrirArquivo';
 import { qrSvg } from '../compartilhar';
 import { colors, brl } from '../theme';
@@ -141,7 +141,9 @@ function Aviso({ icon = 'information-circle-outline', texto, children }) {
     </View>
   );
 }
-const useCarregar = (fn, deps = []) => {
+// caminho (opcional): a tela abre NA HORA com a última resposta guardada no aparelho e atualiza por
+// trás. Se a atualização falhar, continua mostrando o que já tinha (em vez de trocar por um erro).
+const useCarregar = (fn, deps = [], caminho = null) => {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState(null);
   const [busy, setBusy] = useState(true);
@@ -154,10 +156,62 @@ const useCarregar = (fn, deps = []) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   useEffect(() => {
+    let vivo = true;
+    if (caminho) {
+      respostaGuardada(caminho)
+        .then((g) => vivo && g && setDados((d) => d || g))
+        .catch(() => {});
+    }
     rodar();
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rodar]);
-  return { dados, erro, busy, rodar, setDados };
+  return { dados, erro: dados ? null : erro, busy, rodar, setDados };
 };
+
+// Primeira vez (nada guardado no aparelho ainda): em vez da tela vazia com o pontinho girando, mostra
+// exemplos de como as licitações e os pedidos aparecem, MARCADOS como exemplo e sem botões.
+// Some sozinho quando chegam os de verdade da cidade.
+const EXEMPLO_ABERTAS = [
+  { id: 'ex1', modalidade: 'Pregão eletrônico', objeto: 'Contratação de serviço de pintura das escolas municipais', orgao: 'Prefeitura Municipal', cidade: 'Passo Fundo/RS', dias: 9, valor: 48000 },
+  { id: 'ex2', modalidade: 'Dispensa', objeto: 'Manutenção elétrica preventiva em prédios públicos', orgao: 'Secretaria de Obras', cidade: 'Passo Fundo/RS', dias: 4, valor: 12500 },
+  { id: 'ex3', modalidade: 'Pregão eletrônico', objeto: 'Aquisição de material de limpeza e higiene', orgao: 'Hospital público', cidade: 'Passo Fundo/RS', dias: 15, valor: 30000 },
+];
+const EXEMPLO_PEDIDOS = [
+  { id: 'ex4', categoria: 'Manutenção', titulo: 'Conserto do telhado do ginásio', orgao: 'Escola estadual', cidade: 'Passo Fundo/RS', dias: 6, descricao: 'Troca de telhas quebradas e calhas.', itens: [{ quantidade: 40, unidade: 'm²', descricao: 'troca de telhas' }] },
+  { id: 'ex5', categoria: 'Alimentação', titulo: 'Lanche para a festa junina', orgao: 'Caixa escolar', cidade: 'Passo Fundo/RS', dias: 3, descricao: 'Cachorro-quente e suco para 300 alunos.', itens: [{ quantidade: 300, unidade: 'un', descricao: 'cachorro-quente' }] },
+];
+function Exemplos({ tipo, erro, onTentar }) {
+  const lista = tipo === 'pedidos' ? EXEMPLO_PEDIDOS : EXEMPLO_ABERTAS;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }}>
+      {erro ? (
+        <Aviso icon="alert-circle-outline" texto={erro.message}>
+          <Button small title="Tentar de novo" onPress={onTentar} style={{ marginTop: 8, alignSelf: 'flex-start' }} />
+        </Aviso>
+      ) : (
+        <Row style={{ marginBottom: 10 }}>
+          <ActivityIndicator color={colors.primaryDark} />
+          <Text style={[s.mini, { marginLeft: 8, flex: 1 }]}>Buscando as da sua cidade… Enquanto isso, veja como elas aparecem.</Text>
+        </Row>
+      )}
+      {lista.map((x) => (
+        <View key={x.id} style={[s.card, { opacity: 0.75 }]}>
+          <Row>
+            <Text style={s.tag}>EXEMPLO · {x.modalidade || x.categoria}</Text>
+            <Text style={[s.mini, { marginLeft: 'auto', color: colors.primaryDark, fontWeight: '700' }]}>faltam {x.dias} dias</Text>
+          </Row>
+          <Text style={s.obj}>{x.objeto || x.titulo}</Text>
+          <Text style={s.mini}>{x.orgao} · {x.cidade}{x.valor ? ` · estimado ${brl(x.valor)}` : ''}</Text>
+          {x.descricao ? <Text style={s.txt}>{x.descricao}</Text> : null}
+          {(x.itens || []).map((i, k) => <Text key={k} style={s.mini}>• {i.quantidade} {i.unidade} · {i.descricao}</Text>)}
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
 
 // ── Cidades e palavras ──
 function EscolherCidades({ prefs, plano, onSalvo }) {
@@ -228,9 +282,9 @@ function Abertas({ irPlano, onContador }) {
   const [q, setQ] = useState('');
   const [busca, setBusca] = useState('');
   const [editando, setEditando] = useState(false);
-  const { dados, erro, busy, rodar } = useCarregar(() => api('GET', `/licitacoes${busca ? `?q=${encodeURIComponent(busca)}` : ''}`), [busca]);
-  if (busy && !dados) return <ActivityIndicator color={colors.primaryDark} style={{ marginTop: 30 }} />;
-  if (erro) return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="alert-circle-outline" texto={erro.message} /></ScrollView>;
+  const caminho = `/licitacoes${busca ? `?q=${encodeURIComponent(busca)}` : ''}`;
+  const { dados, erro, busy, rodar } = useCarregar(() => api('GET', caminho), [busca], caminho);
+  if (!dados && (busy || erro)) return <Exemplos tipo="abertas" erro={busy ? null : erro} onTentar={rodar} />;
   if (!dados) return null;
   if (dados.precisaCidade || editando) {
     return (
@@ -334,11 +388,10 @@ function Preparar({ pedido, onClose, onComecar, onPasta }) {
 }
 
 function Pedidos({ irPasta }) {
-  const { dados, erro, busy, rodar } = useCarregar(() => api('GET', '/orcamentos-publicos'));
+  const { dados, erro, busy, rodar } = useCarregar(() => api('GET', '/orcamentos-publicos'), [], '/orcamentos-publicos');
   const [orcando, setOrcando] = useState(null);
   const [preparando, setPreparando] = useState(null);
-  if (busy && !dados) return <ActivityIndicator color={colors.primaryDark} style={{ marginTop: 30 }} />;
-  if (erro) return <ScrollView contentContainerStyle={{ padding: 16 }}><Aviso icon="alert-circle-outline" texto={erro.message} /></ScrollView>;
+  if (!dados && (busy || erro)) return <Exemplos tipo="pedidos" erro={busy ? null : erro} onTentar={rodar} />;
   if (!dados) return null;
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
