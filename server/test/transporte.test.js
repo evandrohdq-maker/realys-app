@@ -21,10 +21,10 @@ before(async () => {
   app = createApp(loadConfig({ dataDir: dir, jwtSecret: 'segredo-de-teste' }));
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${app.server.address().port}`;
-  const e = await api('POST', '/auth/signup', { body: { kind: 'empresa', titularNome: 'Titular Teste', titularCpf: '52998224725', name: 'Urbano Teste', doc: '11.222.333/0001-81', username: 'urbanoteste', email: 'contato@urbano.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v31', segment: 'Ônibus municipal' } });
+  const e = await api('POST', '/auth/signup', { body: { kind: 'empresa', titularNome: 'Titular Teste', titularCpf: '52998224725', name: 'Urbano Teste', doc: '11.222.333/0001-81', username: 'urbanoteste', email: 'contato@urbano.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v32', segment: 'Ônibus municipal' } });
   assert.ok(e.status < 300, JSON.stringify(e.data));
   T.emp = e.data.accessToken;
-  const p = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Passageiro', doc: '11144477735', username: 'passageiro', email: 'p@t.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v31' } });
+  const p = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Passageiro', doc: '11144477735', username: 'passageiro', email: 'p@t.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v32' } });
   assert.ok(p.status < 300, JSON.stringify(p.data));
   T.pes = p.data.accessToken;
 });

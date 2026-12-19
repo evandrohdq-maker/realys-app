@@ -583,6 +583,11 @@ test('Pedidos dos órgãos: quem não assina o plano Licitante vê, mas não or�
   const ped = app.db.prepare("SELECT id FROM pedidos_orcamento WHERE status = 'aberto' AND prazo > ? LIMIT 1").get(Date.now());
   const lista = (await call('GET', '/orcamentos-publicos', u.accessToken)).data;
   assert.equal(lista.assinante, false);
+  for (const pd of lista.pedidos) {
+    assert.equal(pd.previa, true); // só a prévia
+    assert.equal(pd.itens.length, 0);
+    assert.ok(pd.descricao.length <= 91);
+  }
   if (ped) {
     const r = await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, u.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true, chavePix: 'pix@empresa.com.br' });
     assert.equal(r.status, 402);

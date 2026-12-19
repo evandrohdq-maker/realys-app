@@ -540,7 +540,7 @@ function Pedidos({ irPasta, irPlano }) {
       {dados.podeOrcar && dados.assinante === false ? (
         <TouchableOpacity onPress={irPlano} style={[s.faixa, { borderColor: colors.primary, borderWidth: 1.5 }]}>
           <Ionicons name="star-outline" size={18} color={colors.primaryDark} />
-          <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Ver os pedidos é grátis. Para participar e mandar orçamento, assine o plano Licitante ({brl(dados.precoPlano || 29.9)} por mês).</Text>
+          <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Sem o plano, você vê uma prévia dos pedidos. Para ver completo e mandar orçamento, assine o plano Licitante ({brl(dados.precoPlano || 29.9)} por mês).</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
         </TouchableOpacity>
       ) : null}
@@ -568,8 +568,17 @@ function Pedidos({ irPasta, irPlano }) {
           <Anexos anexos={p.anexos} />
           {p.meuOrcamento ? (
             <Text style={[s.txt, { color: colors.success, marginTop: 6 }]}>✅ Você orçou {brl(p.meuOrcamento.total)}. {p.meuOrcamento.avisoTaxa}.</Text>
-          ) : dados.podeOrcar && dados.assinante === false ? (
-            <Button small variant="light" title="Assinar para participar" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={irPlano} />
+          ) : p.previa ? (
+            <TouchableOpacity onPress={irPlano} style={s.cadeado} accessibilityLabel="Assinar para ver o pedido completo">
+              <Row>
+                <Ionicons name="lock-closed" size={18} color={colors.primaryDark} />
+                <Text style={[s.txt, { fontWeight: '800', marginLeft: 6, flex: 1 }]}>Prévia do pedido</Text>
+              </Row>
+              <Text style={[s.mini, { marginTop: 4 }]}>
+                No pedido completo: {[p.resumo.itens ? `${p.resumo.itens} ite${p.resumo.itens > 1 ? 'ns' : 'm'} com quantidades` : 'a descrição inteira', p.resumo.anexos ? `${p.resumo.anexos} foto${p.resumo.anexos > 1 ? 's' : ''} ou arquivo${p.resumo.anexos > 1 ? 's' : ''}` : null, p.resumo.documentos ? 'os documentos que o órgão pede' : null, p.resumo.licitacao ? 'o número da licitação' : null].filter(Boolean).join(', ')}.
+              </Text>
+              <Text style={[s.link, { marginTop: 6 }]}>Assine o plano Licitante para ver completo e mandar orçamento ›</Text>
+            </TouchableOpacity>
           ) : dados.podeOrcar ? (
             <Button small title="Mandar orçamento" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => setPreparando(p)} />
           ) : null}
@@ -1293,6 +1302,7 @@ function Plano() {
 }
 
 const s = StyleSheet.create({
+  cadeado: { marginTop: 10, padding: 12, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: '#FBF6EA' },
   seletor: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderWidth: 1.5, borderColor: colors.primary, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
   cidLinha: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: colors.border, borderRadius: 8 },
   cidQtd: { minWidth: 30, textAlign: 'center', color: colors.primaryDark, fontWeight: '800', backgroundColor: '#F6EEDC', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },

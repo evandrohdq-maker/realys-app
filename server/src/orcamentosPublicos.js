@@ -286,6 +286,16 @@ const orgaoView = (o) => (o ? {
     return { numero: p.licitacao_id || null, processo: p.licitacao_processo || null, objeto: i.objeto || null, modalidade: i.modalidade || null, encerramento: i.encerramento || null, link: i.link || null };
   };
   const contar = (pedidoId) => db.prepare('SELECT COUNT(*) n FROM orcamentos_publicos WHERE pedido_id = ?').get(pedidoId).n;
+  // Prévia do pedido para quem não assina o plano Licitante: o que é, de qual órgão, cidade e prazo, e o
+  // começo da descrição. Itens, quantidades, anexos, documentos exigidos e número da licitação ficam
+  // para quem assina.
+  const previa = (v) => ({
+    id: v.id, titulo: v.titulo, categoria: v.categoria, cidade: v.cidade, prazo: v.prazo, prazoAcabou: v.prazoAcabou, status: v.status, orgao: v.orgao,
+    descricao: v.descricao.length > 90 ? v.descricao.slice(0, 90).replace(/\s+\S*$/, '') + '…' : v.descricao,
+    previa: true,
+    resumo: { itens: v.itens.length, anexos: v.anexos.length, documentos: v.documentos.length, licitacao: !!v.licitacao, exigeFotos: v.exigeFotos },
+    itens: [], anexos: [], documentos: [], portes: [], licitacao: null, exigeFotos: false, meuOrcamento: null, recebidos: v.recebidos,
+  });
   function pedidoView(p, { dono = false, userId = null } = {}) {
     const o = db.prepare('SELECT * FROM orgaos WHERE id = ?').get(p.orgao_id);
     const prazoAcabou = p.prazo <= agora();
@@ -571,7 +581,9 @@ const orgaoView = (o) => (o ? {
       : ibges.length
         ? db.prepare(`SELECT * FROM pedidos_orcamento WHERE status = 'aberto' AND prazo > ? AND ibge IN (${ibges.map(() => '?').join(',')}) ORDER BY prazo LIMIT 200`).all(t, ...ibges)
         : [];
-    return { podeOrcar: podeOrcar(user.id), assinante: temPlano(user.id), precoPlano: 29.9, cnpjs: cnpjsDaConta(user.id), pedidos: rows.map((p) => pedidoView(p, { userId: user.id })) };
+    const assinante = temPlano(user.id);
+    const pedidos = rows.map((p) => pedidoView(p, { userId: user.id }));
+    return { podeOrcar: podeOrcar(user.id), assinante, precoPlano: 29.9, cnpjs: cnpjsDaConta(user.id), pedidos: assinante ? pedidos : pedidos.map(previa) };
   }
 
   // ── Pasta de documentos de quem orça ──
@@ -894,6 +906,7 @@ const orgaoView = (o) => (o ? {
     const o = db.prepare('SELECT owner_id FROM orgaos WHERE id = ?').get(p.orgao_id);
     const pode = o.owner_id === user.id || podeOrcar(user.id);
     if (!pode) fail(403, 'Só prestadores e fornecedores com CNPJ veem os anexos.');
+    if (o.owner_id !== user.id) exigirPlano(user.id);
     const a = JSON.parse(p.anexos || '[]').find((x) => x.mediaId === mediaId);
     if (!a) fail(404, 'Anexo não encontrado.');
     return { mediaId: a.mediaId, mime: a.mime, nome: a.mime === 'application/pdf' ? 'anexo.pdf' : a.mime.startsWith('image/') ? 'foto.jpg' : 'anexo' };

@@ -20,7 +20,7 @@ async function api(method, path, { who, body, empresa } = {}) {
   return { status: res.status, data: await res.json().catch(() => null) };
 }
 const pessoa = async (who, doc, username) => {
-  const r = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: who, doc, username, email: `${username}@t.com`, password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v31' } });
+  const r = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: who, doc, username, email: `${username}@t.com`, password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v32' } });
   assert.ok(r.status < 300, JSON.stringify(r.data));
   T[who] = r.data.accessToken;
   ID[who] = r.data.user.id;
@@ -30,7 +30,7 @@ before(async () => {
   app = createApp(loadConfig({ dataDir: dir, jwtSecret: 'segredo-de-teste' }));
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${app.server.address().port}`;
-  const e = await api('POST', '/auth/signup', { body: { kind: 'empresa', titularNome: 'Dona da Loja', titularCpf: '52998224725', name: 'Loja Teste', doc: '11.222.333/0001-81', username: 'lojateste', email: 'loja@t.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v31', segment: 'Roupas' } });
+  const e = await api('POST', '/auth/signup', { body: { kind: 'empresa', titularNome: 'Dona da Loja', titularCpf: '52998224725', name: 'Loja Teste', doc: '11.222.333/0001-81', username: 'lojateste', email: 'loja@t.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v32', segment: 'Roupas' } });
   assert.ok(e.status < 300, JSON.stringify(e.data));
   T.loja = e.data.accessToken;
   ID.loja = e.data.user.id;
@@ -102,8 +102,8 @@ test('funcionário sem biometria aprovada não aceita o convite nem trabalha pel
     return { status: res.status, data: await res.json().catch(() => null) };
   };
   try {
-    const e = await call('POST', '/auth/signup', null, { kind: 'empresa', titularNome: 'Dona da Loja Bio', titularCpf: '52998224725', name: 'Loja Bio', doc: '11.222.333/0001-81', username: 'lojabio', email: 'lb@t.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v31', segment: 'Roupas' });
-    const p = await call('POST', '/auth/signup', null, { kind: 'pessoa', name: 'Sem Rosto', doc: '11144477735', username: 'semrosto', email: 'sr@t.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v31' });
+    const e = await call('POST', '/auth/signup', null, { kind: 'empresa', titularNome: 'Dona da Loja Bio', titularCpf: '52998224725', name: 'Loja Bio', doc: '11.222.333/0001-81', username: 'lojabio', email: 'lb@t.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v32', segment: 'Roupas' });
+    const p = await call('POST', '/auth/signup', null, { kind: 'pessoa', name: 'Sem Rosto', doc: '11144477735', username: 'semrosto', email: 'sr@t.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v32' });
     assert.ok(e.data.accessToken, JSON.stringify(e.data).slice(0, 300));
     const conv = await call('POST', '/empresa/equipe', e.data.accessToken, { username: 'semrosto' });
     assert.equal(conv.status, 201, JSON.stringify(conv.data));
