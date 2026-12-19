@@ -117,6 +117,19 @@ export function lerPublico(body, fail) {
   return { classe, publico, areas: lista, idadeMin, idadeMax, interesses };
 }
 
+// Campanha comunitária gratuita (órgão público com selo): evento da comunidade ou solicitação aos
+// prestadores. Não paga e não tira lugar de anúncio pago: só entra nos espaços que sobram.
+export function campanhaComunitaria(db, { userId, alvo, alvoTipo, classe, endsAt, lat, lng, cidade }) {
+  const t = Date.now();
+  const fim = Math.min(Math.max(Number(endsAt) || 0, t + DIA), t + 14 * DIA);
+  const areas = Number.isFinite(lat) && Number.isFinite(lng) ? JSON.stringify([{ cidade: cidade || '', lat, lng, raio: RAIO_MAX_KM }]) : null;
+  db.prepare("UPDATE turbinar SET status = 'fim' WHERE alvo = ? AND alvo_tipo = ? AND comunitaria = 1 AND status = 'ativo'").run(alvo, alvoTipo);
+  const id = 'tb' + Math.random().toString(36).slice(2, 12);
+  db.prepare(`INSERT INTO turbinar (id, user_id, alvo, alvo_tipo, objetivo, por_dia, dias, total, cpm, cpc, created_at, ends_at, classe, publico, areas, comunitaria)
+    VALUES (?,?,?,?,'seguidores',0,?,0,0,0,?,?,?,'aberto',?,1)`).run(id, userId, alvo, alvoTipo, Math.ceil((fim - t) / DIA), t, fim, classe, areas);
+  return id;
+}
+
 export function makeAnuncios(db) {
   const interessesDe = (userId, t = Date.now()) =>
     new Set(
@@ -137,6 +150,8 @@ export function makeAnuncios(db) {
   // Este anúncio pode aparecer para esta pessoa, neste lugar e neste ponto?
   const elegivel = (b, viewer, { lugar, ponto, cidade, interesses }) => {
     if (!lugarAceita(lugar, b.classe)) return false;
+    // Solicitação de órgão público: só para quem trabalha (painel do prestador e busca de serviços).
+    if (b.alvo_tipo === 'pedido' && !['prestador', 'servicos'].includes(lugar)) return false;
     if (viewer && b.user_id === viewer.id) return false;
     const areas = b.areas ? JSON.parse(b.areas) : [];
     if (areas.length) {
@@ -174,6 +189,9 @@ export function makeAnuncios(db) {
       .prepare(`SELECT * FROM turbinar WHERE ${where.join(' AND ')} ORDER BY RANDOM() LIMIT 60`)
       .all(...args)
       .filter((b) => !vistos.has(b.id) && (!passeio || !vistasHoje.has(b.classe)) && elegivel(b, viewer, { lugar, ponto, cidade, interesses }))
+      // Pagos primeiro; a campanha comunitária gratuita do órgão só entra nos espaços que sobram
+      // (e nunca toma a vez de um pago da mesma classe).
+      .sort((a, b) => (a.comunitaria || 0) - (b.comunitaria || 0))
       // Passeio: um de cada classe (variedade). Procura: pode repetir a classe do assunto.
       .filter((b, i, l) => !passeio || l.findIndex((x) => x.classe === b.classe) === i)
       .slice(0, limite);

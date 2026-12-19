@@ -51,7 +51,7 @@ export default function turbinarRoutes(r, { db, wallet }) {
     });
   };
   const fecharVencidos = () => {
-    for (const b of db.prepare("SELECT * FROM turbinar WHERE status = 'ativo' AND (ends_at <= ? OR gasto_mc >= total * 1000)").all(now())) fechar(b, 'fim');
+    for (const b of db.prepare("SELECT * FROM turbinar WHERE status = 'ativo' AND (ends_at <= ? OR (comunitaria = 0 AND gasto_mc >= total * 1000))").all(now())) fechar(b, 'fim');
   };
 
   r.get('/turbinar/valores', () => {
@@ -120,6 +120,9 @@ export default function turbinarRoutes(r, { db, wallet }) {
       return {
         id: b.id, alvo: b.alvo, alvoTipo: b.alvo_tipo, objetivo: b.objetivo, classe: b.classe, autor: { id: b.user_id, name: u.name, foto: u.photo || null },
         reel: reel ? { id: reel.id, titulo: reel.titulo, video: reel.video, poster: reel.poster, cta: reel.cta ? JSON.parse(reel.cta) : null } : null,
+        comunitaria: !!b.comunitaria,
+        evento: b.alvo_tipo === 'evento' ? db.prepare('SELECT id, title AS titulo, when_text AS quando, place AS local, cover AS capa, price FROM events WHERE id = ?').get(b.alvo) || null : null,
+        pedido: b.alvo_tipo === 'pedido' ? db.prepare('SELECT id, titulo, cidade, prazo FROM pedidos_orcamento WHERE id = ?').get(b.alvo) || null : null,
       };
     });
   });
@@ -136,7 +139,7 @@ export default function turbinarRoutes(r, { db, wallet }) {
     const col = { view: 'views', clique: 'cliques', seguidor: 'seguidores' }[tipo];
     db.prepare(`UPDATE turbinar SET ${col} = ${col} + 1, gasto_mc = MIN(total * 1000, gasto_mc + ?) WHERE id = ?`).run(custo, b.id);
     const atual = db.prepare('SELECT * FROM turbinar WHERE id = ?').get(b.id);
-    if (atual.gasto_mc >= atual.total * 1000) fechar(atual, 'fim');
+    if (!atual.comunitaria && atual.gasto_mc >= atual.total * 1000) fechar(atual, 'fim');
     return { ok: true };
   });
 

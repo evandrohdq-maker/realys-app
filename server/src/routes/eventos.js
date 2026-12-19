@@ -1,3 +1,4 @@
+import { campanhaComunitaria } from '../anuncios.js';
 // Eventos e ingressos de verdade: a empresa (produtora, bar, casa noturna) publica o evento com o
 // preço e a lotação; o cliente compra pelo app e recebe o código do ingresso (vira QR na portaria).
 // Taxa do Realyz: 8% de cada ingresso, no mínimo R$ 1,99, paga pelo produtor (sai do valor dele).
@@ -27,6 +28,10 @@ export default function eventosRoutes(r, { db, cfg, wallet, hub, fiscal }) {
       str(body.city, 'a cidade', { optional: true, max: 60 }) || '', money(body.price, 'preço do ingresso', { min: 0 }), int(body.capacity, 'lotação', { min: 1, max: 100000 }),
       str(body.cover, 'a foto', { optional: true, max: 300 }) || null, 'aberto', now()
     );
+    // Órgão público com selo: o evento da comunidade ganha uma campanha gratuita (só nos espaços que
+    // sobram depois dos anúncios pagos), na cidade do órgão, até o dia do evento (no máximo 14 dias).
+    const og = db.prepare("SELECT * FROM orgaos WHERE owner_id = ? AND status = 'aprovado'").get(user.id);
+    if (og) campanhaComunitaria(db, { userId: user.id, alvo: id, alvoTipo: 'evento', classe: 'eventos', endsAt: startsAt || 0, lat: og.lat, lng: og.lng, cidade: og.cidade });
     return view(db.prepare(`${SQL} WHERE e.id = ?`).get(id));
   }, { status: 201 });
 

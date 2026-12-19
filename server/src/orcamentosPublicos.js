@@ -20,6 +20,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { fail, newId, now, toReais } from './http.js';
 import { tx } from './db.js';
 import { consultarCnpj } from './trabalho.js';
+import { campanhaComunitaria } from './anuncios.js';
 
 const DIA = 86400000;
 export const TAXA_ORCAMENTO_PCT = 5;
@@ -207,6 +208,9 @@ const orgaoView = (o) => (o ? {
       .filter((p) => p.user_id !== user.id && JSON.parse(p.cidades).some((c) => c.ibge === o.ibge || c.ibge === '*'))
       .filter((p) => podeOrcar(p.user_id));
     for (const p of quem) avisar(p.user_id, 'orcamento-publico', { id, titulo, orgao: o.nome, cidade: o.cidade, prazo: t + dias * DIA });
+    // "Bustadinha" gratuita: a solicitação aparece no painel dos prestadores e na busca de serviços da
+    // região, só nos espaços de anúncio que sobram depois dos pagos, até o prazo.
+    campanhaComunitaria(db, { userId: user.id, alvo: id, alvoTipo: 'pedido', classe: 'casa', endsAt: t + dias * DIA, lat: o.lat, lng: o.lng, cidade: o.cidade });
     return pedidoView(db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(id), { dono: true });
   }
 

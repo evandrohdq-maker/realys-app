@@ -371,3 +371,30 @@ test('Pedido profissional: porte aceito, fotos e arquivos do serviço e fotos ob
   assert.equal(foto.status, 200);
   assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/concluir`, tok)).data.status, 'concluido');
 });
+
+test('Campanha comunitária do órgão: grátis e só no espaço que sobra depois dos anúncios pagos', async () => {
+  const { campanhaComunitaria, makeAnuncios } = await import('../src/anuncios.js');
+  const db = app.db;
+  const ped = db.prepare('SELECT id FROM pedidos_orcamento ORDER BY created_at DESC LIMIT 1').get();
+  // O pedido do órgão já ganhou a campanha ao ser publicado.
+  assert.ok(db.prepare("SELECT 1 FROM turbinar WHERE alvo = ? AND alvo_tipo = 'pedido' AND comunitaria = 1").get(ped.id));
+  db.prepare('DELETE FROM turbinar').run();
+  const dono = db.prepare("SELECT owner_id FROM orgaos WHERE status = 'aprovado' LIMIT 1").get().owner_id;
+  campanhaComunitaria(db, { userId: dono, alvo: 'ev_x', alvoTipo: 'evento', classe: 'eventos', endsAt: Date.now() + 3 * 86400000 });
+  const an = makeAnuncios(db);
+  const viewer = { id: 'ninguem', nascimento: null };
+  let l = an.para(viewer, { lugar: 'inicio', limite: 1 });
+  assert.equal(l[0].comunitaria, 1); // sem pago: a campanha do órgão aparece
+  // Com um anúncio pago da mesma classe, o pago fica com o espaço.
+  db.prepare(`INSERT INTO turbinar (id, user_id, alvo, alvo_tipo, objetivo, por_dia, dias, total, cpm, cpc, created_at, ends_at, classe, publico, comunitaria)
+    VALUES ('pago1','alguem','r1','reel','seguidores',500,1,500,800,40,?,?,'eventos','aberto',0)`).run(Date.now(), Date.now() + 86400000);
+  for (let i = 0; i < 10; i++) {
+    l = an.para(viewer, { lugar: 'inicio', limite: 1 });
+    assert.equal(l[0].id, 'pago1');
+  }
+  // A solicitação aos prestadores só aparece para quem trabalha.
+  db.prepare('DELETE FROM turbinar').run();
+  campanhaComunitaria(db, { userId: dono, alvo: ped.id, alvoTipo: 'pedido', classe: 'casa', endsAt: Date.now() + 86400000 });
+  assert.equal(an.para(viewer, { lugar: 'inicio', limite: 1 }).length, 0);
+  assert.equal(an.para(viewer, { lugar: 'prestador', limite: 1 }).length, 1);
+});

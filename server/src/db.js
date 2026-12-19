@@ -2609,6 +2609,9 @@ const MIGRATIONS = [
   ALTER TABLE orgaos ADD COLUMN horario TEXT DEFAULT '';
   ALTER TABLE orgaos ADD COLUMN foto TEXT;
   ALTER TABLE orgaos ADD COLUMN vitrine TEXT NOT NULL DEFAULT '[]';
+  -- Campanha comunitária gratuita do órgão (evento da comunidade, solicitação aos prestadores): só ocupa
+  -- os espaços de anúncio que sobram depois dos anúncios pagos.
+  ALTER TABLE turbinar ADD COLUMN comunitaria INTEGER NOT NULL DEFAULT 0;
   `,
 ];
 
