@@ -398,3 +398,16 @@ test('Campanha comunitária do órgão: grátis e só no espaço que sobra depoi
   assert.equal(an.para(viewer, { lugar: 'inicio', limite: 1 }).length, 0);
   assert.equal(an.para(viewer, { lugar: 'prestador', limite: 1 }).length, 1);
 });
+
+test('Órgão público com selo: evento sem taxa do Realyz e com campanha comunitária', async () => {
+  const dono = app.db.prepare("SELECT u.username FROM orgaos o JOIN users u ON u.id = o.owner_id WHERE o.status = 'aprovado' LIMIT 1").get();
+  const tok = (await call('POST', '/auth/login', null, { login: dono.username, password: 'senha1234' })).data.accessToken;
+  const ev = await call('POST', '/events', tok, { title: 'Festa junina da escola', when: '20/06 às 18h', place: 'Pátio da escola', price: 10, capacity: 300 });
+  assert.equal(ev.status, 201, JSON.stringify(ev.data));
+  assert.ok(app.db.prepare("SELECT 1 FROM turbinar WHERE alvo = ? AND alvo_tipo = 'evento' AND comunitaria = 1").get(ev.data.id));
+  const u = await conta('Pai de Aluno', '417.602.380-58', 'paialuno');
+  await call('POST', '/wallet/deposit', u.accessToken, { amount: 50, method: 'pix' });
+  const t = await call('POST', `/events/${ev.data.id}/tickets`, u.accessToken, { qty: 1 });
+  assert.ok(t.status < 300, JSON.stringify(t.data));
+  assert.equal(app.db.prepare('SELECT fee FROM tickets WHERE event_id = ?').get(ev.data.id).fee, 0);
+});

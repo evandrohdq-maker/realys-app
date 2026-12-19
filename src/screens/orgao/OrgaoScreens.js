@@ -143,7 +143,7 @@ export function EventosOrgaoScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <Text style={st.h}>Eventos e vendas da comunidade</Text>
-      <Text style={st.mini}>Festa da escola, campanha, rifa, venda de lanche: publique o evento com ingresso e acompanhe as vendas. O dinheiro entra na carteira do órgão.</Text>
+      <Text style={st.mini}>Festa da escola, campanha, rifa, venda de lanche: publique o evento com ingresso e acompanhe as vendas. O dinheiro entra na carteira do órgão, sem taxa do Realyz: órgão público é isento nas vendas, nos ingressos e no plano da loja. Cada evento ganha divulgação grátis na cidade.</Text>
       <ServerEventsPanel />
       <Button variant="light" title="Produtos à venda (lanche, camisetas, rifas)" onPress={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'estoque' } })} style={{ marginTop: 10 }} />
       <ServerShopOrders />

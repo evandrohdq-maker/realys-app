@@ -1,3 +1,4 @@
+import { empresaIsenta } from '../orgaoIsento.js';
 // Empresas, produtos e pedidos (Shop, Food, lojas, fornecedores).
 import { registrarBusca } from '../inteligencia.js';
 import { exigirParceiroDeTeste } from '../teste.js';
@@ -347,7 +348,8 @@ export default function commerceRoutes(r, deps) {
         const total = g.lines.reduce((s, l) => s + l.p.price * l.qty, 0);
         // Food (todos os itens com classe de cardápio) tem comissão própria; o resto é Shop.
         const isFood = g.lines.every((l) => l.p.classe);
-        const fee = Math.round((total * (isFood ? cfg.foodFeePct : cfg.orderFeePct)) / 100);
+        // Órgão público com selo: venda da comunidade sem taxa do Realyz.
+        const fee = empresaIsenta(db, companyId) ? 0 : Math.round((total * (isFood ? cfg.foodFeePct : cfg.orderFeePct)) / 100);
         if (isFood && !teleGratisUsada && teleGratis) teleGratisUsada = teleGratis.usar(user.id, id, total);
         const prot = protection;
         protection = 0;

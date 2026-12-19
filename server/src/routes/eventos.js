@@ -1,3 +1,4 @@
+import { empresaIsenta } from '../orgaoIsento.js';
 import { campanhaComunitaria } from '../anuncios.js';
 // Eventos e ingressos de verdade: a empresa (produtora, bar, casa noturna) publica o evento com o
 // preço e a lotação; o cliente compra pelo app e recebe o código do ingresso (vira QR na portaria).
@@ -72,7 +73,7 @@ export default function eventosRoutes(r, { db, cfg, wallet, hub, fiscal }) {
       const codes = [];
       let feeSum = 0;
       for (let i = 0; i < qty; i++) {
-        const f = e.price ? Math.min(e.price, fee(e.price)) : 0;
+        const f = e.price && !empresaIsenta(db, e.company_id) ? Math.min(e.price, fee(e.price)) : 0; // órgão público: sem taxa
         feeSum += f;
         const code = 'RZ' + Math.random().toString(36).slice(2, 8).toUpperCase() + String(Date.now() % 1000).padStart(3, '0');
         db.prepare('INSERT INTO tickets (id, code, event_id, buyer_id, price, fee, status, created_at) VALUES (?,?,?,?,?,?,?,?)').run(newId('tq'), code, e.id, user.id, e.price, f, 'valido', now());
