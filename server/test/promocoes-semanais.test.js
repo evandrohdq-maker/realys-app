@@ -18,7 +18,7 @@ before(async () => {
   const res = await fetch(base + '/auth/signup', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind: 'empresa', titularNome: 'Titular Teste', titularCpf: '52998224725', name: 'Mercado Sol', doc: '11.222.333/0001-81', username: 'mercadosol', email: 'contato@mercadosol.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v27', segment: 'Mercado' }),
+    body: JSON.stringify({ kind: 'empresa', titularNome: 'Titular Teste', titularCpf: '52998224725', name: 'Mercado Sol', doc: '11.222.333/0001-81', username: 'mercadosol', email: 'contato@mercadosol.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v28', segment: 'Mercado' }),
   });
   token = (await res.json()).accessToken;
   db = app.db;

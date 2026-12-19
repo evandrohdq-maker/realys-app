@@ -8,12 +8,12 @@ Feito em 19/12/2026. Código pronto e testado (`server/test/licitacoes.test.js`)
 | --- | --- | --- |
 | Licitações abertas (governo) | `src/licitacoes.js` | O servidor lê o PNCP a cada 3 horas (RS, dispensas, pregões, concorrências e credenciamentos), guarda e filtra por cidade e palavra. Grátis: 1 cidade e resumo por dia. Plano Licitante R$ 29,90/mês (carteira): até 30 cidades ou o estado, aviso na hora e checklist de documentos |
 | Pedidos de orçamento de órgãos | `src/orcamentosPublicos.js` | Órgão público ou caixa escolar cadastra o CNPJ (o admin libera), publica o pedido, todos os prestadores da cidade recebem juntos, cada empresa manda 1 orçamento com o próprio CNPJ, valores fechados até o prazo, alerta de sócio/endereço em comum, escolha com motivo, consolidação em PDF |
-| Taxa de 5% | mesmo arquivo | Somada no orçamento e escrita nele: "Inclui 5% de taxa da plataforma Realyz". Cobrada só do vencedor, quando o órgão marca "concluído", pela carteira (sem saldo: fica pendente e o servidor tenta de novo a cada 6 h) |
+| Taxa (5% até R$ 40 mil, 3% acima) | mesmo arquivo (`taxaOrcamentoCents`) | 5% sobre os primeiros R$ 40 mil e 3% sobre o que passar (R$ 100 mil pagam R$ 3.800). Somada no orçamento e escrita nele. Cobrada só do vencedor, quando o órgão marca "concluído", pela carteira (sem saldo: fica pendente e o servidor tenta de novo a cada 6 h) |
 | Nota de serviço | `src/notaPrestador.js` | Agora vale para MEI **e** ME/EPP do Simples (com a alíquota do Simples e a inscrição municipal). Também emite a nota do orçamento público, no nome do órgão |
 | Bling / WeDrop | `src/bling.js` | A loja liga o Bling (OAuth), os produtos entram no Shop (com margem opcional), o pedido pago vai para o Bling, o rastreio volta para o cliente. Relê preço e estoque a cada 2 h |
-| Documentos e PDF | `src/orcamentosPublicos.js` | O órgão marca os documentos que quer. Antes de começar o orçamento, o prestador vê o que o órgão pede (em dia ou faltando) e a regra dos 5%. Só envia com tudo em dia na pasta de documentos e autorizando o envio. Depois do prazo, o órgão baixa um PDF completo: pesquisa de preços, cada orçamento, os documentos e um QR Code de conferência (`/v/orc/CODIGO`) |
+| Documentos e PDF | `src/orcamentosPublicos.js` | O órgão marca os documentos que quer. Antes de começar o orçamento, o prestador vê o que o órgão pede (em dia ou faltando) e a regra da taxa. Só envia com tudo em dia na pasta de documentos e autorizando o envio. Depois do prazo, o órgão baixa um PDF completo: pesquisa de preços, cada orçamento, os documentos e um QR Code de conferência (`/v/orc/CODIGO`) |
 | Selo Gov | mesmo arquivo | Órgão liberado pelo Realyz ganha o selo **Gov verificado** (órgão público pela Receita) ou **Verba pública verificada** (caixa escolar, CPM) |
-| Termo de adesão | `src/termos.js` (item 25-C, versão v27) | Regras dos orçamentos públicos, taxa de 5%, autorização dos documentos e declaração de que não houve combinação. Quem já aceitou é convidado a aceitar a versão nova |
+| Termo de adesão | `src/termos.js` (item 25-C, versão v28) | Regras dos orçamentos públicos, taxa (5% até R$ 40 mil, 3% acima), autorização dos documentos e declaração de que não houve combinação. Quem já aceitou é convidado a aceitar a versão nova |
 | Conta de órgão público | `routes/auth.js` (kind `orgao`), `screens/orgao/OrgaoScreens.js` | O órgão cria a conta no **Cadastre-se › Órgão público** (CNPJ, responsável, cargo). Perfil próprio com foto, descrição, endereço no mapa, contatos oficiais e vitrine; abas Órgão, Solicitações, Eventos (ingressos e vendas da comunidade), Início e Perfil. Fica em análise até o admin liberar o selo |
 | Telas no app | `src/components/Licitacoes.js`, `BlingLoja.js`, `screens/admin/AdminOrgaos.js` | Negócios: destaques **Startups** e **Licitações**. Painel do prestador (Trabalhar) e do fornecedor (Painel): botão **Licitações e orçamentos públicos**. Estoque da loja: cartão **Catálogo do Bling**. Admin: **Órgãos públicos para liberar** |
 
@@ -67,7 +67,7 @@ Feito em 19/12/2026. Código pronto e testado (`server/test/licitacoes.test.js`)
 
 ## Cuidados
 
-- Os 5% em compras com dinheiro público: confirmar com um contador ou advogado de licitações antes de abrir
+- A taxa (5% até R$ 40 mil, 3% acima) em compras com dinheiro público: confirmar com um contador ou advogado de licitações antes de abrir
   para as prefeituras (forma de cobrança e termos de uso). Está tudo visível no orçamento, que é o mais seguro.
 - Os pedidos dos órgãos chegam para todos ao mesmo tempo, com ou sem plano. Não mude isso: vantagem paga
   num pedido de órgão público pode derrubar a compra dele.

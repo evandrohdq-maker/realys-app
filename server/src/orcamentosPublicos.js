@@ -10,7 +10,7 @@
 //  - Cada empresa manda o próprio orçamento, com o próprio CNPJ, uma vez por pedido. Depois de enviado,
 //    ninguém muda (nem o Realyz).
 //  - Os valores ficam fechados até o prazo acabar: nem o órgão nem os concorrentes veem antes.
-//  - A taxa do Realyz (5%) aparece no orçamento: "inclui 5% de taxa da plataforma Realyz". O valor que vale
+//  - A taxa do Realyz (5% até R$ 40 mil e 3% no que passar disso) aparece no orçamento. O valor que vale
 //    na pesquisa é o total.
 //  - Alerta quando dois orçamentos do mesmo pedido têm sócio ou endereço em comum (sinal de orçamento combinado).
 //  - O órgão escolhe e registra o motivo (obrigatório se vieram menos de 3 orçamentos ou se não escolheu o menor).
@@ -24,6 +24,17 @@ import { campanhaComunitaria } from './anuncios.js';
 
 const DIA = 86400000;
 export const TAXA_ORCAMENTO_PCT = 5;
+// Faixas da taxa: 5% sobre os primeiros R$ 40 mil e 3% sobre o que passar (sem salto na troca de faixa).
+export const TAXA_ORCAMENTO_FAIXA_CENTS = 4000000;
+export const TAXA_ORCAMENTO_PCT_ACIMA = 3;
+export const REGRA_TAXA_ORCAMENTO = '5% até R$ 40 mil e 3% sobre o que passar de R$ 40 mil';
+export function taxaOrcamentoCents(baseCents) {
+  const v = Math.max(0, Math.round(Number(baseCents) || 0));
+  const ate = Math.min(v, TAXA_ORCAMENTO_FAIXA_CENTS);
+  const acima = v - ate;
+  return Math.round((ate * TAXA_ORCAMENTO_PCT) / 100 + (acima * TAXA_ORCAMENTO_PCT_ACIMA) / 100);
+}
+const avisoTaxaDe = (taxaCents) => `Inclui taxa da plataforma Realyz de ${brl(taxaCents)} (${REGRA_TAXA_ORCAMENTO})`;
 export const CATEGORIAS_ORCAMENTO = [
   'Manutenção e reparos', 'Obras e reformas', 'Limpeza e conservação', 'Elétrica', 'Hidráulica', 'Pintura',
   'Jardinagem', 'Informática e tecnologia', 'Material de escritório', 'Material escolar e pedagógico',
@@ -230,7 +241,7 @@ const orgaoView = (o) => (o ? {
       status: p.status,
       orgao: o ? { id: o.id, nome: o.nome, cnpj: o.cnpj, tipo: o.tipo, selo: seloDe(o), foto: o.foto || null } : null,
       recebidos: contar(p.id),
-      taxaPct: TAXA_ORCAMENTO_PCT,
+      taxaPct: TAXA_ORCAMENTO_PCT, taxaRegra: REGRA_TAXA_ORCAMENTO,
       documentos: JSON.parse(p.docs_exigidos || '[]').map((t) => ({ tipo: t, nome: TIPOS_DOC[t] ? TIPOS_DOC[t].nome : t })),
       portes: JSON.parse(p.portes || '[]').map((x) => ({ porte: x, nome: PORTES[x] })),
       anexos: JSON.parse(p.anexos || '[]').map((a) => ({ nome: a.nome, mime: a.mime, arquivo: `/orcamentos-publicos/${p.id}/anexos/${a.mediaId}` })),
@@ -255,7 +266,7 @@ const orgaoView = (o) => (o ? {
     frete: toReais(r.frete_cents),
     taxa: toReais(r.taxa_cents),
     total: toReais(r.total_cents),
-    avisoTaxa: `Inclui ${TAXA_ORCAMENTO_PCT}% de taxa da plataforma Realyz (${brl(r.taxa_cents)})`,
+    avisoTaxa: avisoTaxaDe(r.taxa_cents),
     prazoEntrega: r.prazo_entrega,
     validadeDias: r.validade_dias,
     observacao: r.observacao,
@@ -351,8 +362,8 @@ const orgaoView = (o) => (o ? {
       portes: JSON.parse(p.portes || '[]').map((x) => PORTES[x]),
       exigeFotos: !!p.exige_fotos,
       podeComecar: !faltam.length && podeOrcar(user.id),
-      taxaPct: TAXA_ORCAMENTO_PCT,
-      regra: `O orçamento é preenchido aqui e sai com ${TAXA_ORCAMENTO_PCT}% de taxa da plataforma Realyz somados e escritos nele, como está no Termo de Adesão (item 25-C). A taxa só é cobrada se o órgão escolher o seu orçamento e o serviço for concluído.`,
+      taxaPct: TAXA_ORCAMENTO_PCT, taxaRegra: REGRA_TAXA_ORCAMENTO,
+      regra: `O orçamento é preenchido aqui e sai com a taxa da plataforma Realyz (${REGRA_TAXA_ORCAMENTO}) somada e escrita nele, como está no Termo de Adesão (item 25-C). A taxa só é cobrada se o órgão escolher o seu orçamento e o serviço for concluído.`,
     };
   }
 
@@ -392,7 +403,7 @@ const orgaoView = (o) => (o ? {
     if (porte && portesOk.length && !portesOk.includes(porte)) fail(403, `Este órgão aceita só ${portesOk.map((x) => PORTES[x]).join(', ')}. Pela Receita, o seu CNPJ é ${PORTES[porte]}.`, 'porte');
     const socios = d && Array.isArray(d.qsa) ? d.qsa.map((s) => so(s.cnpj_cpf_do_socio) || String(s.nome_socio || '').toUpperCase().trim()).filter(Boolean).join('|') : '';
     const endereco = d ? [so(d.cep), String(d.numero || '').trim().toUpperCase()].filter(Boolean).join('-') : '';
-    const taxa = Math.round(((base + frete) * TAXA_ORCAMENTO_PCT) / 100);
+    const taxa = taxaOrcamentoCents(base + frete);
     const id = newId('op');
     db.prepare(`INSERT INTO orcamentos_publicos (id, pedido_id, user_id, cnpj, razao, valor_base_cents, taxa_cents, total_cents, frete_cents, prazo_entrega, validade_dias, observacao, socios, endereco, status, docs, created_at)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'enviado',?,?)`)
@@ -405,8 +416,8 @@ const orgaoView = (o) => (o ? {
   const simular = (valor, frete = 0) => {
     const base = Math.round(Number(valor) * 100) || 0;
     const fr = Math.round(Number(frete) * 100) || 0;
-    const taxa = Math.round(((base + fr) * TAXA_ORCAMENTO_PCT) / 100);
-    return { valorBase: toReais(base), frete: toReais(fr), taxa: toReais(taxa), total: toReais(base + fr + taxa), avisoTaxa: `Inclui ${TAXA_ORCAMENTO_PCT}% de taxa da plataforma Realyz (${brl(taxa)})` };
+    const taxa = taxaOrcamentoCents(base + fr);
+    return { valorBase: toReais(base), frete: toReais(fr), taxa: toReais(taxa), total: toReais(base + fr + taxa), avisoTaxa: avisoTaxaDe(taxa) };
   };
 
   function meusOrcamentos(user) {
@@ -446,11 +457,11 @@ const orgaoView = (o) => (o ? {
     return verPedidoDono(user, p.id);
   }
 
-  // Cobra os 5% do vencedor pela carteira. Sem saldo: fica pendente e tenta de novo depois.
+  // Cobra a taxa do vencedor pela carteira. Sem saldo: fica pendente e tenta de novo depois.
   function cobrar(r) {
     try {
       tx(db, () => {
-        wallet.pay(r.user_id, r.taxa_cents, 'Taxas', `Taxa Realyz (${TAXA_ORCAMENTO_PCT}%) do orçamento público`, r.id);
+        wallet.pay(r.user_id, r.taxa_cents, 'Taxas', 'Taxa Realyz do orçamento público', r.id);
         wallet.move('realys', 'saldo', r.taxa_cents, 'Taxas', 'Taxa de orçamento público', r.id);
         if (fiscal) fiscal.registrar({ origem: 'comissao_orcamento_publico', ref: r.id, tomadorId: r.user_id, valorCents: r.taxa_cents });
         db.prepare("UPDATE orcamentos_publicos SET comissao = 'paga' WHERE id = ?").run(r.id);
@@ -483,7 +494,7 @@ const orgaoView = (o) => (o ? {
   const cobrarSemAviso = (r) => {
     try {
       tx(db, () => {
-        wallet.pay(r.user_id, r.taxa_cents, 'Taxas', `Taxa Realyz (${TAXA_ORCAMENTO_PCT}%) do orçamento público`, r.id);
+        wallet.pay(r.user_id, r.taxa_cents, 'Taxas', 'Taxa Realyz do orçamento público', r.id);
         wallet.move('realys', 'saldo', r.taxa_cents, 'Taxas', 'Taxa de orçamento público', r.id);
         if (fiscal) fiscal.registrar({ origem: 'comissao_orcamento_publico', ref: r.id, tomadorId: r.user_id, valorCents: r.taxa_cents });
         db.prepare("UPDATE orcamentos_publicos SET comissao = 'paga' WHERE id = ?").run(r.id);
@@ -639,7 +650,7 @@ const orgaoView = (o) => (o ? {
       codigo,
       linkConferencia: `${cfg.publicUrl || 'https://api.realyz.com.br'}/v/orc/${codigo}`,
       escolha: p.vencedor_id ? { motivo: p.escolha_motivo } : null,
-      observacao: `Orçamentos enviados pelas próprias empresas pelo Realyz, com CNPJ e data, sem alteração depois do envio. Cada valor inclui ${TAXA_ORCAMENTO_PCT}% de taxa da plataforma Realyz.`,
+      observacao: `Orçamentos enviados pelas próprias empresas pelo Realyz, com CNPJ e data, sem alteração depois do envio. Cada valor inclui a taxa da plataforma Realyz (${REGRA_TAXA_ORCAMENTO}).`,
       geradoEm: agora(),
     };
   }

@@ -173,7 +173,7 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
   const oa = (await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, a.accessToken, { valor: 1000, prazoEntrega: '5 dias úteis', declaracao: true })).data;
   assert.equal(oa.total, 1050);
   assert.equal(oa.taxa, 50);
-  assert.match(oa.avisoTaxa, /Inclui 5% de taxa da plataforma Realyz \(R\$ 50,00\)/);
+  assert.match(oa.avisoTaxa, /Inclui taxa da plataforma Realyz de R\$ 50,00 \(5% até R\$ 40 mil e 3%/);
   assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, a.accessToken, { valor: 900, prazoEntrega: '2 dias', declaracao: true })).status, 409); // não muda
   await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, b.accessToken, { valor: 1100, prazoEntrega: '3 dias', declaracao: true });
 
@@ -295,7 +295,7 @@ test('Documentos: o órgão pede, o prestador vê antes de começar, só envia e
   let prep = (await call('GET', `/orcamentos-publicos/${ped.id}/preparar`, pr.accessToken)).data;
   assert.equal(prep.faltam, 2);
   assert.equal(prep.podeComecar, false);
-  assert.match(prep.regra, /5% de taxa da plataforma Realyz/);
+  assert.match(prep.regra, /5% até R\$ 40 mil e 3% sobre o que passar/);
   assert.equal((await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, pr.accessToken, { valor: 500, prazoEntrega: '3 dias', declaracao: true })).status, 409);
 
   // Sobe os arquivos (registro de mídia do próprio prestador).
@@ -410,4 +410,13 @@ test('Órgão público com selo: evento sem taxa do Realyz e com campanha comuni
   const t = await call('POST', `/events/${ev.data.id}/tickets`, u.accessToken, { qty: 1 });
   assert.ok(t.status < 300, JSON.stringify(t.data));
   assert.equal(app.db.prepare('SELECT fee FROM tickets WHERE event_id = ?').get(ev.data.id).fee, 0);
+});
+
+test('Taxa do orçamento público: 5% até R$ 40 mil e 3% sobre o que passar', async () => {
+  const { taxaOrcamentoCents } = await import('../src/orcamentosPublicos.js');
+  assert.equal(taxaOrcamentoCents(100000), 5000);        // R$ 1.000 -> R$ 50
+  assert.equal(taxaOrcamentoCents(4000000), 200000);     // R$ 40 mil -> R$ 2.000
+  assert.equal(taxaOrcamentoCents(4000100), 200003);     // sem salto na troca de faixa
+  assert.equal(taxaOrcamentoCents(10000000), 380000);    // R$ 100 mil -> R$ 2.000 + R$ 1.800
+  assert.equal(taxaOrcamentoCents(0), 0);
 });

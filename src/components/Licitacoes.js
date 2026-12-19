@@ -3,7 +3,7 @@
 //  - Abertas: licitações do PNCP (governo) da cidade que o prestador acompanha. Grátis: 1 cidade e resumo
 //    por dia. Plano Licitante (R$ 29,90/mês): até 30 cidades ou o estado, aviso na hora e checklist.
 //  - Pedidos: órgãos públicos pedem orçamento pelo Realyz. Todo mundo da cidade recebe junto (sem vantagem
-//    para quem paga). O orçamento leva 5% de taxa da plataforma, escrito no próprio orçamento.
+//    para quem paga). O orçamento leva a taxa da plataforma (5% até R$ 40 mil, 3% acima), escrito no próprio orçamento.
 //  - Meus orçamentos: resultado, taxa e nota de serviço do escolhido.
 //  - Órgão: a escola, a prefeitura ou o caixa escolar cadastra o CNPJ, publica o pedido, escolhe e baixa a
 //    consolidação da pesquisa de preços em PDF.
@@ -506,7 +506,9 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
   const [busy, setBusy] = useState(false);
   const base = num(valor) || 0;
   const fr = num(frete) || 0;
-  const taxa = Math.round((base + fr) * 5) / 100;
+  // 5% até R$ 40 mil e 3% sobre o que passar (igual ao servidor).
+  const sub = base + fr;
+  const taxa = Math.round((Math.min(sub, 40000) * 5 + Math.max(0, sub - 40000) * 3)) / 100;
   const total = base + fr + taxa;
   const enviar = async () => {
     if (!(base >= 1)) return Alert.alert('Valor', 'Digite o valor do serviço ou dos produtos (sem a taxa do Realyz).');
@@ -557,10 +559,10 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
               <Text style={s.label}>Observação (opcional)</Text>
               <TextInput value={obs} onChangeText={setObs} multiline placeholder="Garantia, marca equivalente, condições…" placeholderTextColor={colors.muted} style={[s.input, { minHeight: 60 }]} />
               <View style={s.total}>
-                <Text style={s.mini}>Valor {brl(base)}{fr ? ` + frete ${brl(fr)}` : ''} + taxa Realyz 5% {brl(taxa)}</Text>
+                <Text style={s.mini}>Valor {brl(base)}{fr ? ` + frete ${brl(fr)}` : ''} + taxa Realyz {brl(taxa)}</Text>
                 <Text style={s.totalTxt}>Total para o órgão: {brl(total)}</Text>
                 {total > 81000 ? <Text style={[s.mini, { color: colors.danger }]}>Se você for MEI: esse valor sozinho passa do teto anual do MEI (R$ 81 mil em 2026). Fale com um contador antes de enviar.</Text> : null}
-                <Text style={s.mini}>No orçamento aparece: "Inclui 5% de taxa da plataforma Realyz". A taxa só é cobrada se você for escolhido e o serviço for concluído.</Text>
+                <Text style={s.mini}>Taxa da plataforma Realyz: 5% até R$ 40 mil e 3% sobre o que passar disso. Ela aparece escrita no orçamento e só é cobrada se você for escolhido e o serviço for concluído.</Text>
               </View>
               <TouchableOpacity onPress={() => setDecl(!decl)} style={[s.opcao, decl && s.opcaoOn]}>
                 <Ionicons name={decl ? 'checkbox' : 'square-outline'} size={18} color={colors.primaryDark} />
@@ -858,10 +860,10 @@ async function pdfConsolidacao(c) {
     }
     paginas.push(`<div class="pg"><h2>Orçamento ${i + 1} · ${esc(o.empresa)}</h2>
 <div>CNPJ ${esc(o.cnpj)} · enviado em ${diaHora(o.enviadoEm)}${o.escolhido ? ' · <b>ESCOLHIDO</b>' : ''}</div>
-<table><tr><th>Valor</th><th>Frete</th><th>Taxa da plataforma Realyz (5%)</th><th>Total</th></tr><tr><td>${brl(o.valorBase)}</td><td>${brl(o.frete)}</td><td>${brl(o.taxa)}</td><td><b>${brl(o.total)}</b></td></tr></table>
+<table><tr><th>Valor</th><th>Frete</th><th>Taxa da plataforma Realyz</th><th>Total</th></tr><tr><td>${brl(o.valorBase)}</td><td>${brl(o.frete)}</td><td>${brl(o.taxa)}</td><td><b>${brl(o.total)}</b></td></tr></table>
 <div>Prazo de entrega ou execução: ${esc(o.prazoEntrega)} · validade da proposta: ${o.validadeDias} dias</div>
 ${o.observacao ? `<div>Observação: ${esc(o.observacao)}</div>` : ''}
-<div class="m">Inclui 5% de taxa da plataforma Realyz. A empresa declarou que o orçamento é dela, sem combinação de preço com outras empresas.</div>
+<div class="m">Inclui a taxa da plataforma Realyz (5% até R$ 40 mil e 3% sobre o que passar). A empresa declarou que o orçamento é dela, sem combinação de preço com outras empresas.</div>
 ${docs.length ? `<h2>Documentos da empresa</h2>${docs.join('')}` : ''}${await relatorioHtml(o)}</div>`);
   }
   const qr = c.linkConferencia ? qrSvg(c.linkConferencia, 110) : '';
@@ -1017,7 +1019,7 @@ function NovoPedido({ categorias, tiposDocumento = [], portes: portesLista = [],
               <Text style={s.mini}>Só orça quem tiver esses documentos em dia. Eles chegam junto com os orçamentos e no PDF.</Text>
               <Text style={s.label}>Prazo para receber orçamentos (dias)</Text>
               <TextInput value={dias} onChangeText={(t) => setDias(so(t))} keyboardType="number-pad" maxLength={2} style={s.input} />
-              <Text style={s.mini}>Os orçamentos ficam fechados até o prazo acabar. Cada orçamento mostra os 5% de taxa da plataforma Realyz, pagos pela empresa escolhida.</Text>
+              <Text style={s.mini}>Os orçamentos ficam fechados até o prazo acabar. Cada orçamento mostra a taxa da plataforma Realyz (5% até R$ 40 mil e 3% acima), paga pela empresa escolhida.</Text>
               <Button title={busy ? 'Publicando…' : 'Publicar pedido'} disabled={busy} onPress={criar} style={{ marginTop: 12 }} />
             </ScrollView>
           </View>

@@ -27,7 +27,7 @@ async function api(method, path, { who, body } = {}) {
   return { status: res.status, data: await res.json().catch(() => null) };
 }
 const cadastrar = async (who, doc) => {
-  const r = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: who, doc, username: who, email: `${who}@realys.com`, password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v27' } });
+  const r = await api('POST', '/auth/signup', { body: { kind: 'pessoa', name: who, doc, username: who, email: `${who}@realys.com`, password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: '2026-12-adesao-v28' } });
   assert.ok(r.status < 300, JSON.stringify(r.data));
   S[who] = r.data.accessToken;
 };
