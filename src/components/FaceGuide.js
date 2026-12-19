@@ -1,17 +1,19 @@
 // Guia em formato de rosto (testa arredondada, bochechas, mandíbula afinando e queixo) por cima da câmera.
 // Fora do rosto a imagem fica um pouco escurecida. No celular desenha com o Skia; sem ele, cai num oval simples.
 // A versão do navegador está em FaceGuide.web.js.
+// progresso (0 a 1): um traço verde vai "fechando" em volta do rosto enquanto a pessoa segura parada.
 import React, { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { ESCALA_MOLDURA } from '../rostoRegras';
 
 let SK = null;
 try { SK = require('@shopify/react-native-skia'); } catch (e) { SK = null; }
 
 export const ROSTO = 'M50,3 C74,3 89,19 90,45 C91,63 88,80 82,93 C75,108 66,119 58,123 C53,125.5 47,125.5 42,123 C34,119 25,108 18,93 C12,80 9,63 10,45 C11,19 26,3 50,3 Z';
 
-export default function FaceGuide({ cor = '#FFFFFF', longe = false, escala = 1 }) {
+export default function FaceGuide({ cor = '#FFFFFF', longe = false, escala = 1, progresso = 0 }) {
   const [box, setBox] = useState(null);
-  const s0 = (longe ? 0.58 : 0.84) * escala;
+  const s0 = ESCALA_MOLDURA[longe ? 'longe' : 'perto'] * escala;
   if (!SK) {
     // Sem Skia: oval (largura 70% da altura), centralizado.
     return (
@@ -34,6 +36,7 @@ export default function FaceGuide({ cor = '#FFFFFF', longe = false, escala = 1 }
       <>
         <Path path={fora} color="rgba(0,0,0,0.38)" />
         <Path path={rosto} color={cor} style="stroke" strokeWidth={4} />
+        {progresso > 0 ? <Path path={rosto} color="#22C55E" style="stroke" strokeWidth={8} strokeCap="round" start={0} end={Math.min(1, progresso)} /> : null}
       </>
     );
   }
