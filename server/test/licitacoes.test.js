@@ -186,6 +186,13 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
   assert.equal(cons.escolha.motivo, 'Os dois menores têm o mesmo sócio');
 
   // Concluído: taxa de R$ 60 do vencedor. Sem saldo fica pendente; com saldo, é cobrada.
+  // Só conclui depois do relatório final do prestador.
+  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/concluir`, sec.accessToken)).status, 409);
+  assert.equal((await call('POST', `/orcamentos-publicos/meus/${oc.id}/relatorio`, c.accessToken, { texto: 'curto' })).status, 400);
+  const rel = (await call('POST', `/orcamentos-publicos/meus/${oc.id}/relatorio`, c.accessToken, { texto: 'Troquei 40 metros de cabo 2,5 mm e testei todos os pontos.' })).data;
+  assert.match(rel.texto, /40 metros/);
+  const meusVenc = (await call('GET', '/orcamentos-publicos/meus', c.accessToken)).data;
+  assert.equal(meusVenc[0].rede.pct, 10); // dica da Rede de Parceiros para comprar o material
   await call('POST', `/orgao/pedidos/${ped.id}/concluir`, sec.accessToken);
   let meus = (await call('GET', '/orcamentos-publicos/meus', c.accessToken)).data;
   assert.equal(meus[0].status, 'vencedor');
@@ -306,4 +313,47 @@ test('Documentos: o órgão pede, o prestador vê antes de começar, só envia e
   assert.match(v.data, /Confere/);
   assert.match(v.data, /ABCD\.1234/);
   assert.equal((await call('GET', '/v/orc/NAOEXISTE')).status, 404);
+});
+
+
+test('Pedido profissional: porte aceito, fotos e arquivos do serviço e fotos obrigatórias no relatório', async () => {
+  const { writeFileSync, mkdirSync } = await import('node:fs');
+  mkdirSync(join(dir, 'media'), { recursive: true });
+  const midia = (id, dono, mime) => {
+    writeFileSync(join(dir, 'media', id), Buffer.from('x' + id));
+    app.db.prepare("INSERT INTO media (id, owner_id, mime, size, created_at, uso, moderacao) VALUES (?,?,?,?,?,'privado','liberado')").run(id, dono, mime, 5, Date.now());
+  };
+  // Usa o órgão já liberado do teste anterior (Ana Diretora).
+  const dono = app.db.prepare("SELECT u.id, u.username FROM orgaos o JOIN users u ON u.id = o.owner_id WHERE o.status = 'aprovado' ORDER BY o.updated_at DESC LIMIT 1").get();
+  const tok = (await call('POST', '/auth/login', null, { login: dono.username, password: 'senha1234' })).data.accessToken;
+  midia('afoto', dono.id, 'image/jpeg');
+  midia('aplanta', dono.id, 'application/pdf');
+  const ped = (await call('POST', '/orgao/pedidos', tok, { titulo: 'Reforma do banheiro', descricao: 'Trocar azulejos e louças do banheiro dos alunos', portes: ['me', 'epp'], exigeFotos: true, anexos: [{ mediaId: 'afoto', nome: 'Banheiro hoje' }, { arquivo: '/media/aplanta.pdf', nome: 'Planta' }] })).data;
+  assert.deepEqual(ped.portes.map((x) => x.porte), ['me', 'epp']);
+  assert.equal(ped.anexos.length, 2);
+  assert.equal(ped.exigeFotos, true);
+  // MEI não orça; ME orça e vê os anexos.
+  const mei = app.db.prepare("SELECT owner_id FROM perfis_trabalho WHERE cnpj = '55666777000188'").get().owner_id;
+  const meiTok = (await call('POST', '/auth/login', null, { login: app.db.prepare('SELECT username FROM users WHERE id = ?').get(mei).username, password: 'senha1234' })).data.accessToken;
+  const r1 = await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, meiTok, { valor: 900, prazoEntrega: '5 dias', declaracao: true });
+  assert.equal(r1.status, 403);
+  assert.match(r1.data.error, /aceita só Microempresa/);
+  const me = app.db.prepare("SELECT owner_id FROM perfis_trabalho WHERE cnpj = '11222333000181'").get().owner_id;
+  const meTok = (await call('POST', '/auth/login', null, { login: app.db.prepare('SELECT username FROM users WHERE id = ?').get(me).username, password: 'senha1234' })).data.accessToken;
+  receita['11222333000181'].porte = 'MICRO EMPRESA';
+  const anexo = await fetch(`${base}${ped.anexos[1].arquivo}`, { headers: { Authorization: `Bearer ${meTok}` } });
+  assert.equal(anexo.status, 200);
+  const o = (await call('POST', `/orcamentos-publicos/${ped.id}/orcar`, meTok, { valor: 900, prazoEntrega: '5 dias', declaracao: true })).data;
+  assert.equal(o.total, 945);
+  app.db.prepare('UPDATE pedidos_orcamento SET prazo = ? WHERE id = ?').run(Date.now() - 1000, ped.id);
+  await call('POST', `/orgao/pedidos/${ped.id}/escolher`, tok, { orcamentoId: o.id, motivo: 'Único orçamento da cidade' });
+  // Fotos obrigatórias no relatório.
+  assert.equal((await call('POST', `/orcamentos-publicos/meus/${o.id}/relatorio`, meTok, { texto: 'Troquei os azulejos e as louças do banheiro.' })).status, 400);
+  midia('pronto1', me, 'image/jpeg');
+  const rel = (await call('POST', `/orcamentos-publicos/meus/${o.id}/relatorio`, meTok, { texto: 'Troquei os azulejos e as louças do banheiro.', fotos: ['/media/pronto1.jpg'] })).data;
+  assert.equal(rel.fotos.length, 1);
+  const v = (await call('GET', `/orgao/pedidos/${ped.id}`, tok)).data;
+  const foto = await fetch(`${base}${v.orcamentos[0].relatorio.fotos[0].arquivo}`, { headers: { Authorization: `Bearer ${tok}` } });
+  assert.equal(foto.status, 200);
+  assert.equal((await call('POST', `/orgao/pedidos/${ped.id}/concluir`, tok)).data.status, 'concluido');
 });

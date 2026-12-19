@@ -41,6 +41,16 @@ export const TIPOS_DOC = {
   alvara: { nome: 'Alvará de funcionamento', validade: true, onde: 'Prefeitura da sua cidade' },
   atestado: { nome: 'Atestado de capacidade técnica', validade: false, onde: 'Emitido por um cliente anterior' },
 };
+// Porte de quem pode orçar (o órgão escolhe). Conferido pela Receita no envio do orçamento.
+export const PORTES = { mei: 'MEI', me: 'Microempresa (ME)', epp: 'Empresa de pequeno porte (EPP)', demais: 'Demais empresas' };
+export const porteDe = (d) => {
+  if (!d) return null;
+  if (d.opcao_pelo_mei === true) return 'mei';
+  const p = String(d.porte || d.descricao_porte || '').toUpperCase();
+  if (/MICRO/.test(p)) return 'me';
+  if (/PEQUENO/.test(p)) return 'epp';
+  return p ? 'demais' : null;
+};
 const hojeBR = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(0, 10);
 const so = (v) => String(v || '').replace(/\D/g, '');
 const corta = (t, n) => {
@@ -51,7 +61,7 @@ const brl = (c) => 'R$ ' + (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=
 // Natureza jurídica 1xxx = administração pública (Receita Federal).
 export const ehAdministracaoPublica = (nat) => /^1\d{2}-?\d$/.test(String(nat || '').trim()) || /^1\d{3}$/.test(so(nat));
 
-export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, notaPrestador, agora = () => Date.now() }) {
+export function makeOrcamentosPublicos({ db, cfg = {}, wallet, hub, fiscal, notaPrestador, rede, agora = () => Date.now() }) {
   const avisar = (userId, tipo, dados) => {
     try {
       if (hub) hub.send(userId, tipo, dados);
@@ -128,10 +138,19 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
       .slice(0, 50);
     const dias = Math.min(30, Math.max(2, Math.round(Number(body.prazoDias) || 5)));
     const exigidos = [...new Set((Array.isArray(body.documentos) ? body.documentos : []).filter((t) => TIPOS_DOC[t]))];
+    const portes = [...new Set((Array.isArray(body.portes) ? body.portes : Object.keys(PORTES)).filter((x) => PORTES[x]))];
+    if (!portes.length) fail(400, 'Escolha quem pode orçar (MEI, ME, EPP ou demais empresas).');
+    // Fotos e arquivos do serviço (enviados pelo próprio órgão): até 20.
+    const anexos = (Array.isArray(body.anexos) ? body.anexos : []).slice(0, 20).map((a) => {
+      const mid = (/media\/([^/.?]+)/.exec(String((a && a.arquivo) || a || '')) || [])[1] || String((a && a.mediaId) || '').replace(/\..*$/, '');
+      const m = mid && db.prepare('SELECT id, owner_id, mime FROM media WHERE id = ?').get(mid);
+      if (!m || m.owner_id !== user.id) fail(400, 'Um dos anexos não foi enviado por esta conta. Envie de novo.');
+      return { mediaId: m.id, mime: m.mime, nome: corta((a && a.nome) || '', 80) || (m.mime.startsWith('image/') ? 'Foto' : 'Arquivo') };
+    });
     const t = agora();
     const id = newId('po');
-    db.prepare(`INSERT INTO pedidos_orcamento (id, orgao_id, titulo, descricao, itens, categoria, cidade, ibge, prazo, status, docs_exigidos, created_at, updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,'aberto',?,?,?)`).run(id, o.id, titulo, descricao, JSON.stringify(itens), categoria, o.cidade, o.ibge, t + dias * DIA, JSON.stringify(exigidos), t, t);
+    db.prepare(`INSERT INTO pedidos_orcamento (id, orgao_id, titulo, descricao, itens, categoria, cidade, ibge, prazo, status, docs_exigidos, portes, anexos, exige_fotos, created_at, updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,'aberto',?,?,?,?,?,?)`).run(id, o.id, titulo, descricao, JSON.stringify(itens), categoria, o.cidade, o.ibge, t + dias * DIA, JSON.stringify(exigidos), JSON.stringify(portes), JSON.stringify(anexos), body.exigeFotos ? 1 : 0, t, t);
     // Aviso igual para todos os que acompanham a cidade (ou o estado inteiro), com ou sem plano.
     const quem = db.prepare('SELECT user_id, cidades FROM lic_prefs WHERE avisos = 1').all()
       .filter((p) => p.user_id !== user.id && JSON.parse(p.cidades).some((c) => c.ibge === o.ibge || c.ibge === '*'))
@@ -158,6 +177,9 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
       recebidos: contar(p.id),
       taxaPct: TAXA_ORCAMENTO_PCT,
       documentos: JSON.parse(p.docs_exigidos || '[]').map((t) => ({ tipo: t, nome: TIPOS_DOC[t] ? TIPOS_DOC[t].nome : t })),
+      portes: JSON.parse(p.portes || '[]').map((x) => ({ porte: x, nome: PORTES[x] })),
+      anexos: JSON.parse(p.anexos || '[]').map((a) => ({ nome: a.nome, mime: a.mime, arquivo: `/orcamentos-publicos/${p.id}/anexos/${a.mediaId}` })),
+      exigeFotos: !!p.exige_fotos,
     };
     if (userId) {
       const meu = db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ? AND user_id = ?').get(p.id, userId);
@@ -185,6 +207,7 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
     enviadoEm: r.created_at,
     status: r.status,
     documentos: JSON.parse(r.docs || '[]').map((d) => ({ tipo: d.tipo, nome: d.nome, validade: d.validade, codigo: d.codigo, mime: d.mime, arquivo: `/orgao/pedidos/${r.pedido_id}/orcamentos/${r.id}/documentos/${d.tipo}` })),
+    relatorio: relatorioView(r),
     ...(meu ? { comissao: r.comissao, notaChave: r.nota_chave } : {}),
   });
   function orcamentosDoPedido(pedidoId) {
@@ -270,6 +293,8 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
       pedido: { id: p.id, titulo: p.titulo, prazo: p.prazo, aberto: p.status === 'aberto' && p.prazo > agora() },
       documentos: lista,
       faltam: faltam.length,
+      portes: JSON.parse(p.portes || '[]').map((x) => PORTES[x]),
+      exigeFotos: !!p.exige_fotos,
       podeComecar: !faltam.length && podeOrcar(user.id),
       taxaPct: TAXA_ORCAMENTO_PCT,
       regra: `O orçamento é preenchido aqui e sai com ${TAXA_ORCAMENTO_PCT}% de taxa da plataforma Realyz somados e escritos nele, como está no Termo de Adesão (item 25-C). A taxa só é cobrada se o órgão escolher o seu orçamento e o serviço for concluído.`,
@@ -307,6 +332,9 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
     // Sócios e endereço pela Receita, para o alerta de orçamento combinado.
     const d = await consultarCnpj(cfg, cnpj);
     if (d && d.descricao_situacao_cadastral && !/ativa/i.test(d.descricao_situacao_cadastral)) fail(400, 'Seu CNPJ não está ativo na Receita. Regularize antes de orçar.');
+    const portesOk = JSON.parse(p.portes || '[]');
+    const porte = porteDe(d);
+    if (porte && portesOk.length && !portesOk.includes(porte)) fail(403, `Este órgão aceita só ${portesOk.map((x) => PORTES[x]).join(', ')}. Pela Receita, o seu CNPJ é ${PORTES[porte]}.`, 'porte');
     const socios = d && Array.isArray(d.qsa) ? d.qsa.map((s) => so(s.cnpj_cpf_do_socio) || String(s.nome_socio || '').toUpperCase().trim()).filter(Boolean).join('|') : '';
     const endereco = d ? [so(d.cep), String(d.numero || '').trim().toUpperCase()].filter(Boolean).join('-') : '';
     const taxa = Math.round(((base + frete) * TAXA_ORCAMENTO_PCT) / 100);
@@ -328,7 +356,16 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
 
   function meusOrcamentos(user) {
     return db.prepare('SELECT o.*, p.titulo, p.status AS pedido_status, g.nome AS orgao FROM orcamentos_publicos o JOIN pedidos_orcamento p ON p.id = o.pedido_id JOIN orgaos g ON g.id = p.orgao_id WHERE o.user_id = ? ORDER BY o.created_at DESC LIMIT 100')
-      .all(user.id).map((r) => ({ ...orcView(r, true), pedidoId: r.pedido_id, titulo: r.titulo, orgao: r.orgao, pedidoStatus: r.pedido_status }));
+      .all(user.id).map((r) => {
+        const v = { ...orcView(r, true), pedidoId: r.pedido_id, titulo: r.titulo, orgao: r.orgao, pedidoStatus: r.pedido_status };
+        if (r.status === 'vencedor') {
+          v.exigeFotos = !!db.prepare('SELECT exige_fotos FROM pedidos_orcamento WHERE id = ?').get(r.pedido_id).exige_fotos;
+          // Rede de Parceiros: material do serviço com 10% nas lojas parceiras, pagando pelo Realyz.
+          const st = rede ? rede.prestador(user.id) : null;
+          v.rede = { pct: 10, ligado: !!(st && st.ligado), vale: !!(st && st.vale), dica: st && st.vale ? 'Compre o material deste serviço nas lojas Parceiras Realyz com 10% de desconto, pagando pelo app. As notas entram no seu relatório.' : 'Ligue a Rede de Parceiros (plano em dia) e compre o material com 10% de desconto nas lojas parceiras. As notas entram no seu relatório.' };
+        }
+        return v;
+      });
   }
 
   // ── Escolha, conclusão e taxa ──
@@ -349,7 +386,7 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
       db.prepare("UPDATE orcamentos_publicos SET status = CASE WHEN id = ? THEN 'vencedor' ELSE 'nao_escolhido' END WHERE pedido_id = ?").run(esc.id, p.id);
     });
     for (const r of db.prepare('SELECT * FROM orcamentos_publicos WHERE pedido_id = ?').all(p.id)) {
-      avisar(r.user_id, 'orcamento-resultado', { pedidoId: p.id, titulo: p.titulo, venceu: r.id === esc.id, orgao: o.nome });
+      avisar(r.user_id, 'orcamento-resultado', { pedidoId: p.id, titulo: p.titulo, venceu: r.id === esc.id, orgao: o.nome, rede: r.id === esc.id });
     }
     return verPedidoDono(user, p.id);
   }
@@ -375,6 +412,8 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
     const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(pedidoId, o.id);
     if (!p) fail(404, 'Pedido não encontrado.');
     if (p.status !== 'escolhido') fail(409, p.status === 'concluido' ? 'Já está concluído.' : 'Escolha um orçamento primeiro.');
+    const venc = db.prepare('SELECT relatorio FROM orcamentos_publicos WHERE id = ?').get(p.vencedor_id);
+    if (!venc || !venc.relatorio) fail(409, 'Aguarde o relatório final do prestador (com as fotos, se você pediu) antes de concluir.', 'sem_relatorio');
     db.prepare("UPDATE pedidos_orcamento SET status = 'concluido', updated_at = ? WHERE id = ?").run(agora(), p.id);
     const r = db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ?').get(p.vencedor_id);
     if (r && r.comissao === 'nenhuma') cobrar(r);
@@ -440,6 +479,73 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
     return { mediaId: d.mediaId, mime: d.mime, nome: `${tipo}${d.mime === 'application/pdf' ? '.pdf' : '.jpg'}` };
   }
 
+  // Fotos e arquivos do pedido: para quem pode orçar (ou já orçou) e para o próprio órgão.
+  function anexoDoPedido(user, pedidoId, mediaId) {
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(pedidoId);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    const o = db.prepare('SELECT owner_id FROM orgaos WHERE id = ?').get(p.orgao_id);
+    const pode = o.owner_id === user.id || podeOrcar(user.id);
+    if (!pode) fail(403, 'Só prestadores e fornecedores com CNPJ veem os anexos.');
+    const a = JSON.parse(p.anexos || '[]').find((x) => x.mediaId === mediaId);
+    if (!a) fail(404, 'Anexo não encontrado.');
+    return { mediaId: a.mediaId, mime: a.mime, nome: a.mime === 'application/pdf' ? 'anexo.pdf' : a.mime.startsWith('image/') ? 'foto.jpg' : 'anexo' };
+  }
+
+  // Relatório final do vencedor: o que foi feito, fotos do serviço pronto (obrigatórias se o órgão pediu)
+  // e as compras de material feitas pelo Realyz, com as notas das lojas.
+  function enviarRelatorio(user, orcamentoId, body = {}) {
+    const r = db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ? AND user_id = ?').get(orcamentoId, user.id);
+    if (!r) fail(404, 'Orçamento não encontrado.');
+    if (r.status !== 'vencedor') fail(409, 'O relatório é do orçamento escolhido pelo órgão.');
+    const p = db.prepare('SELECT * FROM pedidos_orcamento WHERE id = ?').get(r.pedido_id);
+    if (p.status !== 'escolhido') fail(409, p.status === 'concluido' ? 'O órgão já concluiu este serviço.' : 'Este pedido não está em andamento.');
+    const texto = corta(body.texto, 4000);
+    if (texto.length < 20) fail(400, 'Conte no relatório o que foi feito (materiais, etapas, data de término).');
+    const fotos = (Array.isArray(body.fotos) ? body.fotos : []).slice(0, 20).map((f) => {
+      const mid = (/media\/([^/.?]+)/.exec(String(f || '')) || [])[1] || String(f || '').replace(/\..*$/, '');
+      const m = mid && db.prepare('SELECT id, owner_id, mime FROM media WHERE id = ?').get(mid);
+      if (!m || m.owner_id !== user.id || !m.mime.startsWith('image/')) fail(400, 'Envie as fotos pelo app.');
+      return { mediaId: m.id, mime: m.mime };
+    });
+    if (p.exige_fotos && !fotos.length) fail(400, 'O órgão pediu fotos do serviço pronto. Tire e anexe as fotos.');
+    const compras = [...new Set(Array.isArray(body.pedidos) ? body.pedidos : [])].slice(0, 20).map((id) => {
+      const o = db.prepare('SELECT o.id, o.total, o.created_at, c.name AS loja FROM orders o JOIN companies c ON c.id = o.company_id WHERE o.id = ? AND o.buyer_id = ?').get(String(id), user.id);
+      if (!o) fail(400, 'Só entram compras feitas por você no Realyz.');
+      return o.id;
+    });
+    db.prepare('UPDATE orcamentos_publicos SET relatorio = ? WHERE id = ?').run(JSON.stringify({ texto, fotos, compras, enviadoEm: agora() }), r.id);
+    const og = db.prepare('SELECT owner_id FROM orgaos WHERE id = ?').get(p.orgao_id);
+    avisar(og.owner_id, 'orcamento-relatorio', { pedidoId: p.id, titulo: p.titulo, empresa: r.razao });
+    return relatorioView(db.prepare('SELECT * FROM orcamentos_publicos WHERE id = ?').get(r.id));
+  }
+  // Compras pelo Realyz que o prestador pode juntar ao relatório (últimos 90 dias).
+  const minhasCompras = (user) =>
+    db.prepare("SELECT o.id, o.total, o.created_at, o.status, c.name AS loja FROM orders o JOIN companies c ON c.id = o.company_id WHERE o.buyer_id = ? AND o.status != 'Cancelado' AND o.created_at > ? ORDER BY o.created_at DESC LIMIT 50")
+      .all(user.id, agora() - 90 * DIA).map((o) => ({ id: o.id, loja: o.loja, total: toReais(o.total), data: o.created_at, status: o.status }));
+  function relatorioView(r) {
+    if (!r || !r.relatorio) return null;
+    const j = JSON.parse(r.relatorio);
+    return {
+      texto: j.texto,
+      enviadoEm: j.enviadoEm,
+      fotos: j.fotos.map((f) => ({ mime: f.mime, arquivo: `/orgao/pedidos/${r.pedido_id}/orcamentos/${r.id}/fotos/${f.mediaId}` })),
+      compras: j.compras.map((id) => {
+        const o = db.prepare('SELECT o.id, o.total, o.created_at, c.name AS loja, c.cnpj FROM orders o JOIN companies c ON c.id = o.company_id WHERE o.id = ?').get(id);
+        const n = db.prepare("SELECT chave, link, status FROM fiscal_notas WHERE tipo = 'nfe' AND ref = ? ORDER BY created_at DESC LIMIT 1").get(id);
+        return o ? { pedido: o.id, loja: o.loja, cnpjLoja: o.cnpj, total: toReais(o.total), data: o.created_at, nota: n && n.status === 'emitida' ? { chave: n.chave, link: n.link } : null } : null;
+      }).filter(Boolean),
+    };
+  }
+  function fotoDoRelatorio(user, pedidoId, orcamentoId, mediaId) {
+    const o = exigirOrgao(user);
+    const p = db.prepare('SELECT id FROM pedidos_orcamento WHERE id = ? AND orgao_id = ?').get(pedidoId, o.id);
+    if (!p) fail(404, 'Pedido não encontrado.');
+    const r = db.prepare('SELECT relatorio FROM orcamentos_publicos WHERE id = ? AND pedido_id = ?').get(orcamentoId, p.id);
+    const f = r && r.relatorio && JSON.parse(r.relatorio).fotos.find((x) => x.mediaId === mediaId);
+    if (!f) fail(404, 'Foto não encontrada.');
+    return { mediaId: f.mediaId, mime: f.mime, nome: 'foto.jpg' };
+  }
+
   // Código de conferência da pesquisa de preços: o conteúdo (orçamentos e documentos) vira uma impressão
   // digital (hash). Quem recebe o PDF abre /v/orc/CODIGO e confere que nada mudou.
   const conteudoDe = (p) => JSON.stringify({
@@ -474,7 +580,7 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
       titulo: 'Consolidação da pesquisa de preços',
       orgao: v.orgao,
       pedido: { titulo: v.titulo, descricao: v.descricao, itens: v.itens, categoria: v.categoria, publicadoEm: p.created_at, prazo: v.prazo },
-      orcamentos: v.orcamentos.map((x) => ({ id: x.id, empresa: x.empresa, cnpj: x.cnpj, total: x.total, valorBase: x.valorBase, frete: x.frete, taxa: x.taxa, prazoEntrega: x.prazoEntrega, validadeDias: x.validadeDias, observacao: x.observacao, enviadoEm: x.enviadoEm, menor: x.menor, alerta: x.alerta, escolhido: x.status === 'vencedor', documentos: x.documentos })),
+      orcamentos: v.orcamentos.map((x) => ({ id: x.id, empresa: x.empresa, cnpj: x.cnpj, total: x.total, valorBase: x.valorBase, frete: x.frete, taxa: x.taxa, prazoEntrega: x.prazoEntrega, validadeDias: x.validadeDias, observacao: x.observacao, enviadoEm: x.enviadoEm, menor: x.menor, alerta: x.alerta, escolhido: x.status === 'vencedor', documentos: x.documentos, relatorio: x.relatorio })),
       codigo,
       linkConferencia: `${cfg.publicUrl || 'https://api.realyz.com.br'}/v/orc/${codigo}`,
       escolha: p.vencedor_id ? { motivo: p.escolha_motivo } : null,
@@ -485,6 +591,6 @@ const orgaoView = (o) => (o ? { id: o.id, cnpj: o.cnpj, nome: o.nome, tipo: o.ti
 
   return {
     cadastrarOrgao, orgaoDe: (id) => orgaoView(orgaoDe(id)), pendentesAdmin, decidirOrgao, criarPedido, meusPedidos, verPedidoDono, abertos,
-    enviarOrcamento, simular, meusOrcamentos, meusDocs, salvarDoc, apagarDoc, arquivoMeu, preparar, arquivoParaOrgao, conferir, escolher, concluir, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
+    enviarOrcamento, simular, meusOrcamentos, anexoDoPedido, enviarRelatorio, minhasCompras, fotoDoRelatorio, meusDocs, salvarDoc, apagarDoc, arquivoMeu, preparar, arquivoParaOrgao, conferir, escolher, concluir, cobrarPendentes, cancelarPedido, emitirNota, consolidacao, podeOrcar,
   };
 }

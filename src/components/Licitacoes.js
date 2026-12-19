@@ -312,6 +312,8 @@ function Preparar({ pedido, onClose, onComecar, onPasta }) {
                   </View>
                 </View>
               ))}
+              {dados.portes && dados.portes.length < 4 ? <Text style={[s.txt, { marginTop: 8 }]}>👤 Este órgão aceita: {dados.portes.join(', ')}.</Text> : null}
+              {dados.exigeFotos ? <Text style={[s.txt, { marginTop: 4 }]}>📷 Se for escolhido, no fim do serviço você manda o relatório com fotos do serviço pronto.</Text> : null}
               <View style={s.total}>
                 <Text style={s.txt}>{dados.regra}</Text>
               </View>
@@ -357,6 +359,9 @@ function Pedidos({ irPasta }) {
           <Text style={s.txt}>{p.descricao}</Text>
           {p.itens.map((i, k) => <Text key={k} style={s.mini}>• {i.quantidade} {i.unidade} · {i.descricao}</Text>)}
           {p.documentos && p.documentos.length ? <Text style={s.mini}>📁 Pede: {p.documentos.map((d) => d.nome).join(' · ')}</Text> : null}
+          {p.portes && p.portes.length < 4 ? <Text style={s.mini}>👤 Aceita: {p.portes.map((x) => x.nome).join(', ')}</Text> : null}
+          {p.exigeFotos ? <Text style={s.mini}>📷 Pede fotos do serviço pronto no relatório final</Text> : null}
+          <Anexos anexos={p.anexos} />
           {p.meuOrcamento ? (
             <Text style={[s.txt, { color: colors.success, marginTop: 6 }]}>✅ Você orçou {brl(p.meuOrcamento.total)}. {p.meuOrcamento.avisoTaxa}.</Text>
           ) : dados.podeOrcar ? (
@@ -459,6 +464,103 @@ function Orcar({ pedido, cnpjs, onClose, onEnviado }) {
   );
 }
 
+// Fotos e arquivos que o órgão anexou ao pedido (abrem com a conta, no app de fotos ou de PDF).
+function Anexos({ anexos }) {
+  if (!anexos || !anexos.length) return null;
+  return (
+    <View style={[s.chips, { marginTop: 6 }]}>
+      {anexos.map((a, i) => (
+        <TouchableOpacity key={i} style={s.anexo} onPress={() => abrirArquivoProtegido(a.arquivo, { mime: a.mime, nome: a.mime === 'application/pdf' ? 'anexo.pdf' : 'foto.jpg' })}>
+          <Ionicons name={a.mime && a.mime.startsWith('image/') ? 'image-outline' : 'document-outline'} size={14} color={colors.primaryDark} />
+          <Text style={s.anexoTxt} numberOfLines={1}>{a.nome}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+// Escolhe arquivos do celular e envia ao servidor (fotos e/ou PDF). Devolve [{ arquivo, nome, mime }].
+async function escolherEEnviar(tipos) {
+  const r = await DocumentPicker.getDocumentAsync({ type: tipos, multiple: true, copyToCacheDirectory: true });
+  if (r.canceled || !r.assets) return [];
+  const out = [];
+  for (const a of r.assets.slice(0, 10)) {
+    const mime = a.mimeType || (/\.pdf$/i.test(a.name || '') ? 'application/pdf' : 'image/jpeg');
+    out.push({ arquivo: await uploadMedia(a.uri, mime, 'privado'), nome: (a.name || '').replace(/\.[^.]+$/, '').slice(0, 60), mime });
+  }
+  return out;
+}
+
+// Relatório final do vencedor: texto, fotos do serviço pronto e compras feitas pelo Realyz (com as notas).
+function Relatorio({ orc, onClose, onEnviado }) {
+  const insets = useSafeAreaInsets();
+  const [texto, setTexto] = useState('');
+  const [fotos, setFotos] = useState([]);
+  const [compras, setCompras] = useState(null);
+  const [sel, setSel] = useState([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api('GET', '/orcamentos-publicos/compras').then(setCompras).catch(() => setCompras([]));
+  }, []);
+  const addFotos = async () => {
+    try {
+      setBusy(true);
+      setFotos([...fotos, ...(await escolherEEnviar(['image/jpeg', 'image/png']))].slice(0, 20));
+    } catch (e) {
+      Alert.alert('Fotos', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const enviar = async () => {
+    if (texto.trim().length < 20) return Alert.alert('Relatório', 'Conte o que foi feito: materiais, etapas e data de término.');
+    if (orc.exigeFotos && !fotos.length) return Alert.alert('Fotos', 'O órgão pediu fotos do serviço pronto.');
+    setBusy(true);
+    try {
+      await api('POST', `/orcamentos-publicos/meus/${orc.id}/relatorio`, { texto, fotos: fotos.map((f) => f.arquivo), pedidos: sel });
+      Alert.alert('Relatório enviado ✅', 'O órgão confere e marca o serviço como concluído.');
+      onEnviado();
+    } catch (e) {
+      Alert.alert('Não foi enviado', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardLift style={{ flex: 1 }}>
+        <View style={s.fundo}>
+          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
+          <View style={[s.folha, { paddingBottom: 16 + insets.bottom }]}>
+            <Row>
+              <Text style={s.h2} numberOfLines={2}>Relatório final · {orc.titulo}</Text>
+              <TouchableOpacity onPress={onClose} style={{ marginLeft: 'auto', padding: 4 }} accessibilityLabel="Fechar"><Ionicons name="close" size={22} color={colors.muted} /></TouchableOpacity>
+            </Row>
+            <ScrollView style={{ maxHeight: 560 }} keyboardShouldPersistTaps="handled">
+              <Text style={s.label}>O que foi feito</Text>
+              <TextInput value={texto} onChangeText={setTexto} multiline placeholder="Materiais usados, etapas, data de término, garantia…" placeholderTextColor={colors.muted} style={[s.input, { minHeight: 90 }]} />
+              <Text style={s.label}>Fotos do serviço pronto{orc.exigeFotos ? ' (o órgão pediu)' : ' (opcional)'}</Text>
+              <Text style={s.mini}>{fotos.length} foto(s)</Text>
+              <Button small variant="light" title={busy ? 'Enviando…' : '+ Fotos'} disabled={busy} onPress={addFotos} style={{ marginTop: 6, alignSelf: 'flex-start' }} />
+              <Text style={s.label}>Compras de material pelo Realyz (as notas entram no relatório)</Text>
+              {!compras ? <ActivityIndicator color={colors.primaryDark} /> : !compras.length ? <Text style={s.mini}>Nenhuma compra nos últimos 90 dias.</Text> : compras.map((c) => {
+                const on = sel.includes(c.id);
+                return (
+                  <TouchableOpacity key={c.id} onPress={() => setSel(on ? sel.filter((x) => x !== c.id) : [...sel, c.id])} style={s.docLinha}>
+                    <Ionicons name={on ? 'checkbox' : 'square-outline'} size={18} color={colors.primaryDark} />
+                    <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>{c.loja} · {brl(c.total)} · {dia(c.data)}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+              <Button title={busy ? 'Aguarde…' : 'Enviar relatório'} disabled={busy} onPress={enviar} style={{ marginTop: 12 }} />
+            </ScrollView>
+          </View>
+        </View>
+      </KeyboardLift>
+    </Modal>
+  );
+}
+
 // ── Pasta de documentos (certidões, cartão CNPJ...) ──
 const dataBR = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 const dataISO = (br) => {
@@ -534,6 +636,8 @@ function PastaDocumentos() {
 // ── Aba Meus orçamentos ──
 function Meus() {
   const { dados, erro, busy, rodar } = useCarregar(() => api('GET', '/orcamentos-publicos/meus'));
+  const { dispatch } = useStore();
+  const [relatando, setRelatando] = useState(null);
   const nota = async (o) => {
     try {
       const r = await api('POST', `/orcamentos-publicos/meus/${o.id}/nota`, {});
@@ -564,11 +668,21 @@ function Meus() {
           {o.status === 'vencedor' ? (
             <>
               <Text style={s.mini}>{o.pedidoStatus === 'concluido' ? (o.comissao === 'paga' ? 'Serviço concluído. Taxa do Realyz paga.' : 'Serviço concluído. Taxa do Realyz pendente: ponha saldo na carteira.') : 'Combine a execução com o órgão. Quando ele marcar como concluído, a taxa é cobrada.'}</Text>
+              {o.rede ? (
+                <View style={[s.total, { marginTop: 8 }]}>
+                  <Text style={s.txt}>🤝 {o.rede.dica}</Text>
+                  <Button small variant="light" title="Comprar o material com desconto" style={{ marginTop: 6, alignSelf: 'flex-start' }} onPress={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'home' } })} />
+                </View>
+              ) : null}
+              {o.pedidoStatus === 'escolhido' ? (
+                o.relatorio ? <Text style={[s.txt, { color: colors.success, marginTop: 6 }]}>📝 Relatório enviado. Aguardando o órgão concluir.</Text> : <Button small title="Fazer o relatório final" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => setRelatando(o)} />
+              ) : null}
               {o.notaChave ? <Text style={[s.txt, { color: colors.success }]}>🧾 Nota emitida</Text> : <Button small variant="light" title="Emitir nota pelo Realyz" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => nota(o)} />}
             </>
           ) : null}
         </View>
       ))}
+      {relatando ? <Relatorio orc={relatando} onClose={() => setRelatando(null)} onEnviado={() => (setRelatando(null), rodar())} /> : null}
     </ScrollView>
   );
 }
@@ -595,6 +709,19 @@ async function base64Protegido(path) {
   return FileSystem.readAsStringAsync(d.uri, { encoding: 'base64' });
 }
 
+// Relatório final dentro do PDF: texto, fotos do serviço pronto e compras com as notas.
+async function relatorioHtml(o) {
+  const r = o.relatorio;
+  if (!r) return '';
+  const fotos = [];
+  for (const f of r.fotos || []) {
+    const b64 = await base64Protegido(f.arquivo).catch(() => null);
+    if (b64) fotos.push(`<img src="data:${f.mime};base64,${b64}">`);
+  }
+  const compras = (r.compras || []).map((c) => `<li>${esc(c.loja)} (CNPJ ${esc(c.cnpjLoja)}) · ${brl(c.total)} · ${diaHora(c.data)}${c.nota && c.nota.chave ? ` · NF-e ${esc(c.nota.chave)}` : ''}</li>`).join('');
+  return `<h2>Relatório final do serviço</h2><div class="m">Enviado em ${diaHora(r.enviadoEm)}</div><div>${esc(r.texto)}</div>${compras ? `<div><b>Material comprado pelo Realyz</b><ul>${compras}</ul></div>` : ''}${fotos.length ? `<div class="doc">${fotos.join('<br>')}</div>` : ''}`;
+}
+
 // PDF completo para o órgão: consolidação, cada orçamento numa página, os documentos de cada empresa
 // (fotos dentro do PDF; PDFs listados com o código para conferir) e o QR Code de conferência.
 async function pdfConsolidacao(c) {
@@ -618,7 +745,7 @@ async function pdfConsolidacao(c) {
 <div>Prazo de entrega ou execução: ${esc(o.prazoEntrega)} · validade da proposta: ${o.validadeDias} dias</div>
 ${o.observacao ? `<div>Observação: ${esc(o.observacao)}</div>` : ''}
 <div class="m">Inclui 5% de taxa da plataforma Realyz. A empresa declarou que o orçamento é dela, sem combinação de preço com outras empresas.</div>
-${docs.length ? `<h2>Documentos da empresa</h2>${docs.join('')}` : ''}</div>`);
+${docs.length ? `<h2>Documentos da empresa</h2>${docs.join('')}` : ''}${await relatorioHtml(o)}</div>`);
   }
   const qr = c.linkConferencia ? qrSvg(c.linkConferencia, 110) : '';
   const html = `<html><head><meta charset="utf-8"><style>${PDF_CSS}</style></head><body>
@@ -697,13 +824,13 @@ function Orgao() {
           <Text style={s.mini}>Prazo {diaHora(p.prazo)}</Text>
         </TouchableOpacity>
       ))}
-      {novo ? <NovoPedido categorias={dados.categorias} tiposDocumento={dados.tiposDocumento} onClose={() => setNovo(false)} onCriado={() => (setNovo(false), rodar())} /> : null}
+      {novo ? <NovoPedido categorias={dados.categorias} tiposDocumento={dados.tiposDocumento} portes={dados.portes} onClose={() => setNovo(false)} onCriado={() => (setNovo(false), rodar())} /> : null}
       {aberto ? <PedidoDono id={aberto} onClose={() => (setAberto(null), rodar())} /> : null}
     </ScrollView>
   );
 }
 
-function NovoPedido({ categorias, tiposDocumento = [], onClose, onCriado }) {
+function NovoPedido({ categorias, tiposDocumento = [], portes: portesLista = [], onClose, onCriado }) {
   const insets = useSafeAreaInsets();
   const [titulo, setTitulo] = useState('');
   const [descricao, setDescricao] = useState('');
@@ -711,11 +838,25 @@ function NovoPedido({ categorias, tiposDocumento = [], onClose, onCriado }) {
   const [itens, setItens] = useState([{ descricao: '', quantidade: '1', unidade: 'un' }]);
   const [dias, setDias] = useState('5');
   const [docsPedidos, setDocsPedidos] = useState([]);
+  const [portes, setPortes] = useState(portesLista.map((x) => x.porte));
+  const [anexos, setAnexos] = useState([]);
+  const [exigeFotos, setExigeFotos] = useState(false);
+  const [subindo, setSubindo] = useState(false);
+  const anexar = async () => {
+    try {
+      setSubindo(true);
+      setAnexos([...anexos, ...(await escolherEEnviar(['image/jpeg', 'image/png', 'application/pdf']))].slice(0, 20));
+    } catch (e) {
+      Alert.alert('Anexos', e.message);
+    } finally {
+      setSubindo(false);
+    }
+  };
   const [busy, setBusy] = useState(false);
   const criar = async () => {
     setBusy(true);
     try {
-      await api('POST', '/orgao/pedidos', { titulo, descricao, categoria, prazoDias: Number(dias) || 5, documentos: docsPedidos, itens: itens.filter((i) => i.descricao.trim()).map((i) => ({ ...i, quantidade: num(i.quantidade) || 1 })) });
+      await api('POST', '/orgao/pedidos', { titulo, descricao, categoria, prazoDias: Number(dias) || 5, documentos: docsPedidos, portes, exigeFotos, anexos: anexos.map((a) => ({ arquivo: a.arquivo, nome: a.nome })), itens: itens.filter((i) => i.descricao.trim()).map((i) => ({ ...i, quantidade: num(i.quantidade) || 1 })) });
       Alert.alert('Pedido publicado ✅', 'Os prestadores e fornecedores da cidade foram avisados ao mesmo tempo. Os orçamentos abrem quando o prazo acabar.');
       onCriado();
     } catch (e) {
@@ -751,6 +892,26 @@ function NovoPedido({ categorias, tiposDocumento = [], onClose, onCriado }) {
                 </Row>
               ))}
               <TouchableOpacity onPress={() => setItens([...itens, { descricao: '', quantidade: '1', unidade: 'un' }])}><Text style={s.link}>+ item</Text></TouchableOpacity>
+              <Text style={s.label}>Fotos e arquivos do serviço (como está hoje, plantas, medidas)</Text>
+              {anexos.map((a, i) => (
+                <Row key={i} style={{ marginTop: 4 }}>
+                  <Ionicons name={a.mime.startsWith('image/') ? 'image-outline' : 'document-outline'} size={16} color={colors.primaryDark} />
+                  <Text style={[s.txt, { flex: 1, marginLeft: 6 }]} numberOfLines={1}>{a.nome || 'Anexo'}</Text>
+                  <TouchableOpacity onPress={() => setAnexos(anexos.filter((_, j) => j !== i))}><Text style={s.link}>Tirar</Text></TouchableOpacity>
+                </Row>
+              ))}
+              <Button small variant="light" title={subindo ? 'Enviando…' : '+ Fotos ou arquivos (PDF)'} disabled={subindo} onPress={anexar} style={{ marginTop: 6, alignSelf: 'flex-start' }} />
+              <Text style={s.label}>Quem pode orçar</Text>
+              <View style={s.chips}>
+                {portesLista.map((x) => {
+                  const on = portes.includes(x.porte);
+                  return <Chip key={x.porte} label={x.nome} active={on} onPress={() => setPortes(on ? portes.filter((y) => y !== x.porte) : [...portes, x.porte])} />;
+                })}
+              </View>
+              <TouchableOpacity onPress={() => setExigeFotos(!exigeFotos)} style={s.docLinha}>
+                <Ionicons name={exigeFotos ? 'checkbox' : 'square-outline'} size={18} color={colors.primaryDark} />
+                <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>Pedir fotos do serviço pronto no relatório final</Text>
+              </TouchableOpacity>
               <Text style={s.label}>Documentos que as empresas devem mandar junto</Text>
               {tiposDocumento.map((t) => {
                 const on = docsPedidos.includes(t.tipo);
@@ -814,6 +975,19 @@ function PedidoDono({ id, onClose }) {
                     <Text style={s.mini}>{o.avisoTaxa} · prazo {o.prazoEntrega} · validade {o.validadeDias} dias</Text>
                     {o.observacao ? <Text style={s.mini}>{o.observacao}</Text> : null}
                     {o.alerta ? <Text style={[s.mini, { color: colors.danger }]}>⚠ {o.alerta}</Text> : null}
+                    {o.relatorio ? (
+                      <View style={[s.total, { marginTop: 8 }]}>
+                        <Text style={s.h2}>📝 Relatório final</Text>
+                        <Text style={s.txt}>{o.relatorio.texto}</Text>
+                        <Anexos anexos={o.relatorio.fotos.map((f, i) => ({ ...f, nome: `Foto ${i + 1}` }))} />
+                        {o.relatorio.compras.map((c) => (
+                          <Row key={c.pedido} style={{ marginTop: 4 }}>
+                            <Text style={[s.mini, { flex: 1, marginTop: 0 }]}>🧾 {c.loja} · {brl(c.total)} · {dia(c.data)}</Text>
+                            {c.nota && c.nota.link ? <TouchableOpacity onPress={() => Linking.openURL(c.nota.link)}><Text style={s.link}>Nota</Text></TouchableOpacity> : <Text style={s.mini}>nota em emissão</Text>}
+                          </Row>
+                        ))}
+                      </View>
+                    ) : null}
                     {(o.documentos || []).map((d) => (
                       <Row key={d.tipo} style={{ marginTop: 4 }}>
                         <Ionicons name="document-attach-outline" size={15} color={colors.primaryDark} />
@@ -830,7 +1004,11 @@ function PedidoDono({ id, onClose }) {
                     <Button title="Escolher este orçamento" disabled={!sel} onPress={escolher} style={{ marginTop: 10 }} />
                   </>
                 ) : null}
-                {dados.status === 'escolhido' ? <Button title="Serviço concluído" onPress={() => acao(() => api('POST', `/orgao/pedidos/${id}/concluir`))} style={{ marginTop: 10 }} /> : null}
+                {dados.status === 'escolhido' ? (
+                  (dados.orcamentos || []).some((o) => o.status === 'vencedor' && o.relatorio)
+                    ? <Button title="Conferi o relatório: serviço concluído" onPress={() => acao(() => api('POST', `/orgao/pedidos/${id}/concluir`))} style={{ marginTop: 10 }} />
+                    : <Aviso icon="time-outline" texto="Aguardando o relatório final do prestador para concluir." />
+                ) : null}
                 {dados.orcamentos ? <Button title="Baixar PDF completo (pesquisa de preços, orçamentos e documentos)" onPress={baixar} style={{ marginTop: 10 }} /> : null}
                 {dados.status === 'aberto' ? <Button variant="light" title="Cancelar pedido" onPress={() => acao(() => api('POST', `/orgao/pedidos/${id}/cancelar`))} style={{ marginTop: 10 }} /> : null}
               </ScrollView>
@@ -876,6 +1054,8 @@ const s = StyleSheet.create({
   botaoTit: { color: colors.text, fontWeight: '800', fontSize: 15 },
   selo: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
   seloTxt: { color: colors.primaryDark, fontSize: 11, fontWeight: '800', marginLeft: 3 },
+  anexo: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, maxWidth: 200 },
+  anexoTxt: { color: colors.primaryDark, fontSize: 12, marginLeft: 4, flexShrink: 1 },
   docLinha: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingBottom: 6, backgroundColor: colors.card },
   titulo: { color: colors.text, fontSize: 18, fontWeight: '800', marginLeft: 4, flexShrink: 1 },

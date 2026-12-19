@@ -3,7 +3,7 @@ import { existsSync, statSync, createReadStream } from 'node:fs';
 import { join } from 'node:path';
 import { fail } from '../http.js';
 import { makeLicitacoes, DOCUMENTOS_BASICOS } from '../licitacoes.js';
-import { makeOrcamentosPublicos, CATEGORIAS_ORCAMENTO, TAXA_ORCAMENTO_PCT, TIPOS_DOC } from '../orcamentosPublicos.js';
+import { makeOrcamentosPublicos, CATEGORIAS_ORCAMENTO, TAXA_ORCAMENTO_PCT, TIPOS_DOC, PORTES } from '../orcamentosPublicos.js';
 import { makeBling } from '../bling.js';
 import { makeMeiTeto } from '../meiTeto.js';
 
@@ -12,7 +12,7 @@ const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 export default function licitacoesRoutes(r, deps) {
   const { db, cfg, wallet, hub, fiscal, cipher } = deps;
   const lic = deps.licitacoes || (deps.licitacoes = makeLicitacoes({ db, cfg, wallet, hub, fiscal, buscar: cfg.buscarPncp }));
-  const orc = deps.orcamentosPublicos || (deps.orcamentosPublicos = makeOrcamentosPublicos({ db, cfg, wallet, hub, fiscal, notaPrestador: deps.notaPrestador }));
+  const orc = deps.orcamentosPublicos || (deps.orcamentosPublicos = makeOrcamentosPublicos({ db, cfg, wallet, hub, fiscal, notaPrestador: deps.notaPrestador, rede: deps.rede }));
   const bling = deps.bling || (deps.bling = makeBling({ db, cfg, cipher, hub, http: cfg.blingHttp }));
   // Aviso do teto do MEI só para quem trabalha (indica um contador do Realyz).
   const meiTeto = deps.meiTeto || (deps.meiTeto = makeMeiTeto({ db, fiscal, hub }));
@@ -30,7 +30,7 @@ export default function licitacoesRoutes(r, deps) {
   r.post('/admin/licitacoes/atualizar', () => lic.atualizar(), { auth: 'admin' });
 
   // ── Órgão público ──
-  r.get('/orgao', ({ user }) => ({ orgao: orc.orgaoDe(user.id), categorias: CATEGORIAS_ORCAMENTO, taxaPct: TAXA_ORCAMENTO_PCT, tiposDocumento: Object.entries(TIPOS_DOC).map(([tipo, t]) => ({ tipo, nome: t.nome })) }));
+  r.get('/orgao', ({ user }) => ({ orgao: orc.orgaoDe(user.id), categorias: CATEGORIAS_ORCAMENTO, taxaPct: TAXA_ORCAMENTO_PCT, tiposDocumento: Object.entries(TIPOS_DOC).map(([tipo, t]) => ({ tipo, nome: t.nome })), portes: Object.entries(PORTES).map(([porte, nome]) => ({ porte, nome })) }));
   r.post('/orgao', ({ user, body }) => orc.cadastrarOrgao(user, body || {}));
   r.get('/orgao/pedidos', ({ user }) => orc.meusPedidos(user));
   r.post('/orgao/pedidos', ({ user, body }) => orc.criarPedido(user, body || {}));
@@ -46,6 +46,7 @@ export default function licitacoesRoutes(r, deps) {
     res.writeHead(200, { 'Content-Type': a.mime, 'Content-Length': statSync(file).size, 'Content-Disposition': `attachment; filename="${a.nome}"`, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
     createReadStream(file).pipe(res);
   };
+  r.get('/orgao/pedidos/:id/orcamentos/:oid/fotos/:mid', ({ user, params, res }) => enviarArquivo(res, orc.fotoDoRelatorio(user, params.id, params.oid, params.mid)));
   r.get('/orgao/pedidos/:id/orcamentos/:oid/documentos/:tipo', ({ user, params, res }) => enviarArquivo(res, orc.arquivoParaOrgao(user, params.id, params.oid, params.tipo)));
   // Conferência pública do PDF da pesquisa de preços (QR Code do PDF).
   r.get('/v/orc/:codigo', ({ params, res }) => {
@@ -71,6 +72,9 @@ ${c.orcamentos.map((o) => `<div class="o"><b>${esc(o.empresa)}</b> · CNPJ ${esc
   r.get('/orcamentos-publicos/simular', ({ query }) => orc.simular(query && query.valor, query && query.frete));
   r.post('/orcamentos-publicos/:id/orcar', ({ user, params, body }) => orc.enviarOrcamento(user, params.id, body || {}));
   r.get('/orcamentos-publicos/meus', ({ user }) => orc.meusOrcamentos(user));
+  r.get('/orcamentos-publicos/:id/anexos/:mid', ({ user, params, res }) => enviarArquivo(res, orc.anexoDoPedido(user, params.id, params.mid)));
+  r.get('/orcamentos-publicos/compras', ({ user }) => orc.minhasCompras(user));
+  r.post('/orcamentos-publicos/meus/:id/relatorio', ({ user, params, body }) => orc.enviarRelatorio(user, params.id, body || {}));
   r.get('/orcamentos-publicos/:id/preparar', ({ user, params }) => orc.preparar(user, params.id));
   // Pasta de documentos (certidões, cartão CNPJ...).
   r.get('/trabalho/documentos', ({ user }) => orc.meusDocs(user));

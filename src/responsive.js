@@ -15,7 +15,7 @@ export const MAX_FONT_SCALE = 1.1;
 // Largura para a qual as telas foram desenhadas. Em celular mais estreito (a maioria dos Android tem
 // 360 de largura), a letra diminui na mesma proporção, até um limite.
 const BASE_WIDTH = 392;
-const MIN_SCALE = 0.86;
+const MIN_SCALE = 0.8; // celular com "tamanho da tela" aumentado fica com menos largura: a letra acompanha
 const MIN_FONT = 10; // nada de letra menor que isso por causa da tela (quem já é menor continua igual)
 const SHRINK = { flexShrink: 1 };
 const round = (n) => Math.round(n * 10) / 10;

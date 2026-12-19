@@ -26,8 +26,11 @@ export function makeRedeParceiros(db, { planos } = {}) {
       return false;
     }
   };
+  // Ativo: serviço concluído pelo Realyz nos últimos 30 dias, ou orçamento escolhido por um órgão público
+  // nesse período (assim o prestador já compra o material do serviço com o desconto da rede).
   const ativoNoRealyz = (userId, t = Date.now()) =>
-    !!db.prepare("SELECT 1 FROM service_calls WHERE provider_id = ? AND status = 'Concluído' AND updated_at > ? LIMIT 1").get(userId, t - REDE.ativoDias * DIA);
+    !!db.prepare("SELECT 1 FROM service_calls WHERE provider_id = ? AND status = 'Concluído' AND updated_at > ? LIMIT 1").get(userId, t - REDE.ativoDias * DIA) ||
+    !!db.prepare("SELECT 1 FROM orcamentos_publicos o JOIN pedidos_orcamento p ON p.id = o.pedido_id WHERE o.user_id = ? AND o.status = 'vencedor' AND p.updated_at > ? LIMIT 1").get(userId, t - REDE.ativoDias * DIA);
 
   // Situação do prestador na rede: ligado, plano pago e ativo.
   function prestador(userId, t = Date.now()) {

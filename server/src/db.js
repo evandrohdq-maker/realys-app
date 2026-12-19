@@ -2581,6 +2581,12 @@ const MIGRATIONS = [
   ALTER TABLE pedidos_orcamento ADD COLUMN hash TEXT;
   CREATE UNIQUE INDEX IF NOT EXISTS pedidos_orcamento_codigo ON pedidos_orcamento(codigo) WHERE codigo IS NOT NULL;
   ALTER TABLE orcamentos_publicos ADD COLUMN docs TEXT NOT NULL DEFAULT '[]';
+  -- Pedido profissional: quem pode orçar (MEI, ME, EPP, demais), fotos e arquivos do serviço e se o órgão
+  -- quer fotos do serviço pronto. O vencedor manda o relatório final (texto, fotos e compras pelo Realyz).
+  ALTER TABLE pedidos_orcamento ADD COLUMN portes TEXT NOT NULL DEFAULT '["mei","me","epp","demais"]';
+  ALTER TABLE pedidos_orcamento ADD COLUMN anexos TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE pedidos_orcamento ADD COLUMN exige_fotos INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE orcamentos_publicos ADD COLUMN relatorio TEXT;
   -- Avisos do teto do MEI já mandados no ano (um por nível: atencao, excedeu, desenquadrado).
   CREATE TABLE IF NOT EXISTS mei_avisos (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
