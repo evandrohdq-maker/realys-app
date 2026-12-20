@@ -129,7 +129,7 @@ export default function ArenaScreen({ explore }) {
     }
   };
   const [userOpen, setUserOpen] = useState(null); // pessoa com as opções abertas (silenciar, volume, bloquear…)
-  const openUser = (name) => name && name !== me && setUserOpen(name);
+  const openUser = (name) => name && setUserOpen(name); // eu mesmo: meu cartão gamer e o Editar
   // Segurar o nome de alguém: convidar para chamada. O botão 👤+ convida amigos e manda o link por fora.
   const [callFor, setCallFor] = useState(null);
   const callUser = (name) => name && name !== me && setCallFor(name);

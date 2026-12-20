@@ -4,7 +4,7 @@
 // O gamer edita em Perfil › Perfil gamer; amigos (e quem pode ver o social) veem no perfil dele.
 // Fica salvo na conta junto com o perfil (src/profileSync.js › gamer).
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Switch, Alert } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Switch, Alert, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, TextInput } from '../responsive';
 import { useStore } from '../store';
@@ -14,7 +14,13 @@ import { Chip } from './ui';
 export const PLATAFORMAS = ['Celular', 'PC', 'PlayStation', 'Xbox', 'Nintendo Switch'];
 export const JOGOS_SUGERIDOS = ['Free Fire', 'Minecraft', 'Roblox', 'Fortnite', 'Valorant', 'League of Legends', 'Counter-Strike', 'EA FC', 'Call of Duty', 'PUBG', 'Clash Royale', 'GTA'];
 export const ESTILOS = ['Casual', 'Competitivo', 'Streamer', 'Coach', 'Pro player', 'Narrador'];
-export const GAMER_VAZIO = { jogos: [], plataformas: [], estilo: '', horarios: '', procuraTime: false, contratavel: false };
+export const GAMER_VAZIO = { jogos: [], plataformas: [], estilo: '', horarios: '', procuraTime: false, contratavel: false, cor: 'ouro', emoji: '', status: '', sobre: '' };
+// Cores do cartão gamer (claras, nas cores do Realyz). [faixa de cima, destaque]
+export const CORES_GAMER = {
+  ouro: ['#F3D58A', '#A8843A'], verde: ['#BFE8CC', '#2F9E5B'], azul: ['#C9D9FF', '#3F6FD8'], rosa: ['#FBCAD8', '#D2456E'],
+  roxo: ['#DCCBFF', '#7B55D6'], agua: ['#BFEAEE', '#1F8E99'], laranja: ['#FFD3A8', '#D9731A'], lima: ['#DDF0B8', '#5E9B2A'],
+};
+export const EMOJIS_GAMER = ['🎮', '🔥', '😎', '🏆', '💀', '😴', '🍕', '🎧', '⚡', '🤝', '🎯', '👑', '😂', '🧠', '💪', '🌙'];
 
 // Limpa o que vai para a conta (e o que o servidor devolve para quem vê).
 export function gamerLimpo(g) {
@@ -27,7 +33,112 @@ export function gamerLimpo(g) {
     horarios: s(g.horarios, 60),
     procuraTime: !!g.procuraTime,
     contratavel: !!g.contratavel,
+    cor: CORES_GAMER[g.cor] ? g.cor : 'ouro',
+    emoji: EMOJIS_GAMER.includes(g.emoji) ? g.emoji : '',
+    status: s(g.status, 60),
+    sobre: s(g.sobre, 190),
   };
+}
+
+// Cartão gamer no estilo do Discord, em cores claras: faixa colorida, foto com bolinha de status,
+// balãozinho com o emoji e a frase do dia, nome e @, selos (estilo, plataformas, procurando time),
+// "Sobre mim", jogos e, se estiver numa sala de voz, o cartão "Na voz".
+const ICONE_PLAT = { Celular: 'phone-portrait-outline', PC: 'desktop-outline', PlayStation: 'logo-playstation', Xbox: 'logo-xbox', 'Nintendo Switch': 'game-controller-outline' };
+export function CartaoGamer({ g, nome, usuario, foto, online = true, naVoz, acoes, compacto }) {
+  const x = gamerLimpo(g) || gamerLimpo(GAMER_VAZIO);
+  const [faixa, forte] = CORES_GAMER[x.cor] || CORES_GAMER.ouro;
+  const ini = String(nome || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  return (
+    <View style={cg.card}>
+      <View style={[cg.faixa, { backgroundColor: faixa }]} />
+      <View style={cg.topo}>
+        <View style={[cg.fotoBorda]}>
+          {foto ? (
+            <Image source={{ uri: foto }} style={cg.foto} />
+          ) : (
+            <View style={[cg.foto, { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }]}>
+              <Text style={{ color: forte, fontWeight: '900', fontSize: 30 }}>{ini}</Text>
+            </View>
+          )}
+          <View style={[cg.bolinha, { backgroundColor: online ? '#2FB463' : '#B7B1A6' }]} />
+        </View>
+        {x.emoji || x.status ? (
+          <View style={cg.balao}>
+            <Text style={cg.balaoTxt} numberOfLines={2}>{x.emoji ? `${x.emoji} ` : ''}{x.status}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}>
+        <Text style={cg.nome} numberOfLines={1}>{nome}</Text>
+        {usuario ? <Text style={cg.usuario} numberOfLines={1}>@{usuario}</Text> : null}
+        <View style={cg.selos}>
+          {x.estilo ? <Text style={[cg.selo, { color: forte, borderColor: forte }]}>{x.estilo}</Text> : null}
+          {x.plataformas.map((p) => (
+            <View key={p} style={[cg.seloIcone, { borderColor: faixa }]} accessibilityLabel={p}>
+              <Ionicons name={ICONE_PLAT[p] || 'game-controller-outline'} size={14} color={forte} />
+            </View>
+          ))}
+          {x.procuraTime ? <Text style={[cg.selo, { color: '#2F9E5B', borderColor: '#2F9E5B' }]}>Procurando time</Text> : null}
+        </View>
+        {x.sobre ? (
+          <View style={cg.bloco}>
+            <Text style={cg.blocoTit}>Sobre mim</Text>
+            <Text style={cg.txt}>{x.sobre}</Text>
+          </View>
+        ) : null}
+        {naVoz ? (
+          <View style={cg.bloco}>
+            <Text style={cg.blocoTit}>Na voz</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="volume-high" size={16} color="#2FB463" />
+              <Text style={[cg.txt, { fontWeight: '800', marginLeft: 6 }]} numberOfLines={1}>{naVoz}</Text>
+            </View>
+          </View>
+        ) : null}
+        {!compacto && x.jogos.length ? (
+          <View style={cg.bloco}>
+            <Text style={cg.blocoTit}>Jogos</Text>
+            {x.jogos.map((j) => (
+              <Text key={j.nome} style={cg.txt} numberOfLines={1}>🎮 <Text style={{ fontWeight: '800' }}>{j.nome}</Text>{j.nick ? ` · ${j.nick}` : ''}{j.rank ? ` · ${j.rank}` : ''}</Text>
+            ))}
+          </View>
+        ) : null}
+        {acoes || null}
+      </View>
+    </View>
+  );
+}
+
+// Visual do cartão (cor, emoji e frase do dia, sobre mim), com a prévia em cima.
+export function VisualGamer({ nome, usuario, foto }) {
+  const { state, dispatch } = useStore();
+  const g = { ...GAMER_VAZIO, ...(state.gamer || {}) };
+  const set = (patch) => dispatch({ type: 'SET_GAMER', gamer: patch });
+  return (
+    <View>
+      <CartaoGamer g={g} nome={nome} usuario={usuario} foto={foto} compacto />
+      <Text style={st.h}>Cor do cartão</Text>
+      <View style={st.wrap}>
+        {Object.entries(CORES_GAMER).map(([k, [f, forte]]) => (
+          <TouchableOpacity key={k} onPress={() => set({ cor: k })} style={[cg.corBola, { backgroundColor: f, borderColor: g.cor === k ? forte : 'transparent' }]} accessibilityLabel={`Cor ${k}`}>
+            {g.cor === k ? <Ionicons name="checkmark" size={16} color={forte} /> : null}
+          </TouchableOpacity>
+        ))}
+      </View>
+      <Text style={st.h}>Emoji e frase do dia</Text>
+      <View style={st.wrap}>
+        {EMOJIS_GAMER.map((e) => (
+          <TouchableOpacity key={e} onPress={() => set({ emoji: g.emoji === e ? '' : e })} style={[cg.emojiBtn, g.emoji === e && { borderColor: colors.primary, backgroundColor: '#FBF6EA' }]}>
+            <Text style={{ fontSize: 20 }}>{e}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <TextInput style={[st.input, { marginTop: 6 }]} value={g.status} onChangeText={(t) => set({ status: t.slice(0, 60) })} placeholder="Ex.: Subindo de elo hoje" placeholderTextColor={colors.muted} />
+      <Text style={st.h}>Sobre mim</Text>
+      <TextInput style={[st.input, { minHeight: 70, textAlignVertical: 'top' }]} multiline value={g.sobre} onChangeText={(t) => set({ sobre: t.slice(0, 190) })} placeholder="Conte quem você é como jogador" placeholderTextColor={colors.muted} />
+      <Text style={st.small}>{(g.sobre || '').length}/190</Text>
+    </View>
+  );
 }
 
 // Editor (Perfil › Perfil gamer).
@@ -49,8 +160,10 @@ export function GamerPanel({ navigate }) {
   const tirar = (i) => set({ jogos: g.jogos.filter((_, k) => k !== i) });
   const toggleP = (p) => set({ plataformas: g.plataformas.includes(p) ? g.plataformas.filter((x) => x !== p) : [...g.plataformas, p] });
 
+  const mp = state.myProfile || {};
   return (
     <View>
+      <VisualGamer nome={(state.user && state.user.name) || 'Você'} usuario={(mp.handle || '').replace(/^@/, '')} foto={mp.photo || null} />
       <Text style={st.h}>Seus jogos</Text>
       {g.jogos.map((j, i) => (
         <View key={j.nome} style={st.jogo}>
@@ -164,4 +277,25 @@ const st = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 12, marginTop: 14, borderWidth: 1, borderColor: '#E4E0FF' },
   tag: { color: '#2E8B57', fontWeight: '800', fontSize: 11.5 },
   linha: { color: colors.muted, marginBottom: 3 },
+});
+
+const cg = StyleSheet.create({
+  card: { backgroundColor: '#FFFFFF', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#EDE8DA' },
+  faixa: { height: 78 },
+  topo: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 14, marginTop: -44 },
+  fotoBorda: { width: 88, height: 88, borderRadius: 44, backgroundColor: '#fff', padding: 4 },
+  foto: { width: 80, height: 80, borderRadius: 40 },
+  bolinha: { position: 'absolute', right: 4, bottom: 6, width: 20, height: 20, borderRadius: 10, borderWidth: 4, borderColor: '#fff' },
+  balao: { flex: 1, marginLeft: 8, marginBottom: 30, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: '#EDE8DA', elevation: 2, shadowColor: '#8A6208', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  balaoTxt: { color: '#1B1B1F', fontSize: 13 },
+  nome: { color: '#1B1B1F', fontSize: 20, fontWeight: '900', marginTop: 6 },
+  usuario: { color: '#7A7468', fontSize: 13 },
+  selos: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 8 },
+  selo: { fontSize: 11.5, fontWeight: '800', borderWidth: 1.5, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, marginRight: 6, marginBottom: 6, overflow: 'hidden' },
+  seloIcone: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginRight: 6, marginBottom: 6, backgroundColor: '#fff' },
+  bloco: { backgroundColor: '#FBF8F1', borderRadius: 12, padding: 10, marginTop: 10 },
+  blocoTit: { color: '#7A7468', fontSize: 11.5, fontWeight: '800', marginBottom: 4 },
+  txt: { color: '#1B1B1F', fontSize: 13.5, marginBottom: 2 },
+  corBola: { width: 36, height: 36, borderRadius: 18, borderWidth: 3, marginRight: 8, marginBottom: 8, alignItems: 'center', justifyContent: 'center' },
+  emojiBtn: { width: 40, height: 40, borderRadius: 12, borderWidth: 1.5, borderColor: '#EDE8DA', alignItems: 'center', justifyContent: 'center', marginRight: 6, marginBottom: 6, backgroundColor: '#fff' },
 });

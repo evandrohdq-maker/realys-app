@@ -10,6 +10,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
 import { useArena, arenaPref, setArenaPref, arenaKick } from '../arena';
 import { memberByName } from '../people';
+import { api, serverOn } from '../api';
+import { CartaoGamer, GamerPanel } from './GamerProfile';
 
 const D = { text: '#1B1B1F', muted: '#7A7468', gold: '#A8843A', red: '#E5484D', line: '#EEE8D8', soft: '#F4F0E4', green: '#2FB463' };
 const ROLE_LABEL = { dono: 'Dono', mod: 'Moderador', membro: 'Membro' };
@@ -33,10 +35,55 @@ export default function ArenaUserSheet({ name, sv, me, myRole, onClose, onMentio
   useArena(); // redesenha quando as opções mudam
   const { state, dispatch } = useStore();
   const [note, setNote] = useState('');
+  const [perfil, setPerfil] = useState(null); // perfil do Realyz da pessoa (foto, @ e cartão gamer)
+  const [editando, setEditando] = useState(false);
+  const idDaPessoa = name && sv ? ((sv.members || []).find((x) => x.name === name) || {}).id : null;
   useEffect(() => {
     if (name) setNote(arenaPref(name).note || '');
+    setPerfil(null);
+    if (name && name !== me && idDaPessoa && serverOn()) api('GET', `/users/${idDaPessoa}`).then(setPerfil).catch(() => {});
   }, [name]);
   if (!name) return null;
+  const naVozDe = (n) => {
+    const c = sv && (sv.channels || []).find((x) => x.kind === 'voice' && (x.inVoice || []).includes(n));
+    return c ? `${c.name} · ${sv.name}` : null;
+  };
+  // Eu mesmo: meu cartão gamer e o botão de editar.
+  if (name === me) {
+    const mp = state.myProfile || {};
+    return (
+      <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+        <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' }} activeOpacity={1} onPress={onClose} />
+        <View style={st.sheet}>
+          <ScrollView style={{ maxHeight: 600 }} keyboardShouldPersistTaps="handled">
+            {editando ? (
+              <>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+                  <Text style={{ color: D.text, fontWeight: '900', fontSize: 17, flex: 1 }}>Editar perfil gamer</Text>
+                  <TouchableOpacity onPress={() => setEditando(false)} style={{ padding: 6 }} accessibilityLabel="Pronto"><Text style={{ color: D.gold, fontWeight: '800' }}>Pronto</Text></TouchableOpacity>
+                </View>
+                <GamerPanel />
+              </>
+            ) : (
+              <CartaoGamer
+                g={state.gamer}
+                nome={name}
+                usuario={(mp.handle || '').replace(/^@/, '')}
+                foto={mp.photo || null}
+                naVoz={naVozDe(name)}
+                acoes={
+                  <TouchableOpacity onPress={() => setEditando(true)} style={st.editarBtn} accessibilityLabel="Editar perfil gamer">
+                    <Ionicons name="pencil" size={16} color="#fff" />
+                    <Text style={{ color: '#fff', fontWeight: '800', marginLeft: 6 }}>Editar perfil gamer</Text>
+                  </TouchableOpacity>
+                }
+              />
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
+    );
+  }
   const pf = arenaPref(name);
   const mem = (sv && sv.members.find((x) => x.name === name)) || {};
   const person = memberByName(name); // perfil do Realyz, quando a pessoa tem
@@ -77,7 +124,17 @@ export default function ArenaUserSheet({ name, sv, me, myRole, onClose, onMentio
     <Modal visible transparent animationType="slide" onRequestClose={onClose}><KeyboardLift style={{ flex: 1 }}>
       <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' }} activeOpacity={1} onPress={onClose} />
       <View style={st.sheet}>
-        <ScrollView style={{ maxHeight: 540 }} keyboardShouldPersistTaps="handled">
+        <ScrollView style={{ maxHeight: 600 }} keyboardShouldPersistTaps="handled">
+          <View style={{ marginBottom: 10 }}>
+            <CartaoGamer
+              g={perfil && perfil.gamer}
+              nome={name}
+              usuario={perfil && perfil.username ? perfil.username : null}
+              foto={perfil && (perfil.avatar || perfil.photo) ? perfil.avatar || perfil.photo : null}
+              online={mem.status !== 'offline'}
+              naVoz={naVozDe(name)}
+            />
+          </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
             <View style={st.avatar}>
               <Text style={{ color: '#fff', fontWeight: '800', fontSize: 18 }}>{name.charAt(0)}</Text>
@@ -151,6 +208,7 @@ export default function ArenaUserSheet({ name, sv, me, myRole, onClose, onMentio
 }
 
 const st = StyleSheet.create({
+  editarBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#A8843A', borderRadius: 12, paddingVertical: 12, marginTop: 12 },
   sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, paddingBottom: 28 },
   avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: D.gold, alignItems: 'center', justifyContent: 'center' },
   volBox: { backgroundColor: D.soft, borderRadius: 14, padding: 12, marginBottom: 4 },

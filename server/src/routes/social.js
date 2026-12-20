@@ -112,6 +112,8 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
             plataformas: arr(d.gamer.plataformas).map((x) => String(x).slice(0, 20)).slice(0, 6),
             estilo: String(d.gamer.estilo || '').slice(0, 20), horarios: String(d.gamer.horarios || '').slice(0, 60),
             procuraTime: !!d.gamer.procuraTime, contratavel: !!d.gamer.contratavel,
+            cor: /^[a-z]{2,10}$/.test(String(d.gamer.cor || '')) ? d.gamer.cor : 'ouro',
+            emoji: String(d.gamer.emoji || '').slice(0, 8), status: String(d.gamer.status || '').slice(0, 60), sobre: String(d.gamer.sobre || '').slice(0, 190),
           }
         : null,
       mural: d.mural && Array.isArray(d.mural.items)
