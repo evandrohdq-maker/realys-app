@@ -24,6 +24,7 @@ import ArenaUserSheet from '../../components/ArenaUserSheet';
 import { CallPersonSheet, InviteSheet } from '../../components/ArenaCallInvite';
 import { useScreenShare, startScreenShare, stopScreenShare } from '../../screenShare';
 import { ScreenViewer } from '../../components/ScreenShareKit';
+import PalcoSala from '../../components/PalcoSala';
 import { useCamShare, startCam, stopCam } from '../../camShare';
 import { cfgPadrao, ehMod, cargoDe } from '../../salaPlanos';
 import { SalaConfig, SalaPainel, ModeracaoSheet, EntrarComId, SenhaSheet, tentaEntrar } from '../../components/SalaKit';
@@ -441,7 +442,21 @@ export default function ArenaScreen({ explore }) {
                   <Text style={[st.chanName, inIt && { color: D.online, fontWeight: '800' }]}>{c.name}</Text>
                   <Text style={st.chanCount}>{(c.inVoice || []).length ? `${(c.inVoice || []).length} na voz` : 'Entrar'}</Text>
                 </TouchableOpacity>
-                {(c.inVoice || []).map((n, k) => (
+                {/* Na chamada: o palco com os quadros de cada pessoa (como no Discord, em cores claras). */}
+                {inIt ? (
+                  <PalcoSala
+                    pessoas={c.inVoice || []}
+                    nomeSala={c.name}
+                    me={me}
+                    mic={mic}
+                    deaf={deaf}
+                    falando={(n) => (n === me ? mic : (c.inVoice || []).indexOf(n) % 2 === 0 && !deaf && !arenaPref(n).muted && !arenaPref(n).blocked)}
+                    telaDe={c.screen && c.screen !== me ? c.screen : null}
+                    onVerTela={(n) => setWatching({ by: n, demo: true })}
+                    onPessoa={openUser}
+                  />
+                ) : null}
+                {inIt ? null : (c.inVoice || []).map((n, k) => (
                   <TouchableOpacity key={n} style={st.voiceUser} onPress={() => openUser(n)} onLongPress={() => callUser(n)} activeOpacity={n === me ? 1 : 0.7} accessibilityLabel={n === me ? 'Você' : `Opções de ${n}. Segure para convidar para chamada`}>
                     <Avatar name={n} size={24} speaking={n !== me ? k % 2 === 0 && !deaf && !arenaPref(n).muted && !arenaPref(n).blocked : mic && inIt} />
                     <Text style={{ marginLeft: 8, color: D.text, flexShrink: 1 }} numberOfLines={1}>{n === me ? `${n} (você)` : n}</Text>
