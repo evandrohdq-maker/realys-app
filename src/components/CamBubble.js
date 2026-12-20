@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
 import Floating from './Floating';
 import { useCamShare, stopCam, flipCam } from '../camShare';
+import { useScreenShare, stopScreenShare } from '../screenShare';
 import { RTCView } from '../video';
 
 export default function CamBubble({ bottom = 160 }) {
@@ -31,6 +32,33 @@ export default function CamBubble({ bottom = 160 }) {
         </TouchableOpacity>
         <TouchableOpacity onPress={stopCam} style={[st.btn, { backgroundColor: '#E5484D' }]} hitSlop={6} accessibilityLabel="Desligar a câmera">
           <Ionicons name="videocam-off" size={14} color="#fff" />
+        </TouchableOpacity>
+      </View>
+    </Floating>
+  );
+}
+
+// Sua tela na sala: uma janelinha pequena para você ver o que a sala está vendo (como no Discord).
+// Segure e arraste para levar a outro canto. Botão para parar de mostrar a tela.
+export function TelaBubble({ bottom = 330 }) {
+  const share = useScreenShare();
+  if (!share) return null;
+  return (
+    <Floating place={{ right: 12, bottom }} style={[st.box, { width: 178, height: 112 }]}>
+      {RTCView && share.stream ? (
+        <RTCView streamURL={share.stream.toURL()} style={st.video} objectFit="contain" zOrder={2} />
+      ) : (
+        <View style={[st.video, { alignItems: 'center', justifyContent: 'center' }]}>
+          <Ionicons name="desktop-outline" size={26} color="#A8843A" />
+        </View>
+      )}
+      <View style={st.tag}>
+        <View style={[st.dot, (share.demo || share.paused) && { backgroundColor: '#E0A92B' }]} />
+        <Text style={st.tagText} numberOfLines={1}>{share.paused ? 'Tela pausada' : share.demo ? 'Sua tela · só você vê' : 'Sua tela · na sala'}</Text>
+      </View>
+      <View style={st.btns}>
+        <TouchableOpacity onPress={stopScreenShare} style={[st.btn, { backgroundColor: '#E5484D', width: 'auto', paddingHorizontal: 10 }]} hitSlop={6} accessibilityLabel="Parar de mostrar a tela">
+          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>Parar</Text>
         </TouchableOpacity>
       </View>
     </Floating>

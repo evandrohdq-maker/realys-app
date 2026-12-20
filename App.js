@@ -66,7 +66,7 @@ import AccountBlocked from './src/components/AccountBlocked';
 import LotusSOS from './src/components/LotusSOS';
 import SecurityEvents from './src/components/SecurityEvents';
 import DeskShell, { useDesktop } from './src/web/DeskShell';
-import CamBubble from './src/components/CamBubble';
+import CamBubble, { TelaBubble } from './src/components/CamBubble';
 import Landing from './src/web/Landing';
 import IntroApp from './src/components/IntroApp';
 import { getSavedUsers } from './src/accounts';
@@ -1023,6 +1023,8 @@ function Shell({ inviteTick }) {
       <ClipesFloat bottom={(desk ? 20 : tabH + 12) + (barraMusica ? MUSIC_BAR_H + 8 : 0)} />
       {/* Sua câmera na sala (Arena/Hub): janelinha pequena por cima de qualquer tela, até minimizada. */}
       <CamBubble bottom={160 + insets.bottom} />
+      {/* Sua tela na sala: janelinha para você ver o que está mostrando. */}
+      <TelaBubble bottom={330 + insets.bottom} />
       <Animated.View
         pointerEvents={rolando ? 'none' : 'box-none'}
         style={[

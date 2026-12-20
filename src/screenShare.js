@@ -106,7 +106,7 @@ export async function startScreenShare({ sala, label, para = [] }) {
   session = { id: s.id, pc, stream: screen, track, token: s.token, resource: loc ? new URL(loc, s.whip).toString() : null };
   // Quando a pessoa para pela notificação do Android, encerra aqui também.
   screen.getVideoTracks().forEach((t) => t.addEventListener && t.addEventListener('ended', () => stopScreenShare()));
-  share = { sala, label, demo: false, id: s.id, startedAt: Date.now(), paused: false, pausedBy: null };
+  share = { sala, label, demo: false, id: s.id, startedAt: Date.now(), paused: false, pausedBy: null, stream: screen };
   applyPause();
   return share;
 }

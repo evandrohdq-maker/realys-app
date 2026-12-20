@@ -23,12 +23,33 @@ const subs = new Set();
 const emit = () => subs.forEach((fn) => fn());
 export const camShare = () => cam;
 
+// Erro da câmera em linguagem simples (o navegador não mostra a pergunta de novo se já foi bloqueada).
+export function erroCamera(e) {
+  const n = (e && e.name) || '';
+  const web = typeof window !== 'undefined' && typeof document !== 'undefined';
+  if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError')
+    return web
+      ? 'O navegador está bloqueando a câmera para o Realyz. Clique no cadeado ao lado do endereço do site, em Câmera escolha Permitir, e tente de novo.'
+      : 'A câmera está bloqueada para o Realyz. Abra as configurações do celular › Apps › Realyz › Permissões › Câmera › Permitir, e tente de novo.';
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'Nenhuma câmera foi encontrada neste aparelho.';
+  if (n === 'NotReadableError' || n === 'TrackStartError') return 'A câmera está sendo usada por outro programa (por exemplo Discord, Zoom ou WhatsApp). Feche ele e tente de novo.';
+  return 'Não foi possível ligar a câmera. Tente de novo.';
+}
+
 async function openCam(front) {
   if (!RTC || !RTC.mediaDevices) throw new Error('Este aparelho não liberou a câmera para o Realyz.');
   try {
     return await RTC.mediaDevices.getUserMedia({ audio: false, video: { facingMode: front ? 'user' : 'environment', width: 640, height: 480, frameRate: 24 } });
   } catch (e) {
-    throw new Error('Você não liberou a câmera. Libere nas permissões e tente de novo.');
+    // Algumas câmeras de computador não aceitam o tamanho pedido: tenta do jeito mais simples.
+    if (!/NotAllowed|Security|PermissionDenied/.test((e && e.name) || '')) {
+      try {
+        return await RTC.mediaDevices.getUserMedia({ audio: false, video: true });
+      } catch (e2) {
+        throw new Error(erroCamera(e2));
+      }
+    }
+    throw new Error(erroCamera(e));
   }
 }
 
