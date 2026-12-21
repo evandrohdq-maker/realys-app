@@ -7,6 +7,7 @@ import { fail, newId, now, str, money, toReais } from '../http.js';
 import { tx } from '../db.js';
 import { moderateText } from '../moderacaoTexto.js';
 import { makeArtistaPacote, PACOTES_ARTISTA, ANUNCIO_MAX_SEG } from '../artistaPacote.js';
+import { makeMusicaPremium } from '../musicaPremium.js';
 
 // Estilos das músicas dos artistas (iguais a MUSIC_GENRES em src/music.js).
 const ESTILOS_MUSICA = ['Sertanejo', 'Funk', 'Pagode', 'Rap', 'Trap', 'Eletrônica', 'Remix', 'Pop', 'Rock', 'Country', 'Gospel', 'Black music', 'MPB', 'Forró', 'IA', 'Instrumental'];
@@ -187,6 +188,11 @@ export default function musicasRoutes(r, { db, cfg, wallet, hub, fiscal }) {
   }, { auth: false });
 
   // Pacote do artista: tabela, o meu, contratar e cancelar.
+  // ── Músicas Premium (sem propaganda e músicas guardadas no celular) ──
+  const premium = makeMusicaPremium({ db, wallet, fiscal });
+  r.get('/musicas/premium', ({ user }) => premium.view(user.id));
+  r.post('/musicas/premium/assinar', ({ user }) => premium.assinar(user.id));
+  r.post('/musicas/premium/cancelar', ({ user }) => premium.cancelar(user.id));
   r.get('/artistas/pacotes', () => ({ pacotes: Object.entries(PACOTES_ARTISTA).map(([id, p]) => ({ id, nome: p.nome, valor: p.cents / 100, itens: p.itens, boostHoras: p.boostHoras })), aviso: 'Publicar e vender músicas é grátis. O pacote é só para divulgação.' }), { auth: false });
   r.get('/artistas/eu/pacote', ({ user }) => ({ pacote: pacote.view(pacote.renovar(user.id) || null) }));
   r.post('/artistas/eu/pacote', ({ user, body, roles }) => {

@@ -168,44 +168,131 @@ export const togglePlaylistTrack = (pid, tid) =>
   set({ playlists: data.playlists.map((p) => (p.id !== pid ? p : { ...p, tracks: p.tracks.includes(tid) ? p.tracks.filter((x) => x !== tid) : [...p.tracks, tid] })) });
 
 // ---------- Plano Premium (sem propaganda) ----------
+// Com a conta ligada ao servidor, o plano vem de lá: "ate" é até quando está pago. O app guarda essa
+// data no celular para bloquear as músicas guardadas mesmo sem internet. Sem servidor (demonstração),
+// fica só no aparelho, como antes.
 const MONTH = 30 * 86400000;
-export const subscribePlan = () => set({ plan: { since: Date.now() } });
-export const cancelPlan = () => set({ plan: null });
+const HORA = 3600000;
+function guardarPlano(v) {
+  if (!v) return;
+  set({
+    plan: v.ativo || v.ate ? { since: (data.plan && data.plan.since) || Date.now(), ate: v.ate, gratisAte: v.gratisAte, renova: !!v.renova, ativo: !!v.ativo, status: v.status, servidor: true } : null,
+    lastOnline: Date.now(),
+    // Diferença entre o relógio do celular e o do servidor (para ninguém atrasar o relógio e ganhar dias).
+    relogioDif: v.agora ? Date.now() - v.agora : 0,
+    relogioMax: Math.max(data.relogioMax || 0, Date.now()),
+  });
+}
+// Confere o plano no servidor (ao abrir as Músicas com internet). Sem internet: fica o que está guardado.
+export async function syncPlan() {
+  if (!serverOn()) return;
+  const v = await api('GET', '/musicas/premium');
+  guardarPlano(v);
+  return v;
+}
+export async function subscribePlan() {
+  if (serverOn()) return guardarPlano(await api('POST', '/musicas/premium/assinar'));
+  set({ plan: { since: Date.now() } });
+}
+export async function cancelPlan() {
+  if (serverOn() && data.plan && data.plan.servidor) return guardarPlano(await api('POST', '/musicas/premium/cancelar'));
+  set({ plan: null });
+}
 export function planInfo(at = Date.now()) {
-  if (!data.plan) return { on: false };
-  const freeUntil = data.plan.since + MUSIC_PLAN_FREE_MONTHS * MONTH;
+  const p = data.plan;
+  if (!p) return { on: false };
+  if (p.servidor) {
+    const agoraServ = at - (data.relogioDif || 0);
+    const on = p.status !== 'atrasado' && !!p.ate && agoraServ < p.ate;
+    return { on, free: !!(p.gratisAte && agoraServ < p.gratisAte), freeUntil: p.gratisAte, ate: p.ate, renova: p.renova, status: p.status, vencido: !on };
+  }
+  const freeUntil = p.since + MUSIC_PLAN_FREE_MONTHS * MONTH;
   return { on: true, free: at < freeUntil, freeUntil };
 }
 
-// ---------- Ouvir offline (pacote especial do Premium) ----------
-// Diferente da compra: a comprada é do cliente para sempre (pode baixar). A offline fica guardada
-// protegida dentro do Realyz, só toca no app e só enquanto o Premium estiver pago. Cancelou ou
-// parou de pagar: as offline ficam bloqueadas (voltam ao assinar de novo). Para conferir o plano,
-// o app precisa entrar na internet pelo menos 1 vez a cada 30 dias. Os plays offline contam para
-// o artista e sobem quando a internet volta.
-// Na demonstração só marca as músicas; os áudios de verdade são baixados quando estiverem no servidor.
+// ---------- Músicas guardadas no celular (pacote especial do Premium) ----------
+// Diferente da compra: a comprada é do cliente para sempre (pode baixar). A guardada fica num arquivo
+// dentro do app (não vai para a galeria nem para os downloads), baixada UMA vez só: depois toca do
+// próprio celular, sem baixar de novo. Só toca no app e só enquanto o Premium estiver pago.
+// Bloqueia quando: o plano venceu (não pagou ou cancelou e o mês acabou), o app ficou mais de 30 dias
+// sem entrar na internet para conferir o plano, ou o relógio do celular foi atrasado.
+// Os arquivos continuam no celular bloqueados: assinou de novo, voltam a tocar sem baixar outra vez.
 export const OFFLINE_CHECK_DAYS = 30;
-export const markOnline = () => set({ lastOnline: Date.now() });
+// Só marca "conferido" quando o servidor respondeu (ver syncPlan); na demonstração, ao abrir.
+export const markOnline = () => {
+  if (serverOn()) syncPlan().catch(() => {});
+  else set({ lastOnline: Date.now(), relogioMax: Math.max(data.relogioMax || 0, Date.now()) });
+};
 export function offlineInfo(at = Date.now()) {
   const saved = data.offline || {};
   const count = Object.keys(saved).filter((id) => trackById(id)).length;
-  if (!planInfo(at).on) return { allowed: false, reason: 'plano', count };
+  const plano = planInfo(at);
+  if (!plano.on) return { allowed: false, reason: data.plan && data.plan.servidor ? 'vencido' : 'plano', count };
+  if (data.relogioMax && at < data.relogioMax - 2 * HORA) return { allowed: false, reason: 'relogio', count };
   if (data.lastOnline && at - data.lastOnline > OFFLINE_CHECK_DAYS * 86400000) return { allowed: false, reason: 'internet', count };
   return { allowed: true, count };
 }
 export const isOffline = (id) => !!(data.offline || {})[id];
+// Arquivo guardado da música (só no celular; no site fica só marcada e toca pela internet).
+const guardadoDe = (id) => {
+  const v = (data.offline || {})[id];
+  return v && typeof v === 'object' ? v.uri || null : null;
+};
+const PASTA = () => {
+  const FS = require('expo-file-system/legacy');
+  return (FS.documentDirectory || '') + 'musicas-guardadas/';
+};
+const guardando = new Set();
+async function guardarArquivo(t) {
+  if (Platform.OS === 'web' || !t || !t.url || !/^https?:/.test(t.url) || guardadoDe(t.id) || guardando.has(t.id)) return;
+  guardando.add(t.id);
+  try {
+    const FS = require('expo-file-system/legacy');
+    await FS.makeDirectoryAsync(PASTA(), { intermediates: true }).catch(() => {});
+    const destino = PASTA() + String(t.id).replace(/[^\w-]/g, '_') + '.audio';
+    const pronto = await FS.getInfoAsync(destino).catch(() => null);
+    const r = pronto && pronto.exists && pronto.size > 0 ? { status: 200, uri: destino } : await FS.downloadAsync(t.url, destino);
+    if (r && r.status >= 200 && r.status < 300 && isOffline(t.id)) {
+      set({ offline: { ...(data.offline || {}), [t.id]: { em: Date.now(), uri: r.uri } } });
+    } else FS.deleteAsync(destino, { idempotent: true }).catch(() => {});
+  } catch (e) {
+    // Sem internet agora: fica marcada e baixa na próxima vez que abrir com internet.
+  } finally {
+    guardando.delete(t.id);
+  }
+}
+function apagarArquivo(id) {
+  const uri = guardadoDe(id);
+  if (uri && Platform.OS !== 'web') require('expo-file-system/legacy').deleteAsync(uri, { idempotent: true }).catch(() => {});
+}
+// Marcadas que ainda não têm o arquivo (ex.: guardou sem internet): baixa agora, uma de cada vez.
+export async function completarGuardadas() {
+  if (Platform.OS === 'web' || !offlineInfo().allowed) return;
+  for (const id of Object.keys(data.offline || {})) {
+    const t = trackById(id);
+    if (t && !guardadoDe(id)) await guardarArquivo(t);
+  }
+}
 export function toggleOffline(id) {
   const saved = { ...(data.offline || {}) };
-  if (saved[id]) delete saved[id];
-  else if (planInfo().on) saved[id] = Date.now();
+  if (saved[id]) {
+    apagarArquivo(id);
+    delete saved[id];
+    set({ offline: saved });
+    return;
+  }
+  if (!planInfo().on) return;
+  saved[id] = { em: Date.now(), uri: null };
   set({ offline: saved });
+  guardarArquivo(trackById(id));
 }
-// Salva a playlist inteira para ouvir offline.
+// Guarda a playlist inteira no celular.
 export function savePlaylistOffline(pl) {
   if (!planInfo().on) return;
   const saved = { ...(data.offline || {}) };
-  pl.tracks.forEach((id) => (saved[id] = saved[id] || Date.now()));
+  pl.tracks.forEach((id) => (saved[id] = saved[id] || { em: Date.now(), uri: null }));
   set({ offline: saved });
+  completarGuardadas();
 }
 export const offlineTracks = () => Object.keys(data.offline || {}).map(trackById).filter(Boolean);
 
@@ -464,7 +551,11 @@ export function nextTrack(current) {
 const baixadas = new Map(); // id → endereço local (arquivo no cache ou blob no site)
 const baixando = new Set();
 function jaBaixada(t) {
-  return (t && baixadas.get(t.id)) || null;
+  if (!t) return null;
+  // Guardada no celular e o Premium em dia: toca do próprio celular (sem baixar de novo).
+  const g = guardadoDe(t.id);
+  if (g && offlineInfo().allowed) return g;
+  return baixadas.get(t.id) || null;
 }
 // As próximas n da fila, sem tocar nada (a mesma ordem do nextTrack).
 function proximasDa(current, n) {
@@ -504,6 +595,7 @@ function meiaHoraDepois(atual) {
 const nomeArquivo = (id) => 'proxima-' + String(id).replace(/[^\w-]/g, '_') + '.audio';
 async function baixar(t) {
   if (!t || !t.url || !/^https?:/.test(t.url) || baixadas.has(t.id) || baixando.has(t.id)) return;
+  if (guardadoDe(t.id) && offlineInfo().allowed) return; // já está guardada no celular
   baixando.add(t.id);
   try {
     if (Platform.OS === 'web') {

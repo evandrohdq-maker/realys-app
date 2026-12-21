@@ -2677,6 +2677,16 @@ const MIGRATIONS = [
     created_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, licitacao_id)
   );`,
+  // Músicas Premium (sem propaganda e músicas guardadas no celular): os primeiros meses grátis e depois
+  // mensal pela carteira. ate = até quando vale; o app guarda essa data para bloquear as guardadas.
+  `CREATE TABLE IF NOT EXISTS musica_premium (
+    user_id TEXT PRIMARY KEY,
+    gratis_ate INTEGER NOT NULL,
+    ate INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'ok' CHECK (status IN ('ok','atrasado','cancelado')),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );`,
 ];
 
 export function openDb(file) {

@@ -47,7 +47,7 @@ async function urlDoComercial() {
 }
 import {
   useMusic, allTracks, trackById, publishTrack, publishServerTrack, removeTrack, registerSale, createPlaylist, removePlaylist, togglePlaylistTrack,
-  subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
+  subscribePlan, cancelPlan, planInfo, playTrack, startTrack, setAdHook, setOwnedTracks, offlineInfo, completarGuardadas, isOffline, toggleOffline, savePlaylistOffline, offlineTracks, markOnline, OFFLINE_CHECK_DAYS, openArtist, artistasDaGaleria, artistGets, priceFor, MUSIC_FEE, MUSIC_ARTIST_MIN, MUSIC_ARTIST_SUGGESTED, MUSIC_PLAN_PRICE, MUSIC_PLAN_FREE_MONTHS, MUSIC_GENRES, ADS_EVERY, creditoLivre,
   nextTrack, prevTrack, lastTrack, buscarNaGaleria, estiloDoTermo, setPagePlayerOn, setPagePlayerMin, usePagePlayer,
 } from '../../../music';
 
@@ -184,14 +184,17 @@ export default function MusicTab() {
   // Compradas tocam sem propaganda (também nas playlists do ouvinte).
   useEffect(() => { setOwnedTracks(bought); }, [bought]);
   // Abriu as Músicas com internet: confere o plano (o offline vale por 30 dias sem conectar).
-  useEffect(() => { markOnline(); }, []);
+  useEffect(() => { markOnline(); setTimeout(() => completarGuardadas().catch(() => {}), 4000); }, []);
+  // Assinar e cancelar vão para o servidor (sem saldo na carteira, avisa).
+  const assinar = () => subscribePlan().catch((e) => Alert.alert('Premium', (e && e.message) || 'Não deu para assinar agora. Tente de novo.'));
+  const cancelar = () => cancelPlan().catch((e) => Alert.alert('Premium', (e && e.message) || 'Não deu para cancelar agora. Tente de novo.'));
   const off = offlineInfo();
   const offList = offlineTracks();
   // Offline é do Premium: sem o plano, convida a assinar.
   const askPremium = () =>
     Alert.alert('Ouvir offline é do Premium', `Com o Premium você guarda músicas e playlists no app para ouvir sem internet. ${MUSIC_PLAN_FREE_MONTHS} meses grátis, depois ${brl(MUSIC_PLAN_PRICE)} por mês.`, [
       { text: 'Agora não', style: 'cancel' },
-      { text: 'Começar grátis', onPress: subscribePlan },
+      { text: 'Começar grátis', onPress: assinar },
     ]);
   // Com esta tela aberta, a propaganda aparece aqui (também quando a música troca sozinha).
   useEffect(() => {
@@ -345,8 +348,8 @@ export default function MusicTab() {
           style={st.planBtn}
           onPress={() =>
             plan.on
-              ? Alert.alert('Cancelar o Premium?', 'As propagandas voltam entre as músicas.', [{ text: 'Manter', style: 'cancel' }, { text: 'Cancelar plano', style: 'destructive', onPress: cancelPlan }])
-              : Alert.alert('Premium sem propaganda', `Os ${MUSIC_PLAN_FREE_MONTHS} primeiros meses são gratuitos. Depois, ${brl(MUSIC_PLAN_PRICE)} por mês, e dá para cancelar quando quiser.`, [{ text: 'Agora não', style: 'cancel' }, { text: 'Começar grátis', onPress: subscribePlan }])
+              ? Alert.alert('Cancelar o Premium?', 'As propagandas voltam entre as músicas.', [{ text: 'Manter', style: 'cancel' }, { text: 'Cancelar plano', style: 'destructive', onPress: cancelar }])
+              : Alert.alert('Premium sem propaganda', `Os ${MUSIC_PLAN_FREE_MONTHS} primeiros meses são gratuitos. Depois, ${brl(MUSIC_PLAN_PRICE)} por mês, e dá para cancelar quando quiser.`, [{ text: 'Agora não', style: 'cancel' }, { text: 'Começar grátis', onPress: assinar }])
           }
           accessibilityLabel={plan.on ? 'Cancelar o plano Premium' : 'Assinar o Premium com 3 meses grátis'}
         >
@@ -522,14 +525,16 @@ export default function MusicTab() {
       {seg === 'offline' ? (
         <>
           {plan.on && off.allowed ? (
-            <Text style={st.note}>Guardadas no app para ouvir sem internet, enquanto o Premium estiver ativo. Abra o app com internet pelo menos 1 vez a cada {OFFLINE_CHECK_DAYS} dias.</Text>
+            <Text style={st.note}>Guardadas no seu celular: tocam sem internet e sem baixar de novo, enquanto o Premium estiver pago{plan.ate ? ` (até ${new Date(plan.ate).toLocaleDateString('pt-BR')})` : ''}. Abra o app com internet pelo menos 1 vez a cada {OFFLINE_CHECK_DAYS} dias para conferir o plano.</Text>
           ) : (
             <TouchableOpacity style={st.offLock} onPress={plan.on ? undefined : askPremium} activeOpacity={0.85}>
               <Ionicons name="lock-closed-outline" size={18} color={colors.text} />
               <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13, flex: 1, marginLeft: 8 }}>
                 {!plan.on
-                  ? offList.length ? 'Suas músicas offline estão bloqueadas. Assine o Premium de novo para voltar a ouvir sem internet.' : 'Ouvir offline é do Premium. Toque para começar grátis.'
-                  : `Conecte à internet para conferir o seu plano e liberar as músicas offline.`}
+                  ? offList.length ? 'Suas músicas guardadas estão bloqueadas porque o Premium não está pago. Assine de novo e elas voltam a tocar, sem precisar baixar outra vez.' : 'Guardar músicas no celular é do Premium. Toque para começar grátis.'
+                  : off.reason === 'relogio'
+                  ? 'O relógio do celular está atrasado. Acerte a data e a hora para liberar as músicas guardadas.'
+                  : `Conecte à internet para conferir o seu plano e liberar as músicas guardadas (o app confere pelo menos 1 vez a cada ${OFFLINE_CHECK_DAYS} dias).`}
               </Text>
             </TouchableOpacity>
           )}
@@ -605,7 +610,7 @@ export default function MusicTab() {
               <Ionicons name="star" size={46} color="#F5C542" style={{ marginVertical: 10 }} />
               <Text style={{ color: '#F5C542', fontWeight: '900', fontSize: 22, textAlign: 'center' }}>Realyz Premium</Text>
               <Text style={{ color: '#fff', fontSize: 14, textAlign: 'center', marginTop: 6 }}>Som sem corte. Offline, no carro, no paredão e na TV.</Text>
-              <TouchableOpacity style={{ marginTop: 16, backgroundColor: '#F5C542', borderRadius: 14, paddingVertical: 12, alignSelf: 'stretch', alignItems: 'center' }} onPress={() => { subscribePlan(); fimDoAnuncio(); }}>
+              <TouchableOpacity style={{ marginTop: 16, backgroundColor: '#F5C542', borderRadius: 14, paddingVertical: 12, alignSelf: 'stretch', alignItems: 'center' }} onPress={() => { assinar(); fimDoAnuncio(); }}>
                 <Text numberOfLines={1} style={{ color: '#0B0D1A', fontWeight: '900', fontSize: 14 }}>Assine já</Text>
               </TouchableOpacity>
               {/* Sem botão de pular: o comercial do Premium é obrigatório para quem ouve grátis. */}
@@ -618,7 +623,7 @@ export default function MusicTab() {
             <Text style={{ color: colors.text, fontWeight: '800', fontSize: 17, textAlign: 'center' }}>Sua marca toca aqui</Text>
             <Text style={{ color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 4 }}>Anuncie entre as músicas do Realyz e fale com quem está ouvindo agora.</Text>
             <Text style={{ color: colors.text, fontWeight: '800', marginTop: 14 }}>Sua música começa em {left} s</Text>
-            <TouchableOpacity style={[st.planBtn, { marginTop: 12 }]} onPress={() => { subscribePlan(); setLeft(0); }}>
+            <TouchableOpacity style={[st.planBtn, { marginTop: 12 }]} onPress={() => { assinar(); setLeft(0); }}>
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.text, fontWeight: '800', fontSize: 12.5 }}>Tirar as propagandas · {MUSIC_PLAN_FREE_MONTHS} meses grátis</Text>
             </TouchableOpacity>
           </View>

@@ -7,7 +7,7 @@
 //  - Meus orçamentos: resultado, taxa e nota de serviço do escolhido.
 //  - Órgão: a escola, a prefeitura ou o caixa escolar cadastra o CNPJ, publica o pedido, escolhe e baixa a
 //    consolidação da pesquisa de preços em PDF.
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { View, StyleSheet, Share, TouchableOpacity, Modal, ScrollView, Alert, Linking, ActivityIndicator, Platform, Image } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
@@ -253,10 +253,12 @@ const useCarregar = (fn, deps = [], caminho = null) => {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState(null);
   const [busy, setBusy] = useState(true);
+  const chegou = useRef(false);
   const rodar = useCallback(() => {
     setBusy(true);
+    chegou.current = false;
     return fn()
-      .then((r) => (setDados(r), setErro(null)))
+      .then((r) => ((chegou.current = true), setDados(r), setErro(null)))
       .catch((e) => setErro(e))
       .finally(() => setBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -265,7 +267,8 @@ const useCarregar = (fn, deps = [], caminho = null) => {
     let vivo = true;
     if (caminho) {
       respostaGuardada(caminho)
-        .then((g) => vivo && g && setDados((d) => d || g))
+        // Trocou de cidade: mostra na hora a que já está guardada no aparelho (se ainda não chegou a nova).
+        .then((g) => vivo && g && !chegou.current && setDados(g))
         .catch(() => {});
     }
     rodar();
@@ -385,19 +388,45 @@ function CartaoMei({ mei, onContador }) {
 }
 
 // Menu de cidades: abre por cima da tela com as cidades que têm licitação aberta e quantas são,
-// com rolagem. Tocou numa cidade, aparecem as licitações dela.
+// com rolagem. Tocou numa cidade, ela fica marcada e aparece o botão Buscar, que mostra as licitações dela.
+// Pré-salvas: as licitações das cidades com mais abertas (e de "Todas") ficam guardadas no aparelho,
+// baixadas devagar por trás. Ao tocar numa cidade, a dela já começa a carregar antes do Buscar.
+const caminhoCidade = (id) => `/licitacoes?cidade=${id}`;
+const jaPedidas = new Set();
+function preCarregar(id) {
+  const c = caminhoCidade(id);
+  if (jaPedidas.has(c)) return;
+  jaPedidas.add(c);
+  api('GET', c).catch(() => jaPedidas.delete(c));
+}
+function preSalvar(lista) {
+  const top = [...(lista || [])].sort((a, b) => b.abertas - a.abertas).slice(0, 8).map((c) => c.ibge);
+  ['todas', ...top].forEach((id, i) => setTimeout(() => preCarregar(id), 400 * i));
+}
+
 function MenuCidades({ visivel, atual, onEscolher, onClose }) {
   const insets = useSafeAreaInsets();
   const [lista, setLista] = useState(null);
   const [q, setQ] = useState('');
+  const [marcada, setMarcada] = useState(null); // { id, nome }
   useEffect(() => {
-    if (visivel && !lista) api('GET', '/licitacoes/cidades?uf=RS').then(setLista).catch(() => setLista([]));
+    if (visivel) setMarcada(null);
+  }, [visivel]);
+  useEffect(() => {
+    if (!visivel) return;
+    if (!lista) respostaGuardada('/licitacoes/cidades?uf=RS').then((g) => g && setLista((l) => l || g)).catch(() => {});
+    api('GET', '/licitacoes/cidades?uf=RS')
+      .then((l) => {
+        setLista(l);
+        preSalvar(l);
+      })
+      .catch(() => setLista((x) => x || []));
   }, [visivel]);
   const total = (lista || []).reduce((n, c) => n + c.abertas, 0);
   const filtradas = (lista || []).filter((c) => !q || normalTxt(c.nome).includes(normalTxt(q)));
   const Linha = ({ id, nome, n }) => (
-    <TouchableOpacity onPress={() => onEscolher(id, nome)} style={[s.cidLinha, atual === id && { backgroundColor: colors.primarySoft || '#F6EEDC' }]}>
-      <Text style={[s.txt, { flex: 1 }, atual === id && { fontWeight: '800' }]}>{nome}</Text>
+    <TouchableOpacity onPress={() => (setMarcada({ id, nome }), preCarregar(id))} style={[s.cidLinha, (marcada ? marcada.id : atual) === id && { backgroundColor: colors.primarySoft || '#F6EEDC' }]}>
+      <Text style={[s.txt, { flex: 1 }, (marcada ? marcada.id : atual) === id && { fontWeight: '800' }]}>{nome}</Text>
       <Text style={s.cidQtd}>{n}</Text>
     </TouchableOpacity>
   );
@@ -418,6 +447,12 @@ function MenuCidades({ visivel, atual, onEscolher, onClose }) {
               {!filtradas.length ? <Text style={[s.mini, { padding: 12 }]}>{lista.length ? 'Nenhuma cidade com esse nome tem licitação aberta agora.' : 'Nenhuma licitação aberta lida ainda. O Realyz lê o portal do governo a cada 3 horas.'}</Text> : null}
             </ScrollView>
           )}
+          {marcada ? (
+            <TouchableOpacity onPress={() => onEscolher(marcada.id, marcada.nome)} style={s.buscarCid} accessibilityLabel={`Buscar as licitações de ${marcada.nome}`}>
+              <Ionicons name="search" size={18} color={colors.onPrimary} />
+              <Text numberOfLines={1} style={s.buscarCidT}>Buscar em {marcada.nome}</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -546,14 +581,18 @@ function CaixaInteresses({ irPlano }) {
 }
 
 function Abertas({ irPlano, onContador }) {
-  const [q, setQ] = useState('');
-  const [busca, setBusca] = useState('');
+  const busca = ''; // a busca por palavra saiu: o filtro é só a cidade
   const [editando, setEditando] = useState(false);
   const [cidade, setCidade] = useState(null); // { id: ibge | 'todas', nome }
   const [menu, setMenu] = useState(false);
   const params = [cidade ? `cidade=${cidade.id}` : '', busca ? `q=${encodeURIComponent(busca)}` : ''].filter(Boolean).join('&');
   const caminho = `/licitacoes${params ? `?${params}` : ''}`;
   const { dados, erro, busy, rodar } = useCarregar(() => api('GET', caminho), [caminho], caminho);
+  // Ao abrir Licitações, já deixa pré-salvas por trás as cidades com mais licitações abertas.
+  useEffect(() => {
+    const t = setTimeout(() => api('GET', '/licitacoes/cidades?uf=RS').then(preSalvar).catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  }, []);
   if (!dados && (busy || erro)) return <Exemplos tipo="abertas" erro={busy ? null : erro} onTentar={rodar} />;
   if (!dados) return null;
   if (editando) {
@@ -581,7 +620,6 @@ function Abertas({ irPlano, onContador }) {
         <Ionicons name="chevron-down" size={20} color={colors.primaryDark} />
       </TouchableOpacity>
       <MenuCidades visivel={menu} atual={cidade ? cidade.id : null} onClose={() => setMenu(false)} onEscolher={(id, nome) => (setCidade({ id, nome }), setMenu(false))} />
-      <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => setBusca(q.trim())} returnKeyType="search" placeholder="Buscar: pintura, limpeza, notebook…" placeholderTextColor={colors.muted} style={s.input} />
       <TouchableOpacity onPress={() => setEditando(true)} style={[s.faixa, { marginTop: 8 }]}>
         <Ionicons name="notifications-outline" size={18} color={colors.primaryDark} />
         <Text style={[s.txt, { flex: 1, marginLeft: 8 }]}>{minhas ? `Avisos de: ${minhas}` : 'Receba aviso quando sair licitação na sua cidade'}</Text>
@@ -1460,6 +1498,8 @@ const s = StyleSheet.create({
   seletor: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderWidth: 1.5, borderColor: colors.primary, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
   cidLinha: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: colors.border, borderRadius: 8 },
   cidQtd: { minWidth: 30, textAlign: 'center', color: colors.primaryDark, fontWeight: '800', backgroundColor: '#F6EEDC', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  buscarCid: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 48, borderRadius: 24, backgroundColor: colors.primary, marginTop: 12 },
+  buscarCidT: { color: colors.onPrimary, fontWeight: '800', fontSize: 15, marginLeft: 8 },
   botao: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 12, borderWidth: 1.5, borderColor: colors.primary },
   botaoTit: { color: colors.text, fontWeight: '800', fontSize: 15 },
   selo: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },

@@ -231,15 +231,24 @@ export function makeLicitacoes({ db, cfg = {}, wallet, hub, fiscal, buscar = bus
     if (!ibges.length) ibges = ['*'];
     const t = agora();
     const todo = ibges.includes('*');
-    const rows = todo
-      ? db.prepare('SELECT * FROM licitacoes WHERE encerramento > ? ORDER BY encerramento LIMIT 2000').all(t)
-      : db.prepare(`SELECT * FROM licitacoes WHERE encerramento > ? AND ibge IN (${ibges.map(() => '?').join(',')}) ORDER BY encerramento LIMIT 2000`).all(t, ...ibges);
+    const max = Math.min(Number(limite) || 60, 200);
+    const onde = todo ? 'encerramento > ?' : `encerramento > ? AND ibge IN (${ibges.map(() => '?').join(',')})`;
+    const args = todo ? [t] : [t, ...ibges];
     const termos = q ? normal(q).split(/\s+/).filter((w) => w.length >= 3) : [];
+    // Mais leve: para a contagem e o cartão do MEI basta o valor de cada uma; a lista completa só vem
+    // das que aparecem na tela (sem puxar 2000 licitações inteiras a cada busca).
+    const rows = db.prepare(`SELECT valor_cents FROM licitacoes WHERE ${onde} ORDER BY encerramento LIMIT 2000`).all(...args);
     const mei = dadosMei(userId, rows);
-    const itens = rows.filter((r) => (termos.length ? termos.every((w) => r.busca.includes(w)) : true)).slice(0, Math.min(Number(limite) || 60, 200)).map(view);
+    const lista = termos.length
+      ? db.prepare(`SELECT * FROM licitacoes WHERE ${onde} ORDER BY encerramento LIMIT 2000`).all(...args).filter((r) => termos.every((w) => r.busca.includes(w))).slice(0, max)
+      : db.prepare(`SELECT * FROM licitacoes WHERE ${onde} ORDER BY encerramento LIMIT ?`).all(...args, max);
+    const itens = lista.map(view);
     // Edital e link de envio da proposta só para quem assina (o prestador participa pelo Realyz).
-    if (!temPlano(userId)) for (const it of itens) { it.linkPncp = null; it.link = null; }
-    for (const it of itens) it.interesse = meuInteresse(userId, it.id);
+    if (!pago) for (const it of itens) { it.linkPncp = null; it.link = null; }
+    // Os "tenho interesse" da pessoa numa consulta só (não uma por licitação).
+    const ints = itens.length ? db.prepare(`SELECT licitacao_id, tipo FROM lic_interesses WHERE user_id = ? AND licitacao_id IN (${itens.map(() => '?').join(',')})`).all(userId, ...itens.map((i) => i.id)) : [];
+    const porId = new Map(ints.map((x) => [x.licitacao_id, x.tipo]));
+    for (const it of itens) it.interesse = porId.get(it.id) || null;
     return { plano: planoView(userId), prefs: p, itens, total: rows.length, filtro: todo ? 'todas' : ibges.length === 1 ? ibges[0] : 'minhas', documentos: pago ? DOCUMENTOS_BASICOS : null, atualizadoEm: ultimaLeitura, mei };
   }
 
