@@ -128,10 +128,10 @@ export default function ConhecaRealyz() {
       {/* Slides grandes sobre a galáxia; arrasta para o lado ou usa as setas. */}
       <View style={{ height: heroH }}>
         {boxW ? <Galaxia indice={i} width={boxW} height={heroH} /> : null}
-        {/* Escurece embaixo, atrás do texto (degradê feito com faixas). */}
+        {/* Escurece embaixo, atrás do texto (degradê preto feito com faixas), para a letra branca aparecer. */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
           {[0.1, 0.2, 0.32, 0.45, 0.58, 0.68].map((o, n) => (
-            <View key={n} style={{ height: heroH * 0.09, backgroundColor: `rgba(251,248,241,${o})` }} />
+            <View key={n} style={{ height: heroH * 0.09, backgroundColor: `rgba(4,5,10,${o})` }} />
           ))}
         </View>
         <ScrollView
@@ -155,13 +155,13 @@ export default function ConhecaRealyz() {
         <View style={st.topo} pointerEvents="box-none">
           <Text style={st.marca}>REALYZ</Text>
           <TouchableOpacity onPress={fechar} hitSlop={10} style={st.fechar} accessibilityLabel="Fechar a apresentação">
-            <Ionicons name="close" size={20} color={colors.muted} />
+            <Ionicons name="close" size={20} color="rgba(255,255,255,0.8)" />
           </TouchableOpacity>
         </View>
 
         <View style={st.controles} pointerEvents="box-none">
           <TouchableOpacity onPress={() => ir(i - 1)} disabled={i === 0} style={[st.seta, i === 0 && { opacity: 0.3 }]} accessibilityLabel="Slide anterior">
-            <Ionicons name="chevron-back" size={18} color={colors.text} />
+            <Ionicons name="chevron-back" size={18} color="#fff" />
           </TouchableOpacity>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             {SLIDES.map((s, n) => (
@@ -172,7 +172,7 @@ export default function ConhecaRealyz() {
           </View>
           {i < SLIDES.length - 1 ? (
             <TouchableOpacity onPress={() => ir(i + 1)} style={st.seta} accessibilityLabel="Próximo slide">
-              <Ionicons name="chevron-forward" size={18} color={colors.text} />
+              <Ionicons name="chevron-forward" size={18} color="#fff" />
             </TouchableOpacity>
           ) : (
             <TouchableOpacity onPress={fechar} style={st.entrar} accessibilityLabel="Começar a usar o Realyz">
@@ -227,22 +227,22 @@ export default function ConhecaRealyz() {
 
 const st = StyleSheet.create({
   mini: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, marginBottom: 6 },
-  miniAstro: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3E9FF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(227,194,111,0.5)' },
+  miniAstro: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#05060B', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(227,194,111,0.5)' },
   miniNucleo: { width: 10, height: 10, borderRadius: 5, backgroundColor: OURO },
   miniPlay: { width: 34, height: 34, borderRadius: 17, backgroundColor: OURO, alignItems: 'center', justifyContent: 'center' },
   miniT: { color: colors.text, fontWeight: '800', fontSize: 14 },
   miniS: { color: colors.muted, fontSize: 12, marginTop: 1 },
   box: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', marginTop: 10, marginBottom: 6 },
   topo: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 14 },
-  marca: { color: OURO_ESCURO, fontWeight: '900', fontSize: 13, letterSpacing: 4 },
+  marca: { color: OURO, fontWeight: '900', fontSize: 13, letterSpacing: 4 },
   fechar: { padding: 2 },
   pagina: { justifyContent: 'flex-end', paddingHorizontal: 22, paddingBottom: 66 },
-  kicker: { color: OURO_ESCURO, fontWeight: '800', fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' },
-  titulo: { color: colors.text, fontWeight: '900', fontSize: 26, lineHeight: 31, marginTop: 6 },
-  texto: { color: colors.text, fontSize: 14.5, lineHeight: 21, marginTop: 10 },
+  kicker: { color: OURO, fontWeight: '800', fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' },
+  titulo: { color: '#fff', fontWeight: '900', fontSize: 26, lineHeight: 31, marginTop: 6 },
+  texto: { color: 'rgba(255,255,255,0.85)', fontSize: 14.5, lineHeight: 21, marginTop: 10 },
   controles: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingBottom: 16 },
-  seta: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
-  ponto: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(20,18,14,0.2)', marginHorizontal: 4 },
+  seta: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
+  ponto: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.35)', marginHorizontal: 4 },
   pontoOn: { width: 22, backgroundColor: OURO },
   entrar: { backgroundColor: OURO, borderRadius: 18, paddingHorizontal: 16, height: 36, alignItems: 'center', justifyContent: 'center' },
   entrarT: { color: '#14120E', fontWeight: '900', fontSize: 13.5 },

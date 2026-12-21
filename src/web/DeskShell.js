@@ -13,6 +13,7 @@ import WalletScreen from '../screens/WalletScreen';
 import { DESK_MIN, RAIL_MIN, CONTENT_MAX, realWidth } from '../webFrame';
 import { DeskRadioPlayer } from '../components/RadioKit';
 import { medirAncora } from '../ancora';
+import BolinhaGalaxia from '../components/BolinhaGalaxia';
 
 // Avisa as janelas abertas (Modal no computador) para fecharem: a pessoa foi para outra área pelo menu.
 const deskNav = (fn) => (...args) => {
@@ -53,9 +54,7 @@ function MyStory({ onGo }) {
           {photo ? (
             <Image source={{ uri: photo }} style={st.myImg} />
           ) : (
-            <View style={[st.myImg, { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }]}>
-              <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 24 }}>{name.charAt(0).toUpperCase()}</Text>
-            </View>
+            <BolinhaGalaxia size={72} letra={name} fontSize={24} />
           )}
         </View>
       </TouchableOpacity>

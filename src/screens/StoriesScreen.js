@@ -16,6 +16,7 @@ import { useServerFeed, storyGroups, myServerStories } from '../serverSocial';
 import { openServerProfile } from '../components/ServerProfile';
 import { api } from '../api';
 import LinkCard from '../components/LinkCard';
+import BolinhaGalaxia from '../components/BolinhaGalaxia';
 import { medirAncora } from '../ancora';
 import { conectado } from '../serverShop';
 import { StoryViewer, StoryComposer } from './cliente/home/Stories';
@@ -199,9 +200,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
                   {myPhoto ? (
                     <Photo uri={myPhoto} style={{ width: avMeu, height: avMeu, borderRadius: avMeu / 2 }} fallback="🙂" />
                   ) : (
-                    <View style={{ width: avMeu, height: avMeu, borderRadius: avMeu / 2, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 22 }}>{userName.charAt(0).toUpperCase()}</Text>
-                    </View>
+                    <BolinhaGalaxia size={avMeu} letra={userName} fontSize={22} />
                   )}
                 </AnelRegistro>
               </View>
@@ -409,9 +408,7 @@ function FotoPerfil({ visible, photo, name, temStory, onClose, onStory, onAdd })
         {photo ? (
           <Photo uri={photo} style={{ width: S, height: S, borderRadius: S / 2, borderWidth: 3, borderColor: colors.gold }} fallback="🙂" />
         ) : (
-          <View style={{ width: S, height: S, borderRadius: S / 2, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 72 }}>{(name || '?').charAt(0).toUpperCase()}</Text>
-          </View>
+          <View style={{ borderRadius: S / 2, borderWidth: 3, borderColor: colors.gold }}><BolinhaGalaxia size={S - 6} letra={name} fontSize={72} /></View>
         )}
         <Text style={{ color: '#fff', fontWeight: '800', fontSize: 18, marginTop: 14 }}>{name}</Text>
         <View style={{ flexDirection: 'row', marginTop: 16 }}>

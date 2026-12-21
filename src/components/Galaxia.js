@@ -7,12 +7,13 @@ import { View, Animated, Easing, Platform, StyleSheet } from 'react-native';
 
 const NATIVO = Platform.OS !== 'web';
 
-// Tema claro (nada de fundo preto): fundo creme, nebulosa pastel, galáxia e estrelas coloridas.
+// Espaço de verdade: fundo preto (pedido do Evandro, por ser no espaço), nebulosas escuras e
+// galáxia e estrelas brilhando por cima.
 export const PALETAS = [
-  { braco: '#C99A2E', nucleo: '#FFFFFF', nebulosa: '#E3D2FF', fundo: '#FBF6EA', estrela: '#B8862B' },
-  { braco: '#1C9A93', nucleo: '#FFFFFF', nebulosa: '#C6ECEF', fundo: '#F1F8F7', estrela: '#1C7F86' },
-  { braco: '#7B4BD1', nucleo: '#FFFFFF', nebulosa: '#F4D6EA', fundo: '#F7F2FC', estrela: '#6A3FB8' },
-  { braco: '#D9467F', nucleo: '#FFFFFF', nebulosa: '#D6E0FF', fundo: '#FCF2F5', estrela: '#B83A6C' },
+  { braco: '#F2C766', nucleo: '#FFFFFF', nebulosa: '#3A2A6E', fundo: '#04050A', estrela: '#FFFFFF' },
+  { braco: '#4FE0D6', nucleo: '#FFFFFF', nebulosa: '#123E52', fundo: '#03070A', estrela: '#FFFFFF' },
+  { braco: '#B48CFF', nucleo: '#FFFFFF', nebulosa: '#3B1E66', fundo: '#05040B', estrela: '#FFFFFF' },
+  { braco: '#FF6FA8', nucleo: '#FFFFFF', nebulosa: '#1F2E6B', fundo: '#06040A', estrela: '#FFFFFF' },
 ];
 
 // Números "aleatórios" fixos (as estrelas ficam no mesmo lugar a cada abertura).
