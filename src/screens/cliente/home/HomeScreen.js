@@ -133,7 +133,7 @@ export function CommunityExtras({ top, explore, navigate }) {
   const [videoWith, setVideoWith] = useState(null);
   const [live, setLive] = useState(null); // { live, mine }
   const [liveFilter, setLiveFilter] = useState('todas');
-  const [streamSeg, setStreamSeg] = useState('radios'); // Stream: 'radios' ou 'tv'
+  const [streamSeg, setStreamSeg] = useState('musicas'); // Play abre em Músicas (primeiro botão); depois Rádios e TV online
 
   // Veio do menu ⋮, da busca ou da Lotus (ex.: Imóveis → Alugar)
   useEffect(() => {
@@ -143,6 +143,10 @@ export function CommunityExtras({ top, explore, navigate }) {
     if (explore.group) setEvGroup(explore.group);
     if (explore.stream) setStreamSeg(['tv', 'musicas'].includes(explore.stream) ? explore.stream : 'radios');
   }, [explore]);
+  // Tocar em Play abre sempre em Músicas (só vai direto para Rádios ou TV quando o atalho pede).
+  useEffect(() => {
+    if (top === 'stream' && !(explore && explore.stream)) setStreamSeg('musicas');
+  }, [top]);
 
   const openChat = (contact) => {
     if (!convs.find((c) => c.contactId === contact.id)) {

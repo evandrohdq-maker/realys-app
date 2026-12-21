@@ -30,9 +30,9 @@ import { tvById } from '../../../tv';
 import { trackById, playTrack } from '../../../music';
 
 const SEGS = [
+  { key: 'musicas', label: 'Músicas', icon: 'musical-notes-outline' },
   { key: 'radios', label: 'Rádios', icon: 'radio-outline' },
   { key: 'tv', label: 'TV online', icon: 'tv-outline' },
-  { key: 'musicas', label: 'Músicas', icon: 'musical-notes-outline' },
 ];
 const TV_EMOJIS = ['📺', '🎬', '📰', '⚽', '⛪', '🎵', '🤠', '🎓'];
 
