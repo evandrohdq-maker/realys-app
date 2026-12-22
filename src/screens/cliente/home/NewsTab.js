@@ -22,6 +22,7 @@ import { SearchBar, GlobalResults } from '../../../components/Search';
 import { bate } from '../../../textMatch';
 import { useTransit } from '../../../serverTransit';
 import { brl } from '../../../theme';
+import Brilho from '../../../components/Brilho';
 
 const fmt = (n) => n.toLocaleString('pt-BR');
 
@@ -229,7 +230,7 @@ function BusPanel({ navigate }) {
                 <Text style={styles.rowTitle} numberOfLines={1}>{l.code} · {l.name}</Text>
                 <Text style={styles.meta} numberOfLines={1}>{empresa(l.companyId)} · {brl(l.fare)}{l.accessible ? ' · ♿' : ''}{l.ac ? ' · ❄️' : ''}</Text>
               </View>
-              <TouchableOpacity onPress={() => go('municipal')} style={styles.busBtn} accessibilityLabel={`Ver onde está o ônibus da ${l.code} e pagar a passagem`}>
+              <TouchableOpacity onPress={() => go('municipal')} style={styles.busBtn} accessibilityLabel={`Ver onde está o ônibus da ${l.code} e pagar a passagem`}><Brilho radius={999} />
                 <Text style={styles.busBtnT}>Onde está · pagar</Text>
               </TouchableOpacity>
             </View>
@@ -240,7 +241,7 @@ function BusPanel({ navigate }) {
                 <Text style={styles.rowTitle} numberOfLines={1}>{t.from.split(' - ')[0]} → {t.to}</Text>
                 <Text style={styles.meta} numberOfLines={1}>{t.depart} · {empresa(t.companyId)} · {t.kind} · {t.seatsLeft} lugares</Text>
               </View>
-              <TouchableOpacity onPress={() => go(t.scope)} style={styles.busBtn} accessibilityLabel={`Comprar passagem para ${t.to}, ${brl(t.price)}`}>
+              <TouchableOpacity onPress={() => go(t.scope)} style={styles.busBtn} accessibilityLabel={`Comprar passagem para ${t.to}, ${brl(t.price)}`}><Brilho radius={999} />
                 <Text style={styles.busBtnT}>Passagem {brl(t.price)}</Text>
               </TouchableOpacity>
             </View>

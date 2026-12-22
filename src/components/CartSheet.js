@@ -21,6 +21,7 @@ import { isFoodStore } from '../data';
 import MusicCart, { musicCartCount } from './MusicCart';
 import { finalizarCompra, aPagar, conectado, carregarDescontoPrestador } from '../serverShop';
 import { api } from '../api';
+import Brilho from './Brilho';
 
 const NIGHT = '#0B1124';
 
@@ -175,7 +176,7 @@ export default function CartSheet({ onOrders }) {
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.payBtn} onPress={pay}>
+              <TouchableOpacity style={styles.payBtn} onPress={pay}><Brilho radius={14} />
                 <Ionicons name="shield-checkmark-outline" size={17} color={NIGHT} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.payText}>Pagar com saldo Realyz</Text>
               </TouchableOpacity>

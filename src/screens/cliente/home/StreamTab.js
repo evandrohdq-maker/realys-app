@@ -28,6 +28,7 @@ import { favList } from '../../../favorites';
 import { radioById } from '../../../radio';
 import { tvById } from '../../../tv';
 import { trackById, playTrack } from '../../../music';
+import Brilho from '../../../components/Brilho';
 
 const SEGS = [
   { key: 'musicas', label: 'Músicas', icon: 'musical-notes-outline' },
@@ -233,7 +234,7 @@ function TvList() {
             </TouchableOpacity>
             <FavHeart kind="tv" item={t} size={22} color={colors.muted} style={{ marginLeft: 8, padding: 4 }} />
             <EtiquetaBtn kind="tv" item={t} />
-            <View style={st.play}>
+            <View style={st.play}><Brilho radius={23} />
               <Ionicons name={playing ? 'stop' : 'play'} size={22} color="#fff" style={playing ? null : { marginLeft: 3 }} />
             </View>
           </TouchableOpacity>
@@ -269,7 +270,7 @@ function TvList() {
               </TouchableOpacity>
             ))}
           </View>
-          <TouchableOpacity style={st.saveBtn} onPress={save}>
+          <TouchableOpacity style={st.saveBtn} onPress={save}><Brilho radius={12} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.saveText}>Salvar canal</Text>
           </TouchableOpacity>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }}>
@@ -374,7 +375,7 @@ function TvStage({ on, first, onWatch }) {
         ) : (
           <TouchableOpacity style={st.screenMsg} activeOpacity={0.85} onPress={() => onWatch(ch)} accessibilityLabel={`Assistir ${ch.name}`}>
             {cover ? <Image source={cover} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" /> : null}
-            <View style={st.bigPlay}>
+            <View style={st.bigPlay}><Brilho radius={31} />
               <Ionicons name="play" size={30} color="#fff" style={{ marginLeft: 4 }} />
             </View>
             <Text style={st.screenMsgText}>Toque para assistir</Text>
@@ -424,7 +425,7 @@ function TvStage({ on, first, onWatch }) {
           <Text style={st.meta} numberOfLines={1}>{[stationCat('tv', ch).label, ch.city].filter(Boolean).join(' · ')}</Text>
         </View>
         <FavHeart kind="tv" item={ch} size={22} color={colors.muted} style={{ padding: 4 }} />
-        <TouchableOpacity onPress={() => onWatch(ch)} style={[st.play, on && { backgroundColor: '#E5484D' }]} accessibilityLabel={on ? `Fechar ${ch.name}` : `Assistir ${ch.name}`}>
+        <TouchableOpacity onPress={() => onWatch(ch)} style={[st.play, on && { backgroundColor: '#E5484D' }]} accessibilityLabel={on ? `Fechar ${ch.name}` : `Assistir ${ch.name}`}><Brilho radius={23} />
           <Ionicons name={on ? 'stop' : 'play'} size={22} color="#fff" style={on ? null : { marginLeft: 3 }} />
         </TouchableOpacity>
       </View>

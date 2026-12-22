@@ -9,6 +9,7 @@ import { fotoDoRosto } from '../serverAuth';
 import { useStore } from '../store';
 import { conectado } from '../serverShop';
 import { colors } from '../theme';
+import Brilho from './Brilho';
 
 export default function ConfirmarEmail() {
   const { state } = useStore();
@@ -98,7 +99,7 @@ export default function ConfirmarEmail() {
               <>
             <Text style={styles.txt}>Digite o código que chegou em {conta.email}.</Text>
             <TextInput value={codigo} onChangeText={(v) => setCodigo(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="Código de 6 números" placeholderTextColor={colors.muted} style={[styles.input, { letterSpacing: 4, textAlign: 'center' }]} />
-            <TouchableOpacity style={[styles.btn, busy && { opacity: 0.6 }]} onPress={confirmar} disabled={busy}>
+            <TouchableOpacity style={[styles.btn, busy && { opacity: 0.6 }]} onPress={confirmar} disabled={busy}><Brilho radius={12} />
               <Text style={styles.btnTxt}>{busy ? 'Conferindo…' : 'Confirmar'}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => enviar()} disabled={busy} style={{ alignItems: 'center', marginTop: 12 }}>

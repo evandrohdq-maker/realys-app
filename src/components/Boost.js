@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
 import { colors, brl, soft } from '../theme';
 import { POINT_SHOP, BOOST_TARGETS, activeBoost } from '../rewards';
+import Brilho from './Brilho';
 
 // Tempo que falta: "1 h 20 min".
 export function leftText(until) {
@@ -61,7 +62,7 @@ export function BoostOffers({ targets }) {
                 <Text style={styles.offerDesc}>{o.desc}</Text>
               </View>
               <View style={{ alignItems: 'flex-end', marginLeft: 6 }}>
-                <TouchableOpacity disabled={!canPts} onPress={() => buy(o, 'pontos')} style={[styles.ptsBtn, !canPts && { opacity: 0.4 }]} accessibilityLabel={`${o.title} por ${o.points} pontos`}>
+                <TouchableOpacity disabled={!canPts} onPress={() => buy(o, 'pontos')} style={[styles.ptsBtn, !canPts && { opacity: 0.4 }]} accessibilityLabel={`${o.title} por ${o.points} pontos`}><Brilho radius={10} />
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.ptsText}>{o.points} pts</Text>
                 </TouchableOpacity>
                 {o.money ? (

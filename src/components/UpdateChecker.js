@@ -13,6 +13,7 @@ import {
   openInstallPermission,
   onInstallStatus,
 } from '../updates';
+import Brilho from './Brilho';
 
 // Atualização ao abrir o app. No Android 12+ é automática: achou versão nova, baixa,
 // instala por cima sozinha, apaga o arquivo e o Realyz reabre atualizado.
@@ -167,7 +168,7 @@ export default function UpdateChecker({ manual = false, onDone }) {
               <TouchableOpacity style={[styles.btn, styles.btnGhost]} onPress={close}>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnGhostText}>Depois</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.btn, styles.btnMain, { flex: 1 }]} onPress={openInstallPermission}>
+              <TouchableOpacity style={[styles.btn, styles.btnMain, { flex: 1 }]} onPress={openInstallPermission}><Brilho radius={12} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnMainText}>Ativar</Text>
               </TouchableOpacity>
             </View>
@@ -176,12 +177,12 @@ export default function UpdateChecker({ manual = false, onDone }) {
               <TouchableOpacity style={[styles.btn, styles.btnGhost]} onPress={close}>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnGhostText}>Depois</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.btn, styles.btnMain, { flex: 1 }]} onPress={update}>
+              <TouchableOpacity style={[styles.btn, styles.btnMain, { flex: 1 }]} onPress={update}><Brilho radius={12} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnMainText}>Atualizar agora</Text>
               </TouchableOpacity>
             </View>
           ) : !['checking', 'downloading', 'auto'].includes(status) ? (
-            <TouchableOpacity style={[styles.btn, styles.btnMain, { marginTop: 16 }]} onPress={close}>
+            <TouchableOpacity style={[styles.btn, styles.btnMain, { marginTop: 16 }]} onPress={close}><Brilho radius={12} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnMainText}>Ok</Text>
             </TouchableOpacity>
           ) : null}

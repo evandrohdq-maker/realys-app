@@ -14,6 +14,7 @@ import {
   installFor, scoreOf, SCORE_TIERS, SCORE_BENEFITS, REVERSE_KINDS, OPEN_REQUESTS, sampleOffers, GROUP_BUYS, groupPrice,
   UNMET_SERVICES, UNMET_PRODUCTS, SUB_PLANS, subPrice, subPlan, LOTUS_NUDGES, ORIGINS, INTEL, INTEL_PLAN,
 } from '../engage';
+import Brilho from './Brilho';
 
 const go = (dispatch, to) => dispatch({ type: 'NAV_REQUEST', go: to });
 
@@ -61,7 +62,7 @@ export function InstallSuggest({ names, onGo, dark }) {
                 go(dispatch, { tab: 'servicos', service: rule.service });
               }}
               accessibilityLabel={`${rule.label} para ${name}`}
-            >
+            ><Brilho radius={10} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.installBtnText}>Pedir</Text>
             </TouchableOpacity>
           </Row>
@@ -188,7 +189,7 @@ export function ReversePost({ kinds = ['servico', 'produto'], title = 'Peça e r
         <TextInput style={[styles.input, { flex: 1, marginRight: 6 }]} placeholder="Prazo (ex.: amanhã)" placeholderTextColor={colors.muted} value={deadline} onChangeText={setDeadline} />
         <TextInput style={[styles.input, { flex: 1 }]} placeholder="Orçamento (opcional)" placeholderTextColor={colors.muted} value={budget} onChangeText={setBudget} keyboardType="numeric" />
       </Row>
-      <TouchableOpacity style={styles.mainBtn} onPress={post}>
+      <TouchableOpacity style={styles.mainBtn} onPress={post}><Brilho radius={12} />
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainBtnText}>Publicar pedido</Text>
       </TouchableOpacity>
 
@@ -219,7 +220,7 @@ export function ReversePost({ kinds = ['servico', 'produto'], title = 'Peça e r
                           { text: 'Aceitar', onPress: () => dispatch({ type: 'REVERSE_ACCEPT', id: r.id, index: i }) },
                         ])
                       }
-                    >
+                    ><Brilho radius={10} />
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.smallBtnText}>Aceitar</Text>
                     </TouchableOpacity>
                   ) : (
@@ -270,7 +271,7 @@ export function OpenRequests({ kind, service }) {
                     if (!(v > 0)) return Alert.alert('Coloque o preço', 'Digite o valor da sua proposta.');
                     dispatch({ type: 'REVERSE_SEND', id: r.id, price: v });
                   }}
-                >
+                ><Brilho radius={10} />
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.smallBtnText}>Enviar</Text>
                 </TouchableOpacity>
               </Row>
@@ -326,7 +327,7 @@ export function GroupBuys() {
                 </TouchableOpacity>
               </Row>
             ) : (
-              <TouchableOpacity style={[styles.mainBtn, { backgroundColor: colors.success }]} onPress={() => join(g.minEach)}>
+              <TouchableOpacity style={[styles.mainBtn, { backgroundColor: colors.success }]} onPress={() => join(g.minEach)}><Brilho radius={12} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainBtnText}>Entrar no grupo ({g.minEach} {g.unit}s)</Text>
               </TouchableOpacity>
             )}
@@ -355,7 +356,7 @@ export function UnmetServices() {
         </Row>
       ))}
       {!state.available ? (
-        <TouchableOpacity style={styles.mainBtn} onPress={() => dispatch({ type: 'TOGGLE_AVAILABLE' })}>
+        <TouchableOpacity style={styles.mainBtn} onPress={() => dispatch({ type: 'TOGGLE_AVAILABLE' })}><Brilho radius={12} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainBtnText}>Ligar o GPS e aparecer agora</Text>
         </TouchableOpacity>
       ) : (
@@ -378,7 +379,7 @@ export function UnmetProducts({ onAdd }) {
         </Row>
       ))}
       {onAdd ? (
-        <TouchableOpacity style={styles.mainBtn} onPress={onAdd}>
+        <TouchableOpacity style={styles.mainBtn} onPress={onAdd}><Brilho radius={12} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainBtnText}>Cadastrar esses produtos</Text>
         </TouchableOpacity>
       ) : null}
@@ -455,7 +456,7 @@ export function Subscriptions() {
                     { text: 'Assinar', onPress: () => dispatch({ type: 'SUB_START', planId: p.id }) },
                   ])
                 }
-              >
+              ><Brilho radius={10} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.smallBtnText}>Assinar</Text>
               </TouchableOpacity>
             )}
@@ -542,7 +543,7 @@ export function LotusNudges() {
                       <Ionicons name="close" size={16} color={colors.muted} />
                     </TouchableOpacity>
                   </Row>
-                  <TouchableOpacity style={[styles.smallBtn, { alignSelf: 'flex-start', marginTop: 6, marginLeft: 30 }]} onPress={() => open(x)}>
+                  <TouchableOpacity style={[styles.smallBtn, { alignSelf: 'flex-start', marginTop: 6, marginLeft: 30 }]} onPress={() => open(x)}><Brilho radius={10} />
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.smallBtnText}>{x.cta}</Text>
                   </TouchableOpacity>
                 </View>
@@ -611,7 +612,7 @@ export function IntelPanel() {
       ) : (
         <>
           <Text style={[styles.small, { marginTop: 8 }]}>🔒 Ranking completo, horários de pico do bairro, ticket médio da região, público e dicas da Lotus.</Text>
-          <TouchableOpacity style={[styles.mainBtn, { backgroundColor: colors.accent }]} onPress={subscribe}>
+          <TouchableOpacity style={[styles.mainBtn, { backgroundColor: colors.accent }]} onPress={subscribe}><Brilho radius={12} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainBtnText}>Liberar tudo · {brl(INTEL_PLAN.price)}/mês</Text>
           </TouchableOpacity>
         </>

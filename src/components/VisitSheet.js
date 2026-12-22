@@ -14,6 +14,7 @@ import { Photo, Input, Chip, Row } from './ui';
 import { visitFee, visitDiscount, splitFee, REALYS_FEE_PCT, VISIT_STATUS } from '../serviceVisits';
 import { pedirVisita, acaoVisita, carregarVisitas } from '../serverServices';
 import { RelatorioCliente } from './RelatorioServico';
+import Brilho from './Brilho';
 
 const WHEN = ['Assim que possível', 'Hoje à tarde', 'Amanhã de manhã', 'Neste fim de semana'];
 
@@ -95,7 +96,7 @@ export function VisitRequestSheet({ provider: p, visible, onClose, address = '',
               {discount ? <Line icon="pricetag-outline" color={colors.success} text={`${first} abate a taxa de visita no fechamento do serviço, se for contratado. O valor final é combinado entre vocês.`} /> : null}
             </View>
 
-            <TouchableOpacity style={styles.sendBtn} onPress={send}>
+            <TouchableOpacity style={styles.sendBtn} onPress={send}><Brilho radius={14} />
               <Ionicons name="shield-checkmark" size={16} color={colors.onPrimary} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.sendText}>Pagar {brl(fee)} e pedir visita</Text>
             </TouchableOpacity>

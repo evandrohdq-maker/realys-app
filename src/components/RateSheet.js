@@ -12,6 +12,7 @@ import { Photo } from './ui';
 import { RATE_TAGS, STAR_LABEL, orderTargets, callTargets } from '../ratings';
 import { pointsFor, POINTS_PER_RATING, POINTS_COMMENT_BONUS } from '../rewards';
 import { providerTarget } from './GiftSheet';
+import Brilho from './Brilho';
 
 const NIGHT = '#0B1124';
 const TYPE_LABEL = { loja: 'Loja', food: 'Restaurante', motoboy: 'Entrega', motorista: 'Motorista', prestador: 'Prestador' };
@@ -141,7 +142,7 @@ export default function RateSheet() {
                 Ganhe {POINTS_PER_RATING} pontos por nota e +{POINTS_COMMENT_BONUS} com comentário. Os pontos viram créditos com os parceiros do Realyz.
               </Text>
             </View>
-            <TouchableOpacity style={[styles.sendBtn, !any && { opacity: 0.5 }]} onPress={send}>
+            <TouchableOpacity style={[styles.sendBtn, !any && { opacity: 0.5 }]} onPress={send}><Brilho radius={14} />
               <Ionicons name="send" size={16} color={NIGHT} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.sendText}>Enviar avaliação{any ? ` · +${pointsFor(targets.map((t) => val(t.key)))} pontos` : ''}</Text>
             </TouchableOpacity>

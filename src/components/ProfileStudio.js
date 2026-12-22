@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
 import { colors, soft } from '../theme';
 import { Photo } from './ui';
+import Brilho from './Brilho';
 
 // ---------- Ícone futurista: núcleo com brilho, anel e um ponto em órbita ----------
 export function FutureIcon({ name, size = 46, color = colors.primary, glow = colors.gold, active, spin }) {
@@ -179,7 +180,7 @@ export function ProfileEditor({ visible, onClose }) {
             <Ionicons name="close" size={20} color={colors.text} />
           </TouchableOpacity>
           <Text style={styles.modalTitle}>Editar perfil</Text>
-          <TouchableOpacity onPress={save} style={styles.saveBtn} accessibilityLabel="Salvar perfil">
+          <TouchableOpacity onPress={save} style={styles.saveBtn} accessibilityLabel="Salvar perfil"><Brilho radius={19} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '800' }}>Salvar</Text>
           </TouchableOpacity>
         </View>
@@ -370,7 +371,7 @@ function CreationComposer({ visible, kind, onClose }) {
             <Ionicons name="close" size={20} color={colors.text} />
           </TouchableOpacity>
           <Text style={styles.modalTitle}>Nova {k.label.toLowerCase()}</Text>
-          <TouchableOpacity onPress={save} style={styles.saveBtn} accessibilityLabel="Publicar">
+          <TouchableOpacity onPress={save} style={styles.saveBtn} accessibilityLabel="Publicar"><Brilho radius={19} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '800' }}>Publicar</Text>
           </TouchableOpacity>
         </View>

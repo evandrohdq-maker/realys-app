@@ -10,6 +10,7 @@ import { Text, TextInput } from '../responsive';
 import { KeyboardLift } from '../keyboard';
 import { useStore } from '../store';
 import { colors } from '../theme';
+import Brilho from './Brilho';
 
 const soDigitos = (t, n = 8) => String(t || '').replace(/\D/g, '').slice(0, n);
 export const cepComHifen = (d) => (d && d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d || '');
@@ -107,10 +108,10 @@ function FormEndereco({ inicial, onSalvar, onCancelar }) {
       <Text style={st.label}>Celular com DDD (para a transportadora)</Text>
       <TextInput style={st.input} value={e.telefone} onChangeText={(t) => set('telefone')(t.replace(/[^\d() -]/g, '').slice(0, 16))} placeholder="(54) 99999-9999" placeholderTextColor={colors.muted} keyboardType="phone-pad" />
       <View style={{ flexDirection: 'row', marginTop: 18 }}>
-        <TouchableOpacity onPress={onCancelar} style={[st.btn, st.btnLine]}>
+        <TouchableOpacity onPress={onCancelar} style={[st.btn, st.btnLine]}><Brilho radius={14} />
           <Text style={[st.btnT, { color: colors.text }]}>Cancelar</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={salvar} style={[st.btn, { marginLeft: 8, flex: 1.4 }]} accessibilityLabel="Salvar endereço">
+        <TouchableOpacity onPress={salvar} style={[st.btn, { marginLeft: 8, flex: 1.4 }]} accessibilityLabel="Salvar endereço"><Brilho radius={14} />
           <Text style={st.btnT}>Salvar endereço</Text>
         </TouchableOpacity>
       </View>

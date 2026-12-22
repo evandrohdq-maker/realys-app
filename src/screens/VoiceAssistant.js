@@ -41,6 +41,7 @@ import { askRealys, looksLikeRealysQuestion } from '../lm/realysKnowledge';
 import { openAction, isServerProfile, isPartyQuery, hasPartyCue, partyReply, findProfile, pickOption, openReply, askReply, toResult } from '../voiceIntents';
 import { withSystemDialog, systemDialogOpen } from '../systemDialog';
 import { onDeviceOptions, noteVoiceError, isNetError, worksOffline } from '../offlineVoice';
+import Brilho from '../components/Brilho';
 
 // Sugestões que aparecem antes da primeira fala.
 const EXAMPLES = [
@@ -1619,7 +1620,7 @@ export default function VoiceAssistant({ visible, onClose, initialCommand, wakeL
           {compact ? paused && phase !== 'speaking' ? (
             <View style={styles.pauseRow}>
               <Text style={styles.pauseHint}>Diga "continua" ou faça outro pedido sobre o mesmo assunto</Text>
-              <TouchableOpacity onPress={() => resume(false)} style={styles.pauseBtn} accessibilityLabel="Continuar a fala da Lotus">
+              <TouchableOpacity onPress={() => resume(false)} style={styles.pauseBtn} accessibilityLabel="Continuar a fala da Lotus"><Brilho radius={14} />
                 <Ionicons name="play" size={14} color={colors.onPrimary} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.pauseBtnText}>Continuar</Text>
               </TouchableOpacity>
@@ -1660,7 +1661,7 @@ export default function VoiceAssistant({ visible, onClose, initialCommand, wakeL
           {!compact ? paused && phase !== 'speaking' ? (
             <View style={styles.pauseRow}>
               <Text style={styles.pauseHint}>Diga "continua" ou faça outro pedido sobre o mesmo assunto</Text>
-              <TouchableOpacity onPress={() => resume(false)} style={styles.pauseBtn} accessibilityLabel="Continuar a fala da Lotus">
+              <TouchableOpacity onPress={() => resume(false)} style={styles.pauseBtn} accessibilityLabel="Continuar a fala da Lotus"><Brilho radius={14} />
                 <Ionicons name="play" size={14} color={colors.onPrimary} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.pauseBtnText}>Continuar</Text>
               </TouchableOpacity>
@@ -1740,7 +1741,7 @@ export default function VoiceAssistant({ visible, onClose, initialCommand, wakeL
                           </Text>
                           <Text style={styles.itemPrice}>{priceText(p)}</Text>
                         </View>
-                        <TouchableOpacity style={styles.callBtn} onPress={() => callProvider(p)}>
+                        <TouchableOpacity style={styles.callBtn} onPress={() => callProvider(p)}><Brilho radius={14} />
                           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.callText}>Chamar</Text>
                         </TouchableOpacity>
                       </TouchableOpacity>
@@ -1791,7 +1792,7 @@ export default function VoiceAssistant({ visible, onClose, initialCommand, wakeL
                               dispatch({ type: 'ADD_TO_CART', productId: pid });
                               run(`Adicionar ${prod.name}`, { reply: `Adicionei ${prod.name} ao carrinho. Quer que eu finalize a compra agora?`, pending: { type: 'checkout', total: cartTotal(state) + prod.price } });
                             }}
-                          >
+                          ><Brilho radius={14} />
                             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.callText}>Adicionar</Text>
                           </TouchableOpacity>
                         ) : (
@@ -1841,11 +1842,11 @@ export default function VoiceAssistant({ visible, onClose, initialCommand, wakeL
               style={styles.input}
             />
             {text.trim() ? (
-              <TouchableOpacity onPress={() => run(text, null, null, false, 'texto')} style={styles.sendBtn} accessibilityLabel="Enviar">
+              <TouchableOpacity onPress={() => run(text, null, null, false, 'texto')} style={styles.sendBtn} accessibilityLabel="Enviar"><Brilho radius={20} />
                 <Ionicons name="arrow-up" size={20} color={colors.onPrimary} />
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity onPress={() => ((byVoice.current = false), listen())} style={[styles.sendBtn, phase === 'listening' && { backgroundColor: colors.accent }]} accessibilityLabel="Falar">
+              <TouchableOpacity onPress={() => ((byVoice.current = false), listen())} style={[styles.sendBtn, phase === 'listening' && { backgroundColor: colors.accent }]} accessibilityLabel="Falar"><Brilho radius={20} />
                 <Ionicons name={phase === 'listening' ? 'stop' : 'mic'} size={19} color={colors.onPrimary} />
               </TouchableOpacity>
             )}

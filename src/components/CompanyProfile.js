@@ -18,6 +18,7 @@ import { isVerified } from './BioGate';
 import { playTv, stopTv, tvNow, onTvNow } from '../tv';
 import { stopRadio } from '../radio';
 import { BusinessPageModal } from './BusinessPage';
+import Brilho from './Brilho';
 
 const count = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',').replace(',0', '') + ' mil' : String(n));
 
@@ -210,7 +211,7 @@ export function CompanyProfileModal() {
           <Text style={[styles.sub, { marginTop: 6 }]}>{count(p.followers + (following ? 1 : 0))} seguidores</Text>
 
           <Row style={{ marginTop: 12 }}>
-            <TouchableOpacity style={[styles.btn, following && styles.btnOff]} onPress={() => dispatch({ type: 'FOLLOW', id: p.id })}>
+            <TouchableOpacity style={[styles.btn, following && styles.btnOff]} onPress={() => dispatch({ type: 'FOLLOW', id: p.id })}><Brilho radius={12} />
               <Ionicons name={following ? 'checkmark' : 'add'} size={16} color={following ? colors.primary : '#FFFFFF'} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.btnText, following && { color: colors.primaryDark }]}>{following ? 'Seguindo' : 'Seguir'}</Text>
             </TouchableOpacity>
@@ -218,7 +219,7 @@ export function CompanyProfileModal() {
                 e curte, comenta e compartilha os posts. Pedir orçamento fica só entre empresas (fornecedor ↔ empresa).
                 Pedir orçamento: o pedido chega como contato novo no CRM da empresa (aba Clientes). */}
 {state.activeRole === 'empresa' ? (
-            <TouchableOpacity style={[styles.btn, styles.btnOff, { marginLeft: 8 }]} onPress={lead.ask} accessibilityLabel={`Pedir orçamento para ${p.name}`}>
+            <TouchableOpacity style={[styles.btn, styles.btnOff, { marginLeft: 8 }]} onPress={lead.ask} accessibilityLabel={`Pedir orçamento para ${p.name}`}><Brilho radius={12} />
               <Ionicons name="chatbubble-ellipses-outline" size={16} color={colors.primary} />
               <Text numberOfLines={1} style={[styles.btnText, { color: colors.primaryDark }]}>Pedir orçamento</Text>
             </TouchableOpacity>

@@ -12,6 +12,7 @@ import { ratingText, reviewsCount } from '../../providerInfo';
 import { SeloIlustrativa } from '../../components/Ilustrativa';
 import RealyzCursos from '../../components/RealyzCursos';
 import { serverOn } from '../../api';
+import Brilho from '../../components/Brilho';
 
 // Abas da aba Serviços. "Serviços" é o geral (tudo); as outras separam e destacam as funções
 // compatíveis com cada jeito de atender, sem tirar nada do geral.
@@ -166,7 +167,7 @@ export function OnlineTab({ focus }) {
                 style={styles.joinBtn}
                 onPress={() => Alert.alert('Chamada de vídeo', `A chamada com ${a.p.name.split(' ')[0]} abre aqui no Realyz no horário marcado (${a.when}).`)}
                 accessibilityLabel={`Entrar na chamada com ${a.p.name}`}
-              >
+              ><Brilho radius={12} />
                 <Ionicons name="videocam" size={15} color={colors.onPrimary} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.joinText}>Entrar</Text>
               </TouchableOpacity>
@@ -226,7 +227,7 @@ export function OnlineTab({ focus }) {
                 );
               })}
             </Row>
-            <TouchableOpacity style={styles.bookBtn} onPress={() => book(p)} accessibilityLabel={`Agendar chamada de vídeo com ${p.name}`}>
+            <TouchableOpacity style={styles.bookBtn} onPress={() => book(p)} accessibilityLabel={`Agendar chamada de vídeo com ${p.name}`}><Brilho radius={14} />
               <Ionicons name="videocam" size={16} color={colors.onPrimary} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.bookText}>Agendar chamada de vídeo · {chosen}</Text>
             </TouchableOpacity>

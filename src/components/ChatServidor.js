@@ -43,6 +43,7 @@ import Petalas from './Petalas';
 import { ConcluirNaMensagem } from './RelatorioServico';
 import { lerLinkConcluir } from '../relatorioServico';
 import { enviarMensagem, pendentesCom, onPendentes, tirarRecusadas } from '../mensagensPendentes';
+import Brilho from './Brilho';
 const hora = (t) => {
   const d = new Date(t);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -499,7 +500,7 @@ export default function ChatServidor() {
           ) : (
             <View style={st.caixa2}>
               {amigos ? (
-                <TouchableOpacity onPress={Platform.OS === 'web' ? anexar : fotografar} style={st.camBtn} accessibilityLabel={Platform.OS === 'web' ? 'Enviar foto ou vídeo' : 'Tirar foto e enviar'}>
+                <TouchableOpacity onPress={Platform.OS === 'web' ? anexar : fotografar} style={st.camBtn} accessibilityLabel={Platform.OS === 'web' ? 'Enviar foto ou vídeo' : 'Tirar foto e enviar'}><Brilho radius={20} />
                   <Ionicons name="camera" size={20} color={colors.onPrimary} />
                 </TouchableOpacity>
               ) : null}

@@ -8,6 +8,7 @@ import { serviceType, priceText } from '../store';
 import { Photo } from './ui';
 import { reviewsCount, jobsDone, kmText, ratingText, sampleReviews, etaMin } from '../providerInfo';
 import { isVisitService, visitFee } from '../serviceVisits';
+import Brilho from './Brilho';
 
 // Prévia do perfil de TRABALHO do prestador, aberta ao tocar num resultado da Lotus
 // ou da pesquisa. Só mostra dados: não tem mensagem, telefone nem orçamento.
@@ -111,7 +112,7 @@ export default function ProviderPreview({ provider: p, onClose, onCall }) {
         </ScrollView>
 
         {onCall ? (
-          <TouchableOpacity style={styles.callBtn} onPress={() => onCall(p)} accessibilityLabel={`Chamar ${p.name} pela Lotus`}>
+          <TouchableOpacity style={styles.callBtn} onPress={() => onCall(p)} accessibilityLabel={`Chamar ${p.name} pela Lotus`}><Brilho radius={16} />
             <Ionicons name="sparkles" size={15} color={colors.onPrimary} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.callTxt}>Chamar {p.name.split(' ')[0]} pela Lotus</Text>
           </TouchableOpacity>

@@ -7,6 +7,7 @@ import { useStore } from '../store';
 import { colors } from '../theme';
 import { TERMO_ADESAO } from '../termoAdesao';
 import { needsAccept, saveAccepted } from '../termsAccept';
+import Brilho from './Brilho';
 
 export default function TermoReaceite() {
   const { state } = useStore();
@@ -42,7 +43,7 @@ export default function TermoReaceite() {
           style={[st.btn, { marginBottom: 14 + insets.bottom }]}
           onPress={() => saveAccepted(uid).then(() => setShow(false))}
           accessibilityLabel="Li e aceito o termo"
-        >
+        ><Brilho radius={14} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Li e aceito</Text>
         </TouchableOpacity>
       </View>

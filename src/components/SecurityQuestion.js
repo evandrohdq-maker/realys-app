@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { colors } from '../theme';
 import { answerKind } from '../voicePhrases';
+import Brilho from './Brilho';
 
 export default function SecurityQuestion({ secq, visible, onResult, onCancel }) {
   const [text, setText] = useState('');
@@ -68,10 +69,10 @@ export default function SecurityQuestion({ secq, visible, onResult, onCancel }) 
           <TextInput style={st.input} value={text} onChangeText={setText} placeholder="Ou digite a resposta" placeholderTextColor={colors.muted} onSubmitEditing={() => text.trim() && decide(text)} />
           {msg ? <Text style={st.msg}>{msg}</Text> : null}
           <View style={{ flexDirection: 'row', marginTop: 14 }}>
-            <TouchableOpacity style={[st.btn, st.btnLight]} onPress={onCancel}>
+            <TouchableOpacity style={[st.btn, st.btnLight]} onPress={onCancel}><Brilho radius={12} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.text, fontWeight: '700' }}>Cancelar</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[st.btn, { marginLeft: 10, opacity: text.trim() ? 1 : 0.4 }]} disabled={!text.trim()} onPress={() => decide(text)}>
+            <TouchableOpacity style={[st.btn, { marginLeft: 10, opacity: text.trim() ? 1 : 0.4 }]} disabled={!text.trim()} onPress={() => decide(text)}><Brilho radius={12} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800' }}>Responder</Text>
             </TouchableOpacity>
           </View>

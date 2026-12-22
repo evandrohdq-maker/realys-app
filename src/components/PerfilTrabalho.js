@@ -11,6 +11,7 @@ import { useStore } from '../store';
 import { conectado } from '../serverShop';
 import { rolesDoServidor } from '../serverAuth';
 import { colors } from '../theme';
+import Brilho from './Brilho';
 
 const formatCnpj = (v) => {
   const d = String(v || '').replace(/\D/g, '').slice(0, 14);
@@ -139,7 +140,7 @@ export default function PerfilTrabalho() {
               <Ionicons name="chevron-forward" size={16} color={colors.muted} />
             </TouchableOpacity>
             <TextInput value={nome} onChangeText={setNome} placeholder={tipo === 'artista' ? 'Nome artístico' : 'Nome do seu trabalho (ex.: João Elétrica)'} placeholderTextColor={colors.muted} style={st.input} />
-            <TouchableOpacity style={[st.btn, busy && { opacity: 0.6 }]} onPress={enviar} disabled={busy}>
+            <TouchableOpacity style={[st.btn, busy && { opacity: 0.6 }]} onPress={enviar} disabled={busy}><Brilho radius={12} />
               <Text style={st.btnTxt}>{busy ? 'Conferindo na Receita…' : 'Criar perfil de trabalho'}</Text>
             </TouchableOpacity>
           </View>

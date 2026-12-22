@@ -24,6 +24,7 @@ import { Button, Row, Chip } from './ui';
 import { useStore } from '../store';
 import { ConclusaoDoOrgao, ConclusaoDoPrestador } from './ConclusaoOrgao';
 import { ResumoReputacao, AvaliarPrestador, AvaliacaoFeita, MinhasAvaliacoes, BotaoRanking } from './AvaliacoesOrgao';
+import Brilho from './Brilho';
 
 let abrir = null;
 // Abre a tela de Licitações numa aba: 'abertas' | 'pedidos' | 'meus' | 'orgao' | 'plano'.
@@ -448,7 +449,7 @@ function MenuCidades({ visivel, atual, onEscolher, onClose }) {
             </ScrollView>
           )}
           {marcada ? (
-            <TouchableOpacity onPress={() => onEscolher(marcada.id, marcada.nome)} style={s.buscarCid} accessibilityLabel={`Buscar as licitações de ${marcada.nome}`}>
+            <TouchableOpacity onPress={() => onEscolher(marcada.id, marcada.nome)} style={s.buscarCid} accessibilityLabel={`Buscar as licitações de ${marcada.nome}`}><Brilho radius={24} />
               <Ionicons name="search" size={18} color={colors.onPrimary} />
               <Text numberOfLines={1} style={s.buscarCidT}>Buscar em {marcada.nome}</Text>
             </TouchableOpacity>

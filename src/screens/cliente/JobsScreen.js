@@ -16,6 +16,7 @@ import EmpregosReal from '../../components/Empregos';
 import { conectado } from '../../serverShop';
 import ExtrasTab from '../../components/Extras';
 import { JOB_AREAS, salaryText, matchScore, APP_STEPS, AVAILABILITY, SKILL_SUGGESTIONS } from '../../jobsData';
+import Brilho from '../../components/Brilho';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const km = (d) => (d >= 10 ? `${Math.round(d)} km` : `${d.toFixed(1).replace('.', ',')} km`);
@@ -375,7 +376,7 @@ function JobCard({ j, applied, saved, onPress, onSave, onApply }) {
           <Text style={{ color: colors.success, fontWeight: '700', marginLeft: 5 }}>Candidatura enviada</Text>
         </View>
       ) : (
-        <TouchableOpacity style={styles.applyBtn} onPress={onApply} accessibilityLabel={`Candidatura rápida para ${j.title}`}>
+        <TouchableOpacity style={styles.applyBtn} onPress={onApply} accessibilityLabel={`Candidatura rápida para ${j.title}`}><Brilho radius={19} />
           <Ionicons name="flash-outline" size={15} color={colors.onPrimary} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '800', marginLeft: 5 }}>Candidatura rápida</Text>
         </TouchableOpacity>
@@ -436,7 +437,7 @@ function ResumeEditor({ visible, onClose }) {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
               <TextInput value={custom} onChangeText={setCustom} placeholder="Outra habilidade" placeholderTextColor={colors.muted} style={[styles.input, { flex: 1 }]} onSubmitEditing={addSkill} />
-              <TouchableOpacity onPress={addSkill} style={styles.addBtn}><Ionicons name="add" size={20} color="#FFFFFF" /></TouchableOpacity>
+              <TouchableOpacity onPress={addSkill} style={styles.addBtn}><Brilho radius={21} /><Ionicons name="add" size={20} color="#FFFFFF" /></TouchableOpacity>
             </View>
             <Text style={styles.h3}>Disponibilidade</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>

@@ -13,6 +13,7 @@ import { colors } from '../theme';
 import { validEmail, passwordProblem } from '../accounts';
 import { api, cadastroRapido } from '../api';
 import { TERMO_ADESAO_VERSAO } from '../termoAdesao';
+import Brilho from '../components/Brilho';
 
 export const OURO = '#E0A800'; // borda dourada dos botões
 const PRATA = { textShadowColor: '#C9CED4', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 2 };
@@ -30,6 +31,7 @@ export function BotaoHall({ onPress, children, icone, preto, disabled, label, st
       accessibilityState={{ disabled: !!disabled }}
       style={[s.botao, preto ? { borderColor: colors.text, borderWidth: 2 } : null, disabled && { opacity: 0.55 }, style]}
     >
+      <Brilho radius={11} cor="#E8C766" forte={0.55} />
       {icone}
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.botaoTexto, PRATA]}>
         {children}
@@ -42,6 +44,7 @@ export function BotaoHall({ onPress, children, icone, preto, disabled, label, st
 export function BotaoGoogle({ onPress, disabled, style }) {
   return (
     <TouchableOpacity onPress={onPress} disabled={disabled} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Continuar com o Google" style={[s.google, disabled && { opacity: 0.55 }, style]}>
+      <Brilho radius={22} cor="#E8C766" forte={0.45} />
       <Image source={require('../../assets/google-g.png')} style={{ width: 20, height: 20 }} accessibilityElementsHidden importantForAccessibility="no" />
       <Text numberOfLines={1} style={s.googleTexto}>
         Continuar com o Google

@@ -14,6 +14,7 @@ import { useServerFriends } from '../serverFriends';
 import { colors } from '../theme';
 import { Photo } from './ui';
 import EmojiBar, { EmojiButton } from './EmojiBar';
+import Brilho from './Brilho';
 
 const hora = (t) => {
   const d = new Date(t);
@@ -81,7 +82,7 @@ export function NovoGrupo({ visible, onClose, onCriado }) {
             <Ionicons name="close" size={24} color={colors.text} />
           </TouchableOpacity>
           <Text style={[st.title, { flex: 1, marginLeft: 8 }]}>Novo grupo</Text>
-          <TouchableOpacity onPress={criar} disabled={busy} style={[st.criar, busy && { opacity: 0.5 }]} accessibilityLabel="Criar grupo">
+          <TouchableOpacity onPress={criar} disabled={busy} style={[st.criar, busy && { opacity: 0.5 }]} accessibilityLabel="Criar grupo"><Brilho radius={18} />
             <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>{busy ? 'Criando…' : `Criar${marcados.length ? ` (${marcados.length + 1})` : ''}`}</Text>
           </TouchableOpacity>
         </View>
@@ -306,7 +307,7 @@ export function GrupoChat({ id, onClose }) {
                   <Text style={st.sec}>Convidar seguidores da página</Text>
                   <EscolherSeguidores paginaId={g.pagina.id} grupoId={g.id} marcados={convidando} setMarcados={setConvidando} />
                   {convidando.length ? (
-                    <TouchableOpacity onPress={convidar} style={[st.criar, { alignSelf: 'stretch', alignItems: 'center', marginTop: 10, paddingVertical: 12 }]}>
+                    <TouchableOpacity onPress={convidar} style={[st.criar, { alignSelf: 'stretch', alignItems: 'center', marginTop: 10, paddingVertical: 12 }]}><Brilho radius={18} />
                       <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>Convidar {convidando.length}</Text>
                     </TouchableOpacity>
                   ) : null}
@@ -333,7 +334,7 @@ export function GrupoChat({ id, onClose }) {
                   <Text style={st.sec}>{daPagina ? 'Convidar amigos' : 'Pôr mais amigos'}</Text>
                   <EscolherAmigos excluir={g.membros.map((u) => u.id)} marcados={pondo} setMarcados={setPondo} />
                   {pondo.length ? (
-                    <TouchableOpacity onPress={adicionar} style={[st.criar, { alignSelf: 'stretch', alignItems: 'center', marginTop: 10, paddingVertical: 12 }]}>
+                    <TouchableOpacity onPress={adicionar} style={[st.criar, { alignSelf: 'stretch', alignItems: 'center', marginTop: 10, paddingVertical: 12 }]}><Brilho radius={18} />
                       <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>{daPagina ? `Convidar ${pondo.length}` : `Pôr ${pondo.length} no grupo`}</Text>
                     </TouchableOpacity>
                   ) : null}
@@ -369,7 +370,7 @@ export function GruposDaPagina({ pg, dono, T }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
         <Text style={[st.title, { flex: 1, fontSize: 16, color: cor }]}>Grupos</Text>
         {dono ? (
-          <TouchableOpacity onPress={() => setCriando(true)} style={st.criar} accessibilityLabel="Criar grupo da página">
+          <TouchableOpacity onPress={() => setCriando(true)} style={st.criar} accessibilityLabel="Criar grupo da página"><Brilho radius={18} />
             <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 13 }}>+ Criar grupo</Text>
           </TouchableOpacity>
         ) : null}
@@ -421,7 +422,7 @@ function NovoGrupoPagina({ pg, visible, onClose, onCriado }) {
             <Ionicons name="close" size={24} color={colors.text} />
           </TouchableOpacity>
           <Text style={[st.title, { flex: 1, marginLeft: 8 }]} numberOfLines={1}>Grupo de {pg.name}</Text>
-          <TouchableOpacity onPress={criar} disabled={busy} style={[st.criar, busy && { opacity: 0.5 }]} accessibilityLabel="Criar grupo">
+          <TouchableOpacity onPress={criar} disabled={busy} style={[st.criar, busy && { opacity: 0.5 }]} accessibilityLabel="Criar grupo"><Brilho radius={18} />
             <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>{busy ? 'Criando…' : 'Criar'}</Text>
           </TouchableOpacity>
         </View>
@@ -470,7 +471,7 @@ export function ConvitesGrupos({ onEntrou }) {
           <TouchableOpacity onPress={() => api('DELETE', `/grupos/${c.id}/convite`).then(load)} style={{ padding: 6 }} accessibilityLabel="Recusar convite">
             <Ionicons name="close-circle-outline" size={24} color={colors.muted} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => api('POST', `/grupos/${c.id}/entrar`).then(() => (load(), onEntrou && onEntrou(c.id))).catch((e) => Alert.alert('Grupo', e.message))} style={[st.criar, { marginLeft: 4 }]} accessibilityLabel="Aceitar convite">
+          <TouchableOpacity onPress={() => api('POST', `/grupos/${c.id}/entrar`).then(() => (load(), onEntrou && onEntrou(c.id))).catch((e) => Alert.alert('Grupo', e.message))} style={[st.criar, { marginLeft: 4 }]} accessibilityLabel="Aceitar convite"><Brilho radius={18} />
             <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 13 }}>Entrar</Text>
           </TouchableOpacity>
         </View>

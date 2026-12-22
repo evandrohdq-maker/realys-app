@@ -30,6 +30,7 @@ import { refreshFriends, useServerFriends } from '../serverFriends';
 import { artistByRef } from '../artistShows';
 import { EmAltaGrade } from './TrendsNoFeed';
 import { guardarBusca, tirarBusca, limparBuscas, useBuscasRecentes } from '../buscasRecentes';
+import Brilho from './Brilho';
 
 // Foto do perfil: tocar abre os stories da pessoa (anel dourado = tem story novo);
 // segurar mostra a foto de perfil grande. Sem story, tocar também mostra a foto.
@@ -185,7 +186,7 @@ function Btn({ icon, label, onPress, solid, compact, style, a11y }) {
       accessibilityLabel={a11y || label}
       style={[styles.btn, compact && styles.btnSm, solid ? styles.btnSolid : styles.btnLine, style]}
       activeOpacity={0.85}
-    >
+    ><Brilho radius={12} />
       <Ionicons name={icon} size={compact ? 14 : 16} color={solid ? colors.onPrimary : colors.primary} />
       {label ? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.btnText, compact && { fontSize: 12 }, { color: solid ? colors.onPrimary : colors.primary }]}>{label}</Text> : null}
     </TouchableOpacity>

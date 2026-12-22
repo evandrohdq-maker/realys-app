@@ -21,6 +21,7 @@ import { abrirArquivoProtegido } from '../abrirArquivo';
 import { FUNCOES_EMPREGO, funcaoEmprego, TIPOS, ESCOLARIDADES, DISTANCIAS, STATUS_CAND, MIMES_CURRICULO, enviarArquivo } from '../empregosApp';
 import { NIVEIS, DIAS, TURNOS, ITENS } from '../extras';
 import { MeiGuia } from './ProfissaoBusca';
+import Brilho from './Brilho';
 
 const full = (u) => (u && u.startsWith('/') ? API_URL + u : u);
 const brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -97,8 +98,8 @@ function AvaliarExtra({ alvo, onClose, onFeito }) {
           </View>
           <TextInput value={txt} onChangeText={setTxt} placeholder="Comentário (opcional)" placeholderTextColor={colors.muted} maxLength={300} style={st.input} />
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
-            <TouchableOpacity onPress={onClose} style={[st.btn, st.btnLight, { marginRight: 8 }]}><Text style={[st.btnTxt, { color: colors.primary, marginLeft: 0 }]}>Agora não</Text></TouchableOpacity>
-            <TouchableOpacity onPress={busy ? undefined : enviar} style={st.btn}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={[st.btnTxt, { marginLeft: 0 }]}>Avaliar</Text>}</TouchableOpacity>
+            <TouchableOpacity onPress={onClose} style={[st.btn, st.btnLight, { marginRight: 8 }]}><Brilho radius={12} /><Text style={[st.btnTxt, { color: colors.primary, marginLeft: 0 }]}>Agora não</Text></TouchableOpacity>
+            <TouchableOpacity onPress={busy ? undefined : enviar} style={st.btn}><Brilho radius={12} />{busy ? <ActivityIndicator color="#fff" /> : <Text style={[st.btnTxt, { marginLeft: 0 }]}>Avaliar</Text>}</TouchableOpacity>
           </View>
         </View>
       </View>
@@ -292,8 +293,8 @@ export function CurriculoEditor({ onClose, onSalvo }) {
           <Text style={st.passo}>1 · Seu currículo (opcional)</Text>
           <Text style={st.hint}>PDF, Word, OpenDocument, texto ou foto. O Realyz lê e já preenche para você. Só a empresa que você escolher vê o arquivo.</Text>
           <View style={st.wrap}>
-            <TouchableOpacity style={[st.btn, { marginRight: 8 }]} onPress={() => anexar(false)}><Ionicons name="document-attach-outline" size={17} color="#fff" /><Text style={st.btnTxt}>Anexar arquivo</Text></TouchableOpacity>
-            <TouchableOpacity style={[st.btn, st.btnLight]} onPress={() => anexar(true)}><Ionicons name="camera-outline" size={17} color={colors.primary} /><Text style={[st.btnTxt, { color: colors.primaryDark }]}>Foto do currículo</Text></TouchableOpacity>
+            <TouchableOpacity style={[st.btn, { marginRight: 8 }]} onPress={() => anexar(false)}><Brilho radius={12} /><Ionicons name="document-attach-outline" size={17} color="#fff" /><Text style={st.btnTxt}>Anexar arquivo</Text></TouchableOpacity>
+            <TouchableOpacity style={[st.btn, st.btnLight]} onPress={() => anexar(true)}><Brilho radius={12} /><Ionicons name="camera-outline" size={17} color={colors.primary} /><Text style={[st.btnTxt, { color: colors.primaryDark }]}>Foto do currículo</Text></TouchableOpacity>
           </View>
           {lendo ? <Text style={[st.hint, { marginTop: 8 }]}>Lendo o currículo…</Text> : null}
           {arquivo ? <Text style={[st.hint, { marginTop: 8, color: colors.success }]}>📎 {arquivo.nome}</Text> : null}
@@ -411,7 +412,7 @@ function VagaForm({ onClose, onCriada }) {
             <Text style={[st.title, { color: '#F5C331' }]}>Colar a vaga do WhatsApp</Text>
             <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12.5, marginTop: 2 }}>Cole o texto que você manda no grupo. O Realyz preenche função, salário, horário, escala e benefícios.</Text>
             <TextInput value={colado} onChangeText={setColado} placeholder="Ex.: Preciso de garçom extra hoje das 18h às 00h, diária R$ 120 + gorjeta" placeholderTextColor="rgba(255,255,255,0.45)" multiline style={[st.input, { minHeight: 70, textAlignVertical: 'top', backgroundColor: 'rgba(255,255,255,0.08)', color: '#fff', borderColor: 'rgba(245,195,49,0.4)' }]} />
-            <TouchableOpacity onPress={lendo ? undefined : preencher} style={[st.btn, { marginTop: 8, alignSelf: 'flex-start', backgroundColor: '#F5C331' }]} accessibilityLabel="Preencher a vaga com o texto colado">
+            <TouchableOpacity onPress={lendo ? undefined : preencher} style={[st.btn, { marginTop: 8, alignSelf: 'flex-start', backgroundColor: '#F5C331' }]} accessibilityLabel="Preencher a vaga com o texto colado"><Brilho radius={12} />
               {lendo ? <ActivityIndicator color="#0B1124" /> : <Ionicons name="sparkles" size={16} color="#0B1124" />}
               <Text style={[st.btnTxt, { color: '#0B1124' }]}>Preencher a vaga</Text>
             </TouchableOpacity>
@@ -541,12 +542,12 @@ function MinhasVagas({ recarregar }) {
           <Especificacoes v={v} />
           {v.link ? (
             <View style={[st.wrap, { marginTop: 10 }]}>
-              <TouchableOpacity onPress={() => mandarNoWhatsApp(v)} style={[st.btn, { backgroundColor: '#1FAF54', marginRight: 8, marginBottom: 6 }]} accessibilityLabel="Mandar a vaga no WhatsApp">
+              <TouchableOpacity onPress={() => mandarNoWhatsApp(v)} style={[st.btn, { backgroundColor: '#1FAF54', marginRight: 8, marginBottom: 6 }]} accessibilityLabel="Mandar a vaga no WhatsApp"><Brilho radius={12} />
                 <Ionicons name="logo-whatsapp" size={16} color="#fff" />
                 <Text style={[st.btnTxt, { color: '#fff' }]}>Mandar no WhatsApp</Text>
               </TouchableOpacity>
               {/* Cartão de convite: a imagem da vaga para postar no grupo ou no Status. */}
-              <TouchableOpacity onPress={() => Linking.openURL(`${v.link}/cartao.png`).catch(() => {})} style={[st.btn, st.btnLight, { marginBottom: 6 }]} accessibilityLabel="Abrir o cartão de convite da vaga">
+              <TouchableOpacity onPress={() => Linking.openURL(`${v.link}/cartao.png`).catch(() => {})} style={[st.btn, st.btnLight, { marginBottom: 6 }]} accessibilityLabel="Abrir o cartão de convite da vaga"><Brilho radius={12} />
                 <Ionicons name="image-outline" size={16} color={colors.primary} />
                 <Text style={[st.btnTxt, { color: colors.primary }]}>Cartão de convite</Text>
               </TouchableOpacity>
@@ -624,7 +625,7 @@ function VagaCard({ v, onCandidatar, onAceitar, onDesistir, destaque }) {
         ) : v.minha ? (
           <Text style={[st.muted, { fontWeight: '700', marginRight: 10 }]}>{STATUS_CAND[v.minha.status] || v.minha.status}</Text>
         ) : (
-          <TouchableOpacity style={[st.btn, { marginRight: 8 }, v.urgente && { backgroundColor: '#C9A227' }]} onPress={() => (v.urgente ? onAceitar(v) : onCandidatar(v))} accessibilityLabel={v.urgente ? 'Aceitar o extra' : 'Candidatar-me'}>
+          <TouchableOpacity style={[st.btn, { marginRight: 8 }, v.urgente && { backgroundColor: '#C9A227' }]} onPress={() => (v.urgente ? onAceitar(v) : onCandidatar(v))} accessibilityLabel={v.urgente ? 'Aceitar o extra' : 'Candidatar-me'}><Brilho radius={12} />
             {v.urgente ? <Ionicons name="flash" size={15} color="#fff" /> : null}
             <Text style={st.btnTxt}>{v.urgente ? 'Aceitar o extra' : 'Candidatar-me'}</Text>
           </TouchableOpacity>

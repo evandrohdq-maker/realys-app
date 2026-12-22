@@ -12,6 +12,7 @@ import { colors } from '../theme';
 import { useScreenSharePause } from '../screenShare';
 import FaceGuide from './FaceGuide';
 import { ETAPAS, PROPORCAO, ACERTOS_SEGUIDOS, avaliarRosto, checarCobertura } from '../rostoRegras';
+import Brilho from './Brilho';
 
 const MP_VER = '1.4.0';
 const MP_JS = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`;
@@ -251,7 +252,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
         {!erro ? <Text style={styles.regra}>Sem boné, chapéu, óculos ou máscara</Text> : null}
         {erro ? <Text style={styles.erro}>{erro}</Text> : null}
         {erro ? (
-          <TouchableOpacity style={styles.btn} onPress={rodar} activeOpacity={0.85}>
+          <TouchableOpacity style={styles.btn} onPress={rodar} activeOpacity={0.85}><Brilho radius={14} />
             <Text numberOfLines={1} style={styles.btnText}>Tentar de novo</Text>
           </TouchableOpacity>
         ) : null}

@@ -21,6 +21,7 @@ import { GamerCard } from './GamerProfile';
 import { TestimonialComposer } from './SocialProfile';
 
 import { openServerProfile, useServerProfileOpen, bindProfileHost, setOpenNow } from '../profileOpen';
+import Brilho from './Brilho';
 export { openServerProfile, useServerProfileOpen };
 const full = (u) => (u && u.startsWith('/') ? API_URL + u : u || null);
 
@@ -357,7 +358,7 @@ function MuralAmigo({ m, first }) {
 
 function Btn({ icon, label, onPress, solid }) {
   return (
-    <TouchableOpacity onPress={onPress} style={[st.btn, solid ? st.btnSolid : st.btnLine]} activeOpacity={0.85} accessibilityLabel={label}>
+    <TouchableOpacity onPress={onPress} style={[st.btn, solid ? st.btnSolid : st.btnLine]} activeOpacity={0.85} accessibilityLabel={label}><Brilho radius={12} />
       <Ionicons name={icon} size={16} color={solid ? colors.onPrimary : colors.primary} />
       <Text numberOfLines={1} style={[st.btnText, { color: solid ? colors.onPrimary : colors.primary }]}>{label}</Text>
     </TouchableOpacity>

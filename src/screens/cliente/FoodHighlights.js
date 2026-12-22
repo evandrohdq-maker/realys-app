@@ -9,6 +9,7 @@ import { Photo, ProductThumb } from '../../components/ui';
 import { isFoodStore } from '../../data';
 import { foodPromos, barSpots, foodPosts } from '../../foodData';
 import { venueOfBar, freeTable } from '../../venueData';
+import Brilho from '../../components/Brilho';
 
 // Destaques da aba Food: promoções de restaurantes, bares e happy hour (com check-in e "vou hoje"),
 // novidades do cardápio e o que a galera está comendo. Só conteúdo de comida e bebida.
@@ -100,7 +101,7 @@ export function FoodHighlights({ filter, onOpenStore, onAdd, only }) {
                   </Text>
                   <Text style={[styles.cardMeta, { marginTop: 4 }]}>{b.going + (isGoing ? 1 : 0)} confirmaram que vão</Text>
                   <View style={{ flexDirection: 'row', marginTop: 10 }}>
-                    <TouchableOpacity style={[styles.btn, isGoing && styles.btnOn]} onPress={() => setGoing({ ...going, [b.id]: !isGoing })}>
+                    <TouchableOpacity style={[styles.btn, isGoing && styles.btnOn]} onPress={() => setGoing({ ...going, [b.id]: !isGoing })}><Brilho radius={12} />
                       <Ionicons name={isGoing ? 'checkmark-circle' : 'calendar-outline'} size={16} color={isGoing ? colors.onPrimary : colors.primary} />
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.btnText, isGoing && { color: colors.onPrimary }]}>{isGoing ? 'Vou!' : 'Vou hoje'}</Text>
                     </TouchableOpacity>
@@ -117,7 +118,7 @@ export function FoodHighlights({ filter, onOpenStore, onAdd, only }) {
                           { text: 'Abrir comanda', onPress: () => dispatch({ type: 'OPEN_VENUE' }) },
                         ]);
                       }}
-                    >
+                    ><Brilho radius={12} />
                       <Ionicons name="location" size={16} color={isHere ? colors.onPrimary : colors.primary} />
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.btnText, isHere && { color: colors.onPrimary }]}>Check-in</Text>
                     </TouchableOpacity>

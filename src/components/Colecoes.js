@@ -12,6 +12,7 @@ import { KeyboardLift } from '../keyboard';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { openMedia } from './MediaViewer';
+import Brilho from './Brilho';
 
 const chave = (alvo) => `${alvo.kind}:${alvo.id}`;
 const ehUrl = (x) => typeof x === 'string' && /^(https?:|\/media\/|file:|content:|data:|blob:)/.test(x) ? x : null;
@@ -129,7 +130,7 @@ export function SalvarEmColecao({ alvo, onClose, mural }) {
                     returnKeyType="done"
                     onSubmitEditing={criar}
                   />
-                  <TouchableOpacity onPress={criar} style={[st.okBtn, !nova.trim() && { opacity: 0.4 }]} disabled={!nova.trim()} accessibilityLabel="Criar coleção">
+                  <TouchableOpacity onPress={criar} style={[st.okBtn, !nova.trim() && { opacity: 0.4 }]} disabled={!nova.trim()} accessibilityLabel="Criar coleção"><Brilho radius={12} />
                     <Text style={st.okT}>Criar</Text>
                   </TouchableOpacity>
                 </View>

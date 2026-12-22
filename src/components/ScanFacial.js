@@ -23,6 +23,7 @@ import { colors } from '../theme';
 import { useScreenSharePause } from '../screenShare';
 import FaceGuide from './FaceGuide';
 import { ETAPAS, PROPORCAO, ACERTOS_SEGUIDOS, avaliarRosto, checarCobertura } from '../rostoRegras';
+import Brilho from './Brilho';
 
 let FaceDetection = null;
 try { FaceDetection = require('@react-native-ml-kit/face-detection').default; } catch (e) { FaceDetection = null; }
@@ -327,7 +328,7 @@ export default function ScanFacial({ visible, title = 'Scan facial', onFrames, o
         {!erro ? <Text style={styles.regra}>Sem boné, chapéu, óculos ou máscara</Text> : null}
         {erro ? <Text style={styles.erro}>{erro}</Text> : null}
         {erro ? (
-          <TouchableOpacity style={styles.btn} onPress={tentarDeNovo} activeOpacity={0.85}>
+          <TouchableOpacity style={styles.btn} onPress={tentarDeNovo} activeOpacity={0.85}><Brilho radius={14} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnText}>Tentar de novo</Text>
           </TouchableOpacity>
         ) : null}

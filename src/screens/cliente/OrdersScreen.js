@@ -31,6 +31,7 @@ import { conectado } from '../../serverShop';
 import { responderOutroDia } from '../../serverServices';
 import { ShowPedidoCard } from '../../components/ArtistBooking';
 import { lateContact, foodLateRefund, canCancel, cancelInfo, pedidoDeComida } from '../../orderContact';
+import Brilho from '../../components/Brilho';
 
 // Concluídos nos últimos 7 dias úteis: ainda dá para dar gorjeta e avaliar quem não avaliou na hora.
 function RecentDone() {
@@ -68,7 +69,7 @@ function RecentDone() {
             {r.rated ? (
               <Text style={styles.recentDoneTag}>⭐ Avaliado</Text>
             ) : (
-              <TouchableOpacity style={[styles.recentBtn, styles.recentBtnMain]} onPress={() => dispatch({ type: 'OPEN_RATE', kind: r.kind, refId: r.refId })}>
+              <TouchableOpacity style={[styles.recentBtn, styles.recentBtnMain]} onPress={() => dispatch({ type: 'OPEN_RATE', kind: r.kind, refId: r.refId })}><Brilho radius={12} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.recentBtnText, { color: '#fff' }]}>⭐ Avaliar</Text>
               </TouchableOpacity>
             )}

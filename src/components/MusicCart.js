@@ -12,6 +12,7 @@ import { stopRadio } from '../radio';
 import { useRadioNow } from './RadioKit';
 import { askPix } from './PixPay';
 import { api } from '../api';
+import Brilho from './Brilho';
 
 const NIGHT = '#0B1124';
 
@@ -89,7 +90,7 @@ export default function MusicCart({ onDone }) {
               onPress={() => listen(x)}
               style={[st.play, x.ouviu && !on && { opacity: 0.4 }]}
               accessibilityLabel={on ? `Parar ${x.title}` : x.ouviu ? `${x.title}: você já ouviu de novo` : `Ouvir ${x.title} mais uma vez`}
-            >
+            ><Brilho radius={17} />
               <Ionicons name={on ? 'pause' : 'play'} size={15} color={NIGHT} />
             </TouchableOpacity>
             )}
@@ -104,7 +105,7 @@ export default function MusicCart({ onDone }) {
           </View>
         );
       })}
-      <TouchableOpacity style={st.btn} onPress={confirm} accessibilityLabel={`Confirmar compra das músicas por ${brl(total)}`}>
+      <TouchableOpacity style={st.btn} onPress={confirm} accessibilityLabel={`Confirmar compra das músicas por ${brl(total)}`}><Brilho radius={14} />
         <Ionicons name="checkmark-circle-outline" size={17} color={NIGHT} />
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Confirmar compra · {brl(total)}</Text>
       </TouchableOpacity>

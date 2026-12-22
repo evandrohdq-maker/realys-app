@@ -29,6 +29,7 @@ import { canSee, LockedPanel, CreationsGrid, coverTone } from './ProfileStudio';
 import ThemeArt from './ThemeArt';
 import { MuralTab } from './Mural';
 import { editPhoto } from './PhotoEditor';
+import Brilho from './Brilho';
 
 const first = (name) => String(name || '').split(' ')[0];
 const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -265,7 +266,7 @@ export function TestimonialComposer({ visible, onClose, toId }) {
               <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 8, lineHeight: 20 }}>
                 A Realyz já analisou o texto. Agora {first(sent.name)} decide se aceita. Só depois de aprovado ele aparece no perfil e no feed de depoimentos.
               </Text>
-              <TouchableOpacity style={[styles.primaryBtn, { marginTop: 22, alignSelf: 'stretch' }]} onPress={onClose}>
+              <TouchableOpacity style={[styles.primaryBtn, { marginTop: 22, alignSelf: 'stretch' }]} onPress={onClose}><Brilho radius={14} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.primaryTxt}>Concluir</Text>
               </TouchableOpacity>
             </View>
@@ -403,7 +404,7 @@ export function TestimonialComposer({ visible, onClose, toId }) {
                 </Text>
               </View>
 
-              <TouchableOpacity style={[styles.primaryBtn, !(to && text.trim() && !sending) && { opacity: 0.5 }]} disabled={!(to && text.trim()) || sending} onPress={send}>
+              <TouchableOpacity style={[styles.primaryBtn, !(to && text.trim() && !sending) && { opacity: 0.5 }]} disabled={!(to && text.trim()) || sending} onPress={send}><Brilho radius={14} />
                 <Ionicons name="send" size={16} color={colors.onPrimary} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.primaryTxt, { marginLeft: 8 }]}>Enviar para análise</Text>
               </TouchableOpacity>
@@ -429,7 +430,7 @@ export function TestimonialFeed() {
           <Text style={styles.section}>Depoimentos</Text>
           <Text style={{ color: colors.muted, fontSize: 12 }}>O que as pessoas verificadas dizem umas das outras</Text>
         </View>
-        <TouchableOpacity style={styles.writeBtn} onPress={() => setWriting(true)} accessibilityLabel="Escrever depoimento">
+        <TouchableOpacity style={styles.writeBtn} onPress={() => setWriting(true)} accessibilityLabel="Escrever depoimento"><Brilho radius={18} />
           <Ionicons name="create-outline" size={16} color={colors.onPrimary} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '700', marginLeft: 4, fontSize: 13 }}>Escrever</Text>
         </TouchableOpacity>
@@ -698,7 +699,7 @@ export function TestimonialsTab({ ownerId }) {
                     <Ionicons name="shield-checkmark" size={11} color={colors.success} /> Analisado pela Realyz: sem ofensas, links ou golpes.
                   </Text>
                   <View style={{ flexDirection: 'row', marginTop: 10 }}>
-                    <TouchableOpacity style={[styles.primaryBtn, { flex: 1, marginTop: 0 }]} onPress={() => dispatch({ type: 'T_RESPOND', id: t.id, status: 'aprovado' })}>
+                    <TouchableOpacity style={[styles.primaryBtn, { flex: 1, marginTop: 0 }]} onPress={() => dispatch({ type: 'T_RESPOND', id: t.id, status: 'aprovado' })}><Brilho radius={14} />
                       <Ionicons name="checkmark" size={16} color={colors.onPrimary} />
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.primaryTxt, { marginLeft: 6 }]}>Aceitar e expor</Text>
                     </TouchableOpacity>
@@ -725,7 +726,7 @@ export function TestimonialsTab({ ownerId }) {
       ) : own ? null : (
         <>
           {isFriend ? (
-            <TouchableOpacity style={[styles.primaryBtn, { marginTop: 0, marginBottom: 12 }]} onPress={() => setWriting(true)}>
+            <TouchableOpacity style={[styles.primaryBtn, { marginTop: 0, marginBottom: 12 }]} onPress={() => setWriting(true)}><Brilho radius={14} />
               <Ionicons name="create-outline" size={16} color={colors.onPrimary} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.primaryTxt, { marginLeft: 8 }]}>Escrever depoimento para {first(owner.name)}</Text>
             </TouchableOpacity>

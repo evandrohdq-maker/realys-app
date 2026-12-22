@@ -16,6 +16,7 @@ import { serviceTypes, MY_COMPANY_ID } from '../data';
 import { GIFT_AMOUNTS, GIFT_MIN, GIFT_MAX, GIFT_FEE_PCT, giftFee, OCCASIONS } from '../gifts';
 import { api } from '../api';
 import { conectado } from '../serverShop';
+import Brilho from './Brilho';
 
 const NIGHT = '#0B1124';
 const toNumber = (t) => Number(String(t || '').replace(/[^\d,.]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
@@ -191,7 +192,7 @@ export default function GiftSheet() {
               </Text>
             </View>
 
-            <TouchableOpacity style={[styles.sendBtn, !to && { opacity: 0.5 }]} onPress={send}>
+            <TouchableOpacity style={[styles.sendBtn, !to && { opacity: 0.5 }]} onPress={send}><Brilho radius={16} />
               <Ionicons name="gift-outline" size={18} color={NIGHT} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.sendText}>{to && to.tip ? 'Enviar gorjeta' : 'Enviar presente'} · {brl(total)}</Text>
             </TouchableOpacity>

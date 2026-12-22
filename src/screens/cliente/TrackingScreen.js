@@ -7,6 +7,7 @@ import { colors, soft } from '../../theme';
 import { Photo } from '../../components/ui';
 import { arrivalCode, ratingText } from '../../providerInfo';
 import { useStore } from '../../store';
+import Brilho from '../../components/Brilho';
 
 const STEPS = ['Aceito', 'A caminho', 'Chegou', 'Em serviço'];
 const DEMO_SECONDS = 30; // na demonstração o trajeto inteiro leva 30 segundos
@@ -167,7 +168,7 @@ export default function TrackingScreen({ call, visible, onClose, onOpenProfile }
           </View>
 
           {arrived && !started ? (
-            <TouchableOpacity style={[styles.mainBtn, { marginBottom: 10 }]} onPress={() => setStarted(true)}>
+            <TouchableOpacity style={[styles.mainBtn, { marginBottom: 10 }]} onPress={() => setStarted(true)}><Brilho radius={14} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainText}>Código conferido · iniciar serviço</Text>
             </TouchableOpacity>
           ) : null}
@@ -179,7 +180,7 @@ export default function TrackingScreen({ call, visible, onClose, onOpenProfile }
                 dispatch({ type: 'FINISH_CALL', id: call.id });
                 onClose();
               }}
-            >
+            ><Brilho radius={14} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mainText}>Concluir e pagar pelo Realyz</Text>
             </TouchableOpacity>
           ) : null}

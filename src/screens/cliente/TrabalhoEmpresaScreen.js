@@ -16,6 +16,7 @@ import { connectEvents } from '../../api';
 import { PedidosInternet, EnviarPlanos, CartaoPlanos } from '../../components/InternetKit';
 import { IniciarAuditoria } from '../../components/AuditoriaVoz';
 import { useEquipe, carregarEquipe, comoEmpresa, marcarAtivo, pedirFechar, aprovacoes, decidir, sairDaEmpresa } from '../../serverEquipe';
+import Brilho from '../../components/Brilho';
 
 const ETAPA = { novo: 'Novo', conversa: 'Conversando', proposta: 'Proposta', negociacao: 'Negociação', fechado: 'Fechado', perdido: 'Perdido' };
 
@@ -55,7 +56,7 @@ export default function TrabalhoEmpresaScreen({ explore }) {
           <Ionicons name="finger-print" size={22} color={colors.primary} />
           <Text style={[st.meta, { flex: 1, marginLeft: 10 }]}>Para trabalhar por uma empresa no Realyz, a sua biometria (rosto e documento) precisa estar aprovada. É obrigatória para todo funcionário.</Text>
         </View>
-        <TouchableOpacity style={st.btn} onPress={() => dispatch({ type: 'BIO_GATE' })}>
+        <TouchableOpacity style={st.btn} onPress={() => dispatch({ type: 'BIO_GATE' })}><Brilho radius={999} />
           <Text style={st.btnT}>Fazer a biometria</Text>
         </TouchableOpacity>
       </Screen>
@@ -198,7 +199,7 @@ function Conversa({ emp, call, cliente, lead, onVoltar, internet, auditoria }) {
           <Text style={st.nome} numberOfLines={1}>{cliente.name}</Text>
           <Text style={st.meta} numberOfLines={1}>Você responde como {emp.company}</Text>
         </View>
-        <TouchableOpacity onPress={fechar} style={[st.btn, { marginTop: 0, paddingHorizontal: 12, paddingVertical: 8 }]} accessibilityLabel="Fechar negócio">
+        <TouchableOpacity onPress={fechar} style={[st.btn, { marginTop: 0, paddingHorizontal: 12, paddingVertical: 8 }]} accessibilityLabel="Fechar negócio"><Brilho radius={999} />
           <Text style={[st.btnT, { fontSize: 12 }]}>Fechar negócio</Text>
         </TouchableOpacity>
       </View>

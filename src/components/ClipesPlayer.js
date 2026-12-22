@@ -13,6 +13,7 @@ import { Text, TextInput } from '../responsive';
 import { useStore } from '../store';
 import { Photo } from './ui';
 import Floating, { AlcaMover } from './Floating';
+import Brilho from './Brilho';
 
 let WebView = null;
 if (Platform.OS !== 'web') {
@@ -373,7 +374,7 @@ function PorNaColecao({ clipe, onFechar }) {
           </ScrollView>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
             <TextInput style={st.input} value={nova} onChangeText={setNova} placeholder="Nova coleção (ex.: Festa em casa)" placeholderTextColor="rgba(255,255,255,0.45)" maxLength={40} onSubmitEditing={criar} returnKeyType="done" />
-            <TouchableOpacity onPress={criar} style={[st.criar, !nova.trim() && { opacity: 0.4 }]} disabled={!nova.trim()}>
+            <TouchableOpacity onPress={criar} style={[st.criar, !nova.trim() && { opacity: 0.4 }]} disabled={!nova.trim()}><Brilho radius={12} />
               <Text style={{ color: '#0B0D1A', fontWeight: '800' }}>Criar</Text>
             </TouchableOpacity>
           </View>
@@ -467,7 +468,7 @@ function ComercialRealyz({ onFim, grande }) {
       <Text style={[st.comT, grande && { fontSize: 20 }]} numberOfLines={1}>{c.titulo}</Text>
       <Text style={[st.comS, grande && { fontSize: 14 }]} numberOfLines={2}>{c.texto}</Text>
       {c.musicas ? (
-        <TouchableOpacity onPress={() => (fecharClipes(), require('../music').irParaMusicas(dispatch))} style={st.comBtn} accessibilityLabel={c.botao}>
+        <TouchableOpacity onPress={() => (fecharClipes(), require('../music').irParaMusicas(dispatch))} style={st.comBtn} accessibilityLabel={c.botao}><Brilho radius={14} />
           <Text style={st.comBtnT}>{c.botao}</Text>
         </TouchableOpacity>
       ) : null}

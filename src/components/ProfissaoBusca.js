@@ -9,6 +9,7 @@ import { colors } from '../theme';
 import { buscarProfissoes, infoProfissao, chaveLivre, funcoesSugeridas } from '../providerSegments';
 import { atualizarMeiValores } from '../meiValoresSync';
 import { profInfo, MEI_PASSOS, MEI_VALORES, dasDaProfissao, calcFaturamento, formatReais } from '../professionsKnowledge';
+import Brilho from './Brilho';
 
 // value = chave da profissão escolhida (ou null). onPick(prof | null). livre: aceita o que digitou.
 export default function ProfissaoBusca({ value, onPick, placeholder = 'Digite sua profissão (ex.: eletricista, cantor)', livre = true, autoFocus }) {
@@ -214,7 +215,7 @@ export function MeiGuia({ visible, onClose, profKey }) {
             </View>
           </View>
         ))}
-        <TouchableOpacity style={st.cta} onPress={() => Linking.openURL('https://www.gov.br/mei')} accessibilityLabel="Abrir o Portal do Empreendedor">
+        <TouchableOpacity style={st.cta} onPress={() => Linking.openURL('https://www.gov.br/mei')} accessibilityLabel="Abrir o Portal do Empreendedor"><Brilho radius={14} />
           <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 15 }}>Abrir o Portal do Empreendedor (gov.br)</Text>
         </TouchableOpacity>
         <Text style={[st.infoText, { marginTop: 10, textAlign: 'center' }]}>Depois de abrir, volte e coloque o seu CNPJ no Realyz.</Text>

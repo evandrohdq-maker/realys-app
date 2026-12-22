@@ -12,6 +12,7 @@ import { useStore } from '../store';
 import { colors } from '../theme';
 import { openMedia } from './MediaViewer';
 import { Photo } from './ui';
+import Brilho from './Brilho';
 
 export const DESTAQUE_VAZIO = { mural: false, vitrine: false, pastas: [], novaPasta: '' };
 const NOME = { story: 'story', post: 'post', reel: 'reel' };
@@ -110,7 +111,7 @@ export function DestacarHost() {
       <View style={[st.sheet, { paddingBottom: 16 + insets.bottom }]}>
         <ScrollView keyboardShouldPersistTaps="handled">
           <DestaqueOpcoes value={esc} onChange={setEsc} />
-          <TouchableOpacity style={st.btn} onPress={ok} accessibilityLabel="Destacar">
+          <TouchableOpacity style={st.btn} onPress={ok} accessibilityLabel="Destacar"><Brilho radius={14} />
             <Text style={st.btnText}>Destacar</Text>
           </TouchableOpacity>
         </ScrollView>

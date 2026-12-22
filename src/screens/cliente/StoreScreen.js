@@ -28,6 +28,7 @@ import {
   FOOD_SPOTLIGHT, FOOD_CLIPS, FOOD_FLASH, FOOD_COUPONS, FOOD_COMBOS,
   MERCADO_SPOTLIGHT, MERCADO_CLIPS, MERCADO_FLASH, MERCADO_COUPONS, MERCADO_COMBOS,
 } from '../../adsData';
+import Brilho from '../../components/Brilho';
 
 // Promoções do Food juntam as dos restaurantes e as do Mercado.
 const ALL_FOOD_FLASH = [...FOOD_FLASH, ...MERCADO_FLASH];
@@ -283,7 +284,7 @@ export default function StoreScreen({ openVoice, goTo, explore, navigate, food }
               dispatch({ type: 'VENUE_RESERVE', venueId: 'loja-' + s.id, table });
               Alert.alert('Mesa garantida 🪑', `Mesa ${table} no ${s.name}. É só chegar e curtir.`);
             }}
-          >
+          ><Brilho radius={14} />
             <Ionicons name="calendar" size={17} color={colors.text} />
             <Text style={styles.reserveText}>{(state.reservations || {})['loja-' + s.id] ? `Mesa ${(state.reservations || {})['loja-' + s.id]} reservada` : 'Reservar mesa'}</Text>
           </TouchableOpacity>
@@ -590,7 +591,7 @@ function CardapioFood({ items, store, onAdd, filtro = null }) {
     <View>
       <View style={styles.modoRow}>
         {[{ key: 'todos', label: 'Tudo' }, ...MODOS].map((m) => (
-          <TouchableOpacity key={m.key} onPress={() => setModo(m.key)} style={[styles.modoBtn, modo === m.key && styles.modoBtnOn]} activeOpacity={0.85}>
+          <TouchableOpacity key={m.key} onPress={() => setModo(m.key)} style={[styles.modoBtn, modo === m.key && styles.modoBtnOn]} activeOpacity={0.85}><Brilho radius={12} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.modoTxt, modo === m.key && { color: '#fff' }]}>{m.label}</Text>
           </TouchableOpacity>
         ))}

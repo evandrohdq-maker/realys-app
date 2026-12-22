@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { api, serverOn, onComprasBlocked } from '../api';
+import Brilho from './Brilho';
 
 const PADRAO = 'Compras e pagamentos estão temporariamente bloqueados no Realyz. Em breve liberamos. Todo o resto do app já funciona.';
 
@@ -46,7 +47,7 @@ export function ComprasGateModal() {
           </View>
           <Text style={st.title}>Temporariamente bloqueado</Text>
           <Text style={st.text}>{state.comprasAviso || PADRAO}</Text>
-          <TouchableOpacity onPress={close} style={st.btn} accessibilityLabel="Entendi">
+          <TouchableOpacity onPress={close} style={st.btn} accessibilityLabel="Entendi"><Brilho radius={14} />
             <Text numberOfLines={1} style={st.btnText}>Entendi</Text>
           </TouchableOpacity>
         </View>

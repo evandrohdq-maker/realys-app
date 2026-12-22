@@ -17,6 +17,7 @@ import { securityQuestion } from '../voicePrint';
 import { triggerDuress } from '../duress';
 import { api, serverOn, API_URL } from '../api';
 import { hashOf, signWithBiometric, sharePdf, printDoc, startGovbr, pickSignedPdf, shareFile } from '../documentsIO';
+import Brilho from './Brilho';
 
 const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const myName = (state) => (state.user && state.user.name) || 'Você';
@@ -161,7 +162,7 @@ function NewContract({ onDone }) {
       ))}
       <Field label="Outros combinados (opcional)" value={extra} onChangeText={setExtra} multiline placeholder="Ex.: animais permitidos; pintura na saída por conta do locatário" />
       <Text style={st.note}>O contrato usa cláusulas padrão. Para casos especiais, vale revisar com um advogado.</Text>
-      <TouchableOpacity style={st.btn} onPress={create} disabled={busy}>
+      <TouchableOpacity style={st.btn} onPress={create} disabled={busy}><Brilho radius={14} />
         {busy ? <ActivityIndicator color="#fff" /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Criar contrato</Text>}
       </TouchableOpacity>
     </ScrollView>
@@ -288,7 +289,7 @@ function NewPrescription({ draft, onDone }) {
       </TouchableOpacity>
       <Field label="Orientações (opcional)" value={notes} onChangeText={setNotes} multiline />
       <Text style={st.note}>Receitas de controle especial (ex.: Notificação de Receita A) seguem regras próprias da Anvisa e podem não valer em formato digital.</Text>
-      <TouchableOpacity style={st.btn} onPress={create} disabled={busy}>
+      <TouchableOpacity style={st.btn} onPress={create} disabled={busy}><Brilho radius={14} />
         {busy ? <ActivityIndicator color="#fff" /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Gerar receita</Text>}
       </TouchableOpacity>
     </ScrollView>
@@ -477,7 +478,7 @@ function DocView({ doc }) {
 const Row2 = ({ children }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>{children}</View>;
 function SmallBtn({ label, icon, main, busy, onPress }) {
   return (
-    <TouchableOpacity style={[st.sBtn, main && st.sBtnMain]} onPress={onPress} disabled={!!busy}>
+    <TouchableOpacity style={[st.sBtn, main && st.sBtnMain]} onPress={onPress} disabled={!!busy}><Brilho radius={12} />
       {busy ? <ActivityIndicator size="small" color={main ? '#fff' : colors.primary} /> : icon ? <Ionicons name={icon} size={16} color={main ? '#fff' : colors.primary} style={{ marginRight: 6 }} /> : null}
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.sBtnText, main && { color: '#fff' }]}>{label}</Text>
     </TouchableOpacity>

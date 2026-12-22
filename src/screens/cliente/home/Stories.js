@@ -23,6 +23,7 @@ import EnviarSheet from '../../../components/EnviarSheet';
 import { api, mediaUrl } from '../../../api';
 import { useServerProfileOpen } from '../../../profileOpen';
 import { beautify } from '../../../beautify';
+import Brilho from '../../../components/Brilho';
 
 // Story só de texto sem cor escolhida: fundo claro (marfim) e letra escura. A cor de fundo é opção.
 export const STORY_PLAIN = '#FBF8F1';
@@ -367,7 +368,7 @@ export function StoryViewer({ groups, start, visible, onClose, onSeen, onReply, 
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
           {item.caption ? <Text style={styles.caption}>{item.caption}</Text> : null}
           {group.cta ? (
-            <TouchableOpacity style={styles.cta} onPress={() => onCta && onCta(group)}>
+            <TouchableOpacity style={styles.cta} onPress={() => onCta && onCta(group)}><Brilho radius={21} />
               <Ionicons name="chevron-up" size={16} color={colors.onPrimary} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '700', marginLeft: 6 }}>{group.cta}</Text>
             </TouchableOpacity>

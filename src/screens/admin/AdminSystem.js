@@ -9,6 +9,7 @@ import { colors, soft } from '../../theme';
 import { Screen, Title } from '../../components/ui';
 import { VERSION_LABEL } from '../../updates';
 import AdminInsumos from '../../components/AdminInsumos';
+import Brilho from '../../components/Brilho';
 
 // Situação de cada parte do app na demonstração.
 export const STATUS = {
@@ -140,7 +141,7 @@ export function NoteModal({ visible, where, onClose }) {
             <TouchableOpacity style={[styles.btn, styles.btnGhost]} onPress={onClose}>
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.text, fontWeight: '600' }}>Cancelar</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btn, styles.btnMain]} onPress={save}>
+            <TouchableOpacity style={[styles.btn, styles.btnMain]} onPress={save}><Brilho radius={12} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '700' }}>Salvar anotação</Text>
             </TouchableOpacity>
           </View>
@@ -194,7 +195,7 @@ export function AdminSystem({ openArea }) {
             {open} pendente(s) · {state.notes.length - open} feita(s) · ficam salvas no celular
           </Text>
         </View>
-        <TouchableOpacity style={styles.shareBtn} onPress={share}>
+        <TouchableOpacity style={styles.shareBtn} onPress={share}><Brilho radius={12} />
           <Ionicons name="share-social-outline" size={16} color={colors.onPrimary} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '700', marginLeft: 6, fontSize: 13 }}>Enviar</Text>
         </TouchableOpacity>

@@ -13,6 +13,7 @@ import { useStore } from '../store';
 import { serverOn } from '../api';
 import { isVerified } from './BioGate';
 import { useEquipe, aceitarConvite, recusarConvite, minhaEquipe, convidar, mudarFuncionario, tirarAcesso, registroEquipe } from '../serverEquipe';
+import Brilho from './Brilho';
 
 // ── Funcionário ──
 export function ConviteEquipeHost({ navigate }) {
@@ -47,7 +48,7 @@ export function ConviteEquipeHost({ navigate }) {
               Para trabalhar, toque na <Text style={{ fontWeight: '800' }}>maleta 💼</Text> no topo da tela, ao lado da sua foto. Ali você atende os clientes da {pronto.company} como {pronto.setor}.
             </Text>
             <Text style={st.texto}>Quando entrar uma venda ou um cliente chamar a loja, você recebe a notificação. A sua conta pessoal (perfil, página, músicas…) continua igual.</Text>
-            <TouchableOpacity style={st.btn} onPress={() => (setPronto(null), navigate && navigate({ tab: 'trabalho', empresa: pronto.companyId }))}>
+            <TouchableOpacity style={st.btn} onPress={() => (setPronto(null), navigate && navigate({ tab: 'trabalho', empresa: pronto.companyId }))}><Brilho radius={999} />
               <Text style={st.btnT}>Abrir o painel agora</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setPronto(null)} style={{ padding: 10 }}>
@@ -73,7 +74,7 @@ export function ConviteEquipeHost({ navigate }) {
             ))}
           </ScrollView>
           {!isVerified(state) ? <Text style={[st.texto, { color: colors.danger }]}>A biometria é obrigatória para trabalhar por uma empresa.</Text> : null}
-          <TouchableOpacity style={st.btn} onPress={aceitar} disabled={enviando} accessibilityLabel="Li e aceito o termo">
+          <TouchableOpacity style={st.btn} onPress={aceitar} disabled={enviando} accessibilityLabel="Li e aceito o termo"><Brilho radius={999} />
             {enviando ? <ActivityIndicator color="#fff" /> : <Text style={st.btnT}>Li e aceito o termo</Text>}
           </TouchableOpacity>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' }}>

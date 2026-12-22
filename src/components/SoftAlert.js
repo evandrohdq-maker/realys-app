@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 import { avisosSilenciados } from '../compras';
+import Brilho from './Brilho';
 
 const nativeAlert = Alert.alert.bind(Alert);
 let push = null; // ligado quando o SoftAlertHost está na tela
@@ -136,7 +137,7 @@ export function SoftAlertHost() {
                   onPress={() => close(b)}
                   style={[st.btn, stack ? { marginTop: 8 } : { flex: 1, marginHorizontal: 4 }, main && st.btnMain, danger && st.btnDanger, cancel && st.btnCancel]}
                   accessibilityRole="button"
-                >
+                ><Brilho radius={12} />
                   <Text style={[st.btnText, (main || danger) && { color: '#fff' }, cancel && { color: colors.muted }]}>{b.text || 'OK'}</Text>
                 </TouchableOpacity>
               );

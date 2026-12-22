@@ -12,6 +12,7 @@ import { askPix } from '../../components/PixPay';
 import { TECH_SEGMENTS, AGRO_SEGMENTS, AGRO_CHAINS, sectorItems, agroQuotes, agroWeather, leafDiagnoses } from '../../techAgroData';
 import { useCotacoes } from '../../cotacoes';
 import CotacoesCard from '../../components/CotacoesCard';
+import Brilho from '../../components/Brilho';
 
 const GREEN = '#2E8B57';
 
@@ -75,7 +76,7 @@ function ItemCard({ it, onPress, otherLabel }) {
         <Text style={styles.detail}>{it.detail}</Text>
         <Row style={{ justifyContent: 'space-between', marginTop: 10 }}>
           <Text style={styles.price}>{priceText(it)}</Text>
-          <TouchableOpacity style={styles.cta} onPress={() => onPress(it)} activeOpacity={0.85}>
+          <TouchableOpacity style={styles.cta} onPress={() => onPress(it)} activeOpacity={0.85}><Brilho radius={10} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.ctaText}>{it.cta}</Text>
           </TouchableOpacity>
         </Row>
@@ -280,7 +281,7 @@ function LeafDoctor({ navigate, chain }) {
         </View>
       </Row>
       {step === 'idle' ? (
-        <TouchableOpacity style={[styles.cta, { alignSelf: 'stretch', alignItems: 'center', marginTop: 10, backgroundColor: GREEN }]} onPress={scan}>
+        <TouchableOpacity style={[styles.cta, { alignSelf: 'stretch', alignItems: 'center', marginTop: 10, backgroundColor: GREEN }]} onPress={scan}><Brilho radius={10} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.ctaText}>📷 Fotografar a folha</Text>
         </TouchableOpacity>
       ) : null}
@@ -296,10 +297,10 @@ function LeafDoctor({ navigate, chain }) {
           <Text style={[styles.cardTitle, { color: colors.danger, marginTop: 2 }]}>Possível {res.problem.toLowerCase()}</Text>
           <Text style={styles.detail}>{res.advice}</Text>
           <Row style={{ marginTop: 10 }}>
-            <TouchableOpacity style={[styles.cta, { backgroundColor: GREEN, marginRight: 8 }]} onPress={() => navigate && navigate({ tab: 'servicos', service: 'agronomo' })}>
+            <TouchableOpacity style={[styles.cta, { backgroundColor: GREEN, marginRight: 8 }]} onPress={() => navigate && navigate({ tab: 'servicos', service: 'agronomo' })}><Brilho radius={10} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.ctaText}>Chamar agrônomo</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.cta, { backgroundColor: colors.cardAlt }]} onPress={() => setStep('idle')}>
+            <TouchableOpacity style={[styles.cta, { backgroundColor: colors.cardAlt }]} onPress={() => setStep('idle')}><Brilho radius={10} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.ctaText, { color: colors.text }]}>Nova foto</Text>
             </TouchableOpacity>
           </Row>

@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
 import { colors } from '../theme';
 import { api } from '../api';
+import Brilho from './Brilho';
 
 const LINK = () => (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : 'https://realyz.com.br') + '/estudio/RealyzEstudio.cmd';
 
@@ -43,7 +44,7 @@ export default function EstudioPainel() {
       </Text>
       <View style={st.passo}>
         <Text style={st.n}>1</Text>
-        <TouchableOpacity style={st.btn} onPress={() => Linking.openURL(LINK())} accessibilityLabel="Baixar o Realyz Estúdio para Windows">
+        <TouchableOpacity style={st.btn} onPress={() => Linking.openURL(LINK())} accessibilityLabel="Baixar o Realyz Estúdio para Windows"><Brilho radius={12} />
           <Ionicons name="download-outline" size={16} color={colors.onPrimary} />
           <Text style={st.btnT}>Baixar o Realyz Estúdio</Text>
         </TouchableOpacity>
@@ -57,7 +58,7 @@ export default function EstudioPainel() {
             <Text style={st.obs}>Digite esse código no instalador · vale por {Math.floor(resta / 60)}:{String(resta % 60).padStart(2, '0')}</Text>
           </View>
         ) : (
-          <TouchableOpacity style={[st.btn, st.btn2]} onPress={gerar} disabled={busy} accessibilityLabel="Gerar o código de ligação">
+          <TouchableOpacity style={[st.btn, st.btn2]} onPress={gerar} disabled={busy} accessibilityLabel="Gerar o código de ligação"><Brilho radius={12} />
             <Ionicons name="key-outline" size={16} color={colors.primary} />
             <Text style={[st.btnT, { color: colors.primaryDark }]}>{busy ? 'Gerando…' : 'Gerar código de ligação'}</Text>
           </TouchableOpacity>

@@ -26,6 +26,7 @@ import TurbinarSheet from './Turbinar';
 import { isServerUserId } from '../openPerson';
 import { api } from '../api';
 import { eventoAnuncio } from '../serverReels';
+import Brilho from './Brilho';
 
 // expo-video só existe no APK novo: sem ele, os Reels mostram a capa (não fecham o app).
 let EV = null;
@@ -397,7 +398,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
           ))}
           <View style={[styles.inputRow, { marginBottom: insets.bottom + 8 }]}>
             <TextInput value={draft} onChangeText={setDraft} placeholder="Escreva um comentário…" placeholderTextColor={colors.muted} style={styles.input} onSubmitEditing={send} returnKeyType="send" />
-            <TouchableOpacity onPress={send} style={styles.sendBtn} accessibilityLabel="Publicar comentário">
+            <TouchableOpacity onPress={send} style={styles.sendBtn} accessibilityLabel="Publicar comentário"><Brilho radius={18} />
               <Ionicons name="arrow-up" size={18} color="#fff" />
             </TouchableOpacity>
           </View>

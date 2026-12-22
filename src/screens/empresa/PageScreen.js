@@ -17,6 +17,7 @@ import { SECTORS, ROLES, SERVE_MODES, GALLERY_TYPES, businessOf, showcaseOf, isF
 import { buscarAtividades, atividadePorId, cnaeTexto } from '../../companyActivities';
 import { editPhoto } from '../../components/PhotoEditor';
 import { serverOn, uploadMedia } from '../../api';
+import Brilho from '../../components/Brilho';
 
 const NIGHT = '#0B1124';
 const MAX_SHOWCASE = 6;
@@ -309,7 +310,7 @@ export default function PageScreen() {
             </Text>
           </View>
         </Row>
-        <TouchableOpacity style={styles.previewBtn} onPress={() => dispatch({ type: 'OPEN_COMPANY', id: MY_COMPANY_ID })}>
+        <TouchableOpacity style={styles.previewBtn} onPress={() => dispatch({ type: 'OPEN_COMPANY', id: MY_COMPANY_ID })}><Brilho radius={12} />
           <Ionicons name="eye-outline" size={16} color={NIGHT} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.previewBtnText}>Ver como cliente</Text>
         </TouchableOpacity>

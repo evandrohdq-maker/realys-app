@@ -9,6 +9,7 @@ import { addFriend } from '../serverFriends';
 import { openServerProfile } from './ServerProfile';
 import { Photo } from './ui';
 import { colors } from '../theme';
+import Brilho from './Brilho';
 
 export default function SugestoesCarrossel({ on }) {
   const [lista, setLista] = useState([]);
@@ -58,7 +59,7 @@ export default function SugestoesCarrossel({ on }) {
                 disabled={!!st}
                 onPress={() => adicionar(u)}
                 accessibilityLabel={`Adicionar ${u.name}`}
-              >
+              ><Brilho radius={9} />
                 <Text numberOfLines={1} style={[styles.btnTxt, st && styles.btnTxtFeito]}>{st === 'amigos' ? 'Amigos' : st ? 'Enviado' : 'Adicionar'}</Text>
               </TouchableOpacity>
             </View>

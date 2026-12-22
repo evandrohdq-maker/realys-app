@@ -20,6 +20,7 @@ import BiometriaScreen from '../screens/BiometriaScreen';
 import FaceCheck from './FaceCheck';
 import { qrMatriz } from '../qr';
 import { lerIntencao, limparIntencao, acordoHtml, numPioneiro, fmtData, fmtReais } from '../pioneiro';
+import Brilho from './Brilho';
 
 function QR({ texto, tamanho = 220 }) {
   let m = null;
@@ -238,7 +239,7 @@ export default function AcordoPioneiro() {
                   {empresa ? 'Acordo assinado. Nada é cobrado antes do lançamento: a primeira fatura sai no fim do 1º mês depois que o Realyz abrir ao público.' : 'Termo assinado. Seus benefícios de pioneiro começam com a sua primeira entrega ou corrida.'}
                 </Text>
                 <Text style={[st.p, { textAlign: 'center' }]}>Código de conferência: {s.assinado ? s.assinado.codigo : ''}</Text>
-                <TouchableOpacity style={st.btn} onPress={() => baixarPdf(s).catch(() => {})}>
+                <TouchableOpacity style={st.btn} onPress={() => baixarPdf(s).catch(() => {})}><Brilho radius={24} />
                   <Ionicons name="download-outline" size={18} color={colors.onPrimary} />
                   <Text style={st.btnT}>Baixar o PDF do acordo</Text>
                 </TouchableOpacity>
@@ -296,7 +297,7 @@ export default function AcordoPioneiro() {
                   <View style={[st.card, soft, !empresa && !marcou && { opacity: 0.45 }]} pointerEvents={!empresa && !marcou ? 'none' : 'auto'}>
                     <Text style={st.ct}>{empresa ? 'Quem assina é o titular do CNPJ' : 'Assinatura com o seu rosto'}</Text>
                     <Text style={st.p}>{empresa ? 'A assinatura é feita com a confirmação do rosto e do documento do dono da empresa.' : 'Confirme o seu rosto para assinar o termo.'}</Text>
-                    <TouchableOpacity style={st.btn} onPress={() => setModo('aqui')}>
+                    <TouchableOpacity style={st.btn} onPress={() => setModo('aqui')}><Brilho radius={24} />
                       <Ionicons name="person-circle-outline" size={18} color={colors.onPrimary} />
                       <Text style={st.btnT}>{empresa ? 'Sou o titular: assinar agora' : 'Assinar agora'}</Text>
                     </TouchableOpacity>
@@ -314,7 +315,7 @@ export default function AcordoPioneiro() {
                     <Text style={st.p}>
                       {status === 'aprovado' ? 'Seu rosto já está cadastrado. Confirme agora para assinar.' : status === 'em_analise' ? 'Seu rosto e documento foram enviados. Toque para assinar.' : 'Primeiro, o cadastro do rosto com o documento (leva uns 2 minutos). Depois, a assinatura.'}
                     </Text>
-                    <TouchableOpacity style={[st.btn, busy && { opacity: 0.6 }]} onPress={busy ? undefined : assinarAqui}>
+                    <TouchableOpacity style={[st.btn, busy && { opacity: 0.6 }]} onPress={busy ? undefined : assinarAqui}><Brilho radius={24} />
                       {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="scan-outline" size={18} color={colors.onPrimary} />}
                       <Text style={st.btnT}>{status === 'em_analise' ? 'Assinar o acordo' : status === 'aprovado' ? 'Confirmar o rosto e assinar' : 'Cadastrar o rosto'}</Text>
                     </TouchableOpacity>
@@ -329,7 +330,7 @@ export default function AcordoPioneiro() {
                     <Text style={st.ct}>Enviar para o titular</Text>
                     <Text style={st.p}>O link vale por 24 horas e uma vez só. Ele faz a biometria e assina do celular dele.</Text>
                     <TextInput value={whats} onChangeText={setWhats} placeholder="WhatsApp do titular, com DDD" placeholderTextColor={colors.muted} keyboardType="phone-pad" style={st.input} />
-                    <TouchableOpacity style={[st.btn, busy && { opacity: 0.6 }]} onPress={busy ? undefined : gerarLink}>
+                    <TouchableOpacity style={[st.btn, busy && { opacity: 0.6 }]} onPress={busy ? undefined : gerarLink}><Brilho radius={24} />
                       {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="link-outline" size={18} color={colors.onPrimary} />}
                       <Text style={st.btnT}>Gerar o link</Text>
                     </TouchableOpacity>
@@ -346,7 +347,7 @@ export default function AcordoPioneiro() {
                     <View style={{ marginVertical: 12 }}>
                       <QR texto={link.url} />
                     </View>
-                    <TouchableOpacity style={st.btn} onPress={() => Linking.openURL(link.whatsappUrl).catch(() => {})}>
+                    <TouchableOpacity style={st.btn} onPress={() => Linking.openURL(link.whatsappUrl).catch(() => {})}><Brilho radius={24} />
                       <Ionicons name="logo-whatsapp" size={18} color={colors.onPrimary} />
                       <Text style={st.btnT}>Enviar pelo WhatsApp</Text>
                     </TouchableOpacity>

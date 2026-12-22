@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
 import { colors, brl, soft } from '../theme';
 import { MENUS } from '../venueData';
+import Brilho from './Brilho';
 
 const NIGHT = '#0B1124';
 const FLOW = ['Recebido no caixa', 'Preparando', 'A caminho da mesa', 'Entregue'];
@@ -95,7 +96,7 @@ export default function VenueSheet() {
               <>
                 <Text style={[styles.tableText, { flex: 0 }]}>Mesa:</Text>
                 <TextInput value={tableText} onChangeText={setTableText} placeholder="nº" placeholderTextColor={colors.muted} keyboardType="number-pad" maxLength={2} onSubmitEditing={setTable} returnKeyType="done" style={styles.tableInput} />
-                <TouchableOpacity onPress={setTable} style={styles.tableBtn}>
+                <TouchableOpacity onPress={setTable} style={styles.tableBtn}><Brilho radius={10} />
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: NIGHT, fontWeight: '800', fontSize: 12 }}>OK</Text>
                 </TouchableOpacity>
                 <Text style={[styles.tableText, { fontSize: 11, color: colors.muted }]}>ou retire no balcão</Text>
@@ -134,7 +135,7 @@ export default function VenueSheet() {
                             </TouchableOpacity>
                           </View>
                         ) : (
-                          <TouchableOpacity onPress={() => add(m.id, 1)} style={styles.addBtn} accessibilityLabel={`Adicionar ${m.name}`}>
+                          <TouchableOpacity onPress={() => add(m.id, 1)} style={styles.addBtn} accessibilityLabel={`Adicionar ${m.name}`}><Brilho radius={17} />
                             <Ionicons name="add" size={16} color={NIGHT} />
                           </TouchableOpacity>
                         )}
@@ -178,7 +179,7 @@ export default function VenueSheet() {
                           <Text style={{ color: colors.muted, fontSize: 11 }}>{brl(f.total)} · pago pelo Realyz · {o.status}</Text>
                         </View>
                         {next ? (
-                          <TouchableOpacity onPress={() => dispatch({ type: 'VENUE_ORDER_STATUS', id: o.id, status: next })} style={styles.feedBtn}>
+                          <TouchableOpacity onPress={() => dispatch({ type: 'VENUE_ORDER_STATUS', id: o.id, status: next })} style={styles.feedBtn}><Brilho radius={10} />
                             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: NIGHT, fontWeight: '800', fontSize: 11 }}>{next === 'Entregue' ? 'Entregar' : next.split(' ')[0]}</Text>
                           </TouchableOpacity>
                         ) : null}
@@ -193,7 +194,7 @@ export default function VenueSheet() {
           </ScrollView>
 
           {tab === 'cardapio' ? (
-            <TouchableOpacity style={[styles.payBtn, !items.length && { opacity: 0.45 }]} onPress={order} disabled={!items.length}>
+            <TouchableOpacity style={[styles.payBtn, !items.length && { opacity: 0.45 }]} onPress={order} disabled={!items.length}><Brilho radius={14} />
               <Ionicons name="flash" size={16} color={NIGHT} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.payText}>{items.length ? `Pedir e pagar · ${brl(total)}` : 'Escolha o que vai pedir'}</Text>
             </TouchableOpacity>

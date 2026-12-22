@@ -14,6 +14,7 @@ import { StationFormExtras } from '../../components/StationKit';
 import { allRadios, loadRadios, onRadios, saveRadio, removeRadio, checkUrl, radioOf, playRadio } from '../../radio';
 import { MY_COMPANY_ID } from '../../data';
 import { moderateText } from '../../moderation';
+import Brilho from '../../components/Brilho';
 
 const EMOJIS = ['📻', '🎙️', '🎶', '🎸', '🎷', '🥁', '⛪', '⚽', '📰', '🤠'];
 
@@ -96,7 +97,7 @@ export default function RadiosScreen() {
               <Ionicons name="play-outline" size={16} color={colors.primaryDark} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '800', marginLeft: 5 }}>Testar</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={st.saveBtn} onPress={save}>
+            <TouchableOpacity style={st.saveBtn} onPress={save}><Brilho radius={12} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800' }}>Salvar rádio</Text>
             </TouchableOpacity>
           </View>

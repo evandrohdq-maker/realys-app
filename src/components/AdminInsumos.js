@@ -7,6 +7,7 @@ import { Text, TextInput } from '../responsive';
 import { api, serverOn } from '../api';
 import { colors, soft } from '../theme';
 import { carregarCotacoes, num, quandoFoi } from '../cotacoes';
+import Brilho from './Brilho';
 
 const GRUPOS = [['adubo', 'Adubo'], ['combustivel', 'Combustível'], ['defensivo', 'Defensivo'], ['semente', 'Semente'], ['racao', 'Ração'], ['outros', 'Outros']];
 const VAZIO = { id: null, label: '', unidade: '', valor: '', fonte: '', grupo: 'adubo' };
@@ -53,7 +54,7 @@ export default function AdminInsumos() {
       {campo('unidade', 'Unidade (ex.: tonelada, litro, saco 50 kg)')}
       {campo('valor', 'Valor em R$ (ex.: 3150,00)', { keyboardType: 'decimal-pad' })}
       {campo('fonte', 'Fonte (ex.: Cooperativa, revenda, ANP)')}
-      <TouchableOpacity style={st.btn} onPress={salvar} accessibilityLabel="Salvar insumo">
+      <TouchableOpacity style={st.btn} onPress={salvar} accessibilityLabel="Salvar insumo"><Brilho radius={12} />
         <Ionicons name="save-outline" size={16} color={colors.onPrimary} />
         <Text style={st.btnT}>{f.id ? 'Salvar alteração' : 'Adicionar insumo'}</Text>
       </TouchableOpacity>

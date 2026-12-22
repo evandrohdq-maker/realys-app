@@ -11,6 +11,7 @@ import { PROFESSIONS, professionOf, casesFor, roughPlace, isGovEmail, CONSELHO_T
 import { api, serverOn } from '../api';
 import { getDevicePoint } from '../geo';
 import { aCada } from '../ritmo';
+import Brilho from './Brilho';
 
 const STATUS = { em_analise: ['Em análise', '#C77D12'], aprovado: ['Aprovada', '#1E9E63'], recusado: ['Recusada', '#C0392B'] };
 
@@ -170,7 +171,7 @@ export default function Credentials() {
                 {(mail[c.id] || {}).sent ? (
                   <View style={{ flexDirection: 'row' }}>
                     <TextInput style={[st.input, { flex: 1, marginRight: 8 }]} value={(mail[c.id] || {}).code || ''} onChangeText={(v) => setM(c.id, { code: v.replace(/\D/g, '').slice(0, 6) })} placeholder="Código de 6 números" placeholderTextColor={colors.muted} keyboardType="number-pad" />
-                    <TouchableOpacity style={[st.btn, { marginTop: 0, paddingHorizontal: 14, justifyContent: 'center' }]} onPress={() => confirmCode(c)}>
+                    <TouchableOpacity style={[st.btn, { marginTop: 0, paddingHorizontal: 14, justifyContent: 'center' }]} onPress={() => confirmCode(c)}><Brilho radius={12} />
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Confirmar</Text>
                     </TouchableOpacity>
                   </View>
@@ -273,7 +274,7 @@ export default function Credentials() {
                 <Ionicons name={photo ? 'checkmark-circle' : 'camera-outline'} size={20} color={colors.primary} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.link, { marginTop: 0, marginLeft: 6 }]}>{photo ? 'Foto da carteira tirada' : `Fotografar a ${p.doc}`}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[st.btn, busy && { opacity: 0.5 }]} disabled={busy} onPress={save}>
+              <TouchableOpacity style={[st.btn, busy && { opacity: 0.5 }]} disabled={busy} onPress={save}><Brilho radius={12} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>{busy ? 'Conferindo…' : 'Enviar e conferir'}</Text>
               </TouchableOpacity>
             </>

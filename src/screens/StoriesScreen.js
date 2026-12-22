@@ -37,6 +37,7 @@ import { minhasPaginas } from '../serverPaginas';
 import { isVerified } from '../components/BioGate';
 import ReelMidia from '../components/ReelCriar';
 import AnelRegistro from '../components/AnelRegistro';
+import Brilho from '../components/Brilho';
 
 // Página Community (botão "Community" na barra de baixo): stories e comunidade.
 // Em cima, a faixa de bolinhas como no Instagram; embaixo, a Comunidade: feed único de posts e
@@ -494,7 +495,7 @@ function PostComposer({ visible, onClose, onPublish, modoLink }) {
             disabled={!ok}
             onPress={() => onPublish({ id: 'n' + Date.now(), text: text.trim(), image, likes: 0, comments: 0, time: 'agora', ...(ia ? { ia: true } : {}), ...(linkPronto ? { link: previa } : {}) }, destaque)}
             style={[styles.publishBtn, !ok && { opacity: 0.4 }]}
-          >
+          ><Brilho radius={19} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '800' }}>Publicar</Text>
           </TouchableOpacity>
         </View>
@@ -663,7 +664,7 @@ export function ReelComposer({ visible, onClose, onPublish, escolherArea = false
             disabled={!ok}
             onPress={publicar}
             style={[styles.publishBtn, !ok && { opacity: 0.4 }]}
-          >
+          ><Brilho radius={19} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '800' }}>Publicar</Text>
           </TouchableOpacity>
         </View>

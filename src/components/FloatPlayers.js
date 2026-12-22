@@ -20,6 +20,7 @@ import { useBack } from '../back';
 import { LiveStage } from './LiveVideo';
 import { FavHeart, StreamerFav } from './FavKit';
 import { LiveModal } from '../screens/cliente/home/Social';
+import Brilho from './Brilho';
 
 // expo-video só existe no APK novo: sem ele, a janela avisa em vez de fechar o app.
 let EV = null;
@@ -511,7 +512,7 @@ export function MusicFloat({ bottom = 70, desk = false, oculto = false }) {
         <Text style={st.musicNome} numberOfLines={1}>{t.title}</Text>
         <Text style={st.musicArt} numberOfLines={1}>{n.status === 'carregando' ? 'Carregando…' : t.artist}</Text>
       </View>
-      <TouchableOpacity onPress={tocarPausar} disabled={anuncio} style={[st.barraPlay, anuncio && { opacity: 0.4 }]} accessibilityLabel={tocando ? 'Pausar' : 'Tocar'}>
+      <TouchableOpacity onPress={tocarPausar} disabled={anuncio} style={[st.barraPlay, anuncio && { opacity: 0.4 }]} accessibilityLabel={tocando ? 'Pausar' : 'Tocar'}><Brilho radius={18} />
         <Ionicons name={tocando ? 'pause' : 'play'} size={18} color="#0B0D1A" style={tocando ? null : { marginLeft: 2 }} />
       </TouchableOpacity>
       {radio ? null : (

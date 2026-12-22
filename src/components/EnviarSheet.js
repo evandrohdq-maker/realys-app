@@ -15,6 +15,7 @@ import { Photo } from './ui';
 import { api, mediaUrl } from '../api';
 import { conectado } from '../serverShop';
 import { useServerFriends } from '../serverFriends';
+import Brilho from './Brilho';
 
 // midia: { media, mediaType } para encaminhar uma foto ou vídeo da conversa (vai o mesmo arquivo).
 export default function EnviarSheet({ visible, onClose, titulo, texto, midia }) {
@@ -102,7 +103,7 @@ export default function EnviarSheet({ visible, onClose, titulo, texto, midia }) 
           {on && !pessoas.length ? <Text style={[st.meta, { padding: 10 }]}>{q.trim() ? 'Nenhum amigo com esse nome.' : 'Seus amigos aparecem aqui. Adicione amigos pela busca de pessoas.'}</Text> : null}
         </ScrollView>
         {escolhidos.length ? (
-          <TouchableOpacity style={st.btn} onPress={enviar} disabled={enviando} accessibilityLabel="Enviar">
+          <TouchableOpacity style={st.btn} onPress={enviar} disabled={enviando} accessibilityLabel="Enviar"><Brilho radius={14} />
             <Text style={st.btnText}>{enviando ? 'Enviando…' : escolhidos.length === 1 ? 'Enviar' : `Enviar para ${escolhidos.length}`}</Text>
           </TouchableOpacity>
         ) : (

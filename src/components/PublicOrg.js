@@ -10,6 +10,7 @@ import { useStore } from '../store';
 import { colors } from '../theme';
 import { confirmCall } from '../phone';
 import { PUBLIC_KINDS, POST_TYPES, postType, publicOrg, validCNS, maskCNS, formatCNS, whenText } from '../publicServices';
+import Brilho from './Brilho';
 
 const TABS = [
   ['inicio', 'Início'],
@@ -241,7 +242,7 @@ function OrgPanel({ org }) {
         <Text style={st.p}>GPS das equipes ligado</Text>
         <Switch value={!!org.gps} onValueChange={(v) => dispatch({ type: 'PUBLIC_EDIT', orgId: org.id, data: { gps: v } })} trackColor={{ true: colors.primary }} />
       </View>
-      <TouchableOpacity style={st.btn} onPress={saveStaff}>
+      <TouchableOpacity style={st.btn} onPress={saveStaff}><Brilho radius={12} />
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Atualizar equipe</Text>
       </TouchableOpacity>
 
@@ -255,7 +256,7 @@ function OrgPanel({ org }) {
       </View>
       <Field label="Título" value={title} onChangeText={setTitle} />
       <Field label="Texto (reunião, equipe, evento, salvamento, progresso…)" value={text} onChangeText={setText} multiline />
-      <TouchableOpacity style={st.btn} onPress={publish}>
+      <TouchableOpacity style={st.btn} onPress={publish}><Brilho radius={12} />
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Publicar</Text>
       </TouchableOpacity>
 
@@ -268,7 +269,7 @@ function OrgPanel({ org }) {
             <Field label="Daqui a quantos dias" value={slotDay} onChangeText={setSlotDay} num />
             <Field label="Hora" value={slotHour} onChangeText={setSlotHour} num />
           </View>
-          <TouchableOpacity style={st.btn} onPress={addSlot}>
+          <TouchableOpacity style={st.btn} onPress={addSlot}><Brilho radius={12} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Publicar horário</Text>
           </TouchableOpacity>
         </>
@@ -330,10 +331,10 @@ export function SusCard({ compact }) {
           <Field label="Nome como está no cartão" value={name} onChangeText={setName} />
           <Field label="Unidade de saúde de referência (opcional)" value={unit} onChangeText={setUnit} placeholder="UBS do seu bairro" />
           <View style={{ flexDirection: 'row' }}>
-            <TouchableOpacity style={[st.btn, { flex: 1, marginRight: 6 }]} onPress={save}>
+            <TouchableOpacity style={[st.btn, { flex: 1, marginRight: 6 }]} onPress={save}><Brilho radius={12} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Salvar</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[st.btn, { flex: 1, backgroundColor: '#F3F1EC' }]} onPress={() => setEditing(false)}>
+            <TouchableOpacity style={[st.btn, { flex: 1, backgroundColor: '#F3F1EC' }]} onPress={() => setEditing(false)}><Brilho radius={12} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.btnText, { color: colors.muted }]}>Cancelar</Text>
             </TouchableOpacity>
           </View>

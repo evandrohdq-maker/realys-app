@@ -24,6 +24,7 @@ import PostActions from './PostActions';
 import { memberById, members } from '../people';
 import { PeopleListModal } from './People';
 import { businessOf, showcaseOf, sectorByKey, roleByKey, SERVE_MODES, ratingOf, GALLERY_TYPES } from '../companyBusiness';
+import Brilho from './Brilho';
 
 const NIGHT = '#0B1124';
 const NIGHT2 = '#131C38';
@@ -323,7 +324,7 @@ function WriteReview({ company, onClose }) {
       </View>
       <TextInput value={text} onChangeText={setText} placeholder="Conte o que você comprou e como foi" placeholderTextColor={colors.muted} multiline style={styles.writeInput} />
       <View style={{ flexDirection: 'row', marginTop: 8 }}>
-        <TouchableOpacity style={[styles.cta, { flex: 1 }]} onPress={send}>
+        <TouchableOpacity style={[styles.cta, { flex: 1 }]} onPress={send}><Brilho radius={999} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.ctaText}>Enviar depoimento</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.ctaGhost, { marginLeft: 8 }]} onPress={onClose}>
@@ -346,7 +347,7 @@ function ProductCard({ x, onAdd, big }) {
       {big && x.launch ? <Text style={[styles.sub, { textAlign: 'center' }]} numberOfLines={2}>{x.launch.note}</Text> : null}
       <Text style={styles.price}>{brl(x.price)}</Text>
       {x.stock > 0 ? (
-        <TouchableOpacity style={styles.addBtn} onPress={() => onAdd(x.id)}>
+        <TouchableOpacity style={styles.addBtn} onPress={() => onAdd(x.id)}><Brilho radius={12} />
           <Ionicons name="cart-outline" size={14} color="#FFFFFF" />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.addText}>Carrinho</Text>
         </TouchableOpacity>
@@ -491,7 +492,7 @@ export function BusinessPageModal({ p, media, MediaList }) {
             </View>
 
             <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 14 }}>
-              <TouchableOpacity style={[styles.cta, following && styles.ctaOn]} onPress={() => dispatch({ type: 'FOLLOW', id: p.id })}>
+              <TouchableOpacity style={[styles.cta, following && styles.ctaOn]} onPress={() => dispatch({ type: 'FOLLOW', id: p.id })}><Brilho radius={999} />
                 <Ionicons name={following ? 'checkmark' : 'add'} size={16} color={following ? colors.primary : NIGHT} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.ctaText, following && { color: colors.primaryDark }]}>{following ? 'Seguindo' : 'Seguir empresa'}</Text>
               </TouchableOpacity>
@@ -613,7 +614,7 @@ export function BusinessPageModal({ p, media, MediaList }) {
               <ReviewSummary reviews={b.reviews} />
               {!isMine && !writing ? (
                 bought ? (
-                  <TouchableOpacity style={[styles.cta, { marginBottom: 12 }]} onPress={() => setWriting(true)}>
+                  <TouchableOpacity style={[styles.cta, { marginBottom: 12 }]} onPress={() => setWriting(true)}><Brilho radius={999} />
                     <Ionicons name="create-outline" size={16} color={NIGHT} />
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.ctaText}>Escrever depoimento</Text>
                   </TouchableOpacity>

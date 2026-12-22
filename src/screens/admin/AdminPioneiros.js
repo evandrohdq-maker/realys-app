@@ -8,6 +8,7 @@ import { Text, TextInput } from '../../responsive';
 import { api, serverOn } from '../../api';
 import { useStore } from '../../store';
 import { colors, soft } from '../../theme';
+import Brilho from '../../components/Brilho';
 
 const ETAPAS = [
   ['novo', 'Novos'],
@@ -96,7 +97,7 @@ export default function AdminPioneiros() {
           {!d.lancamento ? (
             <View style={st.ligar}>
               <TextInput value={dataLanc} onChangeText={setDataLanc} placeholder="Data do lançamento (dia/mês/ano)" placeholderTextColor={colors.muted} style={st.ligarIn} />
-              <TouchableOpacity style={st.ligarBtn} onPress={() => marcarLancamento(false)}>
+              <TouchableOpacity style={st.ligarBtn} onPress={() => marcarLancamento(false)}><Brilho radius={12} />
                 <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 12.5 }}>Marcar</Text>
               </TouchableOpacity>
             </View>
@@ -133,7 +134,7 @@ export default function AdminPioneiros() {
                 ) : (
                   <View style={st.ligar}>
                     <TextInput value={contas[f.id] || ''} onChangeText={(v) => setContas({ ...contas, [f.id]: v })} placeholder="*usuário da conta no app" placeholderTextColor={colors.muted} autoCapitalize="none" style={st.ligarIn} />
-                    <TouchableOpacity style={st.ligarBtn} onPress={() => ligar(f)}>
+                    <TouchableOpacity style={st.ligarBtn} onPress={() => ligar(f)}><Brilho radius={12} />
                       <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 12.5 }}>Ligar conta</Text>
                     </TouchableOpacity>
                   </View>

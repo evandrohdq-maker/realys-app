@@ -71,6 +71,7 @@ import CompartilharSheet from '../../../components/CompartilharSheet';
 import { linkPost } from '../../../compartilhar';
 import { SalvarEmColecao, postParaSalvar } from '../../../components/Colecoes';
 import { TrendsNoFeed, DicaArrastar } from '../../../components/TrendsNoFeed';
+import Brilho from '../../../components/Brilho';
 
 // Aba Shop (barra de baixo): só a loja. Eventos, Promoções, Anúncios e Lives
 // agora ficam na barra do topo da página Community (ver CommunityExtras abaixo).
@@ -600,7 +601,7 @@ function EventRow({ e, big, onAct, onContact }) {
           <Text style={{ color: colors.text, fontSize: 12, marginLeft: 5 }}>{e.who}</Text>
         </View>
         <View style={{ flexDirection: 'row', marginTop: 12 }}>
-          <TouchableOpacity style={[styles.adBtn, styles.adBtnMain]} onPress={onAct}>
+          <TouchableOpacity style={[styles.adBtn, styles.adBtnMain]} onPress={onAct}><Brilho radius={12} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '700' }}>{e.cta}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.adBtn, { marginRight: 0 }]} onPress={onContact}>
@@ -708,7 +709,7 @@ function AdsTab({ kind, setKind, onContact }) {
             </View>
             {/* Rodapé do cartão: um botão em cima do outro, na largura toda */}
             <View style={{ marginTop: 12 }}>
-              <TouchableOpacity style={[styles.adBtn, styles.adBtnMain, styles.adBtnStack]} onPress={() => onContact(l)}>
+              <TouchableOpacity style={[styles.adBtn, styles.adBtnMain, styles.adBtnStack]} onPress={() => onContact(l)}><Brilho radius={12} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.onPrimary, fontWeight: '700' }}>Tenho interesse</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -1030,11 +1031,11 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
               <Text style={styles.emptyTitle}>Seu Início começa aqui</Text>
               <Text style={styles.emptyText}>Publique algo ou adicione amigos. As publicações e os registros deles aparecem neste feed.</Text>
               <View style={{ flexDirection: 'row', marginTop: 14 }}>
-                <TouchableOpacity style={styles.emptyBtn} onPress={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'stories', top: 'comunidade', story: 'add' } })} accessibilityLabel="Publicar">
+                <TouchableOpacity style={styles.emptyBtn} onPress={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'stories', top: 'comunidade', story: 'add' } })} accessibilityLabel="Publicar"><Brilho radius={14} />
                   <Ionicons name="add" size={16} color={colors.onPrimary} />
                   <Text numberOfLines={1} style={styles.emptyBtnText}>Publicar</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.emptyBtn, styles.emptyBtnLine]} onPress={() => setSearching(true)} accessibilityLabel="Encontrar amigos">
+                <TouchableOpacity style={[styles.emptyBtn, styles.emptyBtnLine]} onPress={() => setSearching(true)} accessibilityLabel="Encontrar amigos"><Brilho radius={14} />
                   <Ionicons name="person-add-outline" size={16} color={colors.primary} />
                   <Text numberOfLines={1} style={[styles.emptyBtnText, { color: colors.primaryDark }]}>Encontrar amigos</Text>
                 </TouchableOpacity>

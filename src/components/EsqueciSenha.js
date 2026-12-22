@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { api, serverOn, deviceKey, verificarAparelho } from '../api';
 import { fotoDoRosto } from '../serverAuth';
 import { colors } from '../theme';
+import Brilho from './Brilho';
 
 export default function EsqueciSenha({ visible, onClose, loginInicial = '', onPronto }) {
   const [passo, setPasso] = useState(1);
@@ -104,7 +105,7 @@ export default function EsqueciSenha({ visible, onClose, loginInicial = '', onPr
               <TextInput value={login} onChangeText={setLogin} autoCapitalize="none" placeholder="Usuário, CPF ou CNPJ" placeholderTextColor={colors.muted} style={styles.input} />
               <TextInput value={emailNovo} onChangeText={setEmailNovo} autoCapitalize="none" keyboardType="email-address" placeholder="E-mail novo" placeholderTextColor={colors.muted} style={styles.input} />
               <TextInput value={senha} onChangeText={setSenha} secureTextEntry placeholder="Senha nova (mínimo 8)" placeholderTextColor={colors.muted} style={styles.input} />
-              <TouchableOpacity style={[styles.btn, busy && { opacity: 0.6 }]} onPress={recuperarRosto} disabled={busy}>
+              <TouchableOpacity style={[styles.btn, busy && { opacity: 0.6 }]} onPress={recuperarRosto} disabled={busy}><Brilho radius={12} />
                 <Text style={styles.btnTxt}>{busy ? 'Conferindo…' : 'Confirmar meu rosto'}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => setPasso(1)} style={{ alignItems: 'center', marginTop: 12 }}>
@@ -115,7 +116,7 @@ export default function EsqueciSenha({ visible, onClose, loginInicial = '', onPr
             <>
               <Text style={styles.txt}>Digite seu usuário, CPF, CNPJ ou e-mail. Mandamos um código para o e-mail da conta.</Text>
               <TextInput value={login} onChangeText={setLogin} autoCapitalize="none" placeholder="Usuário, CPF, CNPJ ou e-mail" placeholderTextColor={colors.muted} style={styles.input} />
-              <TouchableOpacity style={[styles.btn, busy && { opacity: 0.6 }]} onPress={pedir} disabled={busy}>
+              <TouchableOpacity style={[styles.btn, busy && { opacity: 0.6 }]} onPress={pedir} disabled={busy}><Brilho radius={12} />
                 <Text style={styles.btnTxt}>{busy ? 'Enviando…' : 'Enviar código'}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => setPasso('rosto')} style={{ alignItems: 'center', marginTop: 12 }}>
@@ -127,7 +128,7 @@ export default function EsqueciSenha({ visible, onClose, loginInicial = '', onPr
               <Text style={styles.txt}>{para ? `Se a conta existir, o código foi para ${para}. Ele vale 15 minutos.` : 'Se a conta existir e tiver e-mail, o código chegou lá. Ele vale 15 minutos.'}</Text>
               <TextInput value={codigo} onChangeText={(v) => setCodigo(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="Código de 6 números" placeholderTextColor={colors.muted} style={[styles.input, { letterSpacing: 4, textAlign: 'center' }]} />
               <TextInput value={senha} onChangeText={setSenha} secureTextEntry placeholder="Senha nova (mínimo 8)" placeholderTextColor={colors.muted} style={styles.input} />
-              <TouchableOpacity style={[styles.btn, busy && { opacity: 0.6 }]} onPress={trocar} disabled={busy}>
+              <TouchableOpacity style={[styles.btn, busy && { opacity: 0.6 }]} onPress={trocar} disabled={busy}><Brilho radius={12} />
                 <Text style={styles.btnTxt}>{busy ? 'Trocando…' : 'Trocar a senha'}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => setPasso(1)} style={{ alignItems: 'center', marginTop: 12 }}>

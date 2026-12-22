@@ -13,6 +13,7 @@ import { openMedia } from './MediaViewer';
 import { realWidth } from '../webFrame';
 import { ComoFuncionaAbas } from './ComoFunciona';
 import Galaxia from './Galaxia';
+import Brilho from './Brilho';
 
 const SITE = 'https://realyz.com.br';
 const VIDEO = SITE + '/apresentacao.mp4';
@@ -110,7 +111,7 @@ export default function ConhecaRealyz() {
           <Text numberOfLines={1} style={st.miniT}>Apresentação do Realyz</Text>
           <Text numberOfLines={1} style={st.miniS}>Identidade, custódia, ecossistema e Lotus</Text>
         </View>
-        <TouchableOpacity onPress={assistir} style={st.miniPlay} accessibilityLabel="Assistir o vídeo de apresentação do Realyz">
+        <TouchableOpacity onPress={assistir} style={st.miniPlay} accessibilityLabel="Assistir o vídeo de apresentação do Realyz"><Brilho radius={17} />
           <Ionicons name="play" size={15} color={colors.onPrimary} />
         </TouchableOpacity>
       </TouchableOpacity>
@@ -175,7 +176,7 @@ export default function ConhecaRealyz() {
               <Ionicons name="chevron-forward" size={18} color="#fff" />
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity onPress={fechar} style={st.entrar} accessibilityLabel="Começar a usar o Realyz">
+            <TouchableOpacity onPress={fechar} style={st.entrar} accessibilityLabel="Começar a usar o Realyz"><Brilho radius={18} />
               <Text style={st.entrarT}>Começar</Text>
             </TouchableOpacity>
           )}

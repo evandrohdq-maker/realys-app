@@ -10,6 +10,7 @@ import { api } from '../api';
 import { Image } from 'react-native';
 import { colors, brl } from '../theme';
 import { useScreenSharePause } from '../screenShare';
+import Brilho from './Brilho';
 
 // Compra sem saldo suficiente: em vez de "saldo insuficiente", abre uma janela com QR Code Pix.
 // Duas opções: pagar o valor inteiro no Pix, ou usar o saldo que já tem na plataforma e pagar só o
@@ -234,7 +235,7 @@ export function PixPayHost() {
               <Text style={styles.copy} selectable numberOfLines={man ? 6 : 2}>
                 {code}
               </Text>
-              <TouchableOpacity style={[styles.payBtn, busy && { opacity: 0.7 }]} onPress={paid} disabled={busy} activeOpacity={0.85}>
+              <TouchableOpacity style={[styles.payBtn, busy && { opacity: 0.7 }]} onPress={paid} disabled={busy} activeOpacity={0.85}><Brilho radius={16} />
                 {busy ? <ActivityIndicator color="#0B1124" /> : <Ionicons name="checkmark-circle-outline" size={18} color="#0B1124" />}
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.payText}>{busy ? 'Confirmando o Pix…' : real && dep && dep.status === 'confirmado' ? 'Continuar' : 'Já fiz o Pix'}</Text>
               </TouchableOpacity>

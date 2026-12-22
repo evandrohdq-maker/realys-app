@@ -16,6 +16,7 @@ import { api, uploadMedia, mediaUrl, connectEvents } from '../api';
 import { colors, brl } from '../theme';
 import FaceCheck from './FaceCheck';
 import { IniciarAuditoria } from './AuditoriaVoz';
+import Brilho from './Brilho';
 
 export const STATUS = { novo: 'Novo pedido', em_analise: 'Em análise', aprovado: 'Aprovado', agendado: 'Instalação agendada', instalado: 'Instalado', cancelado: 'Cancelado', recusado: 'Recusado' };
 const COR = { novo: colors.primaryDark, em_analise: '#B7791F', aprovado: '#2B6CB0', agendado: '#2B6CB0', instalado: '#1E9E63', cancelado: colors.muted, recusado: colors.danger || '#C0392B' };
@@ -33,7 +34,7 @@ export function PlanoLinha({ p, onPress, botao = 'Contratar' }) {
         <Text style={s.meta} numberOfLines={2}>Instalação {p.instalacao ? brl(p.instalacao) : 'grátis'} · {fidel(p.fidelidadeMeses)}{p.descricao ? ` · ${p.descricao}` : ''}</Text>
       </View>
       {onPress ? (
-        <TouchableOpacity onPress={onPress} style={s.btnP} accessibilityLabel={`${botao} ${p.nome}`}>
+        <TouchableOpacity onPress={onPress} style={s.btnP} accessibilityLabel={`${botao} ${p.nome}`}><Brilho radius={12} />
           <Text style={s.btnPT}>{botao}</Text>
         </TouchableOpacity>
       ) : null}
@@ -171,7 +172,7 @@ export function ContratarSheet({ plano, operadora, origem = 'vitrine', onClose, 
                 <TouchableOpacity onPress={fotografarDoc} style={s.btnL}><Text style={s.btnLT}>{doc ? 'Documento fotografado ✓' : 'Fotografar o documento (a operadora pede)'}</Text></TouchableOpacity>
               ) : null}
               {prev && prev.auditoria ? <Text style={[s.meta, { marginTop: 6 }]}>Depois de assinar, a {operadora.nome} pode ligar para confirmar o pedido. Essa ligação é gravada.</Text> : null}
-              <TouchableOpacity onPress={assinar} disabled={enviando} style={[s.btnP, { alignSelf: 'stretch', marginTop: 14, paddingVertical: 13 }]}>
+              <TouchableOpacity onPress={assinar} disabled={enviando} style={[s.btnP, { alignSelf: 'stretch', marginTop: 14, paddingVertical: 13 }]}><Brilho radius={12} />
                 {enviando ? <ActivityIndicator color="#fff" /> : <Text style={[s.btnPT, { textAlign: 'center' }]}>Assinar com o rosto e contratar</Text>}
               </TouchableOpacity>
             </ScrollView>
@@ -220,7 +221,7 @@ export function EnviarPlanos({ call = api, toId, onSent, compacto }) {
               </ScrollView>
               <View style={{ flexDirection: 'row', marginTop: 12 }}>
                 <TouchableOpacity onPress={() => setAberto(false)} style={[s.btnL, { flex: 1, marginRight: 8, marginTop: 0 }]}><Text style={s.btnLT}>Cancelar</Text></TouchableOpacity>
-                <TouchableOpacity onPress={mandar} style={[s.btnP, { flex: 1 }]}><Text style={[s.btnPT, { textAlign: 'center' }]}>Mandar</Text></TouchableOpacity>
+                <TouchableOpacity onPress={mandar} style={[s.btnP, { flex: 1 }]}><Brilho radius={12} /><Text style={[s.btnPT, { textAlign: 'center' }]}>Mandar</Text></TouchableOpacity>
               </View>
             </View>
           </View>
@@ -307,7 +308,7 @@ export function PedidosInternet({ call = api, meuId, companyId }) {
             {['aprovado', 'agendado'].includes(p.status) ? (
               <View style={{ flexDirection: 'row', marginTop: 6 }}>
                 <TextInput value={agenda[p.id] != null ? agenda[p.id] : p.agendamento || ''} onChangeText={(t) => setAgenda((a) => ({ ...a, [p.id]: t }))} placeholder="Data e período (ex.: 18/12, à tarde)" placeholderTextColor={colors.muted} style={[s.input, { flex: 1, marginTop: 0 }]} />
-                <TouchableOpacity onPress={() => mudar(p, 'agendado', { agendamento: agenda[p.id] || '' })} style={[s.btnP, { marginLeft: 8 }]}><Text style={s.btnPT}>Agendar</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => mudar(p, 'agendado', { agendamento: agenda[p.id] || '' })} style={[s.btnP, { marginLeft: 8 }]}><Brilho radius={12} /><Text style={s.btnPT}>Agendar</Text></TouchableOpacity>
               </View>
             ) : null}
           </View>

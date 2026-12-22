@@ -35,6 +35,7 @@ import { aCada } from '../../../ritmo';
 import { ReacoesFlutuantes, PainelReacoes } from '../../../components/LiveReacoes';
 import EstudioPainel from '../../../components/EstudioPainel';
 import ConsolePlayer from '../../../components/ConsolePlayer';
+import Brilho from '../../../components/Brilho';
 
 const now = () => {
   const d = new Date();
@@ -163,7 +164,7 @@ export function ChatModal({ contact, messages, visible, onClose, onSend, onVideo
                 style={[styles.peekBtn, friendSt && { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary }]}
                 onPress={() => dispatch({ type: 'FRIEND', id: contact.id, status: friendSt ? null : 'enviado' })}
                 accessibilityLabel={friendSt ? 'Remover dos contatos' : 'Adicionar aos contatos'}
-              >
+              ><Brilho radius={16} />
                 <Ionicons name={friendSt ? 'checkmark' : 'person-add'} size={16} color={friendSt ? colors.primary : colors.onPrimary} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.peekBtnText, friendSt && { color: colors.primaryDark }]}>{friendSt ? 'Nos seus contatos' : 'Adicionar contato'}</Text>
               </TouchableOpacity>
@@ -195,7 +196,7 @@ export function ChatModal({ contact, messages, visible, onClose, onSend, onVideo
             onSubmitEditing={send}
             returnKeyType="send"
           />
-          <TouchableOpacity style={styles.sendBtn} onPress={send} accessibilityLabel="Enviar">
+          <TouchableOpacity style={styles.sendBtn} onPress={send} accessibilityLabel="Enviar"><Brilho radius={23} />
             <Ionicons name="send" size={18} color={colors.onPrimary} />
           </TouchableOpacity>
         </View>

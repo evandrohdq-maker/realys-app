@@ -23,6 +23,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { getDevicePoint, addressOf } from '../geo';
 import { openMedia } from './MediaViewer';
 import { editPhoto } from './PhotoEditor';
+import Brilho from './Brilho';
 
 const NOTE_COLORS = ['#FFF3C4', '#DDF4FF', '#FFE1EC', '#E3FBE6', '#EDE4FF', '#FFFFFF'];
 const first = (n) => String(n || '').split(' ')[0];
@@ -237,7 +238,7 @@ function NoteComposer({ visible, onClose, onSave }) {
           <TouchableOpacity key={c} onPress={() => setColor(c)} style={[st.swatch, { backgroundColor: c }, color === c && st.swatchOn]} accessibilityLabel="Cor do recado" />
         ))}
       </View>
-      <TouchableOpacity style={[st.btn, !text.trim() && { opacity: 0.5 }]} onPress={save} disabled={!text.trim()}>
+      <TouchableOpacity style={[st.btn, !text.trim() && { opacity: 0.5 }]} onPress={save} disabled={!text.trim()}><Brilho radius={14} />
         <Text style={st.btnTxt}>Pôr no mural</Text>
       </TouchableOpacity>
     </Sheet>
@@ -295,10 +296,10 @@ function Picker({ kind, onClose, onPick, current }) {
               </TouchableOpacity>
             </View>
             <View style={{ flexDirection: 'row' }}>
-              <TouchableOpacity style={[st.btn, { flex: 1, marginRight: 8, backgroundColor: colors.cardAlt }]} onPress={reset}>
+              <TouchableOpacity style={[st.btn, { flex: 1, marginRight: 8, backgroundColor: colors.cardAlt }]} onPress={reset}><Brilho radius={14} />
                 <Text style={[st.btnTxt, { color: colors.text }]}>Trocar foto</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[st.btn, { flex: 1 }]} onPress={() => pick({ type: 'foto', uri: chosen, text: desc.trim(), place: place.trim() })}>
+              <TouchableOpacity style={[st.btn, { flex: 1 }]} onPress={() => pick({ type: 'foto', uri: chosen, text: desc.trim(), place: place.trim() })}><Brilho radius={14} />
                 <Text style={st.btnTxt}>Pôr no mural</Text>
               </TouchableOpacity>
             </View>

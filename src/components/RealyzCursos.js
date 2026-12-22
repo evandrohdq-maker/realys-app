@@ -11,6 +11,7 @@ import { useStore } from '../store';
 import { api, serverOn, mediaUrl, uploadMedia, API_URL } from '../api';
 import { colors, brl, soft } from '../theme';
 import { Photo } from './ui';
+import Brilho from './Brilho';
 
 const ABAS = [
   { key: 'livraria', label: 'Livraria', icon: 'book-outline' },
@@ -242,12 +243,12 @@ function Detalhe({ id, taxas, onFechar, onLer, onAssistir, onComprou }) {
 
             <Text style={styles.precoGrande}>{brl(c.preco)}</Text>
             {c.acesso ? (
-              <TouchableOpacity style={styles.btn} onPress={() => (onFechar(), c.livraria ? onLer(c) : onAssistir(c))}>
+              <TouchableOpacity style={styles.btn} onPress={() => (onFechar(), c.livraria ? onLer(c) : onAssistir(c))}><Brilho radius={14} />
                 <Ionicons name={c.livraria ? 'book-outline' : 'play-circle-outline'} size={18} color={colors.onPrimary} />
                 <Text style={styles.btnText}>{c.livraria ? 'Ler agora' : 'Assistir'}</Text>
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity style={[styles.btn, (!c.disponivel || comprando) && { opacity: 0.5 }]} disabled={!c.disponivel || comprando} onPress={comprar}>
+              <TouchableOpacity style={[styles.btn, (!c.disponivel || comprando) && { opacity: 0.5 }]} disabled={!c.disponivel || comprando} onPress={comprar}><Brilho radius={14} />
                 {comprando ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="cart-outline" size={18} color={colors.onPrimary} />}
                 <Text style={styles.btnText}>{c.exemplo ? 'Exemplo' : !c.disponivel ? 'Em preparo' : 'Comprar'}</Text>
               </TouchableOpacity>
@@ -375,7 +376,7 @@ function MeusCursos({ onLer, onAssistir, onMudou }) {
           <Text style={styles.meta}>{p.curso.autor}</Text>
           {p.podeReembolsar ? <Text style={styles.meta}>Garantia até {new Date(p.garantiaAte).toLocaleDateString('pt-BR')}</Text> : null}
           <View style={{ flexDirection: 'row', marginTop: 8, alignItems: 'center' }}>
-            <TouchableOpacity style={styles.btnPeq} onPress={() => (p.curso.livraria ? onLer(p.curso) : onAssistir(p.curso))}>
+            <TouchableOpacity style={styles.btnPeq} onPress={() => (p.curso.livraria ? onLer(p.curso) : onAssistir(p.curso))}><Brilho radius={12} />
               <Text style={styles.btnPeqText}>{p.curso.livraria ? 'Ler' : 'Assistir'}</Text>
             </TouchableOpacity>
             {p.podeReembolsar ? (
@@ -409,7 +410,7 @@ function Vender({ taxas, navigate, onMudou }) {
             Taxa por venda: {String(taxas.pct).replace('.', ',')}% + {brl(taxas.fixa)} (até {brl(taxas.microAte)}: {taxas.microPct}%). Média do mercado: {String(taxas.mercado.pct).replace('.', ',')}% + {brl(taxas.mercado.fixa)}.
           </Text>
         ) : null}
-        <TouchableOpacity style={styles.btn} onPress={() => setForm(true)}>
+        <TouchableOpacity style={styles.btn} onPress={() => setForm(true)}><Brilho radius={14} />
           <Ionicons name="add-circle-outline" size={18} color={colors.onPrimary} />
           <Text style={styles.btnText}>Criar curso</Text>
         </TouchableOpacity>
@@ -429,7 +430,7 @@ function Vender({ taxas, navigate, onMudou }) {
           <Text style={styles.meta}>{STATUS[c.status] || c.status} · {brl(c.preco)} · {c.vendas} venda(s)</Text>
           {c.motivo ? <Text style={[styles.meta, { color: colors.danger }]}>Motivo: {c.motivo}</Text> : null}
           {c.status === 'publicado' ? (
-            <TouchableOpacity style={[styles.btnPeq, { alignSelf: 'flex-start', marginTop: 8 }]} onPress={() => navigate && navigate({ tab: 'anuncie' })}>
+            <TouchableOpacity style={[styles.btnPeq, { alignSelf: 'flex-start', marginTop: 8 }]} onPress={() => navigate && navigate({ tab: 'anuncie' })}><Brilho radius={12} />
               <Text style={styles.btnPeqText}>Anunciar curso</Text>
             </TouchableOpacity>
           ) : null}
@@ -572,7 +573,7 @@ function CriarCurso({ visivel, taxas, onFechar, onCriou }) {
             <Text style={[styles.item, { flex: 1, marginLeft: 8 }]}>O conteúdo é meu ou tenho o direito de vender. Sei que cursos copiados são removidos.</Text>
           </View>
 
-          <TouchableOpacity style={[styles.btn, enviando && { opacity: 0.6 }]} disabled={!!enviando} onPress={publicar}>
+          <TouchableOpacity style={[styles.btn, enviando && { opacity: 0.6 }]} disabled={!!enviando} onPress={publicar}><Brilho radius={14} />
             {enviando ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="send-outline" size={18} color={colors.onPrimary} />}
             <Text style={styles.btnText}>{enviando ? `Enviando ${enviando}…` : 'Enviar para análise'}</Text>
           </TouchableOpacity>
@@ -611,7 +612,7 @@ function Aprovar() {
         <TouchableOpacity key={`f${i}`} onPress={() => Linking.openURL(mediaUrl(a.url))}><Text style={styles.link}>📄 {a.nome}</Text></TouchableOpacity>
       ))}
       <View style={{ flexDirection: 'row', marginTop: 10 }}>
-        <TouchableOpacity style={styles.btnPeq} onPress={() => aprovar(c)}><Text style={styles.btnPeqText}>Aprovar</Text></TouchableOpacity>
+        <TouchableOpacity style={styles.btnPeq} onPress={() => aprovar(c)}><Brilho radius={12} /><Text style={styles.btnPeqText}>Aprovar</Text></TouchableOpacity>
         <TouchableOpacity style={{ marginLeft: 16, justifyContent: 'center' }} onPress={() => recusar(c)}><Text style={[styles.link, { color: colors.danger }]}>Recusar</Text></TouchableOpacity>
       </View>
     </View>

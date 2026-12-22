@@ -46,6 +46,7 @@ import {
   MONTHS,
   TIME_OPTIONS,
 } from '../../agenda';
+import Brilho from '../../components/Brilho';
 
 const SEGS = [
   { key: 'proximos', label: 'Próximos', icon: 'calendar-outline' },
@@ -139,7 +140,7 @@ function NextJob({ item, now, onOpen }) {
         <Row style={{ marginTop: 10 }}>
           <Ionicons name="location-outline" size={15} color={colors.muted} />
           <Text style={[styles.nextSub, { marginTop: 0, marginLeft: 4, flex: 1 }]} numberOfLines={1}>{item.address}</Text>
-          <TouchableOpacity style={styles.routeBtn} onPress={() => openRoute(item.address)} accessibilityLabel="Abrir rota">
+          <TouchableOpacity style={styles.routeBtn} onPress={() => openRoute(item.address)} accessibilityLabel="Abrir rota"><Brilho radius={999} />
             <Ionicons name="navigate" size={14} color={colors.onPrimary} />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.routeText}>Rota</Text>
           </TouchableOpacity>

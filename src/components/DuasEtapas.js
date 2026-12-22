@@ -9,6 +9,7 @@ import { api, serverOn } from '../api';
 import { useStore } from '../store';
 import { conectado } from '../serverShop';
 import { colors } from '../theme';
+import Brilho from './Brilho';
 
 export default function DuasEtapas() {
   const { state } = useStore();
@@ -100,7 +101,7 @@ export default function DuasEtapas() {
               <Text style={styles.txt}>Digite o código que aparece agora no Google Authenticator para desligar.</Text>
             )}
             <TextInput value={codigo} onChangeText={(v) => setCodigo(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="Código de 6 números" placeholderTextColor={colors.muted} style={[styles.input, { letterSpacing: 4, textAlign: 'center' }]} />
-            <TouchableOpacity style={[styles.btn, busy && { opacity: 0.6 }]} onPress={confirmar} disabled={busy}>
+            <TouchableOpacity style={[styles.btn, busy && { opacity: 0.6 }]} onPress={confirmar} disabled={busy}><Brilho radius={12} />
               <Text style={styles.btnTxt}>{busy ? 'Conferindo…' : ligado ? 'Desligar' : 'Ativar'}</Text>
             </TouchableOpacity>
           </View>

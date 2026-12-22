@@ -15,6 +15,7 @@ import { NEG_PLANOS, negPlano, precoContato, custoLiberar, planoCobre, setorDoTi
 import { moderateText } from '../moderation';
 import { conectado, carregarCarteira } from '../serverShop';
 import { useNegocios, anunciar, tirarDoAr, liberarConversa, assinarPlano } from '../serverNegocios';
+import Brilho from './Brilho';
 
 // Interessados de exemplo que chegam quando o anúncio é publicado (na demonstração).
 const DEMO_LEADS = ['Camila R.', 'João Pedro S.'];
@@ -119,7 +120,7 @@ export function AnunciarSheet({ visible, onClose, kinds, kindLabel }) {
                     <Text style={st.lineTitle}>Plano {p.nome}: {brl(p.valor)} por mês</Text>
                     <Text style={st.lineSub}>{p.detalhe}, com todas as conversas liberadas.</Text>
                   </View>
-                  <TouchableOpacity style={[st.planBtn, mineP && st.planBtnOn]} onPress={() => (mineP ? null : assinar(p))} disabled={mineP} accessibilityLabel={mineP ? `Plano ${p.nome} ativo` : `Assinar o plano ${p.nome}`}>
+                  <TouchableOpacity style={[st.planBtn, mineP && st.planBtnOn]} onPress={() => (mineP ? null : assinar(p))} disabled={mineP} accessibilityLabel={mineP ? `Plano ${p.nome} ativo` : `Assinar o plano ${p.nome}`}><Brilho radius={12} />
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.planBtnText, mineP && { color: colors.text }]}>{mineP ? 'Ativo' : 'Assinar'}</Text>
                   </TouchableOpacity>
                 </View>
@@ -230,7 +231,7 @@ export function MyAds({ kinds, kindLabel, onChat }) {
                   <Text style={st.leadName}>{l.unlocked ? l.name : 'Interessado verificado'}</Text>
                   <Text style={st.leadSub}>{l.unlocked ? (l.paid ? `Conversa liberada por ${brl(l.paid)}` : 'Conversa liberada pelo plano') : 'Pessoa real, conferida por biometria'}</Text>
                 </View>
-                <TouchableOpacity style={[st.leadBtn, l.unlocked && st.leadBtnOpen]} onPress={() => (l.unlocked ? (ad.server ? dispatch({ type: 'OPEN_SERVER_CHAT', userId: l.userId, name: l.name }) : onChat(l)) : unlock(l, ad))} accessibilityLabel={l.unlocked ? `Abrir conversa com ${l.name}` : 'Liberar conversa'}>
+                <TouchableOpacity style={[st.leadBtn, l.unlocked && st.leadBtnOpen]} onPress={() => (l.unlocked ? (ad.server ? dispatch({ type: 'OPEN_SERVER_CHAT', userId: l.userId, name: l.name }) : onChat(l)) : unlock(l, ad))} accessibilityLabel={l.unlocked ? `Abrir conversa com ${l.name}` : 'Liberar conversa'}><Brilho radius={12} />
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.leadBtnText, l.unlocked && { color: colors.text }]}>{l.unlocked ? 'Conversar' : cost ? `Liberar · ${brl(cost)}` : 'Liberar'}</Text>
                 </TouchableOpacity>
               </View>

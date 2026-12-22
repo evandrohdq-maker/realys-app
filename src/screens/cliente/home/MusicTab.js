@@ -6,6 +6,7 @@ import { KeyboardLift } from '../../../keyboard';
 import { View, StyleSheet, TouchableOpacity, Alert, Modal, ScrollView } from 'react-native';
 import { Text, TextInput } from '../../../responsive';
 import { Ionicons } from '@expo/vector-icons';
+import Brilho from '../../../components/Brilho';
 import { colors, soft, brl } from '../../../theme';
 import { useStore } from '../../../store';
 import * as DocumentPicker from 'expo-document-picker';
@@ -76,7 +77,7 @@ function ArtistaDestaque({ artistas, onAbrir }) {
         <Text style={st.destaqueSelo}>★ ARTISTA EM DESTAQUE</Text>
         <Text style={st.destaqueNome} numberOfLines={1}>{a.nome}</Text>
         {info ? <Text style={st.destaqueInfo} numberOfLines={1}>{info}</Text> : null}
-        <View style={st.destaqueBtn}>
+        <View style={[st.destaqueBtn, { overflow: 'hidden' }]}><Brilho radius={999} />
           <Ionicons name="play" size={14} color="#0B1124" />
           <Text style={st.destaqueBtnT}>Ouvir agora</Text>
         </View>

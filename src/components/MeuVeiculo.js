@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Text, TextInput } from '../responsive';
 import { api, uploadMedia, mediaUrl, connectEvents } from '../api';
 import { colors, soft } from '../theme';
+import Brilho from './Brilho';
 
 const FOTOS = {
   frente: { nome: 'Frente', dica: 'De frente, a uns 3 passos, com o veículo inteiro na foto.', icone: 'arrow-up-circle-outline' },
@@ -188,7 +189,7 @@ export default function MeuVeiculo({ visible, onClose, tipoInicial = 'carro' }) 
           </View>
 
           {!travado && !(v && v.status === 'aprovado') ? (
-            <TouchableOpacity style={[s.btn, busy === 'enviar' && { opacity: 0.6 }]} onPress={busy ? undefined : enviar}>
+            <TouchableOpacity style={[s.btn, busy === 'enviar' && { opacity: 0.6 }]} onPress={busy ? undefined : enviar}><Brilho radius={14} />
               {busy === 'enviar' ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={s.btnT}>Enviar para análise</Text>}
             </TouchableOpacity>
           ) : null}

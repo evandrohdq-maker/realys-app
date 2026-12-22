@@ -21,6 +21,7 @@ import { SearchBar, GlobalResults } from '../../components/Search';
 import { bate } from '../../textMatch';
 import NoticiasNegocios from '../../components/NoticiasNegocios';
 import { abrirLicitacoes } from '../../components/Licitacoes';
+import Brilho from '../../components/Brilho';
 
 // Setores da aba e os tipos de anúncio de cada um ([tipo, nome curto]).
 export const NEGOCIOS_GROUPS = [
@@ -221,7 +222,7 @@ export default function NegociosScreen({ explore, navigate }) {
               </View>
               {/* Rodapé do cartão: um botão em cima do outro, na largura toda */}
               <View style={{ marginTop: 12 }}>
-                <TouchableOpacity style={[st.adBtn, st.adBtnMain, reqOf(l) === 'aguardando' && st.adBtnWait]} onPress={() => contact(l)}>
+                <TouchableOpacity style={[st.adBtn, st.adBtnMain, reqOf(l) === 'aguardando' && st.adBtnWait]} onPress={() => contact(l)}><Brilho radius={12} />
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.adBtnMainText, reqOf(l) === 'aguardando' && { color: colors.text }]}>
                     {reqOf(l) === 'liberado' ? 'Abrir conversa' : reqOf(l) === 'aguardando' ? 'Interesse enviado · aguardando' : 'Tenho interesse'}
                   </Text>

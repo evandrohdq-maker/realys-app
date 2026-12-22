@@ -16,6 +16,7 @@ import { api, connectEvents } from '../api';
 import { conectado, carregarCarteira } from '../serverShop';
 import { getDevicePoint } from '../geo';
 import { aCada } from '../ritmo';
+import Brilho from './Brilho';
 
 const n = (v) => String(v).replace('.', ',');
 const VEIC = { moto: 'Moto', carro: 'Carro', van: 'Van', caminhao: 'Caminhão' };
@@ -40,7 +41,7 @@ const Chip = ({ on, label, onPress }) => (
   </TouchableOpacity>
 );
 const Btn = ({ title, onPress, light, small }) => (
-  <TouchableOpacity onPress={onPress} style={[st.btn, light && st.btnLight, small && { paddingVertical: 7 }]}>
+  <TouchableOpacity onPress={onPress} style={[st.btn, light && st.btnLight, small && { paddingVertical: 7 }]}><Brilho radius={12} />
     <Text style={[st.btnTxt, light && { color: colors.primaryDark }]}>{title}</Text>
   </TouchableOpacity>
 );

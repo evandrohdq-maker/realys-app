@@ -12,6 +12,7 @@ import ScanFacial from '../components/ScanFacial';
 import TermoAdesaoModal from '../components/TermoAdesaoModal';
 import { colors, soft } from '../theme';
 import { useScreenSharePause } from '../screenShare';
+import Brilho from '../components/Brilho';
 
 // Tem que ser igual a CONSENT_VERSION no servidor (server/src/biometria/service.js).
 const CONSENT_VERSION = '2026-11-v1';
@@ -126,11 +127,11 @@ export default function BiometriaScreen({ visible, onClose }) {
               <Text style={styles.termo}>• Você pode apagar seu cadastro a qualquer momento.</Text>
               <TouchableOpacity onPress={() => setTermoOpen(true)} hitSlop={8}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.link}>Ler o termo de adesão completo ›</Text></TouchableOpacity>
               {status === 'sem_consentimento' || status === 'revogado' ? (
-                <TouchableOpacity style={styles.btn} onPress={aceitar} disabled={busy} activeOpacity={0.85}>
+                <TouchableOpacity style={styles.btn} onPress={aceitar} disabled={busy} activeOpacity={0.85}><Brilho radius={14} />
                   {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnText}>Aceito e quero cadastrar</Text>}
                 </TouchableOpacity>
               ) : (
-                <TouchableOpacity style={styles.btn} onPress={() => setStep('scan')} activeOpacity={0.85}>
+                <TouchableOpacity style={styles.btn} onPress={() => setStep('scan')} activeOpacity={0.85}><Brilho radius={14} />
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnText}>Fazer o scan do rosto</Text>
                 </TouchableOpacity>
               )}
@@ -153,7 +154,7 @@ export default function BiometriaScreen({ visible, onClose }) {
               <Text style={styles.label}>Validade (se houver)</Text>
               <TextInput style={styles.input} value={validade} onChangeText={setValidade} placeholder="AAAA-MM-DD" placeholderTextColor={colors.muted} autoCapitalize="none" />
               <Text style={styles.termo}>Na foto do documento: ele precisa estar inteiro, nítido e com todos os dados legíveis. Evite reflexo: nada de luz direta, flash ou superfície brilhante. Foto borrada ou com reflexo é recusada.</Text>
-              <TouchableOpacity style={styles.btn} onPress={enviarTudo} activeOpacity={0.85}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnText}>Fotografar o documento e enviar</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.btn} onPress={enviarTudo} activeOpacity={0.85}><Brilho radius={14} /><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnText}>Fotografar o documento e enviar</Text></TouchableOpacity>
             </View>
           ) : null}
 

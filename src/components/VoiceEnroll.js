@@ -17,6 +17,7 @@ import { buildWake, compareWake } from '../voicePrintCore';
 import { findCall } from '../wakeMatch';
 import { TRATOS, addressOf, openLine } from '../lotusTrato';
 import { SECURITY_QUESTIONS, secqProblem } from '../voicePhrases';
+import Brilho from './Brilho';
 
 const OUTRAS = 2; // falas da outra pessoa na calibração
 const PHRASES = [
@@ -121,7 +122,7 @@ export function PhrasesEditor({ initial, onSave, onSkip, saveLabel = 'Salvar e c
       </View>
       <Text style={[st.p, { marginTop: 12, color: '#B4532A' }]}>Atenção: chamada falsa (brincadeira, teste ou trote) leva ao bloqueio imediato da conta e do saldo, além de ser crime.</Text>
       {err ? <Text style={{ color: colors.danger, fontWeight: '700', marginTop: 4 }}>{err}</Text> : null}
-      <TouchableOpacity style={st.btn} onPress={go}>
+      <TouchableOpacity style={st.btn} onPress={go}><Brilho radius={14} />
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>{saveLabel}</Text>
       </TouchableOpacity>
       {onSkip ? (
@@ -298,7 +299,7 @@ export default function VoiceEnroll({ visible, onClose, onDone, userName }) {
         {step === 'sem_suporte' ? (
           <View style={st.body}>
             <Text style={st.p}>Este celular usa uma versão do Android anterior à 13, que não entrega o áudio para o Realyz. A Lotus funciona normalmente, mas sem reconhecer só a sua voz.</Text>
-            <TouchableOpacity style={st.btn} onPress={() => onDone && onDone(false)}>
+            <TouchableOpacity style={st.btn} onPress={() => onDone && onDone(false)}><Brilho radius={14} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Ativar o "abrir Lotus" assim mesmo</Text>
             </TouchableOpacity>
           </View>
@@ -312,7 +313,7 @@ export default function VoiceEnroll({ visible, onClose, onDone, userName }) {
               <Ionicons name={agree ? 'checkbox' : 'square-outline'} size={22} color={colors.primary} />
               <Text style={[st.p, { flex: 1, marginLeft: 8, marginBottom: 0 }]}>Autorizo o Realyz a criar e guardar neste celular a assinatura da minha voz (dado biométrico, LGPD), só para a Lotus me reconhecer.</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[st.btn, !agree && { opacity: 0.4 }]} disabled={!agree} onPress={() => setStep('gravar')}>
+            <TouchableOpacity style={[st.btn, !agree && { opacity: 0.4 }]} disabled={!agree} onPress={() => setStep('gravar')}><Brilho radius={14} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Começar</Text>
             </TouchableOpacity>
           </ScrollView>
@@ -339,7 +340,7 @@ export default function VoiceEnroll({ visible, onClose, onDone, userName }) {
             <Ionicons name="checkmark-circle" size={56} color={colors.primary} style={{ alignSelf: 'center', marginBottom: 12 }} />
             <Text style={[st.h, { textAlign: 'center' }]}>Sua voz já está cadastrada</Text>
             <Text style={[st.p, { textAlign: 'center' }]}>Quer gravar mais 3 frases? Com elas, a Lotus conhece melhor a sua voz desde o começo e erra menos.</Text>
-            <TouchableOpacity style={st.btn} onPress={() => (setI(REQUIRED), setStep('gravar'))}>
+            <TouchableOpacity style={st.btn} onPress={() => (setI(REQUIRED), setStep('gravar'))}><Brilho radius={14} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Gravar mais 3</Text>
             </TouchableOpacity>
             <TouchableOpacity style={st.btnLight} onPress={() => setStep('frases')}>
@@ -370,7 +371,7 @@ export default function VoiceEnroll({ visible, onClose, onDone, userName }) {
                   : 'A outra voz ficou bem longe da sua. A Lotus agora recusa vozes parecidas com mais certeza.'
                 : 'Não deu para comparar agora. Você pode tentar de novo pelo Perfil.'}
             </Text>
-            <TouchableOpacity style={st.btn} onPress={() => onDone && onDone(true)}>
+            <TouchableOpacity style={st.btn} onPress={() => onDone && onDone(true)}><Brilho radius={14} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Ativar o “abrir Lotus”</Text>
             </TouchableOpacity>
           </View>
@@ -387,7 +388,7 @@ export default function VoiceEnroll({ visible, onClose, onDone, userName }) {
             <Ionicons name="shield-checkmark" size={56} color={colors.primary} style={{ alignSelf: 'center', marginBottom: 12 }} />
             <Text style={[st.h, { textAlign: 'center' }]}>Pronto! A Lotus agora atende só você</Text>
             <Text style={[st.p, { textAlign: 'center' }]}>Diga “abrir Lotus” quando quiser. Se ela não te reconhecer (gripe, muito barulho), toque na flor e fale normalmente. Você pode refazer o cadastro no Perfil.</Text>
-            <TouchableOpacity style={st.btn} onPress={() => (outras.current = [], setMsg(''), setHeard(''), setStep('calibrar'))}>
+            <TouchableOpacity style={st.btn} onPress={() => (outras.current = [], setMsg(''), setHeard(''), setStep('calibrar'))}><Brilho radius={14} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Testar com outra pessoa (recomendado)</Text>
             </TouchableOpacity>
             <TouchableOpacity style={st.btnLight} onPress={() => onDone && onDone(true)}>

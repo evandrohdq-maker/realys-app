@@ -4,6 +4,7 @@ import React from 'react';
 import { Modal, View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Text } from '../responsive';
 import { colors } from '../theme';
+import Brilho from './Brilho';
 
 export default function LotusCartao({ cartao, onClose }) {
   if (!cartao) return null;
@@ -20,7 +21,7 @@ export default function LotusCartao({ cartao, onClose }) {
           <Text style={styles.texto}>{cartao.texto}</Text>
           {cartao.aviso ? <Text style={styles.aviso}>{cartao.aviso}</Text> : null}
           {opcoes.map((o) => (
-            <TouchableOpacity key={o.label} onPress={o.onPress} activeOpacity={0.85} style={[styles.btn, o.primary && styles.btnPrimary]}>
+            <TouchableOpacity key={o.label} onPress={o.onPress} activeOpacity={0.85} style={[styles.btn, o.primary && styles.btnPrimary]}><Brilho radius={12} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.btnTexto, o.primary && { color: colors.onPrimary }]}>{o.label}</Text>
             </TouchableOpacity>
           ))}
