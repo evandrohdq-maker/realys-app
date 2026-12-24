@@ -72,6 +72,8 @@ import { linkPost } from '../../../compartilhar';
 import { SalvarEmColecao, postParaSalvar } from '../../../components/Colecoes';
 import { TrendsNoFeed, DicaArrastar } from '../../../components/TrendsNoFeed';
 import Brilho from '../../../components/Brilho';
+import MenuDoPost, { BotaoMenuPost } from '../../../components/MenuDoPost';
+import { aplicarPreferencias, motivoDoPost } from '../../../preferenciasFeed';
 
 // Aba Shop (barra de baixo): só a loja. Eventos, Promoções, Anúncios e Lives
 // agora ficam na barra do topo da página Community (ver CommunityExtras abaixo).
@@ -888,7 +890,11 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
   // Os posts de exemplo ficam só no modo demonstração (sem conta no servidor).
   const meuNome = state.user ? state.user.name : null;
   const locais = conectado(state) ? (state.communityPosts || []).filter((p) => !p.serverId && (p.mine || p.author === meuNome)) : state.communityPosts;
-  const posts = [...srv.posts.filter((p) => !meusNoServidor.has(p.serverId)), ...locais];
+  // Preferências de conteúdo (barrinhas do post › Preferências): tira o que a pessoa não quer ver.
+  const ctxFeed = { meuId: state.user && state.user.serverId, meuNome, amigos: real.loaded ? new Set(real.friends.map((u) => u.id)) : null };
+  const posts = aplicarPreferencias([...srv.posts.filter((p) => !meusNoServidor.has(p.serverId)), ...locais], state.prefsFeed, ctxFeed);
+  const semNumeros = !!(state.prefsFeed && state.prefsFeed.semNumeros);
+  const [menuPost, setMenuPost] = useState(null); // post com o menu das barrinhas aberto
   const [srvCmts, setSrvCmts] = useState({}); // comentários carregados do servidor: { postId: [...] }
   // Post real: comentários sobem numa folha por baixo (modelo dos posts do Instagram).
   const [folhaCmts, setFolhaCmts] = useState(null);
@@ -1101,6 +1107,8 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                   {it.p.pagina && !it.p.minhaPagina ? (
                     <SeguirBotao seguindo={it.p.seguindo} onPress={() => seguirPaginaDoPost(it.p.pagina.id).catch((e) => Alert.alert('Seguir', e.message))} />
                   ) : null}
+                  {/* Barrinhas: abrem o menu do post (interesse, denunciar, preferências), ao lado do Seguir. */}
+                  <BotaoMenuPost onPress={() => setMenuPost(it.p)} nome={it.p.author} />
                 </TouchableOpacity>
                 {it.p.flagged ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF4DC', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5, marginTop: 10 }}>
@@ -1148,11 +1156,11 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                     accessibilityLabel="Curtir. Segure para escolher como curtir"
                   >
                     <Ionicons name={(it.p.server ? curtidoAgora(it.p) : liked[it.p.id]) ? 'heart' : 'heart-outline'} size={22} color={(it.p.server ? curtidoAgora(it.p) : liked[it.p.id]) ? '#E0245E' : colors.text} />
-                    <Text numberOfLines={1} style={styles.postActText}>{it.p.server ? it.p.likes : it.p.likes + (liked[it.p.id] ? 1 : 0)}</Text>
+                    {semNumeros ? null : <Text numberOfLines={1} style={styles.postActText}>{it.p.server ? it.p.likes : it.p.likes + (liked[it.p.id] ? 1 : 0)}</Text>}
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.postAct} onPress={() => abrirCmts(it.p)} hitSlop={6} accessibilityLabel="Comentar">
                     <Ionicons name="chatbubble-outline" size={20} color={colors.text} />
-                    <Text numberOfLines={1} style={styles.postActText}>{it.p.server ? it.p.comments : it.p.comments + (cmts[it.p.id] || []).length}</Text>
+                    {semNumeros ? null : <Text numberOfLines={1} style={styles.postActText}>{it.p.server ? it.p.comments : it.p.comments + (cmts[it.p.id] || []).length}</Text>}
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.postAct} onPress={() => sharePost(it.p)} hitSlop={6} accessibilityLabel="Compartilhar fora do Realyz">
                     <Ionicons name="share-outline" size={21} color={colors.text} />
@@ -1176,7 +1184,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
                     <Ionicons name={(state.savedPosts || {})[it.p.serverId || it.p.id] ? 'bookmark' : 'bookmark-outline'} size={20} color={colors.text} />
                   </TouchableOpacity>
                 </View>
-                {(it.p.server ? it.p.likes : it.p.likes + (liked[it.p.id] ? 1 : 0)) > 0 ? (
+                {!semNumeros && (it.p.server ? it.p.likes : it.p.likes + (liked[it.p.id] ? 1 : 0)) > 0 ? (
                   <Text style={styles.curtidas}>
                     Curtido por <Text style={{ fontWeight: '700' }}>{(() => { const n = it.p.server ? it.p.likes : it.p.likes + (liked[it.p.id] ? 1 : 0); return n === 1 ? '1 pessoa' : `${n} pessoas`; })()}</Text>
                   </Text>
@@ -1239,6 +1247,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
             texto={compartilhando ? `${compartilhando.author} no Realyz:\n\n${compartilhando.text || ''}`.trim() : ''}
             onCompartilhou={() => compartilhando && setShared((x) => ({ ...x, [compartilhando.id]: (x[compartilhando.id] || 0) + 1 }))}
           />
+          <MenuDoPost post={menuPost} motivo={menuPost ? motivoDoPost(menuPost, ctxFeed) : null} onClose={() => setMenuPost(null)} />
           <SalvarEmColecao
             alvo={salvarPost}
             onClose={() => setSalvarPost(null)}

@@ -13,6 +13,7 @@ import { Photo, PostPhoto } from '../components/ui';
 import { checkText } from '../lm/factCheck';
 import { stories, contacts } from '../homeData';
 import { useServerFeed, storyGroups, myServerStories } from '../serverSocial';
+import { useServerFriends } from '../serverFriends';
 import { openServerProfile } from '../components/ServerProfile';
 import { api } from '../api';
 import LinkCard from '../components/LinkCard';
@@ -90,6 +91,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
   // Conta real: stories dos amigos (servidor) antes dos de exemplo; os meus vêm do servidor também
   // (continuam aparecendo depois de fechar o app ou em outro aparelho, por 24 h).
   const srv = useServerFeed(conectado(state));
+  const amizades = useServerFriends(conectado(state));
   const myId = state.user && state.user.serverId;
   const myItems = conectado(state) ? myServerStories(srv.stories, myId, state.myStories) : state.myStories;
   const mine = { id: 'mine', mine: true, name: userName, avatar: (state.myProfile && state.myProfile.photo) || null, items: myItems };
@@ -113,7 +115,10 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
   const itemW = Math.floor((telaW - 24) / (wideWeb ? 5 : 3));
   const av = Math.min(Math.round(itemW * 0.66), 96);
   const avMeu = Math.min(Math.round(itemW * 0.74), 106);
-  const todos = [...storyGroups(srv.stories, myId), ...(conectado(state) ? [] : stories)];
+  // Preferências de conteúdo: Registros só dos amigos (enquanto a lista de amigos não chega, mostra todos).
+  const soAmigos = conectado(state) && amizades.loaded && state.prefsFeed && state.prefsFeed.registrosSoAmigos;
+  const grupos = storyGroups(srv.stories, myId).filter((g) => !soAmigos || amizades.friends.some((u) => u.id === g.authorId));
+  const todos = [...grupos, ...(conectado(state) ? [] : stories)];
   const fresh = todos.filter((g) => !seen[g.id]);
   const old = todos.filter((g) => seen[g.id]);
   const open = (g) => setView({ groups: todos, start: todos.indexOf(g), mine: false });

@@ -42,6 +42,8 @@ export function payloadOf(state) {
     savedReels: state.savedReels || {},
     savedPosts: state.savedPosts || {},
     colecoes: state.colecoes || [],
+    // Preferências de conteúdo do Início: iguais no celular e no site, só o dono vê.
+    prefsFeed: state.prefsFeed || undefined,
     // Endereços de entrega: só o dono vê (iguais no app e no site).
     enderecos: state.enderecos || [],
     // Coleções de clipes (só os links do YouTube): iguais no app e no site, só o dono vê.

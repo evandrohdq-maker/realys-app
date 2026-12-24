@@ -38,6 +38,7 @@ export function useServerFriends(on) {
   }, [on]);
   const list = on ? data.list : [];
   return {
+    loaded: data.loaded, // a lista já chegou do servidor
     friends: list.filter((u) => u.friend === 'amigos'),
     received: list.filter((u) => u.friend === 'recebido'),
     sent: list.filter((u) => u.friend === 'enviado'),

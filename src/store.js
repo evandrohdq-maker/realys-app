@@ -148,6 +148,8 @@ const initialState = {
   clipesColecoes: [], // coleções de clipes do YouTube (Músicas): [{ id, nome, itens: [{ id, videoId, title, artist, cover, link }] }]
   enderecos: [], // endereços de entrega do cliente: [{ id, apelido, cep, rua, numero, complemento, bairro, cidade, uf, telefone, padrao }]
   colecoes: [], // coleções dos Salvos: [{ id, nome, itens: ['reel:ID', 'post:ID'] }] (como no Instagram)
+  prefsFeed: null, // preferências de conteúdo do Início (src/preferenciasFeed.js): só o dono vê
+  lotusReq: null, // pergunta digitada numa tela, para abrir a Lotus já respondendo: { text, at }
   repostedReels: {},
   storyArchive: [], // Stories salvos: todo story publicado fica aqui (só o dono vê), como no Instagram
   myReels: [], // Reels que o próprio usuário publicou (opção Reel do botão de publicação)
@@ -1157,7 +1159,7 @@ function baseReducer(state, a) {
     case 'SET_PRIVACY':
       return { ...state, privacy: { ...state.privacy, ...a.privacy } };
     case 'LOAD_PROFILE':
-      return { ...state, chatLists: a.data.chatLists || state.chatLists, chatMeta: a.data.chatMeta || state.chatMeta, myProfile: withSignupProfile({ ...state.myProfile, ...(a.data.myProfile || {}) }, state.user), privacy: { ...state.privacy, ...(a.data.privacy || {}) }, creations: a.data.creations || state.creations, myPage: a.data.myPage || state.myPage, userPages: a.data.myUserPages ? [...a.data.myUserPages, ...(state.userPages || []).filter((p) => p.ownerId !== 'me')] : state.userPages, followingPages: a.data.followingPages || state.followingPages, myBusiness: a.data.myBusiness || state.myBusiness, agenda: a.data.agenda || state.agenda, workHours: a.data.workHours || state.workHours, autoHorario: a.data.autoHorario != null ? a.data.autoHorario : state.autoHorario, agendaRemind: a.data.agendaRemind != null ? a.data.agendaRemind : state.agendaRemind, mural: a.data.mural || state.mural, myGallery: a.data.myGallery ? (state.realLimpo ? semExemplosGaleria({ ...state.myGallery, ...a.data.myGallery }) : { ...state.myGallery, ...a.data.myGallery }) : state.myGallery, gamer: a.data.gamer || state.gamer, storyArchive: a.data.storyArchive || state.storyArchive, myStories: Array.isArray(a.data.myStories) ? a.data.myStories.filter((x) => x && (!x.at || Date.now() - x.at < 86400000)) : state.myStories, savedReels: a.data.savedReels || state.savedReels, savedPosts: a.data.savedPosts || state.savedPosts, colecoes: Array.isArray(a.data.colecoes) ? a.data.colecoes : state.colecoes, enderecos: Array.isArray(a.data.enderecos) ? a.data.enderecos : state.enderecos, clipesColecoes: Array.isArray(a.data.clipesColecoes) ? a.data.clipesColecoes : state.clipesColecoes, extraPerfil: a.data.extraPerfil ? { ...state.extraPerfil, ...a.data.extraPerfil } : state.extraPerfil, etiquetas: a.data.etiquetas ? { ...state.etiquetas, ...a.data.etiquetas } : state.etiquetas };
+      return { ...state, chatLists: a.data.chatLists || state.chatLists, chatMeta: a.data.chatMeta || state.chatMeta, myProfile: withSignupProfile({ ...state.myProfile, ...(a.data.myProfile || {}) }, state.user), privacy: { ...state.privacy, ...(a.data.privacy || {}) }, creations: a.data.creations || state.creations, myPage: a.data.myPage || state.myPage, userPages: a.data.myUserPages ? [...a.data.myUserPages, ...(state.userPages || []).filter((p) => p.ownerId !== 'me')] : state.userPages, followingPages: a.data.followingPages || state.followingPages, myBusiness: a.data.myBusiness || state.myBusiness, agenda: a.data.agenda || state.agenda, workHours: a.data.workHours || state.workHours, autoHorario: a.data.autoHorario != null ? a.data.autoHorario : state.autoHorario, agendaRemind: a.data.agendaRemind != null ? a.data.agendaRemind : state.agendaRemind, mural: a.data.mural || state.mural, prefsFeed: a.data.prefsFeed || state.prefsFeed, myGallery: a.data.myGallery ? (state.realLimpo ? semExemplosGaleria({ ...state.myGallery, ...a.data.myGallery }) : { ...state.myGallery, ...a.data.myGallery }) : state.myGallery, gamer: a.data.gamer || state.gamer, storyArchive: a.data.storyArchive || state.storyArchive, myStories: Array.isArray(a.data.myStories) ? a.data.myStories.filter((x) => x && (!x.at || Date.now() - x.at < 86400000)) : state.myStories, savedReels: a.data.savedReels || state.savedReels, savedPosts: a.data.savedPosts || state.savedPosts, colecoes: Array.isArray(a.data.colecoes) ? a.data.colecoes : state.colecoes, enderecos: Array.isArray(a.data.enderecos) ? a.data.enderecos : state.enderecos, clipesColecoes: Array.isArray(a.data.clipesColecoes) ? a.data.clipesColecoes : state.clipesColecoes, extraPerfil: a.data.extraPerfil ? { ...state.extraPerfil, ...a.data.extraPerfil } : state.extraPerfil, etiquetas: a.data.etiquetas ? { ...state.etiquetas, ...a.data.etiquetas } : state.etiquetas };
     case 'ADD_CREATION':
       return { ...state, creations: [a.item, ...state.creations] };
     case 'UPDATE_CREATION':
@@ -1812,6 +1814,11 @@ function baseReducer(state, a) {
       };
     }
     // ---------- Engajamento entre os lados (src/engage.js) ----------
+    // Preferências do Início: patch com o que mudou, ou o objeto inteiro (marcarInteresse).
+    case 'PREFS_FEED':
+      return { ...state, prefsFeed: { ...(state.prefsFeed || {}), ...a.prefs } };
+    case 'LOTUS_PERGUNTA':
+      return { ...state, lotusReq: { text: a.text, at: Date.now() } };
     case 'NAV_REQUEST':
       return { ...state, navReq: { go: a.go, at: Date.now() } };
     case 'REVERSE_POST':
@@ -2581,7 +2588,7 @@ export function StoreProvider({ children }) {
   }, [profileKey]);
   useEffect(() => {
     if (!profileKey || profileLoaded.current !== profileKey) return;
-    AsyncStorage.setItem(profileKey, JSON.stringify({ _at: Date.now(), chatLists: state.chatLists, chatMeta: state.chatMeta, myProfile: state.myProfile, privacy: state.privacy, creations: state.creations, myPage: state.myPage, myUserPages: (state.userPages || []).filter((p) => p.ownerId === 'me'), followingPages: state.followingPages, myBusiness: state.myBusiness, agenda: state.agenda, workHours: state.workHours, autoHorario: state.autoHorario, agendaRemind: state.agendaRemind, mural: state.mural, myGallery: state.myGallery, gamer: state.gamer, storyArchive: state.storyArchive, myStories: (state.myStories || []).filter((x) => x && (!x.at || Date.now() - x.at < 86400000)), savedReels: state.savedReels, savedPosts: state.savedPosts, colecoes: state.colecoes, enderecos: state.enderecos, clipesColecoes: state.clipesColecoes, extraPerfil: state.extraPerfil, etiquetas: state.etiquetas })).catch(() => {});
+    AsyncStorage.setItem(profileKey, JSON.stringify({ _at: Date.now(), chatLists: state.chatLists, chatMeta: state.chatMeta, myProfile: state.myProfile, privacy: state.privacy, creations: state.creations, myPage: state.myPage, myUserPages: (state.userPages || []).filter((p) => p.ownerId === 'me'), followingPages: state.followingPages, myBusiness: state.myBusiness, agenda: state.agenda, workHours: state.workHours, autoHorario: state.autoHorario, agendaRemind: state.agendaRemind, mural: state.mural, myGallery: state.myGallery, gamer: state.gamer, storyArchive: state.storyArchive, myStories: (state.myStories || []).filter((x) => x && (!x.at || Date.now() - x.at < 86400000)), savedReels: state.savedReels, savedPosts: state.savedPosts, colecoes: state.colecoes, prefsFeed: state.prefsFeed, enderecos: state.enderecos, clipesColecoes: state.clipesColecoes, extraPerfil: state.extraPerfil, etiquetas: state.etiquetas })).catch(() => {});
     // Sobe para a conta só o que mudou (alguns segundos depois da última alteração).
     if (!canSync(state.user) || syncBase.current == null) return;
     const data = payloadOf(state);
@@ -2656,7 +2663,7 @@ export function StoreProvider({ children }) {
       return rodar();
     };
     syncTimer.current = setTimeout(rodar, 1500);
-  }, [profileReady, state.autoHorario, state.extraPerfil, state.etiquetas, state.mural, state.myGallery, state.gamer, state.storyArchive, state.myStories, state.savedReels, state.savedPosts, state.colecoes, state.enderecos, state.clipesColecoes, state.chatLists, state.chatMeta, state.myProfile, state.privacy, state.creations, state.myPage, state.userPages, state.followingPages, state.myBusiness, state.agenda, state.workHours, state.agendaRemind]);
+  }, [profileReady, state.autoHorario, state.extraPerfil, state.etiquetas, state.mural, state.myGallery, state.gamer, state.storyArchive, state.myStories, state.savedReels, state.savedPosts, state.colecoes, state.prefsFeed, state.enderecos, state.clipesColecoes, state.chatLists, state.chatMeta, state.myProfile, state.privacy, state.creations, state.myPage, state.userPages, state.followingPages, state.myBusiness, state.agenda, state.workHours, state.agendaRemind]);
   // Conta real: o que eu publico (post na Community e story) vai para o servidor, para os amigos verem.
   // Só o que foi publicado nesta sessão (os exemplos e o que já estava salvo não sobem).
   const jaVistos = useRef(null);

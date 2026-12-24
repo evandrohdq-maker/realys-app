@@ -1,5 +1,5 @@
 // Salvos em coleções, como no Instagram. Só o dono vê.
-// - O toque no marcador (post do Início ou Reel) já salva e abre "Salvar em coleção".
+// - O toque no marcador (post do Início ou Reel) já salva e abre "Guardar na coleção".
 //   No post do Início, essa janela também tem "Expor no meu mural".
 // - Perfil › Salvos: "Todos" e as coleções da pessoa (criar, renomear, apagar), com os itens em grade.
 // Itens das coleções: 'reel:ID' ou 'post:ID'. Apagar uma coleção não tira os itens dos Salvos.
@@ -58,46 +58,29 @@ export function SalvarEmColecao({ alvo, onClose, mural }) {
     setNova('');
     setCriando(false);
   };
-  const tirar = () => {
-    salvarAlvo(dispatch, alvo, false);
-    onClose();
-  };
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardLift style={{ flex: 1 }}>
         <View style={st.back}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
-          <View style={[st.sheet, { paddingBottom: 16 + insets.bottom }]}>
+          <View style={[st.sheet, { paddingBottom: 16 + insets.bottom, maxHeight: '85%', width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: colors.card }]}>
             <View style={st.grip} />
             <View style={st.headRow}>
-              <Ionicons name={salvo ? 'bookmark' : 'bookmark-outline'} size={20} color={colors.primary} />
-              <Text style={st.title} numberOfLines={1}>{salvo ? 'Salvo' : 'Salvar'}</Text>
-              <TouchableOpacity onPress={onClose} style={st.roundBtn} accessibilityLabel="Fechar">
-                <Ionicons name="close" size={18} color={colors.text} />
+              <Text style={[st.title, { marginLeft: 0 }]} numberOfLines={1}>Guardar na coleção</Text>
+              <TouchableOpacity onPress={() => setCriando(true)} style={st.novaBtn} accessibilityRole="button" accessibilityLabel="Nova coleção">
+                <Text style={st.novaT}>Nova coleção</Text>
               </TouchableOpacity>
             </View>
-            <Text style={st.sub}>Escolha as coleções. Só você vê os seus salvos.</Text>
-
-            {mural ? (
-              <TouchableOpacity
-                style={[st.row, st.muralRow]}
-                onPress={mural.onToggle}
-                accessibilityLabel={mural.meu ? 'Expor no meu mural, na vitrine ou nos destaques' : mural.on ? 'Tirar do meu mural' : 'Expor no meu mural'}
-                accessibilityState={{ checked: !!mural.on }}
-              >
-                <View style={[st.capa, { width: 44, height: 44 }, st.muralIco]}>
-                  <Ionicons name="pin" size={20} color={colors.primary} />
-                </View>
+            <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
+              {/* Salvos: todo post guardado fica aqui. Tocar tira ou põe de volta. */}
+              <TouchableOpacity style={st.row} onPress={() => salvarAlvo(dispatch, alvo, !salvo)} accessibilityLabel={salvo ? 'Tirar dos salvos' : 'Salvar'} accessibilityState={{ checked: salvo }}>
+                <Capa itens={[k]} state={state} size={48} />
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text style={st.rowT}>Expor no meu mural</Text>
-                  <Text style={st.rowS}>{mural.meu ? 'Escolha: mural, vitrine ou destaques' : mural.on ? 'Aparece no seu perfil para os outros' : 'Mostra no seu perfil para os outros verem'}</Text>
+                  <Text style={st.rowT}>Salvos</Text>
+                  <Text style={st.rowS}>Só você vê</Text>
                 </View>
-                {mural.meu ? <Ionicons name="chevron-forward" size={20} color={colors.muted} /> : <Ionicons name={mural.on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={mural.on ? colors.primary : colors.muted} />}
+                <Ionicons name={salvo ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={salvo ? colors.primary : colors.muted} />
               </TouchableOpacity>
-            ) : null}
-
-            <Text style={st.secao}>Coleções</Text>
-            <ScrollView style={{ maxHeight: 300 }} keyboardShouldPersistTaps="handled">
               {cols.map((c) => {
                 const on = c.itens.includes(k);
                 return (
@@ -134,22 +117,37 @@ export function SalvarEmColecao({ alvo, onClose, mural }) {
                     <Text style={st.okT}>Criar</Text>
                   </TouchableOpacity>
                 </View>
-              ) : (
-                <TouchableOpacity style={st.row} onPress={() => setCriando(true)} accessibilityLabel="Nova coleção">
-                  <View style={[st.capa, { width: 44, height: 44 }, st.capaNova]}>
-                    <Ionicons name="add" size={22} color={colors.primary} />
+              ) : null}
+              {mural ? (
+                <TouchableOpacity
+                  style={[st.row, st.muralRow]}
+                  onPress={mural.onToggle}
+                  accessibilityLabel={mural.meu ? 'Expor no meu mural, na vitrine ou nos destaques' : mural.on ? 'Tirar do meu mural' : 'Expor no meu mural'}
+                  accessibilityState={{ checked: !!mural.on }}
+                >
+                  <View style={[st.capa, { width: 44, height: 44 }, st.muralIco]}>
+                    <Ionicons name="pin" size={20} color={colors.primary} />
                   </View>
-                  <Text style={[st.rowT, { marginLeft: 12, color: colors.primaryDark || colors.primary }]}>Nova coleção</Text>
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <Text style={st.rowT}>Expor no meu mural</Text>
+                    <Text style={st.rowS}>{mural.meu ? 'Escolha: mural, vitrine ou destaques' : mural.on ? 'Aparece no seu perfil para os outros' : 'Mostra no seu perfil para os outros verem'}</Text>
+                  </View>
+                  {mural.meu ? <Ionicons name="chevron-forward" size={20} color={colors.muted} /> : <Ionicons name={mural.on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={mural.on ? colors.primary : colors.muted} />}
                 </TouchableOpacity>
-              )}
+              ) : null}
+              {!cols.length && !criando ? (
+                <View style={st.convite}>
+                  <Ionicons name="bookmark-outline" size={44} color={colors.primaryDark} />
+                  <Text style={st.conviteT}>Organize do seu jeito</Text>
+                  <Text style={st.conviteS}>Junte posts parecidos numa coleção, como Receitas, Músicas ou Viagens.</Text>
+                  <TouchableOpacity onPress={() => setCriando(true)} style={st.conviteBtn} accessibilityRole="button" accessibilityLabel="Começar uma coleção"><Brilho radius={14} />
+                    <Text style={st.conviteBtnT}>Começar uma coleção</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
             </ScrollView>
 
-            <View style={st.footer}>
-              {salvo ? (
-                <TouchableOpacity onPress={tirar} style={st.tirar} accessibilityLabel="Tirar dos salvos">
-                  <Text style={st.tirarT}>Tirar dos salvos</Text>
-                </TouchableOpacity>
-              ) : <View />}
+            <View style={[st.footer, { justifyContent: 'flex-end' }]}>
               <TouchableOpacity onPress={onClose} style={st.pronto} accessibilityLabel="Pronto">
                 <Text style={st.prontoT}>Pronto</Text>
               </TouchableOpacity>
@@ -378,8 +376,13 @@ const st = StyleSheet.create({
   grip: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 10 },
   headRow: { flexDirection: 'row', alignItems: 'center' },
   title: { flex: 1, color: colors.text, fontSize: 17, fontWeight: '800', marginLeft: 8 },
-  sub: { color: colors.muted, fontSize: 12, marginTop: 4, marginBottom: 10 },
-  roundBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' },
+  novaBtn: { minHeight: 44, justifyContent: 'center', paddingLeft: 12 },
+  novaT: { color: '#7A5600', fontSize: 14, fontWeight: '700' },
+  convite: { alignItems: 'center', paddingVertical: 24 },
+  conviteT: { color: colors.text, fontSize: 20, fontWeight: '700', marginTop: 10 },
+  conviteS: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center', maxWidth: 300, marginTop: 4 },
+  conviteBtn: { backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 24, minHeight: 46, justifyContent: 'center', marginTop: 16, overflow: 'hidden' },
+  conviteBtnT: { color: colors.onPrimary, fontSize: 15, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   rowT: { color: colors.text, fontSize: 14, fontWeight: '700' },
   rowS: { color: colors.muted, fontSize: 11, marginTop: 1 },
@@ -388,15 +391,14 @@ const st = StyleSheet.create({
   novaRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   input: { flex: 1, backgroundColor: colors.card, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontSize: 14, borderWidth: 1, borderColor: colors.border },
   okBtn: { marginLeft: 8, backgroundColor: colors.primary, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
-  okT: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  okT: { color: colors.onPrimary, fontWeight: '800', fontSize: 13 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
   tirar: { paddingVertical: 10, paddingHorizontal: 4 },
   tirarT: { color: '#E5484D', fontWeight: '700', fontSize: 13 },
   pronto: { backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 22, paddingVertical: 10 },
-  prontoT: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  muralRow: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 12, marginBottom: 4 },
+  prontoT: { color: colors.onPrimary, fontWeight: '800', fontSize: 14 },
+  muralRow: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, marginTop: 6 },
   muralIco: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  secao: { color: colors.muted, fontSize: 11, fontWeight: '800', letterSpacing: 0.5, marginTop: 8, marginBottom: 2, textTransform: 'uppercase' },
   small: { color: colors.muted, fontSize: 12, marginTop: 2, marginBottom: 8 },
   col: { width: 74, marginRight: 10, alignItems: 'center' },
   colOn: { borderRadius: 14, borderWidth: 2, borderColor: colors.primary, padding: 1 },

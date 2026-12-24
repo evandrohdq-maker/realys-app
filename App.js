@@ -845,6 +845,12 @@ function Shell({ inviteTick }) {
   useEffect(() => {
     if (state.navReq) pick(state.navReq.go);
   }, [state.navReq]);
+  // Pergunta digitada numa tela (ex.: menu do post): abre a Lotus já com ela.
+  useEffect(() => {
+    if (!state.lotusReq) return;
+    setWakeCmd({ text: state.lotusReq.text, at: state.lotusReq.at });
+    setVoice(true);
+  }, [state.lotusReq]);
 
   // A Lotus só leva para áreas que a conta pode abrir.
   const canOpen = (tabKey) => state.user.roles.some((r) => TABS[r] && TABS[r].some((t) => t.key === tabKey));

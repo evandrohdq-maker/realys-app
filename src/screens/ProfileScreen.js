@@ -41,6 +41,7 @@ import { isArtistClass } from '../artistShows';
 import { GamerPanel } from '../components/GamerProfile';
 import { StoriesSalvos } from '../components/Destacar';
 import { SalvosComColecoes } from '../components/Colecoes';
+import PreferenciasConteudo from '../components/PreferenciasConteudo';
 import { MeusEnderecos } from '../components/Enderecos';
 import { segOfService } from '../providerSegments';
 
@@ -176,6 +177,7 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
   const ehGamer = (socialCls && socialCls.cls === 'gamer') || (!!state.myProvider && segOfService(state.myProvider.service) === 'gamers');
   const ehArtista = isArtistClass(socialCls) || (!!state.myProvider && segOfService(state.myProvider.service) === 'artistas');
   const [checking, setChecking] = useState(false);
+  const [prefsConteudo, setPrefsConteudo] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
   const [enderecosOpen, setEnderecosOpen] = useState(false);
   const [cvOpen, setCvOpen] = useState(false); // Meu currículo (conta real)
@@ -485,6 +487,10 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
             <SalvosComColecoes />
           </Item>
         ) : null}
+        {/* Preferências de conteúdo: o que aparece no Início (a mesma tela das barrinhas do post). */}
+        {state.activeRole !== 'empresa' ? (
+          <Item open={open} onToggle={toggle} k="prefsConteudo" icon="options-outline" title="Preferências de conteúdo" sub="O que você quer ver no Início" onPress={() => setPrefsConteudo(true)} />
+        ) : null}
         {/* Perfil gamer: jogos, nick, rank, plataformas, procurando time e contratação (só classe Gamer). */}
         {state.activeRole !== 'empresa' && ehGamer ? (
           <Item open={open} onToggle={toggle} k="gamer" icon="game-controller-outline" title="Perfil gamer" sub="Jogos, nick, rank e procurando time">
@@ -661,6 +667,7 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
 
       {checking ? <UpdateChecker manual onDone={() => setChecking(false)} /> : null}
       <SupportCenter visible={helpOpen} onClose={() => setHelpOpen(false)} />
+      <PreferenciasConteudo visible={prefsConteudo} onClose={() => setPrefsConteudo(false)} />
       <TaxasModal visible={taxasOpen} onClose={() => setTaxasOpen(false)} />
       <WalletScreen visible={walletOpen} onClose={() => setWalletOpen(false)} />
       <MeusEnderecos visible={enderecosOpen} onClose={() => setEnderecosOpen(false)} />

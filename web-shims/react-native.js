@@ -52,7 +52,8 @@ function DeskModal(props) {
   React.useEffect(() => {
     if (!props.visible || props.deskHidden || typeof window === 'undefined') return undefined;
     const nav = () => reqClose.current && reqClose.current();
-    const key = (e) => e.key === 'Escape' && reqClose.current && reqClose.current();
+    // Tela estreita: o Modal do react-native-web já trata o Esc (os dois juntos voltavam dois passos).
+    const key = (e) => e.key === 'Escape' && wide() && reqClose.current && reqClose.current();
     window.addEventListener('rz-desk-nav', nav);
     window.addEventListener('keydown', key);
     return () => {
