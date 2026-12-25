@@ -267,6 +267,7 @@ export const CATEGORIES = [
     subs: [
       { label: 'Ouvir rádios', hint: 'Diretório de rádios ao vivo', icon: 'headset-outline', go: { tab: 'home', top: 'stream', stream: 'radios' } },
       { label: 'TV online', hint: 'Canais ao vivo', icon: 'tv-outline', go: { tab: 'home', top: 'stream', stream: 'tv' } },
+      { label: 'Jogos', hint: 'Mini jogos para passar o tempo', icon: 'game-controller-outline', go: { tab: 'home', top: 'stream', stream: 'jogos' } },
       { label: 'Indexar minha rádio', hint: 'Cole a URL do streaming', icon: 'link-outline', go: { tab: 'radios' } },
     ],
   },

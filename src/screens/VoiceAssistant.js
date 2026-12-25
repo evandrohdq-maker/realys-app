@@ -34,7 +34,7 @@ import { lotusRefusal } from '../lotusConduta';
 import { findPublicOrg, PUBLIC_ORGS } from '../publicServices';
 import { emergencyNumbers } from '../extraData';
 import { confirmCall } from '../phone';
-import { findNavigation, navReply } from '../voiceNav';
+import { findNavigation, navReply, paginaCitada } from '../voiceNav';
 import { understand } from '../lm/lotusLM';
 import { knowledgeAnswer } from '../lm/knowledge';
 import { askRealys, looksLikeRealysQuestion } from '../lm/realysKnowledge';
@@ -211,6 +211,9 @@ function duressReply(state, dispatch, pending) {
 
 // tap = o comando veio de um TOQUE num botão. A Lotus só pesquisa e conversa: agendar, confirmar
 // visita, contratar, chamar e finalizar compra só acontecem quando a pessoa aperta o botão.
+// Atalho para uma página do app, no alto dos resultados da Lotus.
+const atalho = (nav) => ({ id: 'pg-' + nav.label, section: 'Página do Realyz', ion: 'enter-outline', title: nav.label, subtitle: 'Toque para entrar', go: nav.go });
+
 function interpret(text, state, dispatch, pending, canOpen, depth = 0, tap = false) {
   // Mudou de ideia no meio: "quero um motorista, não quero um eletricista" → vale só o motorista.
   // Regras de conduta: pedidos para trair, brigar, discriminar, mandar mensagem ou mexer em dinheiro sozinha.
@@ -546,14 +549,17 @@ function interpret(text, state, dispatch, pending, canOpen, depth = 0, tap = fal
   // (Grupos de produtos do Shop, como "tênis" ou "celular", continuam mostrando os produtos.)
   const said = norm(stripWake(text)).replace(/^(a |o |as |os )?(pagina|aba|tela|secao|area)( de| do| da| dos| das)? /, '').trim();
   const exactPage = nav && !nav.back && nav.go && !nav.go.group && [nav.label, ...((nav.target && nav.target.words) || [])].some((w) => norm(w) === said);
-  if (nav && !nav.back && !exactPage && !OPEN_VERB.test(t)) {
+  // "Ver Arena Gamer", "mostra os jogos": só o nome da página com um verbo de ir. Vai direto também.
+  // (Setores de produtos e assuntos de busca, como "ver hotel", seguem mostrando o que existe.)
+  const pediuPagina = nav && !nav.back && nav.go && !nav.go.group && nav.exato && !CONTENT_WORDS.test(t);
+  if (nav && !nav.back && !exactPage && !pediuPagina && !OPEN_VERB.test(t)) {
     const found = searchAll(state, stripWake(text));
     const words = (found.tokens || []).map((w) => norm(w));
     const hit = (r) => words.some((w) => norm(r.title).includes(w.slice(0, Math.max(4, w.length - 1))));
     const first = (r) => (words.some((w) => norm(r.title).startsWith(w.slice(0, Math.max(4, w.length - 1)))) ? 0 : 1);
     // o próprio produto primeiro ("Celular 128 GB" antes de "técnico de celulares")
     const items = (found.results || []).filter((r) => r.go && hit(r)).sort((a, b) => first(a) - first(b));
-    if (items.length) return withCartOffer({ reply: `${contentReply(items, found.label)} Ou diga "abre ${nav.label}" para ver a seção inteira.`, results: items }, state);
+    if (items.length) return withCartOffer({ reply: `${contentReply(items, found.label)} Para ver a página ${nav.label}, toque no primeiro atalho.`, results: !canOpen || canOpen(nav.go.tab) ? [atalho(nav), ...items] : items }, state);
   }
   if (nav) {
     if (nav.back || !canOpen || canOpen(nav.go.tab)) return { nav, reply: navReply(nav) };
@@ -635,7 +641,11 @@ function interpret(text, state, dispatch, pending, canOpen, depth = 0, tap = fal
     }
   }
   const { results, tokens, label } = found;
-  if (results.length || found.category) return withCartOffer({ reply: contentReply(results, label, found), results }, state);
+  // Citou o nome de uma página ("arena gamer") junto com outro assunto: o atalho dela vem primeiro.
+  const pg = paginaCitada(stripWake(text));
+  const comPagina = pg && (!canOpen || canOpen(pg.go.tab)) ? [atalho(pg), ...results] : results;
+  if (results.length || found.category) return withCartOffer({ reply: contentReply(results, label, found), results: comPagina }, state);
+  if (pg && comPagina.length) return { reply: `Aqui está a página ${pg.label}. Toque para entrar.`, results: comPagina };
   // Não achou nada no app: talvez seja uma dúvida sobre o Realyz ("e se eu não embarcar a tempo?").
   if (!depth) {
     const kb = askRealys(stripWake(text), state);
@@ -1772,7 +1782,13 @@ export default function VoiceAssistant({ visible, onClose, initialCommand, wakeL
                           } else if (r.go && onNavigate) onNavigate(r.go);
                         }}
                       >
-                        <Photo uri={r.photo} style={[styles.rPhoto, compact && styles.photoSide]} fallback={r.icon || '🔎'} />
+                        {r.ion ? (
+                          <View style={[styles.rPhoto, compact && styles.photoSide, { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }]}>
+                            <Ionicons name={r.ion} size={24} color={colors.onPrimary} />
+                          </View>
+                        ) : (
+                          <Photo uri={r.photo} style={[styles.rPhoto, compact && styles.photoSide]} fallback={r.icon || '🔎'} />
+                        )}
                         <View style={{ flex: 1, marginLeft: 10 }}>
                           <Text style={styles.itemTag}>
                             {r.section}{r.sponsored ? ' · Patrocinado' : ''}

@@ -37,6 +37,7 @@ import LivesTab from './LivesTab';
 import TrendsTab from './TrendsTab';
 import NewsTab from './NewsTab';
 import StreamTab from './StreamTab';
+import { JogoDoDia } from '../../../components/Jogos';
 import { StationLogo } from '../../../components/RadioKit';
 import { StationPostPlayer } from '../../../components/StationProfile';
 import { openStation } from '../../../streamCats';
@@ -146,7 +147,7 @@ export function CommunityExtras({ top, explore, navigate }) {
     if (explore.kind) setKind(explore.kind);
     if (explore.live) setLiveFilter(explore.live);
     if (explore.group) setEvGroup(explore.group);
-    if (explore.stream) setStreamSeg(['tv', 'musicas'].includes(explore.stream) ? explore.stream : 'radios');
+    if (explore.stream) setStreamSeg(['tv', 'musicas', 'jogos'].includes(explore.stream) ? explore.stream : 'radios');
   }, [explore]);
   // Tocar em Play abre sempre em Músicas (só vai direto para Rádios ou TV quando o atalho pede).
   useEffect(() => {
@@ -1031,6 +1032,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
           <ServerPendingTestimonials pending={srvDeps.pending} />
           {/* Dica de uma vez só: arrastar para os lados abre Trends e Reels. */}
           <DicaArrastar />
+          <JogoDoDia onTodos={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'home', top: 'stream', stream: 'jogos' } })} />
           {/* Feed vazio (conta nova, sem amigos ainda): convite para publicar e achar pessoas. */}
           {!feed.length ? (
             <View style={styles.emptyFeed}>

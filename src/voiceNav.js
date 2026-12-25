@@ -13,7 +13,7 @@ export const NAV_TARGETS = [
   T('Início', { tab: 'stories' }, ['inicio', 'home', 'pagina inicial', 'tela inicial', 'comeco', 'principal']),
   T('Loja', { tab: 'home', top: 'shop', seg: 'vitrine' }, ['shop', 'shopping', 'xop', 'chop', 'shope', 'shopi', 'loja realyz', 'aba loja', 'vitrine']),
   T('Início', { tab: 'stories' }, ['community', 'registros', 'registro', 'comunity', 'comuniti', 'comiuniti', 'kamiuniti', 'stories', 'storys', 'story', 'storis', 'stori', 'historias', 'historia', 'histories', 'history', 'historys', 'estorias', 'estoria', 'estoris', 'istoris', 'istori', 'storie', 'stores', 'status']),
-  T('Páginas', { tab: 'paginas' }, ['paginas', 'minhas paginas', 'paginas de usuarios', 'paginas dos usuarios', 'paginas da comunidade']),
+  T('Páginas', { tab: 'paginas' }, ['paginas', 'paginas de usuarios', 'paginas dos usuarios', 'paginas da comunidade']),
   T('Criar página', { tab: 'paginas', seg: 'minhas', create: true }, ['criar pagina', 'criar uma pagina', 'nova pagina', 'fazer uma pagina']),
   T('Date', { tab: 'encontros' }, ['date', 'deite', 'deit', 'deiti', 'deyt', 'dates', 'encontros', 'encontro', 'namoro', 'namorar', 'match', 'relacionamentos', 'relacionamento', 'paquera']),
   T('Comida', { tab: 'food', cat: 'Todos', q: '' }, ['food', 'fud', 'fudi', 'fude', 'fuud', 'foods', 'comida', 'comidas', 'restaurante', 'restaurantes', 'alimentacao', 'delivery']),
@@ -44,7 +44,7 @@ export const NAV_TARGETS = [
   T('Anúncios', { tab: 'home', top: 'anuncios' }, ['anuncios', 'anuncio', 'classificados']),
   T('Ao vivo', { tab: 'home', top: 'lives' }, ['lives', 'live', 'laive', 'laives', 'ao vivo', 'transmissoes', 'transmissao']),
   // Assuntos das lives
-  T('Transmissões de gamers', { tab: 'home', top: 'lives', live: 'gamers' }, ['lives de games', 'live de games', 'lives de jogos', 'live de jogo', 'gamers', 'gamer', 'lives gamer', 'gameplay', 'campeonato de games']),
+  T('Transmissões de gamers', { tab: 'home', top: 'lives', live: 'gamers' }, ['lives de games', 'live de games', 'lives de jogos', 'live de jogo', 'lives gamer', 'gameplay', 'campeonato de games']),
   T('Transmissões de artistas', { tab: 'home', top: 'lives', live: 'artistas' }, ['lives de artistas', 'live de artista', 'show ao vivo', 'shows ao vivo', 'artistas ao vivo']),
   T('Transmissões de cursos', { tab: 'home', top: 'lives', live: 'cursos' }, ['lives de cursos', 'live de curso', 'aula ao vivo', 'aulas ao vivo', 'cursos ao vivo']),
   T('Transmissões de faculdades', { tab: 'home', top: 'lives', live: 'faculdades' }, ['lives de faculdades', 'live de faculdade', 'aula aberta', 'faculdades ao vivo']),
@@ -101,8 +101,8 @@ export const NAV_TARGETS = [
   T('Inteligência artificial', { tab: 'tecnologia', seg: 'ia' }, ['inteligencia artificial', 'ia']),
   T('Robótica', { tab: 'tecnologia', seg: 'robotica' }, ['robotica', 'robos', 'robo']),
   T('Viagens', { tab: 'hospedagem' }, ['viagens', 'hospedagem', 'hotel', 'hoteis', 'hotelaria', 'pousada', 'pousadas', 'hostel', 'temporada', 'aluguel por temporada', 'reservar quarto', 'minhas reservas', 'passeios', 'turismo']),
-  T('Transporte público', { tab: 'transporte' }, ['transporte', 'transporte publico', 'onibus', 'metro', 'transportes']),
-  T('Socorro e saúde', { tab: 'socorro' }, ['socorro e saude', 'saude', 'sos', 'emergencias', 'pagina de socorro']),
+  T('Transporte público', { tab: 'transporte' }, ['transporte', 'transporte publico', 'metro', 'transportes']),
+  T('Socorro e saúde', { tab: 'socorro' }, ['socorro e saude', 'saude', 'emergencias', 'pagina de socorro']),
   T('Hospitais', { tab: 'socorro', seg: 'hospitais' }, ['hospitais', 'hospital', 'upa', 'pronto socorro']),
   T('Especialistas médicos', { tab: 'socorro', seg: 'especialistas' }, ['medicos', 'medico', 'especialistas', 'especialistas medicos', 'consultas']),
   T('Artistas', { tab: 'artistas', art: 'todos' }, ['artistas', 'artista', 'arte']),
@@ -120,7 +120,7 @@ export const NAV_TARGETS = [
   T('Eletrônicos', { tab: 'eletronicos', group: 'todos' }, ['eletronicos', 'eletronico']),
   T('Celulares', { tab: 'eletronicos', group: 'celulares' }, ['celulares', 'celular', 'smartphones']),
   T('Informática', { tab: 'eletronicos', group: 'informatica' }, ['informatica', 'notebooks', 'computadores']),
-  T('Games', { tab: 'eletronicos', group: 'games' }, ['games', 'jogos', 'videogames', 'videogame']),
+  T('Games', { tab: 'eletronicos', group: 'games' }, ['games', 'videogames', 'videogame', 'loja de games', 'jogos de videogame']),
   T('TV e áudio', { tab: 'eletronicos', group: 'tvaudio' }, ['televisoes', 'tv e audio', 'tvs']),
   T('Vestuário', { tab: 'vestuario', group: 'todos' }, ['vestuario', 'roupas', 'roupa', 'moda']),
   T('Moda feminina', { tab: 'vestuario', group: 'feminino' }, ['feminino', 'moda feminina', 'roupas femininas']),
@@ -133,11 +133,47 @@ export const NAV_TARGETS = [
   T('Móveis e decoração', { tab: 'moveis', group: 'todos' }, ['moveis', 'movel', 'moveis e decoracao', 'decoracao']),
   T('Vários', { tab: 'varios', group: 'todos' }, ['varios', 'diversos', 'outros']),
   T('Desapego', { tab: 'desapego' }, ['desapego', 'desapegos', 'usados', 'coisas usadas', 'vender usado', 'brecho']),
-  T('Arena Gamer', { tab: 'arena' }, ['arena', 'arena gamer', 'discord', 'servidor de jogo', 'servidores gamer', 'canal de voz', 'chamar o squad', 'jogar com a galera']),
+  T('Arena Gamer', { tab: 'arena' }, ['arena', 'gamer', 'gamers', 'arena gamer', 'arena gamers', 'arena games', 'arena game', 'arena de games', 'arena de jogos', 'arena geimer', 'arena gueimer', 'meus servidores', 'discord', 'servidor de jogo', 'servidores gamer', 'canal de voz', 'chamar o squad', 'jogar com a galera']),
   T('Hub de Negócios', { tab: 'salas' }, ['hub de negocios', 'hub negocios', 'rub de negocios', 'negocios online', 'salas de negocios', 'sala de negocios', 'salas de atendimento', 'atendimento ao vivo', 'reuniao', 'reunioes', 'sala de reuniao', 'falar com a empresa', 'suporte tecnico ao vivo', 'visita virtual']),
   T('Play', { tab: 'home', top: 'stream' }, ['play', 'plei', 'stream', 'streaming', 'strim', 'estrim', 'radios e tv', 'radio e tv']),
   T('Rádios', { tab: 'home', top: 'stream', stream: 'radios' }, ['radio', 'radios', 'ouvir radio', 'ouvir a radio', 'ouvir uma radio', 'escutar radio', 'escutar a radio', 'radio ao vivo']),
   T('TV online', { tab: 'home', top: 'stream', stream: 'tv' }, ['tv online', 'tv ao vivo', 'televisao online', 'televisao ao vivo', 'canais de tv', 'canal de tv', 'assistir tv', 'assistir televisao']),
+  T('Jogos', { tab: 'home', top: 'stream', stream: 'jogos' }, ['jogos', 'joguinhos', 'mini jogos', 'minijogos', 'quero jogar', 'jogar', 'jogo do dia', 'realyz jogos', 'aba jogos']),
+  // Partes do menu que a Lotus ainda não conhecia (conferidas uma a uma com o menu em server/test/lotus-caminhos.test.js)
+  T('Internet para casa', { tab: 'internet' }, ['internet para casa', 'internet em casa', 'planos de internet', 'plano de internet', 'internet']),
+  T('Comida brasileira', { tab: 'food', cat: 'Alimentação', q: '' }, ['brasileira', 'comida brasileira']),
+  T('Doces e cafés', { tab: 'food', cat: 'Doces e cafés', q: '' }, ['doces e cafes', 'doces e cafe']),
+  T('Apps e sistemas', { tab: 'tecnologia', seg: 'apps' }, ['apps e sistemas', 'criar aplicativo']),
+  T('Cursos e eventos de tecnologia', { tab: 'tecnologia', seg: 'cursos' }, ['cursos e eventos', 'cursos de tecnologia']),
+  T('Agro é tech', { tab: 'agro', seg: 'agrotech' }, ['agro e tech', 'agrotech', 'tecnologia no agro']),
+  T('Máquinas agrícolas', { tab: 'agro', seg: 'maquinas' }, ['maquinas', 'maquinas do agro']),
+  T('Direto do produtor', { tab: 'agro', seg: 'producao' }, ['direto do produtor', 'produtor rural']),
+  T('Emergência SOS', { tab: 'socorro', seg: 'emergencia' }, ['sos', 'emergencia sos', 'telefones de emergencia']),
+  T('Ambulâncias e socorristas', { tab: 'socorro', seg: 'socorristas' }, ['ambulancias e socorristas', 'ambulancias', 'ambulancia', 'socorristas']),
+  T('Hotéis e pousadas', { tab: 'hospedagem', tipo: 'hotel' }, ['hoteis e pousadas']),
+  T('Casa por temporada', { tab: 'hospedagem', tipo: 'temporada' }, ['casa por temporada', 'casas por temporada', 'casa de temporada']),
+  T('Quarto mensal', { tab: 'hospedagem', tipo: 'quarto' }, ['quarto mensal', 'quartos mensais', 'quarto por mes']),
+  T('Ônibus da cidade', { tab: 'transporte', scope: 'municipal' }, ['onibus', 'na cidade', 'onibus da cidade', 'onibus municipal']),
+  T('Ônibus entre cidades', { tab: 'transporte', scope: 'intermunicipal' }, ['entre cidades', 'onibus entre cidades', 'intermunicipal']),
+  T('Ônibus entre estados', { tab: 'transporte', scope: 'interestadual' }, ['entre estados', 'onibus entre estados', 'interestadual']),
+  T('Aluguel de carros', { tab: 'home', top: 'anuncios', kind: 'carro-aluguel' }, ['carros e vans', 'aluguel de vans']),
+  T('Aluguel de máquinas', { tab: 'home', top: 'anuncios', kind: 'maquina-aluguel' }, ['maquinas e equipamentos']),
+  T('Festas promocionais', { tab: 'home', top: 'eventos', group: 'festa-promo' }, ['festas promocionais', 'festa promocional']),
+  T('Promoções da noite', { tab: 'home', top: 'eventos', group: 'promo-anuncio' }, ['promocoes da noite']),
+  T('Casas noturnas e shows', { tab: 'home', top: 'eventos', group: 'shows' }, ['casas noturnas e shows', 'casas noturnas', 'casa noturna', 'shows']),
+  T('Salões e espaços', { tab: 'home', top: 'eventos', group: 'espacos' }, ['saloes e espacos', 'salao de festas', 'saloes de festa']),
+  T('Transmissões da noite', { tab: 'home', top: 'lives', live: 'noite' }, ['transmissoes da noite']),
+  T('Transmissões de games', { tab: 'home', top: 'lives', live: 'gamers' }, ['transmissoes de games', 'transmissoes de jogos', 'transmissoes gamer']),
+  T('Vídeos de artistas', { tab: 'artistas', art: 'video' }, ['videos', 'videos de artistas']),
+  T('Obras e exposições', { tab: 'artistas', art: 'obra' }, ['obras e exposicoes', 'obras de arte', 'exposicoes']),
+  T('Publicar meu trabalho', { tab: 'pagina' }, ['publicar meu trabalho']),
+  T('Vagas no comércio', { tab: 'vagas', area: 'Comércio', seg: 'vagas' }, ['vagas no comercio', 'vagas de comercio']),
+  T('Minhas candidaturas', { tab: 'vagas', seg: 'minhas' }, ['minhas candidaturas', 'candidaturas']),
+  T('Anunciar vaga', { tab: 'rh' }, ['anunciar vaga', 'anunciar vaga rh', 'rh e vagas']),
+  T('Campanhas das ONGs', { tab: 'ongs' }, ['ongs', 'ong', 'campanhas do mes', 'campanhas', 'doacoes', 'doacao', 'criar perfil de ong']),
+  T('Desapego', { tab: 'desapego' }, ['anunciar um desapego', 'anunciar desapego', 'ver desapegos']),
+  T('Empresas atendendo agora', { tab: 'salas' }, ['empresas atendendo agora', 'empresas atendendo']),
+  T('Minhas páginas', { tab: 'paginas', seg: 'minhas' }, ['minhas paginas']),
   T('Minha rádio', { tab: 'radios' }, ['minha radio', 'indexar radio', 'cadastrar radio']),
   T('Pet shop', { tab: 'pet', group: 'todos' }, ['pet', 'pet shop', 'petshop']),
   T('Brinquedos', { tab: 'brinquedos', group: 'todos' }, ['brinquedos', 'brinquedo']),
@@ -228,13 +264,23 @@ export function findNavigation(text) {
     // "Tem hotel em Campos do Jordão?" continua sendo uma busca.
     if ((hasVerb && leftover.length <= 1) || leftover.length === 0) {
       const t = NAV_TARGETS[hit.i];
-      return { target: t, go: t.go, label: t.label };
+      // exato: sobrou só o nome da página ("ver Arena Gamer"), sem outro assunto junto.
+      return { target: t, go: t.go, label: t.label, exato: leftover.length === 0 };
     }
     return null;
   }
   // "Voltar", "volta", "tela anterior": volta para onde estava.
   if (rest.some((w) => BACK.has(w)) && leftover.length === 0) return { back: true };
   return null;
+}
+
+// Página citada no meio de outro pedido ("tem cadeira na arena gamer?"): não abre sozinha, mas a Lotus
+// mostra o atalho para ela junto com os resultados. Só nomes de duas palavras ou mais, para não confundir.
+export function paginaCitada(text) {
+  const hit = bestTarget(words(text));
+  if (!hit || hit.n < 2) return null;
+  const t = NAV_TARGETS[hit.i];
+  return { target: t, go: t.go, label: t.label };
 }
 
 // O que a Lotus fala ao abrir.

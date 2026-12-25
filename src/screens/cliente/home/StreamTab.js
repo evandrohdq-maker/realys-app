@@ -1,5 +1,6 @@
 // Aba Stream (topo da Community): rádios e TV online num lugar só.
 // Rádios: o diretório de rádios do Realyz (o player é um só no app; ver src/radio.js).
+// Jogos: os mini jogos do Realyz (ver src/components/Jogos.js).
 // TV online: canais que indexaram a URL do próprio sinal de vídeo (ver src/tv.js).
 import { EtiquetaChips, EtiquetaBtn, temEtiqueta } from '../../../components/Etiquetas';
 import React, { useEffect, useRef, useState } from 'react';
@@ -29,11 +30,13 @@ import { radioById } from '../../../radio';
 import { tvById } from '../../../tv';
 import { trackById, playTrack } from '../../../music';
 import Brilho from '../../../components/Brilho';
+import { JogosTab } from '../../../components/Jogos';
 
 const SEGS = [
   { key: 'musicas', label: 'Músicas', icon: 'musical-notes-outline' },
   { key: 'radios', label: 'Rádios', icon: 'radio-outline' },
   { key: 'tv', label: 'TV online', icon: 'tv-outline' },
+  { key: 'jogos', label: 'Jogos', icon: 'game-controller-outline' },
 ];
 const TV_EMOJIS = ['📺', '🎬', '📰', '⚽', '⛪', '🎵', '🤠', '🎓'];
 
@@ -41,8 +44,8 @@ export default function StreamTab({ seg, setSeg, navigate }) {
   return (
     <Screen>
       <SegTabs items={SEGS} value={seg} onChange={setSeg} />
-      <StreamFavs seg={seg} />
-      {seg === 'tv' ? <TvList /> : seg === 'musicas' ? <MusicTab /> : <RadioList navigate={navigate} />}
+      {seg === 'jogos' ? null : <StreamFavs seg={seg} />}
+      {seg === 'jogos' ? <JogosTab /> : seg === 'tv' ? <TvList /> : seg === 'musicas' ? <MusicTab /> : <RadioList navigate={navigate} />}
     </Screen>
   );
 }
