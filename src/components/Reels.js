@@ -338,8 +338,8 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
               <Text style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 2 }}>{brl(p.price)}</Text>
             </View>
             <TouchableOpacity style={styles.buy} onPress={add} accessibilityLabel={`${food ? 'Pedir' : 'Comprar'} ${p.name}`}>
-              <Ionicons name={food ? 'restaurant' : 'cart'} size={15} color="#fff" />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{food ? 'Pedir' : cta && cta.tipo === 'comprar' ? 'Compre agora' : 'Comprar'}</Text>
+              <Ionicons name={food ? 'restaurant' : 'cart'} size={15} color="#1A1200" />
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#1A1200', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{food ? 'Pedir' : cta && cta.tipo === 'comprar' ? 'Compre agora' : 'Comprar'}</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -353,8 +353,8 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
               ) : null}
             </View>
             <TouchableOpacity style={styles.buy} onPress={abrirCta} accessibilityLabel={cta.tipo === 'pagina' ? 'Ver página' : cta.tipo === 'loja' ? 'Ver loja' : cta.tipo === 'musica' ? 'Comprar a música' : 'Compre agora'}>
-              <Ionicons name={cta.tipo === 'pagina' ? 'albums' : cta.tipo === 'loja' ? 'storefront' : cta.tipo === 'musica' ? 'musical-notes' : 'cart'} size={15} color="#fff" />
-              <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{cta.tipo === 'pagina' ? 'Ver página' : cta.tipo === 'loja' ? 'Ver loja' : cta.tipo === 'musica' ? 'Comprar a música' : 'Compre agora'}</Text>
+              <Ionicons name={cta.tipo === 'pagina' ? 'albums' : cta.tipo === 'loja' ? 'storefront' : cta.tipo === 'musica' ? 'musical-notes' : 'cart'} size={15} color="#1A1200" />
+              <Text numberOfLines={1} style={{ color: '#1A1200', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{cta.tipo === 'pagina' ? 'Ver página' : cta.tipo === 'loja' ? 'Ver loja' : cta.tipo === 'musica' ? 'Comprar a música' : 'Compre agora'}</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -366,8 +366,8 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
               <Text numberOfLines={1} style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 2 }}>{prov ? priceText(prov) : ad.price}</Text>
             </View>
             <TouchableOpacity style={[styles.buy, styles.buyFull]} onPress={callOwner} accessibilityLabel={prov ? `Chamar ${prov.name} pelo Realyz` : `Tenho interesse no anúncio de ${ad.who}`}>
-              <Ionicons name={prov ? 'call' : 'pricetag'} size={15} color="#fff" />
-              <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{prov ? 'Chamar pelo Realyz' : (state.negRequests || {})[ad.id] ? 'Aguardando' : 'Tenho interesse'}</Text>
+              <Ionicons name={prov ? 'call' : 'pricetag'} size={15} color="#1A1200" />
+              <Text numberOfLines={1} style={{ color: '#1A1200', fontWeight: '800', marginLeft: 5, fontSize: 13 }}>{prov ? 'Chamar pelo Realyz' : (state.negRequests || {})[ad.id] ? 'Aguardando' : 'Tenho interesse'}</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -399,7 +399,7 @@ function ReelItem({ reel, active, height, muted, onMute, onClose }) {
           <View style={[styles.inputRow, { marginBottom: insets.bottom + 8 }]}>
             <TextInput value={draft} onChangeText={setDraft} placeholder="Escreva um comentário…" placeholderTextColor={colors.muted} style={styles.input} onSubmitEditing={send} returnKeyType="send" />
             <TouchableOpacity onPress={send} style={styles.sendBtn} accessibilityLabel="Publicar comentário"><Brilho radius={18} />
-              <Ionicons name="arrow-up" size={18} color="#fff" />
+              <Ionicons name="arrow-up" size={18} color="#1A1200" />
             </TouchableOpacity>
           </View>
         </KeyboardLift>

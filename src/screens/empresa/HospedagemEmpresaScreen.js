@@ -101,7 +101,7 @@ export default function HospedagemEmpresaScreen() {
       {aba === 'anuncios' ? (
         <>
           <TouchableOpacity onPress={() => setForm({ ...VAZIO })} style={[st.add, { alignSelf: 'flex-start', marginBottom: 10 }]} accessibilityLabel="Novo anúncio">
-            <Ionicons name="add" size={16} color="#fff" />
+            <Ionicons name="add" size={16} color="#1A1200" />
             <Text style={st.addT}>Anunciar quarto ou casa</Text>
           </TouchableOpacity>
           {form ? (
@@ -167,7 +167,7 @@ export default function HospedagemEmpresaScreen() {
                   <Text style={{ color: colors.muted, fontWeight: '700' }}>Cancelar</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={gravar} disabled={salvando} style={[st.add, { paddingHorizontal: 18 }]}>
-                  {salvando ? <ActivityIndicator color="#fff" size="small" /> : <Text style={st.addT}>Salvar</Text>}
+                  {salvando ? <ActivityIndicator color="#1A1200" size="small" /> : <Text style={st.addT}>Salvar</Text>}
                 </TouchableOpacity>
               </View>
             </View>
@@ -299,7 +299,7 @@ function PainelFnrh({ fnrh, log, temMeio, onMudou, falha }) {
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity onPress={salvar} disabled={ocupado} style={[st.add, { paddingHorizontal: 18 }]}>
-            {ocupado ? <ActivityIndicator color="#fff" size="small" /> : <Text style={st.addT}>Salvar e testar</Text>}
+            {ocupado ? <ActivityIndicator color="#1A1200" size="small" /> : <Text style={st.addT}>Salvar e testar</Text>}
           </TouchableOpacity>
         </View>
       </View>

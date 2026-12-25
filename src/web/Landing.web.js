@@ -317,7 +317,7 @@ function Gira({ inicio }) {
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;700&display=swap');
-.rz{--ouro:#C9A24A;--ouro-vivo:#E8C463;--ouro-escuro:#9A7424;--ouro-3d:linear-gradient(180deg,#F4E6B8 0%,#DDC27C 45%,#C3A158 100%);--tinta:#14120E;--cinza:#5B564B;
+.rz{--ouro:#C9A24A;--ouro-vivo:#E8C463;--ouro-escuro:#9A7424;--ouro-3d:linear-gradient(175deg,#FFF6D2 0%,#FBDD83 34%,#EDB836 66%,#FBE296 100%);--tinta:#14120E;--cinza:#5B564B;
   position:relative;height:100vh;height:100dvh;overflow:hidden;font-family:Manrope,system-ui,sans-serif;color:var(--tinta);-webkit-font-smoothing:antialiased;
   background:radial-gradient(1100px 700px at 75% 45%,#fff 0%,#FFFAF0 45%,#FBF1DA 100%);display:flex;flex-direction:column}
 .rz *{box-sizing:border-box}
@@ -388,7 +388,39 @@ const CSS = `
 .rz-cursor{display:inline-block;width:2px;height:1em;background:var(--ouro);vertical-align:-3px;margin-left:3px;animation:rz-pisca 1s steps(1) infinite}
 .rz-sub{font-size:clamp(14px,min(1.25vw,2.1vh),17px);line-height:1.55;color:var(--cinza);max-width:30em;margin:0}
 .rz-acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:clamp(14px,2.8vh,26px)}
-.rz-apk{font:700 14px Manrope;color:var(--ouro-escuro)!important;text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:6px 2px}
+
+/* botões da entrada */
+.rz-cta{position:relative;border:0;padding:3px;border-radius:999px;cursor:pointer;overflow:hidden;background:#F6D36E;isolation:isolate;
+  box-shadow:0 18px 40px -14px rgba(226,160,20,.85),0 4px 14px -4px rgba(150,100,255,.35);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.rz-cta-luz{position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;translate:-50% -50%;z-index:-1;
+  background:conic-gradient(from 0deg,#FFE08A,#fff 8%,#B48CFF 16%,#FFE08A 30%,#F0B429 60%,#fff 72%,#7FD8FF 80%,#FFE08A);animation:rz-roda 4.5s linear infinite}
+.rz-cta-corpo{position:relative;display:flex;align-items:center;gap:14px;padding:7px 7px 7px 26px;border-radius:999px;overflow:hidden;
+  font:800 clamp(15px,2vh,17px)/1 Manrope,sans-serif;color:#1A1200;white-space:nowrap;
+  background:linear-gradient(175deg,#FFF6D2 0%,#FBDD83 34%,#EDB836 66%,#FBE296 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 6px rgba(160,95,0,.25)}
+.rz-cta-corpo::after{content:"";position:absolute;top:-40%;bottom:-40%;width:54px;left:-90px;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);animation:rz-passa 3.8s ease-in-out infinite}
+.rz-cta i{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#FFE9A8;background:linear-gradient(150deg,#5B3FD6,#24195F);box-shadow:0 6px 14px -4px rgba(60,30,180,.7),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .25s}
+.rz-cta i svg{width:19px;height:19px}
+.rz-cta:hover{transform:translateY(-3px);box-shadow:0 26px 50px -14px rgba(226,160,20,.95),0 6px 20px -4px rgba(150,100,255,.5)}
+.rz-cta:hover i{transform:translateX(2px) rotate(-8deg)}
+.rz-cta:active,.rz-vidro:active,.rz-atalho:active{transform:scale(.97)}
+.rz-vidro{font:700 clamp(14px,2vh,16px)/1 Manrope,sans-serif;color:var(--tinta);cursor:pointer;padding:0 24px;height:62px;border-radius:999px;white-space:nowrap;
+  border:1.5px solid rgba(255,255,255,.95);background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(238,230,255,.62));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 0 0 1px rgba(160,130,240,.28),0 14px 30px -16px rgba(90,60,200,.55);transition:transform .25s,box-shadow .25s}
+.rz-vidro:hover{transform:translateY(-3px);box-shadow:0 0 0 1px rgba(130,95,240,.6),0 20px 36px -16px rgba(90,60,200,.7)}
+.rz-atalhos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:clamp(12px,2vh,18px);max-width:470px}
+.rz-atalho{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:20px;text-decoration:none;text-align:left;min-width:0;
+  border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 28px -16px rgba(80,50,190,.5);transition:transform .25s,box-shadow .25s,background .25s}
+.rz-atalho i{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.rz-atalho svg{width:19px;height:19px}
+.rz-atalho span{min-width:0;display:block;line-height:1.15}
+.rz-atalho b{display:block;font:800 14px/1.15 Manrope,sans-serif;color:var(--tinta)}
+.rz-atalho small{display:block;font:600 11.5px/1.25 Manrope,sans-serif;color:var(--cinza);margin-top:2px;white-space:nowrap}
+.rz-atalho.verde i{background:linear-gradient(150deg,#7BE8A8,#0E9F5B);box-shadow:0 8px 16px -6px rgba(14,159,91,.8)}
+.rz-atalho.violeta i{background:linear-gradient(150deg,#B79BFF,#6A3DF0);box-shadow:0 8px 16px -6px rgba(106,61,240,.8)}
+.rz-atalho.azul i{background:linear-gradient(150deg,#7FB6FF,#2F62EB);box-shadow:0 8px 16px -6px rgba(47,98,235,.8)}
+.rz-atalho:hover{transform:translateY(-3px);background:#fff}
+.rz-cta:focus-visible,.rz-vidro:focus-visible,.rz-atalho:focus-visible{outline:3px solid #7B5CF6;outline-offset:3px}
+@keyframes rz-passa{0%,25%{left:-90px}70%,100%{left:115%}}
 
 /* núcleo com a Lotus */
 .rz-nucleo{position:relative;width:min(40vw,60vh,440px);aspect-ratio:1;justify-self:center}
@@ -419,7 +451,6 @@ const CSS = `
 .rz-pe .rz-wrap{display:flex;justify-content:space-between;align-items:center;gap:8px 18px;flex-wrap:wrap;font-size:13px;color:var(--cinza)}
 .rz-pe a{text-decoration:none}
 .rz-pe a:hover{color:var(--tinta)}
-.rz-pe .rz-pio a{color:var(--ouro-escuro);font-weight:700}
 .rz-slogan{font:700 11px Manrope;letter-spacing:.2em;text-transform:uppercase;color:#A8987A}
 
 @keyframes rz-roda{to{transform:rotate(360deg)}}
@@ -441,6 +472,10 @@ const CSS = `
   .rz-nucleo{order:-1;width:min(70vw,34vh,300px)}
   .rz-sub{margin:0 auto}
   .rz-acoes{justify-content:center}
+  .rz-acoes{flex-wrap:nowrap;gap:8px}
+  .rz-cta-corpo{padding:6px 6px 6px 16px;gap:9px;font-size:14.5px}.rz-cta i{width:38px;height:38px}
+  .rz-vidro{padding:0 14px;height:56px;font-size:14px}
+  .rz-sub{font-size:14px;line-height:1.45}
   .rz h1{font-size:clamp(24px,min(8vw,4.6vh),40px)}
   .rz-top nav .rz-btn.linha{display:none}
   .rz-chip small{font-size:8px}
@@ -450,13 +485,17 @@ const CSS = `
   /* No celular a página cresce e rola: o "Baixar o app" e o rodapé nunca ficam um por cima do outro. */
   .rz{height:auto;min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
   .rz-meio{flex:1 0 auto}
-  .rz-apk{flex-basis:100%;justify-content:center}
+  .rz-atalhos{margin-left:auto;margin-right:auto;gap:8px}
+  .rz-atalho{flex-direction:column;text-align:center;gap:7px;padding:11px 4px 10px}
   .rz-pe{position:relative;z-index:2;padding-top:14px}
 }
 @media (max-width:860px) and (max-height:740px){.rz-sub{display:none}.rz-pe .rz-wrap{font-size:11px;gap:4px 12px}}
 @media (max-height:560px){.rz{height:auto;min-height:100vh;overflow:auto}}
 @media (prefers-reduced-motion:reduce){.rz *{animation:none!important;transition:none!important}}
 `;
+
+// Ícone de traço dos botões.
+const Icone = ({ d }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
 export default function Landing({ onEnter }) {
   const jaViu = (() => { try { return sessionStorage.getItem('realyzIntro') === '1' || calmo(); } catch (e) { return false; } })();
@@ -548,13 +587,31 @@ export default function Landing({ onEnter }) {
             <div className="rz-entra d3"><Gira inicio={jaViu ? 600 : 6600} /></div>
             <p className="rz-sub rz-entra d3">Uma rede que junta quem compra, quem vende, quem cria e quem resolve, com a Lotus, nossa inteligência artificial, pronta para achar tudo para você. Quem entra agora descobre primeiro.</p>
             <div className="rz-acoes rz-entra d4">
-              <button className="rz-btn ouro" onClick={() => entrar('cadastro')}>Quero entrar primeiro</button>
-              <button className="rz-btn linha" onClick={() => entrar('entrar')}>Já tenho conta</button>
-              <a className="rz-apk" href={APK}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.4.4 0 00-.69-.4l-1.87 3.23a11.4 11.4 0 00-9.76 0L5.25 5.9a.4.4 0 00-.69.4L6.4 9.48A10.8 10.8 0 001 18h22a10.8 10.8 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z" /></svg>
-                Baixar o app
-              </a>
+              {/* Botão principal: ouro metálico com um fio de luz correndo na borda. */}
+              <button className="rz-cta" onClick={() => entrar('cadastro')}>
+                <span className="rz-cta-luz" aria-hidden="true" />
+                <span className="rz-cta-corpo">
+                  <span>Quero entrar primeiro</span>
+                  <i aria-hidden="true"><Icone d="M5 12h14M13 6l6 6-6 6" /></i>
+                </span>
+              </button>
+              <button className="rz-vidro" onClick={() => entrar('entrar')}>Já tenho conta</button>
             </div>
+            {/* Três atalhos iguais: app, empresa (CNPJ) e entregas/corridas. */}
+            <nav className="rz-atalhos rz-entra d4" aria-label="Outras formas de entrar no Realyz">
+              <a className="rz-atalho verde" href={APK}>
+                <i aria-hidden="true"><Icone d="M12 4v11M7 11l5 5 5-5M5 20h14" /></i>
+                <span><b>Baixar</b><small>App Android</small></span>
+              </a>
+              <a className="rz-atalho violeta" href="/pioneiro.html">
+                <i aria-hidden="true"><Icone d="M4 21V6l8-3v18M12 9l8 3v9M2 21h20M7 9h2M7 13h2M7 17h2M15 14h2M15 18h2" /></i>
+                <span><b>CNPJ</b><small>Cadastre-se</small></span>
+              </a>
+              <a className="rz-atalho azul" href="/entregador.html">
+                <i aria-hidden="true"><Icone d="M5 17a2 2 0 104 0 2 2 0 10-4 0M15 17a2 2 0 104 0 2 2 0 10-4 0M9 17h6M3 17V8l2-3h9l3 5 4 2v5h-2M5 17H3M4 10h13" /></i>
+                <span><b>Motorista</b><small>e motoboy</small></span>
+              </a>
+            </nav>
           </section>
 
           <section className="rz-nucleo rz-entra d2" aria-hidden="true">
@@ -571,8 +628,6 @@ export default function Landing({ onEnter }) {
       <footer className="rz-pe">
         <div className="rz-wrap">
           <span className="rz-slogan">Pessoas reais · Negócios reais</span>
-          {/* Piloto: as vagas de pioneiro para empresas, motoboys e motoristas. */}
-          <span className="rz-pio"><a href="/pioneiro.html">Tenho uma empresa: quero ser Pioneiro</a>{'  ·  '}<a href="/entregador.html">Sou motoboy ou motorista</a></span>
           <span><a href="/termos.html">Termos</a>{'  ·  '}<a href="/privacidade.html">Privacidade</a></span>
         </div>
       </footer>

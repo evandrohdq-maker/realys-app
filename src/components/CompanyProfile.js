@@ -127,7 +127,7 @@ export function MediaList({ items, showOwner }) {
               <Photo uri={m.cover} style={m.kind === 'obra' ? styles.art : styles.cover} fallback={m.kind === 'obra' ? '🖼️' : '🎵'} />
               {m.kind === 'musica' ? (
                 <View style={styles.playDot}>
-                  <Ionicons name={on ? 'pause' : 'play'} size={14} color="#FFFFFF" />
+                  <Ionicons name={on ? 'pause' : 'play'} size={14} color="#1A1200" />
                 </View>
               ) : null}
             </TouchableOpacity>

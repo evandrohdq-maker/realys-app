@@ -592,7 +592,7 @@ function CardapioFood({ items, store, onAdd, filtro = null }) {
       <View style={styles.modoRow}>
         {[{ key: 'todos', label: 'Tudo' }, ...MODOS].map((m) => (
           <TouchableOpacity key={m.key} onPress={() => setModo(m.key)} style={[styles.modoBtn, modo === m.key && styles.modoBtnOn]} activeOpacity={0.85}><Brilho radius={12} />
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.modoTxt, modo === m.key && { color: '#fff' }]}>{m.label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.modoTxt, modo === m.key && { color: '#1A1200' }]}>{m.label}</Text>
           </TouchableOpacity>
         ))}
       </View>

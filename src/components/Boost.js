@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   offerTitle: { color: colors.text, fontWeight: '700', fontSize: 13 },
   offerDesc: { color: colors.muted, fontSize: 11, marginTop: 1 },
   ptsBtn: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, minWidth: 78, alignItems: 'center' },
-  ptsText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  ptsText: { color: '#1A1200', fontWeight: '800', fontSize: 12 },
   moneyBtn: { borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, minWidth: 78, alignItems: 'center', marginTop: 5 },
   moneyText: { color: colors.primaryDark, fontWeight: '800', fontSize: 12 },
   mine: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 12, padding: 9, marginBottom: 6 },

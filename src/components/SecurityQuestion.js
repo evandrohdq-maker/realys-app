@@ -73,7 +73,7 @@ export default function SecurityQuestion({ secq, visible, onResult, onCancel }) 
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.text, fontWeight: '700' }}>Cancelar</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[st.btn, { marginLeft: 10, opacity: text.trim() ? 1 : 0.4 }]} disabled={!text.trim()} onPress={() => decide(text)}><Brilho radius={12} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800' }}>Responder</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#1A1200', fontWeight: '800' }}>Responder</Text>
             </TouchableOpacity>
           </View>
         </View>

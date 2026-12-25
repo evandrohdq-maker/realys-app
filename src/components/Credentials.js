@@ -243,7 +243,7 @@ export default function Credentials() {
           <View style={st.chips}>
             {PROFESSIONS.map((x) => (
               <TouchableOpacity key={x.key} style={[st.chip, prof === x.key && st.chipOn]} onPress={() => setProf(x.key)}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, prof === x.key && { color: '#fff' }]}>{x.label}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, prof === x.key && { color: '#1A1200' }]}>{x.label}</Text>
               </TouchableOpacity>
             ))}
           </View>

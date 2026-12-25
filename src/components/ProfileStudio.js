@@ -148,7 +148,7 @@ async function pickImage() {
 
 // Capa de fundo do perfil: uma foto da galeria ou um tom suave.
 export const COVER_TONES = [
-  { key: 'areia', label: 'Areia', color: '#ECE7DD' },
+  { key: 'areia', label: 'Luz', color: '#EDE6FF', luz: true },
   { key: 'ceu', label: 'Céu', color: '#DDE7EC' },
   { key: 'salvia', label: 'Sálvia', color: '#E1EADB' },
   { key: 'rose', label: 'Rosé', color: '#EFDFE2' },

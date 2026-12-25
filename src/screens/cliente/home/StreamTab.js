@@ -84,7 +84,7 @@ function SearchBox({ value, onChange, placeholder }) {
 function OwnBar({ icon, title, sub, onPress }) {
   return (
     <TouchableOpacity style={st.own} onPress={onPress} activeOpacity={0.85} accessibilityLabel={title}>
-      <Ionicons name={icon} size={20} color="#fff" />
+      <Ionicons name={icon} size={20} color="#1A1200" />
       <View style={{ flex: 1, marginLeft: 10 }}>
         <Text style={st.ownText}>{title}</Text>
         <Text style={st.ownSub}>{sub}</Text>
@@ -235,7 +235,7 @@ function TvList() {
             <FavHeart kind="tv" item={t} size={22} color={colors.muted} style={{ marginLeft: 8, padding: 4 }} />
             <EtiquetaBtn kind="tv" item={t} />
             <View style={st.play}><Brilho radius={23} />
-              <Ionicons name={playing ? 'stop' : 'play'} size={22} color="#fff" style={playing ? null : { marginLeft: 3 }} />
+              <Ionicons name={playing ? 'stop' : 'play'} size={22} color="#1A1200" style={playing ? null : { marginLeft: 3 }} />
             </View>
           </TouchableOpacity>
         );
@@ -376,7 +376,7 @@ function TvStage({ on, first, onWatch }) {
           <TouchableOpacity style={st.screenMsg} activeOpacity={0.85} onPress={() => onWatch(ch)} accessibilityLabel={`Assistir ${ch.name}`}>
             {cover ? <Image source={cover} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" /> : null}
             <View style={st.bigPlay}><Brilho radius={31} />
-              <Ionicons name="play" size={30} color="#fff" style={{ marginLeft: 4 }} />
+              <Ionicons name="play" size={30} color="#1A1200" style={{ marginLeft: 4 }} />
             </View>
             <Text style={st.screenMsgText}>Toque para assistir</Text>
           </TouchableOpacity>
@@ -426,7 +426,7 @@ function TvStage({ on, first, onWatch }) {
         </View>
         <FavHeart kind="tv" item={ch} size={22} color={colors.muted} style={{ padding: 4 }} />
         <TouchableOpacity onPress={() => onWatch(ch)} style={[st.play, on && { backgroundColor: '#E5484D' }]} accessibilityLabel={on ? `Fechar ${ch.name}` : `Assistir ${ch.name}`}><Brilho radius={23} />
-          <Ionicons name={on ? 'stop' : 'play'} size={22} color="#fff" style={on ? null : { marginLeft: 3 }} />
+          <Ionicons name={on ? 'stop' : 'play'} size={22} color="#1A1200" style={on ? null : { marginLeft: 3 }} />
         </TouchableOpacity>
       </View>
     </View>
@@ -476,5 +476,5 @@ const st = StyleSheet.create({
   hint: { color: colors.muted, fontSize: 11, marginTop: 4 },
   emoji: { width: 40, height: 40, borderRadius: 10, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', margin: 3, backgroundColor: colors.cardAlt },
   saveBtn: { backgroundColor: colors.primary, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, marginTop: 14 },
-  saveText: { color: '#fff', fontWeight: '800' },
+  saveText: { color: '#1A1200', fontWeight: '800' },
 });

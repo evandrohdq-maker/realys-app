@@ -12,8 +12,8 @@ import { FUNCOES_EXTRA, NIVEIS, DIAS, TURNOS, ITENS, funcaoLabel, nivelLabel, fa
 
 const Chip = ({ on, label, onPress, icon }) => (
   <TouchableOpacity onPress={onPress} style={[st.chip, on && st.chipOn]} accessibilityState={{ selected: !!on }}>
-    {icon ? <Ionicons name={icon} size={13} color={on ? '#fff' : colors.primary} style={{ marginRight: 4 }} /> : null}
-    <Text numberOfLines={1} style={[st.chipTxt, on && { color: '#fff' }]}>{label}</Text>
+    {icon ? <Ionicons name={icon} size={13} color={on ? '#1A1200' : colors.primary} style={{ marginRight: 4 }} /> : null}
+    <Text numberOfLines={1} style={[st.chipTxt, on && { color: '#1A1200' }]}>{label}</Text>
   </TouchableOpacity>
 );
 
@@ -60,8 +60,8 @@ export function ExtraCard({ x, perfil, onApply, onQuit }) {
         </View>
       ) : (
         <TouchableOpacity style={st.apply} onPress={onApply} accessibilityLabel={`Candidatar-se ao extra de ${funcaoLabel(x.funcao)}`}>
-          <Ionicons name="flash" size={16} color="#fff" />
-          <Text style={{ color: '#fff', fontWeight: '800', marginLeft: 6 }}>Quero esse extra</Text>
+          <Ionicons name="flash" size={16} color="#1A1200" />
+          <Text style={{ color: '#1A1200', fontWeight: '800', marginLeft: 6 }}>Quero esse extra</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -94,7 +94,7 @@ export function ExtraPerfilEditor({ visible, onClose }) {
         <View style={st.head}>
           <TouchableOpacity onPress={onClose} style={{ padding: 6 }} accessibilityLabel="Fechar"><Ionicons name="close" size={24} color={colors.text} /></TouchableOpacity>
           <Text style={[st.title, { flex: 1, marginLeft: 6 }]}>Meu perfil de extra</Text>
-          <TouchableOpacity onPress={salvar} style={st.save}><Text style={{ color: '#fff', fontWeight: '800' }}>Salvar</Text></TouchableOpacity>
+          <TouchableOpacity onPress={salvar} style={st.save}><Text style={{ color: '#1A1200', fontWeight: '800' }}>Salvar</Text></TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom }}>
           <View style={[st.card, { flexDirection: 'row', alignItems: 'center' }]}>

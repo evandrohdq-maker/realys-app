@@ -93,8 +93,8 @@ export default function NewsTab({ onWatch, navigate, explore }) {
           const alert = c.key === 'alertas';
           return (
             <TouchableOpacity key={c.key} style={[styles.chip, on && (alert ? styles.chipAlertOn : styles.chipOn)]} onPress={() => setCat(c.key)} accessibilityLabel={c.label}>
-              <Ionicons name={c.icon} size={15} color={on ? '#fff' : alert ? ALERT_LEVELS.extremo.color : colors.primary} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.chipText, on && { color: '#fff' }]}>{c.label}</Text>
+              <Ionicons name={c.icon} size={15} color={on ? '#1A1200' : alert ? ALERT_LEVELS.extremo.color : colors.primary} />
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.chipText, on && { color: '#1A1200' }]}>{c.label}</Text>
               {alert ? <View style={styles.dot} /> : null}
             </TouchableOpacity>
           );
@@ -218,8 +218,8 @@ function BusPanel({ navigate }) {
       <View style={{ flexDirection: 'row', marginBottom: 8 }}>
         {BUS_ABAS.map((a) => (
           <TouchableOpacity key={a.key} onPress={() => setAba(a.key)} style={[styles.busTab, aba === a.key && styles.busTabOn]} accessibilityLabel={a.label}>
-            <Ionicons name={a.icon} size={14} color={aba === a.key ? '#fff' : colors.primary} />
-            <Text numberOfLines={1} style={[styles.busTabT, aba === a.key && { color: '#fff' }]}>{a.label}</Text>
+            <Ionicons name={a.icon} size={14} color={aba === a.key ? '#1A1200' : colors.primary} />
+            <Text numberOfLines={1} style={[styles.busTabT, aba === a.key && { color: '#1A1200' }]}>{a.label}</Text>
           </TouchableOpacity>
         ))}
       </View>

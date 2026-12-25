@@ -162,7 +162,7 @@ function Denuncia({ onClose }) {
           <View style={st.chips}>
             {DENUNCIA_TIPOS.map((t) => (
               <TouchableOpacity key={t} style={[st.chip, tipo === t && st.chipOn]} onPress={() => setTipo(t)}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, tipo === t && { color: '#fff' }]}>{t}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, tipo === t && { color: '#1A1200' }]}>{t}</Text>
               </TouchableOpacity>
             ))}
           </View>

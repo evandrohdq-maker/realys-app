@@ -234,7 +234,7 @@ function Pagina({ aberto, fotos, onFechar, onOndeFicar, onPasseios }) {
                 </View>
               </View>
               <TouchableOpacity style={st.botao} onPress={() => (onFechar(), onOndeFicar && onOndeFicar(item.cidade))} accessibilityLabel={`Onde ficar em ${item.cidade}`}>
-                <Ionicons name="bed-outline" size={17} color="#fff" />
+                <Ionicons name="bed-outline" size={17} color="#1A1200" />
                 <Text style={st.botaoT}>Onde ficar em {item.cidade}</Text>
               </TouchableOpacity>
             </>
@@ -314,5 +314,5 @@ const st = StyleSheet.create({
   seguroT: { color: '#1F6B3E', fontWeight: '800', fontSize: 15 },
   botao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 13, marginTop: 16 },
   botao2: { backgroundColor: colors.cardAlt || '#F5EFE2', marginTop: 10 },
-  botaoT: { color: '#fff', fontWeight: '800', fontSize: 14.5, marginLeft: 8 },
+  botaoT: { color: '#1A1200', fontWeight: '800', fontSize: 14.5, marginLeft: 8 },
 });

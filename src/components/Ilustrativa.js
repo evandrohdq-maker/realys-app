@@ -17,7 +17,7 @@ export function SeloIlustrativa({ style, small }) {
 export function AvisoIlustrativas({ style }) {
   return (
     <View style={[styles.aviso, style]}>
-      <Ionicons name="information-circle-outline" size={16} color="#5B5548" />
+      <Ionicons name="information-circle-outline" size={16} color="#6A3DF0" />
       <Text style={styles.avisoTxt}>
         Os itens com o selo <Text style={{ fontWeight: '800' }}>Imagem ilustrativa</Text> são exemplos de como o Realyz funciona. Eles saem sozinhos conforme as empresas reais entram.
       </Text>
@@ -29,6 +29,6 @@ const styles = StyleSheet.create({
   selo: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'rgba(107,101,90,0.12)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   small: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 5 },
   txt: { color: '#5B5548', fontSize: 10.5, fontWeight: '700', marginLeft: 3 },
-  aviso: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: 'rgba(107,101,90,0.10)', borderRadius: 12, padding: 10, marginBottom: 12 },
+  aviso: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: 'rgba(255,255,255,0.62)', borderRadius: 12, padding: 10, marginBottom: 12 },
   avisoTxt: { flex: 1, marginLeft: 8, color: '#5B5548', fontSize: 12, lineHeight: 17 },
 });

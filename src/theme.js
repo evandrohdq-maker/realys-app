@@ -1,38 +1,39 @@
-// Tema claro do Realyz: fundo marfim luminoso, dourado brilhante combinando com preto.
-// Os fundos continuam claros; o preto fica nas letras e nos ícones, e o dourado nos destaques.
+// Tema "Luz" do Realyz: fundo branco pérola com luzes coloridas (src/components/Aurora.js), painéis de
+// vidro, ouro metálico e o violeta da Lotus. Sem fundo preto e sem bege.
+// O acabamento (brilho de metal, sombra colorida) é posto em todos os estilos por src/luz.js.
 export const colors = {
-  primary: '#D9BC72', // ouro champanhe (botões, ícones e destaques): metálico e suave. Letra em cima dele: preta.
-  primaryDark: '#A8843A', // ouro champanhe mais fundo: letras douradas sobre fundo claro
-  primaryLight: '#F7EEDA',
-  onPrimary: '#14120E', // preto sobre o dourado brilhante (contraste alto, visual premium)
-  accent: '#1B2D52', // azul-escuro (antes azul-céu): menos cores misturadas
-  dark: '#14120E', // preto
-  navy: '#0F1E3D', // azul-escuro dos painéis de trabalho (empresa, prestador)
-  navySoft: '#1B2D52',
-  onNavy: '#E3C77E', // ouro champanhe sobre o azul-escuro
-  onNavyMuted: '#AEB8CC',
-  text: '#14120E', // letras em preto
-  muted: '#5B564B', // letras secundárias (mais visíveis que o cinza-azulado de antes)
-  menu: '#3A362E', // letras e ícones dos menus quando não estão selecionados
-  border: '#F0E9DA', // linha bem suave (visual clean)
-  borderStrong: '#E6DAC0',
-  bg: '#FBF8F1',
+  primary: '#EDBE45', // ouro vivo (o brilho de metal vem de src/luz.js). Letra em cima dele: preta.
+  primaryDark: '#8F6200', // letras douradas sobre fundo claro (dá para ler bem)
+  primaryLight: '#FFF6DA',
+  onPrimary: '#1A1200', // quase preto sobre o ouro
+  accent: '#4B2FC4', // violeta da Lotus: preços e destaques secundários
+  dark: '#17122B',
+  navy: '#1C1450', // noite violeta dos painéis de trabalho (empresa, prestador)
+  navySoft: '#2E2275',
+  onNavy: '#FFDD7A',
+  onNavyMuted: '#C6BEE8',
+  text: '#17122B', // tinta: quase preto, puxando para o violeta
+  muted: '#5F5A75',
+  menu: '#3D3757',
+  border: '#EAE5F7',
+  borderStrong: '#D9D0F0',
+  bg: '#FAF8FF', // branco pérola (antes bege)
   card: '#FFFFFF',
-  cardAlt: '#F5EFE2',
-  danger: '#D9534F',
-  success: '#1E9E63',
-  sponsored: '#6B655A', // selo Patrocinado discreto (antes roxo)
-  violet: '#7B6CF6',
-  gold: '#E3C26F', // dourado brilhante (item selecionado dos menus, anéis dos stories, destaques)
+  cardAlt: '#F3EFFC',
+  danger: '#E5484D',
+  success: '#12945A',
+  sponsored: '#5F5A75',
+  violet: '#7B5CF6',
+  gold: '#F2C64F',
 };
 
-// Sombra leve e quente no lugar de bordas: deixa os cartões "flutuando" no fundo marfim.
+// Sombra leve e violeta: os cartões flutuam sobre a luz do fundo.
 export const soft = {
   elevation: 2,
-  shadowColor: '#A8843A',
-  shadowOpacity: 0.07,
-  shadowRadius: 10,
-  shadowOffset: { width: 0, height: 3 },
+  shadowColor: '#5B3FD6',
+  shadowOpacity: 0.09,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 6 },
 };
 
 // Espaçamentos e cantos padronizados (mais respiro entre os blocos).

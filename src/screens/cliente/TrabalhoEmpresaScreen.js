@@ -116,7 +116,7 @@ function Painel({ emp, outras, trocar }) {
       <View style={{ flexDirection: 'row', marginBottom: 10 }}>
         {[['clientes', 'Clientes'], ...(internet ? [['internet', 'Internet']] : []), ...(podeAprovar ? [['aprovar', 'Aprovações']] : [])].map(([k, l]) => (
           <TouchableOpacity key={k} onPress={() => setSeg(k)} style={[st.chip, seg === k && st.chipOn]}>
-            <Text style={[st.chipT, seg === k && { color: '#fff' }]}>{l}</Text>
+            <Text style={[st.chipT, seg === k && { color: '#1A1200' }]}>{l}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -190,7 +190,7 @@ function Conversa({ emp, call, cliente, lead, onVoltar, internet, auditoria }) {
     );
   };
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1 }}>
       <View style={st.chatTopo}>
         <TouchableOpacity onPress={onVoltar} style={{ padding: 6 }} accessibilityLabel="Voltar">
           <Ionicons name="arrow-back" size={20} color={colors.text} />
@@ -225,7 +225,7 @@ function Conversa({ emp, call, cliente, lead, onVoltar, internet, auditoria }) {
       <View style={st.envio}>
         <TextInput value={texto} onChangeText={setTexto} placeholder={`Responder como ${emp.company}`} placeholderTextColor={colors.muted} style={st.campo} multiline />
         <TouchableOpacity onPress={enviar} disabled={enviando} style={st.enviar} accessibilityLabel="Enviar">
-          {enviando ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="send" size={18} color="#fff" />}
+          {enviando ? <ActivityIndicator color="#1A1200" size="small" /> : <Ionicons name="send" size={18} color="#1A1200" />}
         </TouchableOpacity>
       </View>
     </View>

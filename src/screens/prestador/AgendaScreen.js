@@ -69,7 +69,7 @@ export default function AgendaScreen() {
   const segs = SEGS.map((s) => (s.key === 'proximos' && late.length ? { ...s, badge: late.length } : s));
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1 }}>
       <Screen>
         <Title sub="Seus próximos trabalhos, o que já fez e os seus horários">Minha agenda</Title>
 

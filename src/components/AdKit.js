@@ -5,6 +5,7 @@ import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore, storeOf } from '../store';
 import { colors, soft, brl } from '../theme';
+import { ouro, vidro, sombra, degrade } from '../luz';
 import { isStockPhoto, Photo, ProductThumb } from './ui';
 import { ReelsViewer } from './Reels';
 import PromocoesDoDia from './PromocoesDoDia';
@@ -40,13 +41,13 @@ export function SegTabs({ items, value, onChange, rows = 1, compact = false }) {
     );
   }
   return (
-    <View style={[styles.seg, compact && { paddingBottom: 2, marginBottom: 2 }]}>
+    <View style={[styles.seg, compact && { marginBottom: 6 }]}>
       {items.map((t) => {
         const on = t.key === value;
         return (
           <TouchableOpacity key={t.key} style={[styles.segItem, on && styles.segOn]} onPress={() => onChange(t.key)} activeOpacity={0.7} accessibilityLabel={t.label}>
             <View>
-              <Ionicons name={on ? t.icon.replace('-outline', '') : t.icon} size={19} color={on ? colors.primary : colors.menu} />
+              <Ionicons name={on ? t.icon.replace('-outline', '') : t.icon} size={19} color={on ? colors.primaryDark : colors.menu} />
               {t.badge ? (
                 <View style={styles.segBadge}>
                   <Text style={styles.segBadgeText}>{t.badge}</Text>
@@ -130,7 +131,8 @@ export function SpotlightCarousel({ ads, onOpen }) {
             ) : (
               <Photo uri={ad.photo} style={StyleSheet.absoluteFill} fallback="✨" />
             )}
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(11,17,36,0.28)' }]} />
+            {/* Luz por cima da cor do anúncio, para dar profundidade. */}
+            <View style={[StyleSheet.absoluteFill, degrade('radial-gradient(circle at 85% 20%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 45%), linear-gradient(120deg, rgba(60,20,160,0.35) 0%, rgba(60,20,160,0) 60%)')]} />
             <View style={styles.spotShade} />
             <View style={styles.spotTag}>
               <Ionicons name="sparkles" size={11} color="#F5C331" />
@@ -141,7 +143,7 @@ export function SpotlightCarousel({ ads, onOpen }) {
               <Text style={styles.spotSub} numberOfLines={2}>{ad.sub}</Text>
               <View style={[styles.spotCta, { backgroundColor: colors.primary }]}>
                 <Text style={styles.spotCtaText}>{ad.cta}</Text>
-                <Ionicons name="arrow-forward" size={14} color="#fff" />
+                <Ionicons name="arrow-forward" size={14} color={colors.onPrimary} />
               </View>
             </View>
           </TouchableOpacity>
@@ -312,8 +314,8 @@ function ClipPlayer({ clips, index, onIndex, onClose, food }) {
                 <Text style={{ color: colors.primaryDark, fontWeight: '800', marginTop: 2 }}>{brl(p.price)}</Text>
               </View>
               <TouchableOpacity style={styles.buy} onPress={add} accessibilityLabel={`Adicionar ${p.name} ao carrinho`}>
-                <Ionicons name={food ? 'restaurant' : 'cart'} size={15} color="#fff" />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800', marginLeft: 5, fontSize: 12 }}>{food ? 'Pedir' : 'Comprar'}</Text>
+                <Ionicons name={food ? 'restaurant' : 'cart'} size={15} color="#1A1200" />
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#1A1200', fontWeight: '800', marginLeft: 5, fontSize: 12 }}>{food ? 'Pedir' : 'Comprar'}</Text>
               </TouchableOpacity>
             </View>
           ) : null}
@@ -525,8 +527,9 @@ export function PromoSector({ flash, coupons, combos, food, onOpenStore }) {
 }
 
 const styles = StyleSheet.create({
-  seg: { flexDirection: 'row', paddingTop: 2, paddingBottom: 8, marginBottom: 6 },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 7, paddingHorizontal: 2, marginHorizontal: 2, borderRadius: 14 },
+  // Abas internas: trilho de vidro; a escolhida é uma pílula com luz dourada.
+  seg: { flexDirection: 'row', ...vidro, borderWidth: 1, borderRadius: 24, padding: 5, marginBottom: 12, boxShadow: sombra },
+  segItem: { flex: 1, alignItems: 'center', paddingVertical: 7, paddingHorizontal: 2, marginHorizontal: 2, borderRadius: 19 },
   // Aba escolhida: dourado suave (não o bloco amarelo forte), igual ao menu lateral do site.
   segOn: { backgroundColor: '#F6EDD6' },
   segText: { color: colors.menu, fontSize: 11.5, fontWeight: '700', marginTop: 3 },
@@ -534,28 +537,28 @@ const styles = StyleSheet.create({
   segBadge: { position: 'absolute', top: -5, right: -12, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#FF3B5C', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   segBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
 
-  spot: { height: 190, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.dark },
+  spot: { height: 210, borderRadius: 28, overflow: 'hidden', backgroundColor: colors.violet },
   // Faixa mais leve em cima da foto (antes era quase preta).
-  spotShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 110, backgroundColor: 'rgba(20,18,14,0.3)' },
+  spotShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150, ...degrade('linear-gradient(180deg, rgba(23,18,43,0) 0%, rgba(23,18,43,0.62) 100%)') },
   spotTag: { position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,253,247,0.92)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: 'rgba(226,182,73,0.6)' },
   spotTagText: { color: '#8A6208', fontSize: 10, fontWeight: '800', letterSpacing: 0.8, marginLeft: 4 },
   spotBody: { position: 'absolute', left: 14, right: 14, bottom: 12 },
-  spotTitle: { color: '#fff', fontSize: 19, fontWeight: '800', letterSpacing: -0.3, textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 6 },
-  spotSub: { color: '#fff', fontSize: 12, marginTop: 2, textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 5 },
-  spotCta: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', height: 32, paddingHorizontal: 12, borderRadius: 16, marginTop: 8 },
-  spotCtaText: { color: '#fff', fontWeight: '800', fontSize: 12, marginRight: 5 },
+  spotTitle: { color: '#fff', fontSize: 24, fontWeight: '800', letterSpacing: -0.3, textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 6 },
+  spotSub: { color: '#fff', fontSize: 13.5, marginTop: 2, textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 5 },
+  spotCta: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', height: 38, paddingHorizontal: 16, borderRadius: 19, marginTop: 10, ...ouro },
+  spotCtaText: { color: colors.onPrimary, fontWeight: '800', fontSize: 12, marginRight: 5 },
   dots: { flexDirection: 'row', justifyContent: 'center', marginTop: 8 },
   dotItem: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong, marginHorizontal: 3 },
   dotOn: { width: 18, backgroundColor: colors.primary },
 
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, marginTop: 2 },
-  headTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  headTitle: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   headHint: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   earn: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   earnText: { color: colors.primaryDark, fontSize: 11, fontWeight: '700', marginLeft: 4 },
 
-  clip: { width: 124, height: 210, borderRadius: 18, overflow: 'hidden', marginRight: 10, backgroundColor: colors.dark },
-  clipShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 100, backgroundColor: 'rgba(3,5,10,0.55)' },
+  clip: { width: 132, height: 224, borderRadius: 24, overflow: 'hidden', marginRight: 10, backgroundColor: colors.dark },
+  clipShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 140, ...degrade('linear-gradient(180deg, rgba(23,18,43,0) 0%, rgba(23,18,43,0.78) 100%)') },
   clipPlay: { position: 'absolute', top: 70, alignSelf: 'center', width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.28)', borderWidth: 1.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   clipPts: { position: 'absolute', top: 8, right: 8, backgroundColor: '#F5C331', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
   clipPtsText: { color: '#0B1124', fontSize: 10, fontWeight: '800' },
@@ -593,7 +596,7 @@ const styles = StyleSheet.create({
 
   coupon: { width: 250, flexDirection: 'row', backgroundColor: colors.card, borderRadius: 16, marginRight: 10, overflow: 'hidden', borderWidth: 1, borderColor: colors.borderStrong, ...soft },
   couponLeft: { width: 70, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  couponValue: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  couponValue: { color: '#1A1200', fontWeight: '800', fontSize: 16 },
   couponOff: { color: 'rgba(255,255,255,0.85)', fontWeight: '800', fontSize: 11, letterSpacing: 1 },
   couponCut: { width: 0, borderLeftWidth: 2, borderStyle: 'dashed', borderColor: colors.borderStrong },
   couponTitle: { color: colors.text, fontWeight: '800', fontSize: 13 },

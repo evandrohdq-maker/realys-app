@@ -85,8 +85,8 @@ export default function SwipePages({ onLeft, onRight, leftInfo, rightInfo, style
 
   return (
     // Fundo fechado e cortado nas bordas: só a página atual e a vizinha aparecem.
-    <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: colors.bg }, style]}>
-      <Animated.View style={{ flex: 1, backgroundColor: colors.bg, transform: [{ translateX: x }] }} {...responder.panHandlers}>
+    <View style={[{ flex: 1, overflow: 'hidden' }, style]}>
+      <Animated.View style={{ flex: 1, transform: [{ translateX: x }] }} {...responder.panHandlers}>
         {children}
         {/* Arrastar para a direita revela a da esquerda; para a esquerda, a da direita. */}
         <Vizinha info={onRight ? leftInfo : null} lado="esq" />

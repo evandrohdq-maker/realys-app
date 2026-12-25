@@ -130,6 +130,9 @@ import { openProfileMenu } from './src/profileMenu';
 import { ProductSheetHost } from './src/components/ProductSheet';
 import { SupplierShowcaseHost } from './src/components/SupplierShowcase';
 import RadiosScreen from './src/screens/cliente/RadiosScreen';
+import Aurora from './src/components/Aurora';
+import IconeLuz, { luzDe } from './src/components/IconeLuz';
+import { vidro, degrade } from './src/luz';
 import { RadioHost, RadioHeaderSlot } from './src/components/RadioKit';
 import { ArtistSheetHost } from './src/components/ArtistSheet';
 import { ArtistShowHost } from './src/components/ArtistBooking';
@@ -681,13 +684,15 @@ function Shell({ inviteTick }) {
     const on = t.key === current.key;
     return (
       <TouchableOpacity key={t.key} style={styles.tab} accessibilityLabel={t.label} onPress={() => pressTab(t)}>
-        {/* Aba ativa: sem fundo, só o ícone e o nome em dourado */}
         <View style={styles.tabIcon}>
-          {/* Menu de cima da empresa: no modelo das abas do topo da Community (News, Stream, Lives),
-              ícone pequeno com o nome embaixo, sem caixa e sem fundo. */}
-          <Ionicons name={on ? t.icon.replace('-outline', '') : t.icon} size={iconOnly ? 19 : 21} color={on ? colors.primary : colors.menu} />
+          {/* Aba ativa: o ícone acende na cor da área e sobe um pouquinho da barra. */}
+          {on ? (
+            <IconeLuz nome={t.icon.replace('-outline', '')} area={t.key} size={iconOnly ? 32 : 40} style={iconOnly ? null : { marginTop: -12 }} />
+          ) : (
+            <Ionicons name={t.icon} size={iconOnly ? 20 : 23} color={colors.menu} />
+          )}
         </View>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tabLabel, iconOnly && styles.topLabel, on && { color: iconOnly ? colors.text : colors.primary, fontWeight: '800' }]}>{t.label}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tabLabel, iconOnly && styles.topLabel, on && { color: luzDe(t.key)[1], fontWeight: '800' }]}>{t.label}</Text>
       </TouchableOpacity>
     );
   };
@@ -877,8 +882,10 @@ function Shell({ inviteTick }) {
       userName={state.user.name}
     >
     {/* Toda a tela sobe junto com o teclado: dá para ver o que está digitando (src/keyboard.js). */}
-    <KeyboardLift style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+    <KeyboardLift style={{ flex: 1, backgroundColor: desk ? 'transparent' : colors.bg }}>
+      {/* As luzes coloridas do fundo (atrás de todas as telas). */}
+      {desk ? null : <Aurora />}
+      <View style={[styles.header, { paddingTop: insets.top + (Platform.OS === 'web' ? 14 : 8) }]}>
         {/* Só a logo (o R dentro do @), sem fundo dourado e sem o nome escrito: a palavra Realyz fica só na entrada do app. */}
         {/* Tocar na logo volta para a página inicial (a Community, com o feed no topo). */}
         <TouchableOpacity
@@ -1059,7 +1066,7 @@ function Shell({ inviteTick }) {
       ) : null}
 
       {/* No computador o menu fica na lateral (DeskShell). */}
-      {desk ? null : <View onLayout={(e) => setTabH(Math.round(e.nativeEvent.layout.height))} style={[styles.tabbar, { paddingBottom: 10 + insets.bottom }]}>{bottomMenu.map((t) => renderTab(t))}</View>}
+      {desk ? null : <View onLayout={(e) => setTabH(Math.round(e.nativeEvent.layout.height) + 10 + insets.bottom)} style={[styles.tabbar, { marginBottom: 10 + insets.bottom }]}>{bottomMenu.map((t) => renderTab(t))}</View>}
 
       <VoiceAssistant
         visible={voice}
@@ -1398,8 +1405,7 @@ export default function App() {
 
 const styles = StyleSheet.create({
   header: {
-    backgroundColor: colors.bg,
-    paddingHorizontal: 18,
+    paddingHorizontal: 14,
     paddingBottom: 4,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1428,22 +1434,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight,
   },
   idText: { color: colors.primaryDark, fontSize: 11, fontWeight: '600', marginLeft: 5 },
-  // Barra de baixo: vidro claro (no site, com desfoque) e uma linha dourada fininha no topo.
+  // Barra de baixo: uma cápsula de vidro flutuando sobre as luzes do fundo.
   tabbar: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(217,188,114,0.45)',
-    ...(Platform.OS === 'web' ? { backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } : null),
-    paddingTop: 8,
-    paddingHorizontal: 4,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    elevation: 12,
-    shadowColor: '#A8843A',
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: -3 },
+    ...vidro,
+    borderWidth: 1,
+    borderRadius: 28,
+    marginHorizontal: 12,
+    // O conteúdo passa por baixo da barra (não corta reto em cima dela).
+    marginTop: -36,
+    paddingTop: 10,
+    paddingBottom: 9,
+    paddingHorizontal: 6,
+    boxShadow: '0 14px 34px -10px rgba(80,50,190,0.38)',
   },
   tab: { flex: 1, alignItems: 'center', paddingHorizontal: 2 },
   // Menu de cima da empresa: só os ícones, sem caixa e sem fundo.
@@ -1455,7 +1458,7 @@ const styles = StyleSheet.create({
   swapRing: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   swapBadge: { position: 'absolute', right: 1, bottom: 2, width: 16, height: 16, borderRadius: 8, backgroundColor: '#0B0B0D', borderWidth: 1.5, borderColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   rolePillText: { color: colors.text, fontWeight: '700', fontSize: 12, marginLeft: 4 },
-  tabIcon: { width: 44, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tabIcon: { width: 44, height: 28, alignItems: 'center', justifyContent: 'center' },
   tabIconOn: { backgroundColor: colors.gold },
   tabLabel: { fontSize: 10.5, fontWeight: '600', color: colors.menu, marginTop: 3 },
   // Ferramentas do administrador: pequenas, claras e meio transparentes, para não tapar o conteúdo.

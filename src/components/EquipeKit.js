@@ -75,7 +75,7 @@ export function ConviteEquipeHost({ navigate }) {
           </ScrollView>
           {!isVerified(state) ? <Text style={[st.texto, { color: colors.danger }]}>A biometria é obrigatória para trabalhar por uma empresa.</Text> : null}
           <TouchableOpacity style={st.btn} onPress={aceitar} disabled={enviando} accessibilityLabel="Li e aceito o termo"><Brilho radius={999} />
-            {enviando ? <ActivityIndicator color="#fff" /> : <Text style={st.btnT}>Li e aceito o termo</Text>}
+            {enviando ? <ActivityIndicator color="#1A1200" /> : <Text style={st.btnT}>Li e aceito o termo</Text>}
           </TouchableOpacity>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' }}>
             <TouchableOpacity onPress={() => setFechado({ ...fechado, [c.id]: true })} style={{ padding: 10 }}>
@@ -136,7 +136,7 @@ export function EquipeEmpresa() {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text style={[st.titulo, { flex: 1, textAlign: 'left', marginTop: 0 }]}>Equipe no Realyz</Text>
         <TouchableOpacity onPress={() => setForm({ username: '', setor: 'Vendas', fechar: 'aprovacao', vinculo: 'clt', vinculoCnpj: '', perms: { atender: true, catalogo: true, fechar: true } })} style={st.add}>
-          <Ionicons name="person-add" size={14} color="#fff" />
+          <Ionicons name="person-add" size={14} color="#1A1200" />
           <Text style={st.addT}>Convidar</Text>
         </TouchableOpacity>
       </View>
@@ -149,7 +149,7 @@ export function EquipeEmpresa() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
             {VINCULOS.map(([k, l]) => (
               <TouchableOpacity key={k} onPress={() => setForm({ ...form, vinculo: k })} style={[st.chip, form.vinculo === k && st.chipOn, { marginBottom: 6 }]}>
-                <Text style={[st.chipT, form.vinculo === k && { color: '#fff' }]}>{l}</Text>
+                <Text style={[st.chipT, form.vinculo === k && { color: '#1A1200' }]}>{l}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -166,7 +166,7 @@ export function EquipeEmpresa() {
             <View style={{ flexDirection: 'row', marginTop: 6 }}>
               {[['aprovacao', 'Com aprovação'], ['direto', 'Fecha direto']].map(([k, l]) => (
                 <TouchableOpacity key={k} onPress={() => setForm({ ...form, fechar: k })} style={[st.chip, form.fechar === k && st.chipOn]}>
-                  <Text style={[st.chipT, form.fechar === k && { color: '#fff' }]}>{l}</Text>
+                  <Text style={[st.chipT, form.fechar === k && { color: '#1A1200' }]}>{l}</Text>
                 </TouchableOpacity>
               ))}
             </View>

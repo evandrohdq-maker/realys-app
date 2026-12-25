@@ -107,7 +107,7 @@ export default function VenueSheet() {
           <View style={{ flexDirection: 'row', marginVertical: 8 }}>
             {[['cardapio', 'Cardápio'], ['pedidos', `Meus pedidos${mine.length ? ` (${mine.length})` : ''}`], ['caixa', 'Caixa (demo)']].map(([k, l]) => (
               <TouchableOpacity key={k} onPress={() => setTab(k)} style={[styles.tab, tab === k && styles.tabOn]}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tabText, tab === k && { color: '#FFFFFF' }]}>{l}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tabText, tab === k && { color: '#1A1200' }]}>{l}</Text>
               </TouchableOpacity>
             ))}
           </View>

@@ -420,7 +420,7 @@ export default function ServerPageModal() {
                   <View style={st.atraso}>
                     <Text style={{ color: '#8A5A0B', fontWeight: '700', flex: 1, fontSize: 12.5 }}>Mensalidade de R$ 14,90 vencida. Adicione saldo e pague para voltar a postar.</Text>
                     <TouchableOpacity onPress={() => pagarPagina(pg.id).then(setPg).catch((e) => Alert.alert('Mensalidade', e.message))} style={st.pagar} accessibilityLabel="Pagar mensalidade da página">
-                      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12.5 }}>Pagar</Text>
+                      <Text style={{ color: '#1A1200', fontWeight: '800', fontSize: 12.5 }}>Pagar</Text>
                     </TouchableOpacity>
                   </View>
                 ) : (

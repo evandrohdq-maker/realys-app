@@ -494,7 +494,7 @@ export default function ChatServidor() {
               <View style={st.recDot} />
               <Text style={{ color: colors.text, fontWeight: '700', flex: 1 }}>Gravando {mmss(grav.segundos)}</Text>
               <TouchableOpacity onPress={audio} disabled={!!enviando} style={[st.send, { backgroundColor: '#D64545', marginLeft: 4 }]} accessibilityLabel="Enviar o áudio">
-                <Ionicons name="send" size={18} color="#fff" />
+                <Ionicons name="send" size={18} color="#1A1200" />
               </TouchableOpacity>
             </View>
           ) : (

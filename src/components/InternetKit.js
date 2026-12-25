@@ -173,7 +173,7 @@ export function ContratarSheet({ plano, operadora, origem = 'vitrine', onClose, 
               ) : null}
               {prev && prev.auditoria ? <Text style={[s.meta, { marginTop: 6 }]}>Depois de assinar, a {operadora.nome} pode ligar para confirmar o pedido. Essa ligação é gravada.</Text> : null}
               <TouchableOpacity onPress={assinar} disabled={enviando} style={[s.btnP, { alignSelf: 'stretch', marginTop: 14, paddingVertical: 13 }]}><Brilho radius={12} />
-                {enviando ? <ActivityIndicator color="#fff" /> : <Text style={[s.btnPT, { textAlign: 'center' }]}>Assinar com o rosto e contratar</Text>}
+                {enviando ? <ActivityIndicator color="#1A1200" /> : <Text style={[s.btnPT, { textAlign: 'center' }]}>Assinar com o rosto e contratar</Text>}
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -338,7 +338,7 @@ export const s = StyleSheet.create({
   planoNome: { color: colors.text, fontWeight: '800', fontSize: 14 },
   planoPreco: { color: colors.primaryDark, fontWeight: '800', fontSize: 16, marginTop: 2 },
   btnP: { backgroundColor: colors.primary, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, marginLeft: 8 },
-  btnPT: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  btnPT: { color: '#1A1200', fontWeight: '800', fontSize: 13 },
   btnL: { borderWidth: 1, borderColor: colors.primary, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, marginTop: 8, alignItems: 'center' },
   btnLT: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
   icone: { padding: 6 },

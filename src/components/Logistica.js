@@ -37,7 +37,7 @@ function useAoVivo(load, tipos) {
 
 const Chip = ({ on, label, onPress }) => (
   <TouchableOpacity onPress={onPress} style={[st.chip, on && st.chipOn]}>
-    <Text numberOfLines={1} style={[st.chipTxt, on && { color: '#fff' }]}>{label}</Text>
+    <Text numberOfLines={1} style={[st.chipTxt, on && { color: '#1A1200' }]}>{label}</Text>
   </TouchableOpacity>
 );
 const Btn = ({ title, onPress, light, small }) => (
@@ -224,7 +224,7 @@ export function CargasLoja() {
             <View style={st.head}>
               <TouchableOpacity onPress={() => setForm(null)} style={{ padding: 6 }}><Ionicons name="close" size={24} color={colors.text} /></TouchableOpacity>
               <Text style={[st.title, { flex: 1, marginLeft: 6 }]}>Publicar frete</Text>
-              <TouchableOpacity onPress={publicar} style={st.save}><Text style={{ color: '#fff', fontWeight: '800' }}>Publicar</Text></TouchableOpacity>
+              <TouchableOpacity onPress={publicar} style={st.save}><Text style={{ color: '#1A1200', fontWeight: '800' }}>Publicar</Text></TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
               {[['coleta', 'Endereço de coleta'], ['destino', 'Destino (endereço ou cidade)'], ['descricao', 'O que vai: itens, peso, volumes'], ['valor', 'Quanto você paga pelo frete (R$)']].map(([k, ph]) => (
@@ -373,7 +373,7 @@ export function OfertasFornecedor() {
             <View style={st.head}>
               <TouchableOpacity onPress={() => setForm(null)} style={{ padding: 6 }}><Ionicons name="close" size={24} color={colors.text} /></TouchableOpacity>
               <Text style={[st.title, { flex: 1, marginLeft: 6 }]}>Oferta para empresas</Text>
-              <TouchableOpacity onPress={publicar} style={st.save}><Text style={{ color: '#fff', fontWeight: '800' }}>Publicar</Text></TouchableOpacity>
+              <TouchableOpacity onPress={publicar} style={st.save}><Text style={{ color: '#1A1200', fontWeight: '800' }}>Publicar</Text></TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
               {[['produto', 'Produto (ex.: Picanha resfriada)'], ['descricao', 'Detalhes (marca, validade, condições)'], ['preco', 'Preço (R$)'], ['unidade', 'Unidade (kg, caixa, fardo, un)'], ['minimo', 'Pedido mínimo'], ['raioKm', 'Atende até quantos km'], ['validadeDias', 'Oferta válida por quantos dias']].map(([k, ph]) => (

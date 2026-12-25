@@ -110,7 +110,7 @@ export default function DeliveryTracker({ visible, onClose, who = {}, kind = 'mo
           ))}
           {/* De onde sai e para onde vai */}
           <View style={[styles.pin, dot(ROUTE[0][0], ROUTE[0][1])]}>
-            <Ionicons name="storefront" size={14} color="#fff" />
+            <Ionicons name="storefront" size={14} color="#1A1200" />
           </View>
           <View style={[styles.pin, styles.pinHome, dot(ROUTE[ROUTE.length - 1][0], ROUTE[ROUTE.length - 1][1])]}>
             <Ionicons name="home" size={14} color={NIGHT} />

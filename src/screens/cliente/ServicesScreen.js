@@ -513,8 +513,8 @@ export default function ServicesScreen({ explore, navigate }) {
               [true, selected === 'motoboy' || selected === 'frete' || selected === 'bikeentrega' ? 'Outro endereço' : 'Outra pessoa', 'people'],
             ].map(([v, label, icon]) => (
               <TouchableOpacity key={label} onPress={() => setForOther(v)} style={[styles.otherSegBtn, forOther === v && styles.otherSegOn]}>
-                <Ionicons name={icon} size={14} color={forOther === v ? '#fff' : colors.text} />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.otherSegText, forOther === v && { color: '#fff' }]}>{label}</Text>
+                <Ionicons name={icon} size={14} color={forOther === v ? '#1A1200' : colors.text} />
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.otherSegText, forOther === v && { color: '#1A1200' }]}>{label}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -539,7 +539,7 @@ export default function ServicesScreen({ explore, navigate }) {
                   const on = needs.includes(k);
                   return (
                     <TouchableOpacity key={k} onPress={() => toggleNeed(k)} style={[styles.needChip, on && styles.needChipOn]} accessibilityLabel={label}>
-                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.needText, on && { color: '#fff' }]}>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.needText, on && { color: '#1A1200' }]}>
                         {icon} {label}
                       </Text>
                     </TouchableOpacity>

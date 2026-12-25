@@ -168,7 +168,7 @@ export default function StoriesScreen({ navigate, explore, onTop }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1 }}>
       {/* No feed, as bolinhas dos stories vêm primeiro e o menu (News, Eventos, Stream, Lives) logo abaixo.
           Nas outras sub-abas, o menu fica no topo. */}
       {top === 'comunidade' ? null : menuBar}

@@ -134,7 +134,7 @@ export default function GiftSheet() {
                   <View style={{ flexDirection: 'row', marginBottom: 8 }}>
                     {[['pessoas', 'Pessoas'], ['prestadores', 'Prestadores']].map(([k, l]) => (
                       <TouchableOpacity key={k} onPress={() => setTab(k)} style={[styles.chip, tab === k && styles.chipOn]}>
-                        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.chipText, tab === k && { color: '#FFFFFF' }]}>{l}</Text>
+                        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.chipText, tab === k && { color: '#1A1200' }]}>{l}</Text>
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -170,7 +170,7 @@ export default function GiftSheet() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {occasions.map((o) => (
                 <TouchableOpacity key={o} onPress={() => setOccasion(o)} style={[styles.chip, (occasion || occasions[0]) === o && styles.chipOn]}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.chipText, (occasion || occasions[0]) === o && { color: '#FFFFFF' }]}>{o}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.chipText, (occasion || occasions[0]) === o && { color: '#1A1200' }]}>{o}</Text>
                 </TouchableOpacity>
               ))}
             </View>

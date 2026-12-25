@@ -37,14 +37,14 @@ export default function DesapegoScreen() {
     <Screen>
       <Title sub="Desapega e faz dinheiro: usados entre pessoas de verdade, com garantia">Desapego</Title>
       <TouchableOpacity style={st.sell} onPress={() => setForm(true)}>
-        <Ionicons name="pricetag-outline" size={20} color="#fff" />
+        <Ionicons name="pricetag-outline" size={20} color="#1A1200" />
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.sellText}>Anunciar um desapego</Text>
       </TouchableOpacity>
       <TextInput style={st.search} value={q} onChangeText={setQ} placeholder="Buscar: bicicleta, sofá, celular…" placeholderTextColor={colors.muted} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
         {[['todos', 'Todos'], ...DESAPEGO_CATS].map(([k, l]) => (
           <TouchableOpacity key={k} style={[st.chip, cat === k && st.chipOn]} onPress={() => setCat(k)}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, cat === k && { color: '#fff' }]}>{l}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, cat === k && { color: '#1A1200' }]}>{l}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -181,7 +181,7 @@ function SellModal({ visible, onClose }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {DESAPEGO_CATS.map(([k, l]) => (
             <TouchableOpacity key={k} style={[st.chip, cat === k && st.chipOn]} onPress={() => setCat(k)}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, cat === k && { color: '#fff' }]}>{l}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, cat === k && { color: '#1A1200' }]}>{l}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -189,7 +189,7 @@ function SellModal({ visible, onClose }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {DESAPEGO_CONDITIONS.map((c) => (
             <TouchableOpacity key={c} style={[st.chip, condition === c && st.chipOn]} onPress={() => setCondition(c)}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, condition === c && { color: '#fff' }]}>{c}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, condition === c && { color: '#1A1200' }]}>{c}</Text>
             </TouchableOpacity>
           ))}
         </View>

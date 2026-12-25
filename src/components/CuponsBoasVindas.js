@@ -104,9 +104,9 @@ export default function CuponsBoasVindas() {
 
 const st = StyleSheet.create({
   fundo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 22 },
-  caixa: { width: '100%', maxWidth: 400, backgroundColor: '#fff', borderRadius: 18, padding: 16, paddingTop: 20 },
+  caixa: { width: '100%', maxWidth: 400, backgroundColor: '#fff', borderRadius: 28, padding: 18, paddingTop: 22 },
   x: { position: 'absolute', top: 8, right: 8, padding: 6, zIndex: 2 },
-  titulo: { color: '#A50E0E', fontWeight: '800', fontSize: 19, textAlign: 'center', marginBottom: 14, paddingHorizontal: 20 },
+  titulo: { color: '#6A3DF0', fontWeight: '800', fontSize: 19, textAlign: 'center', marginBottom: 14, paddingHorizontal: 20 },
   cupom: { flexDirection: 'row', borderWidth: 1, borderRadius: 10, marginBottom: 10, minHeight: 92 },
   esq: { width: '42%', alignItems: 'center', justifyContent: 'center', padding: 8 },
   corte: { width: 0, borderLeftWidth: 1, borderStyle: 'dashed', borderColor: '#D9CFC4', marginVertical: 8 },
@@ -114,7 +114,7 @@ const st = StyleSheet.create({
   grande: { fontWeight: '900', fontSize: 34 },
   nome: { fontWeight: '800', fontSize: 15, marginBottom: 3 },
   peq: { color: colors.muted, fontSize: 12.5, marginTop: 1 },
-  botao: { backgroundColor: '#A50E0E', borderRadius: 999, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
+  botao: { backgroundColor: '#6A3DF0', borderRadius: 999, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
   botaoTxt: { color: '#fff', fontWeight: '800', fontSize: 17 },
   nota: { color: colors.muted, fontSize: 11.5, textAlign: 'center', marginTop: 8 },
 });

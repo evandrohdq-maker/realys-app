@@ -70,7 +70,7 @@ function RecentDone() {
               <Text style={styles.recentDoneTag}>⭐ Avaliado</Text>
             ) : (
               <TouchableOpacity style={[styles.recentBtn, styles.recentBtnMain]} onPress={() => dispatch({ type: 'OPEN_RATE', kind: r.kind, refId: r.refId })}><Brilho radius={12} />
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.recentBtnText, { color: '#fff' }]}>⭐ Avaliar</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.recentBtnText, { color: '#1A1200' }]}>⭐ Avaliar</Text>
               </TouchableOpacity>
             )}
           </Row>

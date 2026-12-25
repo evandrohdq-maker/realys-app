@@ -138,7 +138,7 @@ export default function SupportCenter({ visible, onClose }) {
                 </View>
                 {t.unreadUser ? (
                   <View style={st.badge}>
-                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>{t.unreadUser}</Text>
+                    <Text style={{ color: '#1A1200', fontSize: 10, fontWeight: '800' }}>{t.unreadUser}</Text>
                   </View>
                 ) : (
                   <Ionicons name="chevron-forward" size={17} color={colors.muted} />

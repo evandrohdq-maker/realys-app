@@ -300,8 +300,8 @@ export default function JobsScreen({ explore }) {
                     <TextInput placeholder="Ex.: Tenho 2 anos de experiência e moro perto" placeholderTextColor={colors.muted} value={note} onChangeText={setNote} style={styles.input} multiline />
                     <Text style={styles.hint}>Vai junto o seu currículo Realyz, com nome e foto verificados por biometria.</Text>
                     <TouchableOpacity style={styles.applyBig} onPress={() => { quickApply(job, note); setNote(''); setOpen(null); }}>
-                      <Ionicons name="paper-plane" size={18} color="#FFFFFF" />
-                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16, marginLeft: 8 }}>Candidatar-se</Text>
+                      <Ionicons name="paper-plane" size={18} color="#1A1200" />
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#1A1200', fontWeight: '800', fontSize: 16, marginLeft: 8 }}>Candidatar-se</Text>
                     </TouchableOpacity>
                   </>
                 )}
@@ -437,7 +437,7 @@ function ResumeEditor({ visible, onClose }) {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
               <TextInput value={custom} onChangeText={setCustom} placeholder="Outra habilidade" placeholderTextColor={colors.muted} style={[styles.input, { flex: 1 }]} onSubmitEditing={addSkill} />
-              <TouchableOpacity onPress={addSkill} style={styles.addBtn}><Brilho radius={21} /><Ionicons name="add" size={20} color="#FFFFFF" /></TouchableOpacity>
+              <TouchableOpacity onPress={addSkill} style={styles.addBtn}><Brilho radius={21} /><Ionicons name="add" size={20} color="#1A1200" /></TouchableOpacity>
             </View>
             <Text style={styles.h3}>Disponibilidade</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -460,7 +460,7 @@ function ResumeEditor({ visible, onClose }) {
               <Switch value={!!r.open} onValueChange={(open) => setR({ ...r, open })} trackColor={{ false: colors.border, true: colors.primary }} thumbColor="#FFFFFF" />
             </View>
             <TouchableOpacity style={styles.applyBig} onPress={save}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16 }}>Salvar currículo</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#1A1200', fontWeight: '800', fontSize: 16 }}>Salvar currículo</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>

@@ -190,7 +190,7 @@ const s = StyleSheet.create({
   titulo: { color: colors.text, fontWeight: '800', fontSize: 16 },
   sub: { color: colors.muted, fontSize: 12.5, lineHeight: 18, marginTop: 6, marginBottom: 6 },
   passo: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 10 },
-  num: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, color: '#fff', textAlign: 'center', fontSize: 12, fontWeight: '800', lineHeight: 22, overflow: 'hidden', marginRight: 8 },
+  num: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, color: '#1A1200', textAlign: 'center', fontSize: 12, fontWeight: '800', lineHeight: 22, overflow: 'hidden', marginRight: 8 },
   txt: { color: colors.text, fontSize: 13, lineHeight: 19 },
   forte: { fontWeight: '800' },
   copiar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginTop: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff' },

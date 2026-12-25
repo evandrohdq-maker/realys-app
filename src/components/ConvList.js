@@ -135,7 +135,7 @@ export default function ConvList({ convs, contactOf, onChat }) {
               <Text style={{ color: colors.muted, fontSize: 11 }}>{last ? last.time : ''}</Text>
               {c.unread ? (
                 <View style={st.unread}>
-                  <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{c.unread}</Text>
+                  <Text style={{ color: '#1A1200', fontSize: 10, fontWeight: '700' }}>{c.unread}</Text>
                 </View>
               ) : null}
             </View>

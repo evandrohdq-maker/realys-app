@@ -25,8 +25,8 @@ function Campo({ label, value, onChange, ...p }) {
 function Marca({ on, label, onPress }) {
   return (
     <TouchableOpacity onPress={onPress} style={[st.chip, on && st.chipOn]} accessibilityLabel={label}>
-      <Ionicons name={on ? 'checkbox' : 'square-outline'} size={14} color={on ? '#fff' : colors.primary} />
-      <Text style={[st.chipT, on && { color: '#fff' }]}>{label}</Text>
+      <Ionicons name={on ? 'checkbox' : 'square-outline'} size={14} color={on ? '#1A1200' : colors.primary} />
+      <Text style={[st.chipT, on && { color: '#1A1200' }]}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -94,7 +94,7 @@ export default function TransporteEmpresaScreen() {
       <View style={st.head}>
         <Text style={st.h}>Linhas da cidade · {dados.linhas.length}</Text>
         <TouchableOpacity onPress={() => (setViagem(null), setLinha({ ...LINHA_VAZIA }))} style={st.add} accessibilityLabel="Nova linha">
-          <Ionicons name="add" size={16} color="#fff" />
+          <Ionicons name="add" size={16} color="#1A1200" />
           <Text style={st.addT}>Linha</Text>
         </TouchableOpacity>
       </View>
@@ -122,7 +122,7 @@ export default function TransporteEmpresaScreen() {
       <View style={[st.head, { marginTop: 18 }]}>
         <Text style={st.h}>Viagens · {dados.viagens.length}</Text>
         <TouchableOpacity onPress={() => (setLinha(null), setViagem({ ...VIAGEM_VAZIA }))} style={st.add} accessibilityLabel="Nova viagem">
-          <Ionicons name="add" size={16} color="#fff" />
+          <Ionicons name="add" size={16} color="#1A1200" />
           <Text style={st.addT}>Viagem</Text>
         </TouchableOpacity>
       </View>
@@ -175,7 +175,7 @@ function Botoes({ salvando, onSalvar, onCancelar }) {
         <Text style={{ color: colors.muted, fontWeight: '700' }}>Cancelar</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={onSalvar} disabled={salvando} style={[st.add, { paddingHorizontal: 18 }]}>
-        {salvando ? <ActivityIndicator color="#fff" size="small" /> : <Text style={st.addT}>Salvar</Text>}
+        {salvando ? <ActivityIndicator color="#1A1200" size="small" /> : <Text style={st.addT}>Salvar</Text>}
       </TouchableOpacity>
     </View>
   );

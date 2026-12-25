@@ -250,7 +250,7 @@ function OrgPanel({ org }) {
       <View style={st.chips}>
         {POST_TYPES.map((t) => (
           <TouchableOpacity key={t.key} onPress={() => setType(t.key)} style={[st.chip, type === t.key && st.chipOn]}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, type === t.key && { color: '#fff' }]}>{t.label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, type === t.key && { color: '#1A1200' }]}>{t.label}</Text>
           </TouchableOpacity>
         ))}
       </View>

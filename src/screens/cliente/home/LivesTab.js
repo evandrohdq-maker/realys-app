@@ -305,7 +305,7 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
                     <Text style={styles.hotMeta} numberOfLines={1}>{u.host}</Text>
                     {u.prize ? <Text style={styles.upPrize} numberOfLines={1}>🏆 {u.prize}</Text> : null}
                     <TouchableOpacity style={[styles.remindBtn, on && styles.remindOn]} onPress={() => dispatch({ type: 'TOGGLE_LIVE_REMIND', id: u.id })} accessibilityLabel={on ? 'Lembrete ativado' : 'Lembrar'}>
-                      <Ionicons name={on ? 'notifications' : 'notifications-outline'} size={13} color={on ? '#fff' : colors.primary} />
+                      <Ionicons name={on ? 'notifications' : 'notifications-outline'} size={13} color={on ? '#1A1200' : colors.primary} />
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: on ? '#fff' : colors.primary, fontWeight: '800', fontSize: 12, marginLeft: 4 }}>{on ? 'Vou lembrar' : 'Lembrar'}</Text>
                     </TouchableOpacity>
                   </View>

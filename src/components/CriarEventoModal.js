@@ -84,7 +84,7 @@ export default function CriarEventoModal({ visible, onClose, onMei }) {
         {campo('detalhe', 'Detalhes (opcional)', 'O que vai ter, o que levar, traje…', { multiline: true, maxLength: 500, style: [st.input, { minHeight: 90, textAlignVertical: 'top' }] })}
         <Text style={st.regra}>Sem telefone, Pix ou contato de fora no texto: quem quiser falar com você usa a conversa do Realyz.</Text>
         <TouchableOpacity onPress={criar} disabled={busy} style={[st.botao, busy && { opacity: 0.6 }]} accessibilityLabel="Criar evento">
-          {busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="add-circle-outline" size={18} color="#fff" />}
+          {busy ? <ActivityIndicator color="#1A1200" /> : <Ionicons name="add-circle-outline" size={18} color="#1A1200" />}
           <Text style={st.botaoT}>{busy ? 'Criando…' : 'Criar evento grátis'}</Text>
         </TouchableOpacity>
 
@@ -115,7 +115,7 @@ const st = StyleSheet.create({
   input: { backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontSize: 15 },
   regra: { color: colors.muted, fontSize: 12, marginTop: 10, lineHeight: 17 },
   botao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, marginTop: 14 },
-  botaoT: { color: '#fff', fontWeight: '800', fontSize: 15, marginLeft: 8 },
+  botaoT: { color: '#1A1200', fontWeight: '800', fontSize: 15, marginLeft: 8 },
   mei: { backgroundColor: colors.card, borderRadius: 14, padding: 14, marginTop: 18 },
   meiT: { color: colors.text, fontWeight: '800', fontSize: 15 },
   meiS: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 4 },

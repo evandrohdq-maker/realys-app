@@ -15,7 +15,7 @@ import { api, cadastroRapido } from '../api';
 import { TERMO_ADESAO_VERSAO } from '../termoAdesao';
 import Brilho from '../components/Brilho';
 
-export const OURO = '#E0A800'; // borda dourada dos botões
+export const OURO = '#F2C64F'; // borda dourada dos botões
 const PRATA = { textShadowColor: '#C9CED4', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 2 };
 const OURO_LETRA = '#7A5A00'; // dourado escuro: dá para ler sobre o branco
 
@@ -31,7 +31,7 @@ export function BotaoHall({ onPress, children, icone, preto, disabled, label, st
       accessibilityState={{ disabled: !!disabled }}
       style={[s.botao, preto ? { borderColor: colors.text, borderWidth: 2 } : null, disabled && { opacity: 0.55 }, style]}
     >
-      <Brilho radius={11} cor="#E8C766" forte={0.55} />
+      <Brilho radius={28} cor="#E8C766" forte={0.55} />
       {icone}
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.botaoTexto, PRATA]}>
         {children}
@@ -479,7 +479,7 @@ const s = StyleSheet.create({
   logo: { width: 150, height: 150, marginBottom: 14 },
   slogan: { color: colors.text, fontSize: 19, lineHeight: 27, textAlign: 'center' },
   pergunta: { color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center', marginBottom: 14 },
-  botao: { minHeight: 60, borderRadius: 14, borderWidth: 3, borderColor: OURO, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 14 },
+  botao: { minHeight: 60, borderRadius: 30, borderWidth: 2.5, borderColor: OURO, backgroundColor: '#FFFFFF', boxShadow: '0 14px 30px -14px rgba(226,160,20,0.75)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 14 },
   botaoTexto: { color: colors.text, fontWeight: '800', fontSize: 18 },
   botaoMenor: { flex: 1, minHeight: 48, borderWidth: 2 },
   google: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 20, borderRadius: 22, borderWidth: 1, borderColor: '#DADCE0', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
@@ -499,7 +499,7 @@ const s = StyleSheet.create({
   titulo: { color: colors.text, fontSize: 30, lineHeight: 36, fontWeight: '800', marginTop: 24 },
   sub: { color: '#4A4A4A', fontSize: 17, lineHeight: 25, marginTop: 8 },
   label: { color: colors.text, fontSize: 17, fontWeight: '700', marginBottom: 8 },
-  input: { minHeight: 60, borderRadius: 12, borderWidth: 2, borderColor: '#8C8C8C', backgroundColor: '#FFFFFF', paddingHorizontal: 16, fontSize: 19, color: colors.text },
+  input: { minHeight: 60, borderRadius: 20, borderWidth: 2, borderColor: '#A89FC4', boxShadow: 'none', backgroundColor: '#FFFFFF', paddingHorizontal: 16, fontSize: 19, color: colors.text },
   inputLinha: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 0, overflow: 'hidden' },
   inputDentro: { flex: 1, minHeight: 56, paddingHorizontal: 16, fontSize: 19, color: colors.text },
   mostrar: { minWidth: 104, alignSelf: 'stretch', borderLeftWidth: 1.5, borderLeftColor: '#D0D0D0', backgroundColor: '#FAFAFA', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
@@ -517,5 +517,5 @@ const s = StyleSheet.create({
   visitante: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 22, borderRadius: 14, backgroundColor: '#FFF8E1', borderWidth: 1.5, borderColor: '#E8C65A', padding: 16 },
   visitanteTitulo: { color: colors.text, fontWeight: '800', fontSize: 17, marginBottom: 4 },
   visitanteTexto: { color: '#3D3D3D', fontSize: 16, lineHeight: 24 },
-  painel: { flex: 1, backgroundColor: '#FBF6E6', alignItems: 'center', justifyContent: 'center', padding: 40, minHeight: 560 },
+  painel: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, minHeight: 560 },
 });

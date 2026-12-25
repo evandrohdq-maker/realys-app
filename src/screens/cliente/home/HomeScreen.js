@@ -72,12 +72,13 @@ import { linkPost } from '../../../compartilhar';
 import { SalvarEmColecao, postParaSalvar } from '../../../components/Colecoes';
 import { TrendsNoFeed, DicaArrastar } from '../../../components/TrendsNoFeed';
 import Brilho from '../../../components/Brilho';
+import IconeLuz, { luzDe } from '../../../components/IconeLuz';
 
 // Aba Shop (barra de baixo): só a loja. Eventos, Promoções, Anúncios e Lives
 // agora ficam na barra do topo da página Community (ver CommunityExtras abaixo).
 export default function HomeScreen({ goTo, explore, navigate }) {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1 }}>
       <ShopTab goTo={goTo} explore={explore} navigate={navigate} />
     </View>
   );
@@ -110,9 +111,10 @@ export function TopTabs({ items, value, onChange }) {
         const on = t.key === value;
         const red = t.red ? '#E5484D' : null; // Lives: vermelhinho, como o AO VIVO
         return (
-          <TouchableOpacity key={t.key} style={[styles.topTab, on && styles.topTabOn]} onPress={() => onChange(t.key)} accessibilityLabel={t.label}>
-            <Ionicons name={on ? t.icon.replace('-outline', '') : t.icon} size={19} color={red || (on ? colors.text : colors.menu)} />
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTabText, red && { color: red }, on && { color: red || colors.text, fontWeight: '800' }]}>
+          <TouchableOpacity key={t.key} style={styles.topTab} onPress={() => onChange(t.key)} accessibilityLabel={t.label}>
+            {/* Cada área com a sua cor e luz; a aberta fica cheia. */}
+            <IconeLuz nome={t.icon.replace('-outline', '')} area={t.key} size={46} apagado={!on} />
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTabText, red && { color: red }, on && { color: luzDe(t.key)[1], fontWeight: '800' }]}>
               {t.label}
             </Text>
           </TouchableOpacity>
@@ -551,7 +553,7 @@ function EventPromoCard({ e, onPress }) {
         </View>
         {e.sponsored ? (
           <View style={styles.adSponsored}>
-            <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>Patrocinado</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>Patrocinado</Text>
           </View>
         ) : null}
       </View>
@@ -582,7 +584,7 @@ function EventRow({ e, big, onAct, onContact }) {
         ) : null}
         {e.sponsored ? (
           <View style={styles.adSponsored}>
-            <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>Patrocinado</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>Patrocinado</Text>
           </View>
         ) : null}
       </View>
@@ -692,7 +694,7 @@ function AdsTab({ kind, setKind, onContact }) {
             </View>
             {l.sponsored ? (
               <View style={styles.adSponsored}>
-                <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '700' }}>Patrocinado</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>Patrocinado</Text>
               </View>
             ) : null}
           </View>
@@ -1413,9 +1415,9 @@ const styles = StyleSheet.create({
   sectorHit: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, padding: 10, marginBottom: 8, ...soft },
   sectorIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' },
   promoTeaser: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FF3B5C', borderRadius: 18, padding: 13, marginBottom: 16, borderWidth: 1, borderColor: '#FF7A45' },
-  topTabText: { color: colors.menu, fontSize: 11, fontWeight: '700', marginTop: 3 },
+  topTabText: { color: colors.menu, fontSize: 11.5, fontWeight: '700', marginTop: 7 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 4 },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   prodName: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 8 },
   prodStore: { color: colors.muted, fontSize: 11, marginTop: 2 },
   promoBanner: {

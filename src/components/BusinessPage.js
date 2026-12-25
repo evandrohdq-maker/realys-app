@@ -151,8 +151,8 @@ function Gallery({ photos }) {
           if (!n) return null;
           return (
             <TouchableOpacity key={t.key} onPress={() => setType(t.key)} style={[styles.gType, on && styles.gTypeOn]}>
-              <Ionicons name={t.icon} size={13} color={on ? '#FFFFFF' : colors.primary} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.gTypeText, on && { color: '#FFFFFF' }]}>{t.label} · {n}</Text>
+              <Ionicons name={t.icon} size={13} color={on ? '#1A1200' : colors.primary} />
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.gTypeText, on && { color: '#1A1200' }]}>{t.label} · {n}</Text>
             </TouchableOpacity>
           );
         })}
@@ -348,7 +348,7 @@ function ProductCard({ x, onAdd, big }) {
       <Text style={styles.price}>{brl(x.price)}</Text>
       {x.stock > 0 ? (
         <TouchableOpacity style={styles.addBtn} onPress={() => onAdd(x.id)}><Brilho radius={12} />
-          <Ionicons name="cart-outline" size={14} color="#FFFFFF" />
+          <Ionicons name="cart-outline" size={14} color="#1A1200" />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.addText}>Carrinho</Text>
         </TouchableOpacity>
       ) : (
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
   launch: { color: colors.accent, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginTop: 4 },
   price: { color: colors.primaryDark, fontWeight: '800', marginVertical: 5, fontSize: 15 },
   addBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
-  addText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12, marginLeft: 4 },
+  addText: { color: '#1A1200', fontWeight: '700', fontSize: 12, marginLeft: 4 },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10 },
 
   summary: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, marginBottom: 12, ...soft },

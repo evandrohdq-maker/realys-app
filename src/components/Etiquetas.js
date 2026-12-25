@@ -204,7 +204,7 @@ const st = StyleSheet.create({
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipNova: { borderStyle: 'dashed', borderColor: colors.primary },
   chipT: { color: colors.text, fontSize: 12.5, fontWeight: '700' },
-  chipTOn: { color: '#fff' },
+  chipTOn: { color: '#1A1200' },
   dica: { color: colors.muted, fontSize: 11.5, marginTop: 2 },
   back: { flex: 1, backgroundColor: 'rgba(20,18,14,0.35)' },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16 },

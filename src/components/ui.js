@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, TouchableOpacity, StyleSheet, ScrollView, Image, PixelRatio } from 'react-native';
 import { Text, TextInput } from '../responsive';
 import { colors, soft } from '../theme';
+import { ouro, vidro, sombra, degrade, semFoto } from '../luz';
 import { comecouRolar, parouRolar } from '../rolagem';
 
 export function Screen({ children, scroll = true, scrollRef, onScroll, onScrollEnd, stickyHeaderIndices }) {
@@ -79,10 +80,10 @@ export function Card({ children, style, onPress }) {
 
 export function Button({ title, onPress, variant = 'primary', small, style, disabled }) {
   const v = {
-    // Visual mais suave: botão branco com contorno fino e letra dourada (sem bloco dourado).
-    primary: { bg: colors.card, fg: colors.primaryDark, bd: colors.borderStrong },
-    outline: { bg: 'transparent', fg: colors.primary, bd: colors.primary },
-    danger: { bg: colors.danger, fg: colors.onPrimary, bd: colors.danger },
+    // Botão principal: ouro metálico (brilho e sombra vêm de src/luz.js).
+    primary: { bg: colors.primary, fg: colors.onPrimary, bd: 'rgba(255,255,255,0.7)', luz: ouro },
+    outline: { bg: 'rgba(255,255,255,0.7)', fg: colors.primaryDark, bd: '#EBCB72' },
+    danger: { bg: colors.danger, fg: '#FFFFFF', bd: colors.danger },
     light: { bg: colors.card, fg: colors.primaryDark, bd: colors.border },
     dark: { bg: colors.cardAlt, fg: colors.text, bd: colors.cardAlt },
   }[variant];
@@ -94,6 +95,7 @@ export function Button({ title, onPress, variant = 'primary', small, style, disa
       style={[
         styles.btn,
         small && styles.btnSmall,
+        v.luz,
         { backgroundColor: v.bg, borderColor: v.bd, opacity: disabled ? 0.5 : 1 },
         style,
       ]}
@@ -170,7 +172,7 @@ export function ProductThumb({ product, size = 64 }) {
   const cover = product && product.photos && product.photos[0];
   if (cover) return <Photo uri={cover} style={[styles.thumb, { width: size, height: size }]} fallback={product.emoji || '📦'} />;
   return (
-    <View style={[styles.thumb, { width: size, height: size, backgroundColor: (product.tint || '#EEF2F5') + '26' }]}>
+    <View style={[styles.thumb, { width: size, height: size }, semFoto(product.name || product.id)]}>
       <Text style={{ color: colors.text, fontSize: size * 0.5 }}>{product.emoji}</Text>
     </View>
   );
@@ -199,8 +201,8 @@ export function Photo({ uri, style, fallback = '🖼️', fit, blur }) {
   const [failed, setFailed] = useState(false);
   if (failed || !uri || isStockPhoto(uri))
     return (
-      <View style={[style, { backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' }]}>
-        <Text style={{ color: colors.text, fontSize: 34 }}>{fallback}</Text>
+      <View style={[style, semFoto(uri || fallback), { alignItems: 'center', justifyContent: 'center' }]}>
+        <Text style={{ color: colors.text, fontSize: 38 }}>{fallback}</Text>
       </View>
     );
   return <Image source={{ uri: fitPhoto(uri, style) }} resizeMode={fit} blurRadius={blur} style={[style, { backgroundColor: colors.cardAlt }]} onError={() => setFailed(true)} />;
@@ -265,28 +267,28 @@ export function Empty({ text }) {
 }
 
 const styles = StyleSheet.create({
-  screenScroll: { flex: 1, backgroundColor: colors.bg },
-  screen: { padding: 18, paddingBottom: 110, backgroundColor: colors.bg, flexGrow: 1 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text, letterSpacing: -0.3 },
+  screenScroll: { flex: 1 },
+  screen: { padding: 16, paddingBottom: 110, flexGrow: 1 },
+  title: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   sub: { fontSize: 12, color: colors.muted, marginTop: 2, lineHeight: 17 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: colors.text, letterSpacing: -0.2 },
-  painel: { backgroundColor: colors.navy, borderRadius: 16, padding: 14, marginBottom: 14 },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
+  painel: { backgroundColor: colors.navy, ...degrade('radial-gradient(circle at 90% 0%, rgba(255,200,80,0.45) 0%, rgba(255,200,80,0) 45%), linear-gradient(135deg, #3A249E 0%, #1C1450 60%, #35206F 100%)'), boxShadow: '0 16px 34px -14px rgba(70,40,200,0.65)', borderRadius: 24, padding: 18, marginBottom: 16 },
   painelTitle: { color: colors.onNavy, fontSize: 18, fontWeight: '800', letterSpacing: -0.2 },
   painelSub: { color: colors.onNavyMuted, fontSize: 12, marginTop: 2 },
   painelStats: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, marginHorizontal: -4 },
-  painelStat: { flexGrow: 1, flexBasis: '45%', backgroundColor: colors.navySoft, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, margin: 4 },
+  painelStat: { flexGrow: 1, flexBasis: '45%', backgroundColor: 'rgba(255,255,255,0.13)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12, margin: 4 },
   painelStatValue: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   painelStatLabel: { color: colors.onNavyMuted, fontSize: 11, marginTop: 1 },
   // Cartão clean: sem contorno, só uma sombra leve e quente.
   // Visual clean: borda fina no lugar da sombra, cantos e espaços menores.
   card: {
-    backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    ...vidro,
+    borderRadius: 22,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 1,
+    boxShadow: sombra,
   },
   btn: { paddingVertical: 13, paddingHorizontal: 18, borderRadius: 14, alignItems: 'center', borderWidth: 1 },
   btnSmall: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 10 },
@@ -326,6 +328,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cardAlt,
     marginRight: 8,
   },
-  chipActive: { backgroundColor: colors.card, borderColor: colors.primary },
+  chipActive: { backgroundColor: '#F6EDD6' },
   chipText: { fontSize: 13, fontWeight: '600', color: colors.text },
 });

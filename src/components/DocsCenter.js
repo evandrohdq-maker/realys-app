@@ -143,7 +143,7 @@ function NewContract({ onDone }) {
       <View style={st.chips}>
         {CONTRACT_TYPES.map((x) => (
           <TouchableOpacity key={x.key} style={[st.chip, type === x.key && st.chipOn]} onPress={() => (setType(x.key), setFields({}))}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, type === x.key && { color: '#fff' }]}>{x.label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, type === x.key && { color: '#1A1200' }]}>{x.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -151,7 +151,7 @@ function NewContract({ onDone }) {
       <View style={st.chips}>
         {t.roles.map((r, i) => (
           <TouchableOpacity key={r} style={[st.chip, me === i && st.chipOn]} onPress={() => setMe(i)}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, me === i && { color: '#fff' }]}>{r}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, me === i && { color: '#1A1200' }]}>{r}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -163,7 +163,7 @@ function NewContract({ onDone }) {
       <Field label="Outros combinados (opcional)" value={extra} onChangeText={setExtra} multiline placeholder="Ex.: animais permitidos; pintura na saída por conta do locatário" />
       <Text style={st.note}>O contrato usa cláusulas padrão. Para casos especiais, vale revisar com um advogado.</Text>
       <TouchableOpacity style={st.btn} onPress={create} disabled={busy}><Brilho radius={14} />
-        {busy ? <ActivityIndicator color="#fff" /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Criar contrato</Text>}
+        {busy ? <ActivityIndicator color="#1A1200" /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Criar contrato</Text>}
       </TouchableOpacity>
     </ScrollView>
   );
@@ -262,7 +262,7 @@ function NewPrescription({ draft, onDone }) {
       <View style={st.chips}>
         {CHANNELS.map((c) => (
           <TouchableOpacity key={c} style={[st.chip, channel === c && st.chipOn]} onPress={() => setChannel(c)}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, channel === c && { color: '#fff' }]}>{c}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.chipText, channel === c && { color: '#1A1200' }]}>{c}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -290,7 +290,7 @@ function NewPrescription({ draft, onDone }) {
       <Field label="Orientações (opcional)" value={notes} onChangeText={setNotes} multiline />
       <Text style={st.note}>Receitas de controle especial (ex.: Notificação de Receita A) seguem regras próprias da Anvisa e podem não valer em formato digital.</Text>
       <TouchableOpacity style={st.btn} onPress={create} disabled={busy}><Brilho radius={14} />
-        {busy ? <ActivityIndicator color="#fff" /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Gerar receita</Text>}
+        {busy ? <ActivityIndicator color="#1A1200" /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Gerar receita</Text>}
       </TouchableOpacity>
     </ScrollView>
   );
@@ -479,8 +479,8 @@ const Row2 = ({ children }) => <View style={{ flexDirection: 'row', flexWrap: 'w
 function SmallBtn({ label, icon, main, busy, onPress }) {
   return (
     <TouchableOpacity style={[st.sBtn, main && st.sBtnMain]} onPress={onPress} disabled={!!busy}><Brilho radius={12} />
-      {busy ? <ActivityIndicator size="small" color={main ? '#fff' : colors.primary} /> : icon ? <Ionicons name={icon} size={16} color={main ? '#fff' : colors.primary} style={{ marginRight: 6 }} /> : null}
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.sBtnText, main && { color: '#fff' }]}>{label}</Text>
+      {busy ? <ActivityIndicator size="small" color={main ? '#1A1200' : colors.primary} /> : icon ? <Ionicons name={icon} size={16} color={main ? '#1A1200' : colors.primary} style={{ marginRight: 6 }} /> : null}
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.sBtnText, main && { color: '#1A1200' }]}>{label}</Text>
     </TouchableOpacity>
   );
 }

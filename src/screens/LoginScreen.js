@@ -34,6 +34,8 @@ import TermoAdesaoModal from '../components/TermoAdesaoModal';
 import ScanFacial from '../components/ScanFacial';
 import SupportCenter from '../components/SupportCenter';
 import EsqueciSenha from '../components/EsqueciSenha';
+import Aurora from '../components/Aurora';
+import Brilho from '../components/Brilho';
 import { authStyles } from './authStyles';
 import { useScreenSharePause } from '../screenShare';
 
@@ -368,7 +370,8 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
         <ContaCriada nome={contaNova && contaNova.name} usuario={contaNova && contaNova.username} onComecar={() => entrarNova(false)} onCompletar={() => entrarNova(true)} />
       );
     return (
-      <KeyboardLift style={{ flex: 1, backgroundColor: '#FFFFFF' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardLift style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Aurora />
         <View style={{ flex: 1, flexDirection: larga ? 'row' : 'column' }}>
           {larga ? <PainelMarca /> : null}
           <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.hallWrap, larga && { justifyContent: 'center' }]} keyboardShouldPersistTaps="handled">
@@ -387,6 +390,7 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
 
   return (
     <KeyboardLift style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Aurora />
       <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
         {onBack ? (
           <TouchableOpacity onPress={onBack} style={{ alignSelf: 'flex-start', paddingVertical: 8, marginBottom: 8 }} accessibilityLabel="Voltar para a página inicial">
@@ -515,6 +519,7 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
             ) : null}
 
             <TouchableOpacity testID="login_entrar" nativeID="login_entrar" style={[styles.btn, busy && { opacity: 0.6 }]} onPress={enter} disabled={busy} activeOpacity={0.85}>
+              <Brilho radius={29} />
               <Ionicons name="log-in-outline" size={20} color={colors.onPrimary} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.btnText}>{busy ? 'Verificando…' : 'Entrar'}</Text>
             </TouchableOpacity>
@@ -575,9 +580,9 @@ export default function LoginScreen({ initialMode, onBack } = {}) {
 
 const styles = StyleSheet.create({
   ...authStyles,
-  wrap: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  wrap: { flexGrow: 1, justifyContent: 'center', padding: 20, width: '100%', maxWidth: 500, alignSelf: 'center' },
   hallWrap: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 32 },
-  brandBlock: { alignItems: 'center', marginBottom: 28 },
+  brandBlock: { alignItems: 'center', marginBottom: 20 },
   mark: {
     width: 64,
     height: 64,

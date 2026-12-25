@@ -4,6 +4,7 @@ import { View, StyleSheet, TouchableOpacity, Modal, ScrollView } from 'react-nat
 import { Text } from '../responsive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { degrade, sombra } from '../luz';
 import { colors, soft, brl } from '../theme';
 import { ProductThumb, Badge } from './ui';
 import { storeTrust } from '../storeTrust';
@@ -256,20 +257,22 @@ const styles = StyleSheet.create({
   hero: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
-    backgroundColor: colors.primaryLight,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    ...degrade('linear-gradient(110deg, rgba(255,205,90,0.55) 0%, rgba(255,150,205,0.28) 50%, rgba(160,120,255,0.42) 100%)'),
+    boxShadow: sombra,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
     marginBottom: 12,
   },
-  heroTitle: { color: colors.primaryDark, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  heroTitle: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
   heroSub: { color: colors.muted, fontSize: 12, marginTop: 1 },
   circleGrid: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8, marginHorizontal: -4 },
   circleItem: { width: '25%', alignItems: 'center', paddingHorizontal: 4, marginBottom: 12 },
   circle: { width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   circleLabel: { color: colors.text, fontWeight: '700', fontSize: 11, marginTop: 5, textAlign: 'center' },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 4 },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 10 },
   prod: {
     width: '48.5%',
@@ -281,7 +284,7 @@ const styles = StyleSheet.create({
   },
   prodSp: { borderWidth: 1, borderColor: 'rgba(108,92,231,0.35)' },
   prodSpGold: { borderWidth: 1.5, borderColor: 'rgba(226,182,73,0.85)' },
-  catBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 20, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: colors.border, ...soft },
+  catBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, ...degrade('linear-gradient(110deg, rgba(255,214,110,0.42) 0%, rgba(255,255,255,0.2) 45%, rgba(170,130,255,0.32) 100%)'), boxShadow: sombra, borderRadius: 24, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: colors.border, ...soft },
   catIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   catTitle: { color: colors.text, fontWeight: '800', fontSize: 15 },
   catSub: { color: colors.muted, fontSize: 11.5, marginTop: 1 },
@@ -296,7 +299,7 @@ const styles = StyleSheet.create({
   pickCircle: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', ...soft },
   pickLabel: { color: colors.text, fontWeight: '700', fontSize: 11, marginTop: 6, textAlign: 'center' },
   spTag: { position: 'absolute', top: 8, right: 8, backgroundColor: colors.sponsored, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 },
-  spTagText: { color: colors.onPrimary, fontSize: 9, fontWeight: '800' },
+  spTagText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
   launch: { color: colors.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.6, marginTop: 6 },
   prodName: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 8, minHeight: 34 },
   prodStore: { color: colors.muted, fontSize: 11, marginTop: 2 },

@@ -41,7 +41,7 @@ export default function EncontrosScreen() {
   const e = state.encontros;
   const [terms, setTerms] = useState(false);
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1 }}>
       {e.accepted && statusAllowed(e.status) ? <Main openTerms={() => setTerms(true)} /> : <Onboarding openTerms={() => setTerms(true)} />}
       <TermsModal visible={terms} onClose={() => setTerms(false)} />
     </View>

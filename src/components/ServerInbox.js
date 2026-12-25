@@ -130,7 +130,7 @@ export default function ServerInbox({ vazia = false, onContatos } = {}) {
               </Text>
               {g.unread ? (
                 <View style={st.badge}>
-                  <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{g.unread}</Text>
+                  <Text style={{ color: '#1A1200', fontSize: 11, fontWeight: '800' }}>{g.unread}</Text>
                 </View>
               ) : null}
             </View>
@@ -176,7 +176,7 @@ export default function ServerInbox({ vazia = false, onContatos } = {}) {
               </Text>
               {c.unread ? (
                 <View style={st.badge}>
-                  <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{c.unread}</Text>
+                  <Text style={{ color: '#1A1200', fontSize: 11, fontWeight: '800' }}>{c.unread}</Text>
                 </View>
               ) : null}
             </View>

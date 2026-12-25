@@ -11,6 +11,7 @@ import VoiceEnroll, { TratoPicker, PhrasesEditor } from '../components/VoiceEnro
 import { SusCard } from '../components/PublicOrg';
 import { voicePrintOf, voicePrintSupported, onVoicePrintChange, setVoiceGate, deleteVoicePrint, lastVoiceCheck, setTrato, setPhrases } from '../voicePrint';
 import { useStore } from '../store';
+import { degrade } from '../luz';
 import { colors, brl, ROLE_LABELS } from '../theme';
 import { Screen, Title, Card, Row, Button, Badge } from '../components/ui';
 import UpdateChecker from '../components/UpdateChecker';
@@ -305,6 +306,8 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
       <>
       {/* Capa de fundo: a foto que a pessoa escolheu ou um tom suave. Tocar abre o editor. */}
       <TouchableOpacity activeOpacity={0.9} onPress={() => setEditing(true)} style={[styles.banner, { backgroundColor: coverTone(prof.coverTone).color }]} accessibilityLabel="Trocar a capa de fundo">
+        {/* Capa padrão: as luzes do Realyz. */}
+        {!prof.cover && coverTone(prof.coverTone).luz ? <View style={[StyleSheet.absoluteFill, degrade('radial-gradient(circle at 15% 10%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 38%), radial-gradient(circle at 85% 0%, rgba(255,200,80,0.95) 0%, rgba(255,200,80,0) 55%), radial-gradient(circle at 95% 100%, rgba(255,130,200,0.8) 0%, rgba(255,130,200,0) 55%), linear-gradient(120deg, #9B7BFF 0%, #7CC4FF 100%)')]} /> : null}
         {!prof.cover && coverTone(prof.coverTone).art ? <ThemeArt theme={coverTone(prof.coverTone).art} /> : null}
         {prof.cover ? <Photo uri={prof.cover} style={styles.bannerImg} /> : null}
         {/* Trocar a capa: só um botãozinho de câmera no canto. */}

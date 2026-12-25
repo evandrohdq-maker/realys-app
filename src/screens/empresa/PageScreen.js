@@ -509,7 +509,7 @@ export default function PageScreen() {
                     <Input value={custom} onChangeText={setCustom} placeholder="Outro segmento" onSubmitEditing={addCustom} />
                   </View>
                   <TouchableOpacity onPress={addCustom} style={styles.plus} accessibilityLabel="Adicionar segmento">
-                    <Ionicons name="add" size={20} color="#FFFFFF" />
+                    <Ionicons name="add" size={20} color="#1A1200" />
                   </TouchableOpacity>
                 </Row>
               </>

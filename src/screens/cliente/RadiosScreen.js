@@ -63,7 +63,7 @@ export default function RadiosScreen() {
       <Title sub="Rádios ao vivo das empresas do Realyz">Rádios</Title>
 
       <TouchableOpacity style={st.own} onPress={openForm} accessibilityLabel={mine ? 'Editar minha rádio' : 'Indexar minha rádio'}>
-        <Ionicons name="radio-outline" size={20} color="#fff" />
+        <Ionicons name="radio-outline" size={20} color="#1A1200" />
         <View style={{ flex: 1, marginLeft: 10 }}>
           <Text style={st.ownText}>{mine ? 'Editar a rádio da minha empresa' : 'Tem uma rádio? Indexe a sua'}</Text>
           <Text style={st.ownSub}>Cole a URL do streaming e ela toca na página da sua empresa</Text>
@@ -98,7 +98,7 @@ export default function RadiosScreen() {
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: colors.primaryDark, fontWeight: '800', marginLeft: 5 }}>Testar</Text>
             </TouchableOpacity>
             <TouchableOpacity style={st.saveBtn} onPress={save}><Brilho radius={12} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#fff', fontWeight: '800' }}>Salvar rádio</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#1A1200', fontWeight: '800' }}>Salvar rádio</Text>
             </TouchableOpacity>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>

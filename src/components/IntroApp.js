@@ -4,7 +4,9 @@
 // girando em volta. Tudo numa tela só, sem rolar; os tamanhos acompanham a altura da tela.
 // Os botões levam para o hall de cadastro ou para Entrar (LoginScreen), que continuam como estavam.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Image, Pressable, Animated, Easing, StyleSheet, useWindowDimensions, AccessibilityInfo } from 'react-native';
+import { View, Text, Image, Pressable, Animated, Easing, StyleSheet, useWindowDimensions, AccessibilityInfo, Linking } from 'react-native';
+import Brilho from './Brilho';
+import IconeLuz from './IconeLuz';
 import { Ionicons } from '@expo/vector-icons';
 import FRAMES, { LIGHT } from './lotus/frames';
 
@@ -350,12 +352,24 @@ export default function IntroApp({ onEnter }) {
           {fase === 3 ? <Gira inicio={500} style={s.gira} boldStyle={s.giraB} /> : <Text style={s.gira}> </Text>}
           <Text style={s.sub}>Compre, contrate, venda e converse num lugar só, com a Lotus, nossa inteligência artificial, pronta para achar tudo para você.</Text>
           <Pressable onPress={() => onEnter('cadastro')} style={({ pressed }) => [s.btOuro, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+            <Brilho radius={99} forte={0.7} />
             <Text style={s.btOuroTxt}>Quero entrar primeiro</Text>
           </Pressable>
           <Pressable onPress={() => onEnter('entrar')} style={({ pressed }) => [s.btLinha, pressed && { opacity: 0.7 }]} accessibilityRole="button">
             <Text style={s.btLinhaTxt}>Já tenho conta</Text>
           </Pressable>
-          <Text style={s.slogan}>PESSOAS REAIS · NEGÓCIOS REAIS</Text>
+          {/* Dois atalhos iguais aos do site: empresa (CNPJ) e entregas/corridas. */}
+          <View style={s.atalhos}>
+            {[['business', 'negocios', 'CNPJ', 'Cadastre-se', 'pioneiro'], ['bicycle', 'servicos', 'Motorista', 'e motoboy', 'entregador']].map(([ic, area, t1, t2, pag]) => (
+              <Pressable key={pag} onPress={() => Linking.openURL(`https://realyz.com.br/${pag}.html`).catch(() => {})} style={({ pressed }) => [s.atalho, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={`${t1}: ${t2}`}>
+                <IconeLuz nome={ic} area={area} size={Math.round(32 * u)} />
+                <View style={{ marginLeft: 9, flexShrink: 1 }}>
+                  <Text numberOfLines={1} style={s.atalhoB}>{t1}</Text>
+                  <Text numberOfLines={1} style={s.atalhoS}>{t2}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
         </Animated.View>
       </Animated.View>
     </View>
@@ -394,5 +408,9 @@ const estilos = (u) => StyleSheet.create({
   btOuroTxt: { fontFamily: 'Manrope_700Bold', fontSize: Math.round(15 * u), color: '#000' },
   btLinha: { alignSelf: 'stretch', marginTop: Math.round(8 * u), borderWidth: 1.5, borderColor: '#E2D3AD', backgroundColor: 'rgba(255,255,255,0.75)', borderRadius: 99, paddingVertical: Math.round(11 * u), alignItems: 'center' },
   btLinhaTxt: { fontFamily: 'Manrope_700Bold', fontSize: Math.round(14 * u), color: TINTA },
+  atalhos: { flexDirection: 'row', alignSelf: 'stretch', gap: 8, marginTop: Math.round(9 * u) },
+  atalho: { flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: 20, borderWidth: 1, borderColor: '#FFFFFF', backgroundColor: 'rgba(255,255,255,0.8)', paddingHorizontal: 10, paddingVertical: Math.round(7 * u) },
+  atalhoB: { fontFamily: 'Sora_700Bold', fontSize: Math.round(13 * u), color: TINTA },
+  atalhoS: { fontFamily: 'Manrope_600SemiBold', fontSize: Math.round(11 * u), color: CINZA },
   slogan: { marginTop: Math.round(10 * u), fontFamily: 'Manrope_700Bold', fontSize: Math.round(9 * u), letterSpacing: 2, color: '#A8987A' },
 });

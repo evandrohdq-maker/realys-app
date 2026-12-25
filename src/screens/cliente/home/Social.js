@@ -1491,7 +1491,7 @@ const styles = StyleSheet.create({
   vozRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginHorizontal: 16, marginTop: 8, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, padding: 4, paddingLeft: 10 },
   vozOpt: { paddingHorizontal: 12, height: 30, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   vozOptOn: { backgroundColor: '#F5C331' },
-  vozOptT: { color: '#fff', fontWeight: '700', fontSize: 12.5 },
+  vozOptT: { color: '#1A1200', fontWeight: '700', fontSize: 12.5 },
   vozOptTOn: { color: '#0B1124' },
   teamSub: { color: 'rgba(255,255,255,0.85)', fontSize: 11, marginTop: 1 },
   teamMic: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', marginLeft: 10 },

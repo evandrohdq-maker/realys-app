@@ -100,7 +100,7 @@ export function OngPage({ ong, onClose }) {
               <View style={st.wrap}>
                 {VALORES_DOACAO.map((v) => (
                   <TouchableOpacity key={v} onPress={() => (setValor(v), setOutro(''))} style={[st.chip, !outro && valor === v && st.chipOn]}>
-                    <Text style={[st.chipTxt, !outro && valor === v && { color: '#fff' }]}>{brl(v)}</Text>
+                    <Text style={[st.chipTxt, !outro && valor === v && { color: '#1A1200' }]}>{brl(v)}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -164,7 +164,7 @@ function NovaCampanha({ ong, onClose }) {
         <View style={st.head}>
           <TouchableOpacity onPress={onClose} style={{ padding: 6 }}><Ionicons name="close" size={24} color={colors.text} /></TouchableOpacity>
           <Text style={[st.title, { flex: 1, marginLeft: 6 }]}>Campanha do mês</Text>
-          <TouchableOpacity onPress={publicar} style={st.save}><Text style={{ color: '#fff', fontWeight: '800' }}>Publicar</Text></TouchableOpacity>
+          <TouchableOpacity onPress={publicar} style={st.save}><Text style={{ color: '#1A1200', fontWeight: '800' }}>Publicar</Text></TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
           <Text style={st.sec}>Título</Text>
@@ -211,7 +211,7 @@ function CriarOng({ onClose }) {
         <View style={st.head}>
           <TouchableOpacity onPress={onClose} style={{ padding: 6 }}><Ionicons name="close" size={24} color={colors.text} /></TouchableOpacity>
           <Text style={[st.title, { flex: 1, marginLeft: 6 }]}>Perfil de ONG</Text>
-          <TouchableOpacity onPress={criar} style={st.save}><Text style={{ color: '#fff', fontWeight: '800' }}>Criar</Text></TouchableOpacity>
+          <TouchableOpacity onPress={criar} style={st.save}><Text style={{ color: '#1A1200', fontWeight: '800' }}>Criar</Text></TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
           <Text style={st.sec}>Nome</Text>
@@ -219,7 +219,7 @@ function CriarOng({ onClose }) {
           <Text style={st.sec}>CNPJ</Text>
           {campo('cnpj', '00.000.000/0001-00', false, 'number-pad')}
           <Text style={st.sec}>Causa</Text>
-          <View style={st.wrap}>{CAUSAS.map((k) => <TouchableOpacity key={k} onPress={() => setF((x) => ({ ...x, causa: k }))} style={[st.chip, f.causa === k && st.chipOn]}><Text style={[st.chipTxt, f.causa === k && { color: '#fff' }]}>{k}</Text></TouchableOpacity>)}</View>
+          <View style={st.wrap}>{CAUSAS.map((k) => <TouchableOpacity key={k} onPress={() => setF((x) => ({ ...x, causa: k }))} style={[st.chip, f.causa === k && st.chipOn]}><Text style={[st.chipTxt, f.causa === k && { color: '#1A1200' }]}>{k}</Text></TouchableOpacity>)}</View>
           <Text style={st.sec}>Cidade</Text>
           {campo('cidade', 'Cidade - UF')}
           <Text style={st.sec}>O que a ONG faz</Text>
@@ -247,8 +247,8 @@ export default function OngsScreen() {
       {campanhas.map((o) => <CampanhaCard key={o.id} ong={o} c={campanhaAtual(o)} compacto onOpen={() => setAberta(o)} />)}
       <Text style={st.sec}>Todas as ONGs</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 6 }}>
-        <TouchableOpacity onPress={() => setCausa(null)} style={[st.chip, !causa && st.chipOn]}><Text style={[st.chipTxt, !causa && { color: '#fff' }]}>Todas</Text></TouchableOpacity>
-        {CAUSAS.map((k) => <TouchableOpacity key={k} onPress={() => setCausa(k)} style={[st.chip, causa === k && st.chipOn]}><Text style={[st.chipTxt, causa === k && { color: '#fff' }]}>{k}</Text></TouchableOpacity>)}
+        <TouchableOpacity onPress={() => setCausa(null)} style={[st.chip, !causa && st.chipOn]}><Text style={[st.chipTxt, !causa && { color: '#1A1200' }]}>Todas</Text></TouchableOpacity>
+        {CAUSAS.map((k) => <TouchableOpacity key={k} onPress={() => setCausa(k)} style={[st.chip, causa === k && st.chipOn]}><Text style={[st.chipTxt, causa === k && { color: '#1A1200' }]}>{k}</Text></TouchableOpacity>)}
       </ScrollView>
       {lista.map((o) => (
         <TouchableOpacity key={o.id} style={[st.card, { flexDirection: 'row', alignItems: 'center' }]} onPress={() => setAberta(o)}>

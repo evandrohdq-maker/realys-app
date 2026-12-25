@@ -99,7 +99,7 @@ function AvaliarExtra({ alvo, onClose, onFeito }) {
           <TextInput value={txt} onChangeText={setTxt} placeholder="Comentário (opcional)" placeholderTextColor={colors.muted} maxLength={300} style={st.input} />
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 }}>
             <TouchableOpacity onPress={onClose} style={[st.btn, st.btnLight, { marginRight: 8 }]}><Brilho radius={12} /><Text style={[st.btnTxt, { color: colors.primary, marginLeft: 0 }]}>Agora não</Text></TouchableOpacity>
-            <TouchableOpacity onPress={busy ? undefined : enviar} style={st.btn}><Brilho radius={12} />{busy ? <ActivityIndicator color="#fff" /> : <Text style={[st.btnTxt, { marginLeft: 0 }]}>Avaliar</Text>}</TouchableOpacity>
+            <TouchableOpacity onPress={busy ? undefined : enviar} style={st.btn}><Brilho radius={12} />{busy ? <ActivityIndicator color="#1A1200" /> : <Text style={[st.btnTxt, { marginLeft: 0 }]}>Avaliar</Text>}</TouchableOpacity>
           </View>
         </View>
       </View>
@@ -131,8 +131,8 @@ function Especificacoes({ v }) {
 
 const Chip = ({ on, label, onPress, icon }) => (
   <TouchableOpacity onPress={onPress} style={[st.chip, on && st.chipOn]} accessibilityState={{ selected: !!on }}>
-    {icon ? <Ionicons name={icon} size={13} color={on ? '#fff' : colors.primary} style={{ marginRight: 4 }} /> : null}
-    <Text numberOfLines={1} style={[st.chipTxt, on && { color: '#fff' }]}>{label}</Text>
+    {icon ? <Ionicons name={icon} size={13} color={on ? '#1A1200' : colors.primary} style={{ marginRight: 4 }} /> : null}
+    <Text numberOfLines={1} style={[st.chipTxt, on && { color: '#1A1200' }]}>{label}</Text>
   </TouchableOpacity>
 );
 const Head = ({ title, onClose, action, onAction, busy }) => (
@@ -140,7 +140,7 @@ const Head = ({ title, onClose, action, onAction, busy }) => (
     <TouchableOpacity onPress={onClose} style={{ padding: 6 }} accessibilityLabel="Fechar"><Ionicons name="close" size={24} color={colors.text} /></TouchableOpacity>
     <Text style={[st.title, { flex: 1, marginLeft: 6 }]} numberOfLines={1}>{title}</Text>
     {action ? (
-      <TouchableOpacity onPress={busy ? undefined : onAction} style={st.save}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '800' }}>{action}</Text>}</TouchableOpacity>
+      <TouchableOpacity onPress={busy ? undefined : onAction} style={st.save}>{busy ? <ActivityIndicator color="#1A1200" /> : <Text style={{ color: '#1A1200', fontWeight: '800' }}>{action}</Text>}</TouchableOpacity>
     ) : null}
   </View>
 );
@@ -196,7 +196,7 @@ function GaleriaPicker({ escolhidas, onClose, onPronto }) {
             return (
               <TouchableOpacity key={f.url} onPress={() => tog(f.url)} style={{ width: '33.33%', padding: 4 }}>
                 <Photo uri={full(f.url)} style={{ width: '100%', aspectRatio: 1, borderRadius: 10 }} />
-                {on ? <View style={st.check}><Ionicons name="checkmark" size={16} color="#fff" /></View> : null}
+                {on ? <View style={st.check}><Ionicons name="checkmark" size={16} color="#1A1200" /></View> : null}
               </TouchableOpacity>
             );
           })}
@@ -293,7 +293,7 @@ export function CurriculoEditor({ onClose, onSalvo }) {
           <Text style={st.passo}>1 · Seu currículo (opcional)</Text>
           <Text style={st.hint}>PDF, Word, OpenDocument, texto ou foto. O Realyz lê e já preenche para você. Só a empresa que você escolher vê o arquivo.</Text>
           <View style={st.wrap}>
-            <TouchableOpacity style={[st.btn, { marginRight: 8 }]} onPress={() => anexar(false)}><Brilho radius={12} /><Ionicons name="document-attach-outline" size={17} color="#fff" /><Text style={st.btnTxt}>Anexar arquivo</Text></TouchableOpacity>
+            <TouchableOpacity style={[st.btn, { marginRight: 8 }]} onPress={() => anexar(false)}><Brilho radius={12} /><Ionicons name="document-attach-outline" size={17} color="#1A1200" /><Text style={st.btnTxt}>Anexar arquivo</Text></TouchableOpacity>
             <TouchableOpacity style={[st.btn, st.btnLight]} onPress={() => anexar(true)}><Brilho radius={12} /><Ionicons name="camera-outline" size={17} color={colors.primary} /><Text style={[st.btnTxt, { color: colors.primaryDark }]}>Foto do currículo</Text></TouchableOpacity>
           </View>
           {lendo ? <Text style={[st.hint, { marginTop: 8 }]}>Lendo o currículo…</Text> : null}
@@ -626,7 +626,7 @@ function VagaCard({ v, onCandidatar, onAceitar, onDesistir, destaque }) {
           <Text style={[st.muted, { fontWeight: '700', marginRight: 10 }]}>{STATUS_CAND[v.minha.status] || v.minha.status}</Text>
         ) : (
           <TouchableOpacity style={[st.btn, { marginRight: 8 }, v.urgente && { backgroundColor: '#C9A227' }]} onPress={() => (v.urgente ? onAceitar(v) : onCandidatar(v))} accessibilityLabel={v.urgente ? 'Aceitar o extra' : 'Candidatar-me'}><Brilho radius={12} />
-            {v.urgente ? <Ionicons name="flash" size={15} color="#fff" /> : null}
+            {v.urgente ? <Ionicons name="flash" size={15} color="#1A1200" /> : null}
             <Text style={st.btnTxt}>{v.urgente ? 'Aceitar o extra' : 'Candidatar-me'}</Text>
           </TouchableOpacity>
         )}

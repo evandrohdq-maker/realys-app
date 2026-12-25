@@ -221,7 +221,7 @@ export default function HospedagemScreen({ navigate, explore }) {
           ))}
         </ScrollView>
         <TouchableOpacity onPress={() => buscar()} style={st.botao} accessibilityLabel="Buscar hospedagem">
-          <Ionicons name="search" size={15} color="#fff" />
+          <Ionicons name="search" size={15} color="#1A1200" />
           <Text style={st.botaoT}>Buscar</Text>
         </TouchableOpacity>
       </View>
@@ -513,7 +513,7 @@ function Detalhe({ id, entrada0, saida0, pessoas0, saldo, onVoltar, onReservou }
           <Text style={st.meta}>Retido pela Garantia Realyz até o check-in</Text>
         </View>
         <TouchableOpacity onPress={reservar} disabled={enviando || lotado || noites < 1} style={[st.botao, { marginTop: 0, paddingHorizontal: 18, opacity: enviando || lotado || noites < 1 ? 0.5 : 1 }]} accessibilityLabel="Reservar">
-          {enviando ? <ActivityIndicator color="#fff" size="small" /> : <Text style={st.botaoT}>Reservar</Text>}
+          {enviando ? <ActivityIndicator color="#1A1200" size="small" /> : <Text style={st.botaoT}>Reservar</Text>}
         </TouchableOpacity>
       </View>
     </Screen>

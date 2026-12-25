@@ -13,6 +13,9 @@ import WalletScreen from '../screens/WalletScreen';
 import { DESK_MIN, RAIL_MIN, CONTENT_MAX, realWidth } from '../webFrame';
 import { DeskRadioPlayer } from '../components/RadioKit';
 import { medirAncora } from '../ancora';
+import Aurora from '../components/Aurora';
+import IconeLuz, { luzDe } from '../components/IconeLuz';
+import { vidro, sombra, degrade } from '../luz';
 import BolinhaGalaxia from '../components/BolinhaGalaxia';
 
 // Avisa as janelas abertas (Modal no computador) para fecharem: a pessoa foi para outra área pelo menu.
@@ -59,7 +62,7 @@ function MyStory({ onGo }) {
         </View>
       </TouchableOpacity>
       <TouchableOpacity ref={plusRef} onPress={abrirMais} style={st.myPlus} accessibilityLabel="Publicar: post, Reel, registro ou depoimento">
-        <Ionicons name="add" size={18} color="#fff" />
+        <Ionicons name="add" size={18} color="#1A1200" />
       </TouchableOpacity>
       <Text style={st.myLabel} numberOfLines={1}>Registros</Text>
     </View>
@@ -75,17 +78,17 @@ function Side({ tabs, currentKey, onTab, onLotus, onMenu, onProfile, profileOn, 
           const on = t.key === currentKey;
           return (
             <TouchableOpacity key={t.key} onPress={() => onTab(t)} style={[st.item, on && st.itemOn]} accessibilityLabel={t.label} accessibilityState={{ selected: on }}>
-              <Ionicons name={on ? t.icon.replace('-outline', '') : t.icon} size={22} color={on ? colors.primary : colors.text} />
+              <IconeLuz nome={t.icon.replace('-outline', '')} area={t.key} size={36} apagado={!on} />
               <Text numberOfLines={1} style={[st.itemText, on && st.itemTextOn]}>{t.label}</Text>
             </TouchableOpacity>
           );
         })}
         <TouchableOpacity onPress={onProfile} style={[st.item, profileOn && st.itemOn]} accessibilityLabel="Perfil">
-          <Ionicons name={profileOn ? 'person-circle' : 'person-circle-outline'} size={22} color={profileOn ? colors.primary : colors.text} />
+          <IconeLuz nome="person" area="eventos" size={36} apagado={!profileOn} />
           <Text numberOfLines={1} style={[st.itemText, profileOn && st.itemTextOn]}>Perfil</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onMenu} style={st.item} accessibilityLabel="Explorar o Realyz: todas as áreas">
-          <Ionicons name="grid-outline" size={22} color={colors.text} />
+          <IconeLuz nome="grid" area="explorar" size={36} apagado />
           <Text numberOfLines={1} style={st.itemText}>Explorar</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -129,8 +132,8 @@ function Rail({ onOrders, onLotus, onGo, commTop, currentKey }) {
           const red = t.red ? '#E5484D' : null;
           return (
             <TouchableOpacity key={t.top || t.label} onPress={() => onGo && onGo(t.go || { tab: 'stories', top: t.top })} style={[st.short, on && st.itemOn]} accessibilityLabel={t.label} accessibilityState={{ selected: on }}>
-              <Ionicons name={on ? t.icon.replace('-outline', '') : t.icon} size={20} color={red || (on ? colors.primary : colors.text)} />
-              <Text numberOfLines={1} style={[st.shortText, red && { color: red }, on && { fontWeight: '800', color: red || colors.primary }]}>{t.label}</Text>
+              <IconeLuz nome={t.icon.replace('-outline', '')} area={t.top || 'viagens'} size={34} apagado={!on} />
+              <Text numberOfLines={1} style={[st.shortText, red && { color: red }, on && { fontWeight: '800', color: red || colors.text }]}>{t.label}</Text>
             </TouchableOpacity>
           );
         })}
@@ -229,7 +232,8 @@ export default function DeskShell({ desk, rail, children, ...p }) {
     if (Platform.OS !== 'web') return children;
     // Navegador estreito (tablet): as telas do app numa coluna central.
     return (
-      <View style={[st.center, { backgroundColor: '#F1EBDD' }]}>
+      <View style={st.center}>
+        <Aurora />
         <View style={st.column} ref={coluna}>{children}</View>
       </View>
     );
@@ -237,6 +241,7 @@ export default function DeskShell({ desk, rail, children, ...p }) {
   const nav = { ...p, onTab: deskNav(p.onTab), onMenu: deskNav(p.onMenu), onProfile: deskNav(p.onProfile), onGo: deskNav(p.onGo), onOrders: deskNav(p.onOrders) };
   return (
     <View style={st.page}>
+      <Aurora />
       <Side {...nav} />
       <View style={st.center}>
         <View style={st.column} ref={coluna}>{children}</View>
@@ -247,25 +252,25 @@ export default function DeskShell({ desk, rail, children, ...p }) {
 }
 
 const st = StyleSheet.create({
-  page: { flex: 1, flexDirection: 'row', backgroundColor: '#F1EBDD' },
-  side: { width: 248, backgroundColor: colors.bg, borderRightWidth: 1, borderRightColor: colors.border, paddingTop: 22, paddingHorizontal: 14, paddingBottom: 16 },
+  page: { flex: 1, flexDirection: 'row', backgroundColor: colors.bg },
+  side: { width: 224, margin: 12, borderRadius: 28, ...vidro, borderWidth: 1, boxShadow: sombra, paddingTop: 20, paddingHorizontal: 12, paddingBottom: 14 },
   myStory: { alignSelf: 'center', alignItems: 'center', marginBottom: 18 },
   myRing: { width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   myImg: { width: 72, height: 72, borderRadius: 36 },
   myPlus: { position: 'absolute', right: -2, top: 58, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
   myLabel: { marginTop: 6, color: colors.primaryDark, fontWeight: '800', fontSize: 13 },
-  item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, paddingHorizontal: 12, borderRadius: 12, marginBottom: 2 },
-  itemOn: { backgroundColor: '#F6EDD6' },
-  itemText: { marginLeft: 14, fontSize: 16, color: colors.text, fontWeight: '600' },
-  itemTextOn: { color: colors.primaryDark, fontWeight: '800' },
-  lotus: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF8E4', borderWidth: 1, borderColor: '#EAD7A4', borderRadius: 16, padding: 12, marginTop: 8 },
+  item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8, borderRadius: 18, marginBottom: 4 },
+  itemOn: { backgroundColor: '#FFFFFF', boxShadow: sombra },
+  itemText: { marginLeft: 12, fontSize: 15.5, color: colors.text, fontWeight: '600' },
+  itemTextOn: { color: colors.text, fontWeight: '800' },
+  lotus: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.8)', ...degrade('linear-gradient(140deg, rgba(255,214,110,0.5) 0%, rgba(190,150,255,0.4) 100%)'), borderWidth: 1, borderColor: '#FFFFFF', borderRadius: 22, padding: 12, marginTop: 8, boxShadow: sombra },
   lotusTitle: { color: colors.text, fontWeight: '800', fontSize: 14 },
   lotusSub: { color: colors.muted, fontSize: 12, marginTop: 1 },
   user: { color: colors.muted, fontSize: 12.5, marginTop: 12, marginLeft: 6 },
   center: { flex: 1, alignItems: 'center' },
-  column: { flex: 1, width: '100%', maxWidth: CONTENT_MAX, backgroundColor: colors.bg, borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border },
-  rail: { width: 340, flexGrow: 0, borderLeftWidth: 1, borderLeftColor: colors.border },
-  box: { backgroundColor: colors.bg, borderRadius: 18, padding: 18, marginBottom: 14, borderWidth: 1, borderColor: colors.border },
+  column: { flex: 1, width: '100%', maxWidth: CONTENT_MAX },
+  rail: { width: 340, flexGrow: 0 },
+  box: { ...vidro, borderRadius: 26, padding: 16, marginBottom: 14, borderWidth: 1, boxShadow: sombra },
   boxLabel: { color: colors.muted, fontSize: 13, fontWeight: '700', marginBottom: 6 },
   big: { color: colors.text, fontSize: 17, fontWeight: '800', marginBottom: 10 },
   small: { color: colors.muted, fontSize: 13.5, lineHeight: 19 },
@@ -275,9 +280,9 @@ const st = StyleSheet.create({
   goldText: { color: colors.onPrimary, fontWeight: '800' },
   order: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border },
   orderName: { color: colors.text, fontWeight: '700', fontSize: 14.5 },
-  lotusBox: { backgroundColor: '#FFF8E4', borderColor: '#EAD7A4' },
+  lotusBox: { backgroundColor: 'rgba(255,255,255,0.8)', ...degrade('linear-gradient(140deg, rgba(255,214,110,0.45) 0%, rgba(190,150,255,0.35) 100%)') },
   lotusBig: { color: '#A8843A', fontSize: 22, fontWeight: '800' },
-  short: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 10, borderRadius: 12 },
+  short: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 8, borderRadius: 18 },
   shortText: { marginLeft: 12, fontSize: 15, color: colors.text, fontWeight: '600' },
   walletRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   walletBtn: { flex: 1, flexDirection: 'row', alignItems: 'center' },

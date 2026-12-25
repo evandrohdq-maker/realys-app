@@ -155,7 +155,7 @@ export default function CrmScreen({ board: firstBoard = 'empresa', boards }) {
               <Text style={{ color: colors.text, fontWeight: '800' }}>{brl(l.value || 0)}</Text>
               {l.unread ? (
                 <View style={st.unread}>
-                  <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>{l.unread}</Text>
+                  <Text style={{ color: '#1A1200', fontSize: 10, fontWeight: '800' }}>{l.unread}</Text>
                 </View>
               ) : null}
             </View>

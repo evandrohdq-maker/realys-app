@@ -178,8 +178,8 @@ export function ReversePost({ kinds = ['servico', 'produto'], title = 'Peça e r
         <Row style={{ marginTop: 8 }}>
           {kinds.map((k) => (
             <TouchableOpacity key={k} style={[styles.pill, kind === k && styles.pillOn]} onPress={() => setKind(k)}>
-              <Ionicons name={REVERSE_KINDS[k].icon} size={13} color={kind === k ? '#fff' : colors.primary} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.pillText, kind === k && { color: '#fff' }]}>{REVERSE_KINDS[k].label}</Text>
+              <Ionicons name={REVERSE_KINDS[k].icon} size={13} color={kind === k ? '#1A1200' : colors.primary} />
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.pillText, kind === k && { color: '#1A1200' }]}>{REVERSE_KINDS[k].label}</Text>
             </TouchableOpacity>
           ))}
         </Row>
