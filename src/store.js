@@ -623,10 +623,30 @@ function baseReducer(state, a) {
     case 'SERVER_CATALOG': {
       // Produtos da minha própria loja já aparecem pela cópia local (estoque e painel da empresa).
       const mine = new Set(state.products.filter((p) => !isServerId(p.id) && p.serverId).map((p) => p.serverId));
-      const products = [...state.products.filter((p) => !isServerId(p.id)), ...a.products.filter((p) => !mine.has(p.serverId))];
-      const stores = [...state.stores.filter((x) => !isServerId(x.id)), ...a.stores];
+      // Os que a pessoa abriu pelos setores ou pela busca (além dos primeiros do catálogo) continuam.
+      const novos = new Set(a.products.map((p) => p.id));
+      const sairam = new Set(a.conferidos || []);
+      const extras = state.products.filter((p) => p.extra && !novos.has(p.id) && !sairam.has(p.id));
+      const products = [...state.products.filter((p) => !isServerId(p.id)), ...a.products.filter((p) => !mine.has(p.serverId)), ...extras];
+      const lojas = new Set(a.stores.map((x) => x.id));
+      const stores = [...state.stores.filter((x) => !isServerId(x.id)), ...a.stores, ...state.stores.filter((x) => isServerId(x.id) && !lojas.has(x.id) && extras.some((p) => p.storeId === x.id))];
       const ids = new Set(products.map((p) => p.id));
       return { ...state, products, stores, cart: state.cart.filter((c) => ids.has(c.productId)) };
+    }
+    // Mais produtos do servidor (página de um setor ou resultado da busca): soma aos que já estavam.
+    case 'SERVER_CATALOG_MORE': {
+      if (!a.products.length) return state;
+      const vindos = new Map(a.products.map((p) => [p.id, p]));
+      const meus = new Set(state.products.filter((p) => !isServerId(p.id) && p.serverId).map((p) => p.serverId));
+      const products = state.products.map((p) => {
+        const n = vindos.get(p.id);
+        if (!n) return p;
+        vindos.delete(p.id);
+        return { ...n, extra: p.extra };
+      });
+      for (const p of vindos.values()) if (!meus.has(p.serverId)) products.push({ ...p, extra: true });
+      const tem = new Set(state.stores.map((x) => x.id));
+      return { ...state, products, stores: [...state.stores, ...a.stores.filter((x) => !tem.has(x.id))] };
     }
     case 'SERVER_PROVIDERS':
       return { ...state, providers: [...state.providers.filter((p) => !isServerId(p.id)), ...a.providers.filter((p) => !(state.user && p.serverId === state.user.serverId))] };

@@ -194,6 +194,6 @@ const st = StyleSheet.create({
   btn: { borderRadius: 14, paddingVertical: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight },
   btnMain: { backgroundColor: colors.primary },
   btnDanger: { backgroundColor: '#D9534F' },
-  btnCancel: { backgroundColor: '#F3F1EC' },
+  btnCancel: { backgroundColor: '#F3EFFC' },
   btnText: { color: colors.primaryDark || colors.primary, fontWeight: '800', fontSize: 14.5 },
 });

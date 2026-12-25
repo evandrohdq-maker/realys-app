@@ -26,7 +26,7 @@ import { beautify } from '../../../beautify';
 import Brilho from '../../../components/Brilho';
 
 // Story só de texto sem cor escolhida: fundo claro (marfim) e letra escura. A cor de fundo é opção.
-export const STORY_PLAIN = '#FBF8F1';
+export const STORY_PLAIN = '#FAF8FF';
 const isLightBg = (c) => {
   const m = String(c || STORY_PLAIN).replace('#', '');
   if (m.length !== 6) return false;

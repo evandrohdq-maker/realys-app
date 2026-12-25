@@ -72,6 +72,8 @@ import { linkPost } from '../../../compartilhar';
 import { SalvarEmColecao, postParaSalvar } from '../../../components/Colecoes';
 import { TrendsNoFeed, DicaArrastar } from '../../../components/TrendsNoFeed';
 import Brilho from '../../../components/Brilho';
+import LojaReal from '../../../components/LojaReal';
+import { isServerId } from '../../../serverShop';
 import IconeLuz, { luzDe } from '../../../components/IconeLuz';
 
 // Aba Shop (barra de baixo): só a loja. Eventos, Promoções, Anúncios e Lives
@@ -296,6 +298,8 @@ function ShopTab({ goTo, explore, navigate }) {
           {demo ? <AvisoIlustrativas /> : null}
           {/* Patrocinados logo abaixo do "Você no comando" (os de exemplo saem junto com as lojas de exemplo). */}
           {demo ? <SpotlightCarousel ads={SHOP_SPOTLIGHT} onOpen={openAd} /> : null}
+          {/* Produtos das lojas de verdade: antes só apareciam os patrocinados. */}
+          <LojaReal titulo="Nas lojas do Realyz" />
           <LaunchStrip only={notFood} />
           {demo ? <ClipStrip title="🎬 Reels das lojas" clips={SHOP_CLIPS} /> : null}
           {demo ? <TouchableOpacity style={styles.promoTeaser} activeOpacity={0.9} onPress={() => setSeg('promo')}>
@@ -330,7 +334,8 @@ function ShopSearchResults({ q, notFood, goTo, navigate, onAdd }) {
   const { state, dispatch } = useStore();
   const t = plain(q.trim());
   const hit = (...xs) => xs.some((x) => plain(x).includes(t));
-  const products = state.products.filter((p) => notFood(p) && hit(p.name, (storeOf(state, p.storeId) || {}).name));
+  // Os produtos das lojas de verdade vêm da busca do servidor (<LojaReal>), que enxerga o catálogo inteiro.
+  const products = state.products.filter((p) => !isServerId(p.id) && notFood(p) && hit(p.name, (storeOf(state, p.storeId) || {}).name));
   const items = shopSectorItems.filter((it) => hit(it.title, it.who, it.detail, (SHOP_SECTORS[it.sector] || {}).title));
   const stores = state.stores.filter((st) => !isFoodStore(st) && hit(st.name, st.category));
   const foodHit =
@@ -346,6 +351,7 @@ function ShopSearchResults({ q, notFood, goTo, navigate, onAdd }) {
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </TouchableOpacity>
       ) : null}
+      <LojaReal titulo="Nas lojas do Realyz" q={q} vazio={none && !foodHit ? <Text style={{ color: colors.muted, textAlign: 'center', marginVertical: 24 }}>Nada encontrado na Loja para "{q.trim()}".</Text> : null} />
       {products.length ? (
         <>
           <SectionHead title={`Produtos (${products.length})`} />
@@ -381,7 +387,6 @@ function ShopSearchResults({ q, notFood, goTo, navigate, onAdd }) {
           ))}
         </>
       ) : null}
-      {none && !foodHit ? <Text style={{ color: colors.muted, textAlign: 'center', marginVertical: 24 }}>Nada encontrado na Loja para "{q.trim()}".</Text> : null}
     </View>
   );
 }

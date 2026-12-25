@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { comprasTravadas } from './compras';
 // Compras de verdade pelo servidor do Realyz (api.realyz.com.br).
@@ -29,6 +29,11 @@ export function productFromServer(p) {
     storeId: SRV + p.companyId,
     name: p.name,
     description: p.description || '',
+    desc: p.description || '',
+    // Setor e subgrupo da Loja (Eletrônicos › Celulares…): é o que põe o produto na página certa.
+    sector: p.setor || undefined,
+    group: p.grupo || undefined,
+    createdAt: p.createdAt || undefined,
     price: p.price,
     // Promoção da semana valendo agora: o servidor já manda o preço da promoção; o normal vem à parte.
     precoNormal: p.precoNormal || undefined,
@@ -36,6 +41,7 @@ export function productFromServer(p) {
     stock: p.stock,
     minStock: 0,
     photo: fullUrl(p.photo),
+    photos: p.photo ? [fullUrl(p.photo)] : undefined, // a vitrine e o carrinho mostram a primeira foto
     emoji: food ? '🍽️' : '📦',
     tint: '#EEF2F5',
     featured: !!p.sponsored,
@@ -81,7 +87,55 @@ export async function carregarCatalogo(dispatch) {
     if (Array.isArray(g) && g.length) dispatch({ type: 'SERVER_CATALOG', products: g.map(productFromServer), stores: storesFrom(g) });
   }
   const list = await api('GET', '/products');
-  dispatch({ type: 'SERVER_CATALOG', products: list.map(productFromServer), stores: storesFrom(list) });
+  // Carrinho com produto que não está entre os primeiros do catálogo: confere preço e se ainda está à venda.
+  const fora = noCarrinho.filter((id) => !list.some((p) => p.id === id));
+  const extras = fora.length ? await api('GET', '/products?ids=' + fora.join(',')).catch(() => null) : [];
+  const tudo = [...list, ...(extras || [])];
+  // conferidos: os que o servidor respondeu agora (se algum não veio, saiu da venda e sai do carrinho).
+  dispatch({ type: 'SERVER_CATALOG', products: tudo.map(productFromServer), stores: storesFrom(tudo), conferidos: extras ? fora.map((id) => SRV + id) : [] });
+}
+
+// Produtos de lojas reais que estão no carrinho agora (o ServerSync mantém em dia).
+let noCarrinho = [];
+export const lembrarCarrinho = (cart) => (noCarrinho = (cart || []).map((c) => c.productId).filter(isServerId).map((id) => id.slice(SRV.length)));
+
+// Lista da Loja direto do servidor, de 30 em 30 ("Ver mais"), por setor, subgrupo, busca e ordem.
+// Funciona com catálogo de qualquer tamanho. Devolve { itens, mais, carregando, erro, verMais }.
+const POR_VEZ = 30;
+export function useLojaServidor({ setor, grupo, q, ordem, ativo = true }, dispatch) {
+  const [st, setSt] = useState({ itens: [], mais: false, carregando: false, erro: false });
+  const vez = useRef(0); // resposta antiga (a pessoa já trocou a busca) é descartada
+  const termo = String(q || '').trim();
+  const ligado = ativo && serverOn();
+  const buscar = async (pular) => {
+    const n = ++vez.current;
+    setSt((s) => ({ ...s, ...(pular ? null : { itens: [] }), carregando: true, erro: false }));
+    try {
+      const p = new URLSearchParams({ tipo: 'shop', limite: String(POR_VEZ + 1), pular: String(pular) });
+      if (setor) p.set('setor', setor);
+      if (grupo && grupo !== 'todos') p.set('grupo', grupo);
+      if (termo) p.set('q', termo);
+      if (ordem) p.set('ordem', ordem);
+      const l = await api('GET', '/products?' + p.toString());
+      if (n !== vez.current) return;
+      // Servidor ainda na versão antiga não conhece "setor": só aceita o que é mesmo deste setor.
+      const pagina = l.slice(0, POR_VEZ).filter((x) => !x.classe && !x.secao && (!setor || x.setor === setor));
+      const itens = pagina.map(productFromServer);
+      dispatch({ type: 'SERVER_CATALOG_MORE', products: itens, stores: storesFrom(pagina) });
+      setSt((s) => ({ itens: pular ? [...s.itens, ...itens.filter((x) => !s.itens.some((y) => y.id === x.id))] : itens, mais: l.length === POR_VEZ + 1, carregando: false, erro: false, prox: pular + POR_VEZ }));
+    } catch (e) {
+      if (n === vez.current) setSt((s) => ({ ...s, carregando: false, erro: true }));
+    }
+  };
+  useEffect(() => {
+    if (!ligado) return undefined;
+    const t = setTimeout(() => buscar(0), termo ? 350 : 0); // espera a pessoa parar de digitar
+    return () => {
+      clearTimeout(t);
+      vez.current++;
+    };
+  }, [ligado, setor, grupo, termo, ordem]);
+  return { ...st, verMais: () => !st.carregando && buscar(st.erro && !st.itens.length ? 0 : st.prox || 0) };
 }
 
 // Desconto do prestador nas lojas parceiras (nota de serviço): quanto ainda pode usar no mês.
@@ -246,6 +300,8 @@ export async function publicarProduto(state, product) {
     photo: product.photo && String(product.photo).startsWith(API_URL) ? product.photo.slice(API_URL.length) : undefined,
     classe: product.classe || undefined,
     subclasse: product.subclasse || undefined,
+    setor: product.sector || undefined,
+    grupo: product.group || undefined,
     // Embalagem para o frete nacional (opcional).
     pesoG: product.pesoG || undefined,
     altCm: product.altCm || undefined,

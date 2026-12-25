@@ -2,6 +2,7 @@
 // Para a fase de testes (dezenas de usuários) é rápido, simples de copiar e de fazer backup.
 // Quando crescer, as mesmas tabelas passam para PostgreSQL.
 // Dinheiro é guardado em CENTAVOS (número inteiro), nunca com vírgula, para não perder centavos.
+import { semAcento, classificarPendentes } from './classificar.js';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -2687,6 +2688,14 @@ const MIGRATIONS = [
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );`,
+  // Loja com catálogo grande (dez/2026): setor e subgrupo de cada produto; no catálogo do fornecedor (Bling),
+  // a loja escolhe o que aparece (bling_escondido) e o que saiu do fornecedor fica marcado (bling_fora).
+  `ALTER TABLE products ADD COLUMN setor TEXT;
+  ALTER TABLE products ADD COLUMN grupo TEXT;
+  ALTER TABLE products ADD COLUMN bling_escondido INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE products ADD COLUMN bling_fora INTEGER NOT NULL DEFAULT 0;
+  CREATE INDEX IF NOT EXISTS products_setor ON products(setor, grupo, active);
+  ALTER TABLE bling_contas ADD COLUMN escolher INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 export function openDb(file) {
@@ -2695,6 +2704,8 @@ export function openDb(file) {
   // WAL + synchronous NORMAL: gravações bem mais rápidas e ainda seguras (o recomendado para WAL);
   // cache maior e tabelas temporárias na memória deixam as leituras mais rápidas.
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA cache_size = -32000; PRAGMA temp_store = MEMORY;');
+  // Busca sem acento ("tenis" acha "Tênis").
+  db.function('sem_acento', { deterministic: true }, (t) => semAcento(t));
   const { user_version: v } = db.prepare('PRAGMA user_version').get();
   for (let i = v; i < MIGRATIONS.length; i++) {
     db.exec('BEGIN');
@@ -2710,6 +2721,7 @@ export function openDb(file) {
   // Conta do sistema: recebe as taxas do Realyz (presentes, lives, vendas).
   db.prepare(`INSERT OR IGNORE INTO users (id, kind, name, username, roles, created_at) VALUES ('realys', 'sistema', 'Realyz', 'realys', '["sistema"]', ?)`).run(Date.now());
   db.prepare(`INSERT OR IGNORE INTO wallets (user_id) VALUES ('realys')`).run();
+  classificarPendentes(db);
   return db;
 }
 

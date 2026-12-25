@@ -6,7 +6,7 @@ import { Alert } from 'react-native';
 import { useStore } from '../store';
 import { serverOn, connectEvents } from '../api';
 import { usarConta } from '../serverAuth';
-import { carregarCatalogo, carregarCarteira, carregarPedidos, conectado } from '../serverShop';
+import { lembrarCarrinho, carregarCatalogo, carregarCarteira, carregarPedidos, conectado } from '../serverShop';
 import { carregarPrestadores, carregarVisitas } from '../serverServices';
 import { carregarEventos } from '../serverEvents';
 import { loadServerTracks } from '../music';
@@ -18,6 +18,7 @@ export default function ServerSync() {
   const uid = state.user && state.user.serverId;
   const stateRef = useRef(state);
   stateRef.current = state;
+  lembrarCarrinho(state.cart);
 
   // Catálogo público: aparece mesmo para quem ainda não entrou.
   useEffect(() => {

@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
   logoGlow: { position: 'absolute', width: 104, height: 104, borderRadius: 52, backgroundColor: colors.gold },
   orbit: { position: 'absolute', width: 104, height: 104, borderRadius: 52, borderWidth: 1, borderColor: 'rgba(226,182,73,0.8)', borderStyle: 'dashed' },
   orbitDot: { position: 'absolute', width: 8, height: 8, borderRadius: 4 },
-  logo: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#FFFDF8', borderWidth: 2, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
 
   heroName: { color: colors.text, fontSize: 20, fontWeight: '800', marginTop: 12, letterSpacing: 0.3 },
   tagline: { color: colors.primaryDark, fontSize: 14, fontWeight: '700', marginTop: 4 },
@@ -705,7 +705,7 @@ const styles = StyleSheet.create({
   serveText: { color: colors.text, marginLeft: 6, flex: 1, fontWeight: '600' },
   mode: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4, marginRight: 6, marginBottom: 6 },
   modeText: { color: colors.text, fontSize: 11, fontWeight: '700', marginLeft: 4 },
-  tabsBar: { backgroundColor: '#FFFDF8', borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: 12 },
+  tabsBar: { backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: 12 },
   tab: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(168,121,10,0.35)', marginRight: 8 },
   tabOn: { backgroundColor: colors.gold, borderColor: colors.gold },
   tabText: { color: colors.primaryDark, fontWeight: '700', fontSize: 13, marginLeft: 5 },

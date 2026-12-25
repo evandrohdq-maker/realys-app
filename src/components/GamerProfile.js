@@ -293,7 +293,7 @@ const cg = StyleSheet.create({
   selos: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 8 },
   selo: { fontSize: 11.5, fontWeight: '800', borderWidth: 1.5, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, marginRight: 6, marginBottom: 6, overflow: 'hidden' },
   seloIcone: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginRight: 6, marginBottom: 6, backgroundColor: '#fff' },
-  bloco: { backgroundColor: '#FBF8F1', borderRadius: 12, padding: 10, marginTop: 10 },
+  bloco: { backgroundColor: '#FAF8FF', borderRadius: 12, padding: 10, marginTop: 10 },
   blocoTit: { color: '#7A7468', fontSize: 11.5, fontWeight: '800', marginBottom: 4 },
   txt: { color: '#1B1B1F', fontSize: 13.5, marginBottom: 2 },
   corBola: { width: 36, height: 36, borderRadius: 18, borderWidth: 3, marginRight: 8, marginBottom: 8, alignItems: 'center', justifyContent: 'center' },

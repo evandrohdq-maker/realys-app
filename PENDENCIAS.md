@@ -2,6 +2,14 @@
 
 Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro de 2026.
 
+## Visual "Luz" e Loja com catálogo grande (25/12/2026)
+
+- [x] Visual novo (src/luz.js, src/theme.js, src/components/Aurora.js, IconeLuz.js). Versão anterior: ramo `backup-antes-do-visual-luz`.
+- [x] Produtos das lojas reais entram nos setores, na Vitrine e na busca, com "Ver mais" (antes: só os 100 primeiros e só os patrocinados na Vitrine).
+- [x] Fornecedor (Bling): a loja escolhe os produtos, vê custo, preço e quanto sobra, e é avisada quando não há lucro.
+- [ ] Peso e medidas dos produtos do Bling (o frete usa a caixa padrão enquanto o fornecedor não informa).
+- [ ] Ligação direta com a Dropify e a DSLite (depende da resposta delas e da conta de revenda).
+
 ## Licitações, orçamentos de órgãos públicos, nota ME/EPP e Bling/WeDrop (feito em 19/12/2026)
 
 Guia completo: `server/licitacoes-LEIA-ME.md`.

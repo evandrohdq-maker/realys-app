@@ -167,12 +167,14 @@ export function BarChart({ data, format = (v) => v, height = 140 }) {
 }
 
 // "Foto" do produto: bloco colorido com ícone. Funciona sem internet.
-export function ProductThumb({ product, size = 64 }) {
+// larga: ocupa a largura do cartão (vitrine); size vira a altura.
+export function ProductThumb({ product, size = 64, larga }) {
+  const caixa = { width: larga ? '100%' : size, height: size };
   // Produto cadastrado pela loja com foto: mostra a capa (primeira foto).
   const cover = product && product.photos && product.photos[0];
-  if (cover) return <Photo uri={cover} style={[styles.thumb, { width: size, height: size }]} fallback={product.emoji || '📦'} />;
+  if (cover) return <Photo uri={cover} style={[styles.thumb, caixa]} fallback={product.emoji || '📦'} />;
   return (
-    <View style={[styles.thumb, { width: size, height: size }, semFoto(product.name || product.id)]}>
+    <View style={[styles.thumb, caixa, semFoto(product.name || product.id)]}>
       <Text style={{ color: colors.text, fontSize: size * 0.5 }}>{product.emoji}</Text>
     </View>
   );

@@ -211,8 +211,8 @@ const styles = StyleSheet.create({
   map: { backgroundColor: '#FFFFFF', overflow: 'hidden' },
   gridV: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(168,121,10,0.06)' },
   gridH: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: 'rgba(168,121,10,0.06)' },
-  road: { position: 'absolute', left: -40, right: -40, height: 12, backgroundColor: '#F5EFE2' },
-  roadV: { position: 'absolute', top: -30, width: 12, backgroundColor: '#F5EFE2' },
+  road: { position: 'absolute', left: -40, right: -40, height: 12, backgroundColor: '#F3EFFC' },
+  roadV: { position: 'absolute', top: -30, width: 12, backgroundColor: '#F3EFFC' },
   routeDot: { position: 'absolute', width: 4, height: 4, borderRadius: 2, backgroundColor: colors.primary },
   home: {
     position: 'absolute',
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   codeLabel: { color: colors.muted, fontSize: 10, letterSpacing: 1 },
   code: { color: colors.primaryDark, fontSize: 21, fontWeight: '700', letterSpacing: 4, marginTop: 2 },
   steps: { flexDirection: 'row', marginHorizontal: -3, marginBottom: 14 },
-  stepBar: { height: 4, borderRadius: 2, backgroundColor: '#F5EFE2' },
+  stepBar: { height: 4, borderRadius: 2, backgroundColor: '#F3EFFC' },
   stepBarOn: { backgroundColor: colors.primary },
   stepText: { color: '#5B564B', fontSize: 11, marginTop: 6 },
   provider: {

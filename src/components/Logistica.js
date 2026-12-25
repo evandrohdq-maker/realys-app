@@ -204,7 +204,7 @@ export function CargasLoja() {
       </View>
       <Text style={st.muted}>Volumes grandes da Loja (móveis, eletrodomésticos, atacado): transportadoras perto aceitam ou mandam proposta.</Text>
       {lista.map((c) => (
-        <View key={c.id} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#EFE6CC', paddingTop: 8 }}>
+        <View key={c.id} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#E6DFF7', paddingTop: 8 }}>
           <Text style={{ color: colors.text, fontWeight: '700' }}>{c.descricao}</Text>
           <Text style={st.muted}>{c.coleta} → {c.destino} · {VEIC[c.veiculo]} · {brl(c.valor)} · {STATUS[c.status]}{c.entregador ? ` · ${c.entregador}` : ''}</Text>
           {c.status !== 'aberta' && c.status !== 'entregue' ? <Text style={st.muted}>Código para quem recebe: {c.codigo}</Text> : null}
@@ -321,7 +321,7 @@ export function OfertasFornecedor() {
           {ofertas == null ? <ActivityIndicator color={colors.primary} /> : null}
           {ofertas && !ofertas.length ? <Text style={[st.muted, { marginTop: 8 }]}>Nenhuma oferta para o seu segmento agora.</Text> : null}
           {(ofertas || []).map((o) => (
-            <View key={o.id} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#EFE6CC', paddingTop: 8 }}>
+            <View key={o.id} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#E6DFF7', paddingTop: 8 }}>
               <Text style={{ color: colors.text, fontWeight: '800' }}>{o.produto} · {brl(o.preco)}/{o.unidade}</Text>
               <Text style={st.muted}>{o.fornecedor}{o.distKm != null ? ` · ${n(o.distKm)} km` : ''} · mínimo {n(o.minimo)} {o.unidade} · {o.entrega === 'retirada' ? 'retirar no fornecedor' : 'o fornecedor entrega'}</Text>
               {o.descricao ? <Text style={{ color: colors.text, fontSize: 13 }}>{o.descricao}</Text> : null}
@@ -338,7 +338,7 @@ export function OfertasFornecedor() {
         <>
           {!pedidos.length ? <Text style={[st.muted, { marginTop: 8 }]}>Nenhum pedido ainda.</Text> : null}
           {pedidos.map((p) => (
-            <View key={p.id} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#EFE6CC', paddingTop: 8 }}>
+            <View key={p.id} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#E6DFF7', paddingTop: 8 }}>
               <Text style={{ color: colors.text, fontWeight: '700' }}>{p.lado === 'comprei' ? 'Comprei' : 'Vendi'}: {n(p.qtd)} {p.unidade} de {p.produto} · {brl(p.total)}</Text>
               <Text style={st.muted}>{p.lado === 'comprei' ? 'De' : 'Para'} {p.outro} · {STP[p.status] || p.status}</Text>
               <View style={st.wrap}>
@@ -358,7 +358,7 @@ export function OfertasFornecedor() {
         <>
           <Btn title="+ Publicar oferta" onPress={() => setForm({ produto: '', descricao: '', preco: '', unidade: 'kg', minimo: '1', segmentos: ['alimentacao'], raioKm: '30', entrega: 'fornecedor', validadeDias: '7' })} />
           {minhas.map((o) => (
-            <View key={o.id} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#EFE6CC', paddingTop: 8 }}>
+            <View key={o.id} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#E6DFF7', paddingTop: 8 }}>
               <Text style={{ color: colors.text, fontWeight: '700' }}>{o.produto} · {brl(o.preco)}/{o.unidade}{o.status !== 'ativa' ? ' · encerrada' : ''}</Text>
               <Text style={st.muted}>{(o.pedidos || []).length} pedido(s) · válida até {new Date(o.validade).toLocaleDateString('pt-BR')}</Text>
               {o.status === 'ativa' ? <TouchableOpacity onPress={() => api('POST', `/ofertas-fornecedor/${o.id}/encerrar`).then(load)}><Text style={{ color: colors.danger, fontWeight: '700', marginTop: 4 }}>Encerrar oferta</Text></TouchableOpacity> : null}
@@ -400,11 +400,11 @@ const st = StyleSheet.create({
   btn: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center', marginTop: 8 },
   btnLight: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.primary },
   btnTxt: { color: colors.onPrimary, fontWeight: '800' },
-  input: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#EFE6CC', padding: 10, color: colors.text, marginTop: 8 },
+  input: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#E6DFF7', padding: 10, color: colors.text, marginTop: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
   chip: { borderWidth: 1, borderColor: colors.primary, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6, marginRight: 6, marginTop: 6 },
   chipOn: { backgroundColor: colors.primary },
   chipTxt: { color: colors.text, fontSize: 12, fontWeight: '700' },
-  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#EFE6CC' },
+  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#E6DFF7' },
   save: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 },
 });

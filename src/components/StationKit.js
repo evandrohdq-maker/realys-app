@@ -17,7 +17,7 @@ export const PLANO_ESTACAO = { gratisDias: 30, mensal: 99.9, anual: 899.1 };
 const reais = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
 const dataBR = (ms) => (ms ? new Date(ms).toLocaleDateString('pt-BR') : '');
 
-const C = { text: '#1B1B1F', muted: '#7A7468', gold: '#A8843A', line: '#EFE6CC', soft: '#FAF7EF' };
+const C = { text: '#1B1B1F', muted: '#7A7468', gold: '#A8843A', line: '#E6DFF7', soft: '#FAF7EF' };
 
 export function CatChips({ kind, value, onChange, counts = {} }) {
   const cats = catsOf(kind);

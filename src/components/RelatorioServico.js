@@ -400,11 +400,11 @@ export function ConcluirNaMensagem({ callId, token, mine }) {
   return (
     <View style={[st.cartaoMsg, mine && { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
       <Row>
-        <Ionicons name="qr-code-outline" size={18} color={mine ? '#FBF8F1' : colors.primaryDark} />
-        <Text style={[st.status, mine && { color: '#FBF8F1' }]}>QR Code do serviço</Text>
+        <Ionicons name="qr-code-outline" size={18} color={mine ? '#FAF8FF' : colors.primaryDark} />
+        <Text style={[st.status, mine && { color: '#FAF8FF' }]}>QR Code do serviço</Text>
       </Row>
       {mine ? (
-        <Text style={[st.dica, { color: '#FBF8F1' }]}>Você mandou o QR Code. O prestador conclui o serviço por aqui.</Text>
+        <Text style={[st.dica, { color: '#FAF8FF' }]}>Você mandou o QR Code. O prestador conclui o serviço por aqui.</Text>
       ) : feito ? (
         <Text style={[st.dica, { color: colors.success, fontWeight: '700' }]}>Serviço concluído ✅</Text>
       ) : (

@@ -733,7 +733,7 @@ const st = StyleSheet.create({
   miniClose: { backgroundColor: 'rgba(229,72,77,0.9)', width: 32, height: 32, borderRadius: 16 },
   pip: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, elevation: 99, backgroundColor: '#111114', flexDirection: 'row', alignItems: 'center', padding: 10 },
   pipName: { color: '#fff', fontWeight: '800', fontSize: 15, marginTop: 2, marginBottom: 4 },
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: '#EFE6CC', marginBottom: 10 },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: '#E6DFF7', marginBottom: 10 },
   cardDark: { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(226,182,73,0.35)' },
   logo: { width: 58, height: 58, borderRadius: 16, backgroundColor: '#F6EBCB', alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E5484D', marginRight: 5 },

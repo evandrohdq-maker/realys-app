@@ -35,7 +35,7 @@ export function LaunchStrip({ title = '🚀 Lançamentos das lojas', only }) {
             <View key={p.id} style={styles.card}>
               {/* Tocar no produto abre a prévia dele (fotos, opções, ficha), no app e no site. */}
               <TouchableOpacity activeOpacity={0.88} style={styles.media} onPress={() => openProduct(p)} accessibilityLabel={`Ver ${p.name}`}>
-                <ProductThumb product={p} size={92} />
+                <ProductThumb product={p} size={110} larga />
                 <View style={styles.newTag}>
                   <Text style={styles.newText}>NOVO</Text>
                 </View>

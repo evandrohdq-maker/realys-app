@@ -248,7 +248,7 @@ const st = StyleSheet.create({
   entrar: { backgroundColor: OURO, borderRadius: 18, paddingHorizontal: 16, height: 36, alignItems: 'center', justifyContent: 'center' },
   entrarT: { color: '#14120E', fontWeight: '900', fontSize: 13.5 },
   base: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.card },
-  video: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardAlt || '#F5EFE2', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
+  video: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardAlt || '#F3EFFC', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
   videoT: { color: colors.text, fontWeight: '800', fontSize: 14 },
   videoS: { color: colors.muted, fontSize: 12 },
   detalhesBotao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingTop: 12, paddingBottom: 2 },

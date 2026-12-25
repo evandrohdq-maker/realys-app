@@ -192,7 +192,7 @@ export const st = StyleSheet.create({
   chipOn: { backgroundColor: colors.primary },
   chipTxt: { color: colors.text, fontSize: 12, fontWeight: '700' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
-  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#EFE6CC' },
+  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#E6DFF7' },
   save: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 },
   section: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 16, marginBottom: 4 },
   hint: { color: colors.muted, fontSize: 12.5, marginBottom: 6 },

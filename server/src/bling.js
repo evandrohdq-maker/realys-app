@@ -18,6 +18,7 @@
 import { randomBytes } from 'node:crypto';
 import { fail, now, newId } from './http.js';
 import { tx } from './db.js';
+import { classificar, semAcento } from './classificar.js';
 
 const API = 'https://api.bling.com.br/Api/v3';
 const AUTORIZAR = 'https://www.bling.com.br/Api/v3/oauth/authorize';
@@ -158,12 +159,13 @@ export function makeBling({ db, cfg = {}, cipher, hub, http = (...a) => fetch(..
             vistos.add(v.bling_id);
             const ja = db.prepare('SELECT id FROM products WHERE company_id = ? AND bling_id = ?').get(companyId, v.bling_id);
             if (ja) {
-              db.prepare('UPDATE products SET name = ?, description = ?, price = ?, stock = ?, photo = COALESCE(?, photo), bling_custo = ?, active = 1 WHERE id = ?')
+              db.prepare('UPDATE products SET name = ?, description = ?, price = ?, stock = ?, photo = COALESCE(?, photo), bling_custo = ?, bling_fora = 0, active = CASE WHEN bling_escondido = 1 THEN 0 ELSE 1 END WHERE id = ?')
                 .run(v.name, v.description, v.price, v.stock, v.photo, v.custo, ja.id);
               atualizados++;
             } else {
-              db.prepare('INSERT INTO products (id, company_id, name, description, category, price, stock, photo, active, created_at, bling_id, bling_custo) VALUES (?,?,?,?,?,?,?,?,1,?,?,?)')
-                .run(newId('p'), companyId, v.name, v.description, 'Vários', v.price, v.stock, v.photo, agora(), v.bling_id, v.custo);
+              const set = classificar(v.name, v.description) || { setor: 'varios', grupo: null };
+              db.prepare('INSERT INTO products (id, company_id, name, description, category, price, stock, photo, active, created_at, bling_id, bling_custo, bling_escondido, setor, grupo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+                .run(newId('p'), companyId, v.name, v.description, 'Vários', v.price, v.stock, v.photo, c.escolher ? 0 : 1, agora(), v.bling_id, v.custo, c.escolher ? 1 : 0, set.setor, set.grupo);
               novos++;
             }
           }
@@ -172,9 +174,12 @@ export function makeBling({ db, cfg = {}, cipher, hub, http = (...a) => fetch(..
         await pausa(400); // o Bling aceita poucas chamadas por segundo
       }
       // Saiu do Bling (ou foi desativado): sai do Shop.
-      const doBlingNaLoja = db.prepare('SELECT id, bling_id FROM products WHERE company_id = ? AND bling_id IS NOT NULL AND active = 1').all(companyId);
+      const doBlingNaLoja = db.prepare('SELECT id, bling_id, active FROM products WHERE company_id = ? AND bling_id IS NOT NULL AND bling_fora = 0').all(companyId);
       let inativos = 0;
-      for (const p of doBlingNaLoja) if (!vistos.has(p.bling_id)) inativos += db.prepare('UPDATE products SET active = 0 WHERE id = ?').run(p.id).changes;
+      for (const p of doBlingNaLoja) if (!vistos.has(p.bling_id)) {
+        db.prepare('UPDATE products SET active = 0, bling_fora = 1 WHERE id = ?').run(p.id);
+        if (p.active) inativos++;
+      }
       db.prepare('UPDATE bling_contas SET ultima_leitura = ?, produtos = ?, erro = NULL WHERE company_id = ?').run(agora(), vistos.size, companyId);
       return { produtos: vistos.size, novos, atualizados, inativos };
     } catch (e) {
@@ -278,6 +283,8 @@ export function makeBling({ db, cfg = {}, cipher, hub, http = (...a) => fetch(..
       disponivel: ligado(),
       ligado: !!c,
       margem: c ? c.margem_pct : 0,
+      escolher: !!(c && c.escolher), // true: produto novo do fornecedor chega escondido e a loja escolhe
+      naLoja: db.prepare('SELECT COUNT(*) n FROM products WHERE company_id = ? AND bling_id IS NOT NULL AND active = 1').get(companyId).n,
       produtos: c ? c.produtos : 0,
       ultimaLeitura: c ? c.ultima_leitura : null,
       erro: c ? c.erro : null,
@@ -291,6 +298,40 @@ export function makeBling({ db, cfg = {}, cipher, hub, http = (...a) => fetch(..
     if (!conta(companyId)) fail(409, 'Ligue o Bling primeiro.');
     db.prepare('UPDATE bling_contas SET margem_pct = ? WHERE company_id = ?').run(v, companyId);
     return status(companyId);
+  }
+  // Escolher os produtos: novos chegam escondidos até a loja mandar mostrar. Os que já estão à venda ficam.
+  function escolher(companyId, on) {
+    if (!conta(companyId)) fail(409, 'Ligue o Bling primeiro.');
+    db.prepare('UPDATE bling_contas SET escolher = ? WHERE company_id = ?').run(on ? 1 : 0, companyId);
+    return status(companyId);
+  }
+  // Catálogo do fornecedor para a loja escolher. filtro: todos | loja | fora | prejuizo.
+  // lucro = preço no Realyz menos o custo do fornecedor (antes das taxas, do frete e dos impostos).
+  function catalogo(companyId, { q, filtro, pular } = {}) {
+    const onde = ['company_id = ?', 'bling_id IS NOT NULL', 'bling_fora = 0'];
+    const args = [companyId];
+    for (const w of semAcento(q).split(/\s+/).filter(Boolean).slice(0, 6)) {
+      onde.push("sem_acento(name) LIKE ? ESCAPE '!'");
+      args.push(`%${w.replace(/[!%_]/g, '!$&')}%`);
+    }
+    if (filtro === 'loja') onde.push('active = 1');
+    if (filtro === 'fora') onde.push('active = 0');
+    if (filtro === 'prejuizo') onde.push('bling_custo > 0 AND price <= bling_custo');
+    const total = db.prepare(`SELECT COUNT(*) n FROM products WHERE ${onde.join(' AND ')}`).get(...args).n;
+    const itens = db.prepare(`SELECT id, name, price, bling_custo, stock, photo, active, setor, grupo FROM products WHERE ${onde.join(' AND ')} ORDER BY active DESC, stock > 0 DESC, name LIMIT 40 OFFSET ?`)
+      .all(...args, Math.max(0, Math.floor(Number(pular)) || 0))
+      .map((p) => ({ id: p.id, nome: p.name, preco: p.price / 100, custo: p.bling_custo ? p.bling_custo / 100 : null, lucro: p.bling_custo ? (p.price - p.bling_custo) / 100 : null, estoque: p.stock, foto: p.photo, naLoja: !!p.active, setor: p.setor, grupo: p.grupo }));
+    return { total, itens };
+  }
+  function mostrar(companyId, ids, on) {
+    const lista = (Array.isArray(ids) ? ids : []).map(String).slice(0, 200);
+    if (!lista.length) fail(400, 'Escolha pelo menos um produto.');
+    let n = 0;
+    tx(db, () => {
+      const up = db.prepare('UPDATE products SET active = ?, bling_escondido = ? WHERE id = ? AND company_id = ? AND bling_id IS NOT NULL AND bling_fora = 0');
+      for (const id of lista) n += up.run(on ? 1 : 0, on ? 0 : 1, id, companyId).changes;
+    });
+    return { mudou: n, ...status(companyId) };
   }
   function desligar(companyId) {
     db.prepare('DELETE FROM bling_contas WHERE company_id = ?').run(companyId);
@@ -313,5 +354,5 @@ export function makeBling({ db, cfg = {}, cipher, hub, http = (...a) => fetch(..
   };
   const stop = () => timer && (clearInterval(timer), (timer = null));
 
-  return { ligado, linkAutorizar, retorno, importar, enviarPedido, conferirRastreios, status, margem, desligar, start, stop, rodada };
+  return { ligado, linkAutorizar, retorno, importar, enviarPedido, conferirRastreios, status, margem, escolher, catalogo, mostrar, desligar, start, stop, rodada };
 }

@@ -654,7 +654,7 @@ const styles = StyleSheet.create({
   preview: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 16, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   previewGlowGold: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(226,182,73,0.28)', top: -90, right: -60 },
   previewGlowBlue: { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(47,116,208,0.28)', bottom: -80, left: -50 },
-  previewLogo: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#FFFDF8', borderWidth: 2, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
+  previewLogo: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   previewName: { color: colors.text, fontWeight: '800', fontSize: 18 },
   previewTag: { color: colors.primaryDark, fontWeight: '700', fontSize: 12, marginTop: 2 },
   previewSub: { color: colors.muted, fontSize: 11, marginTop: 4 },

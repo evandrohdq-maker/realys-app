@@ -18,7 +18,7 @@ try {
   EV = require('expo-video');
 } catch (e) {}
 
-const C = { text: '#14120E', muted: '#5B564B', gold: '#A8843A', bright: '#F5C331', line: '#F0E9DA', soft: '#FBF8F1', red: '#D9363E', green: '#1E9E63', white: '#FFFFFF' };
+const C = { text: '#14120E', muted: '#5B564B', gold: '#A8843A', bright: '#F5C331', line: '#F0E9DA', soft: '#FAF8FF', red: '#D9363E', green: '#1E9E63', white: '#FFFFFF' };
 
 function LoopVideo({ uri }) {
   const player = EV.useVideoPlayer({ uri }, (pl) => {
@@ -34,7 +34,7 @@ function ItemImage({ item, style, big }) {
   const uri = coverOf(item);
   if (uri) return <Photo uri={uri} style={style} fallback={item.emoji || '📦'} />;
   return (
-    <View style={[style, { backgroundColor: '#F5EFE2', alignItems: 'center', justifyContent: 'center' }]}>
+    <View style={[style, { backgroundColor: '#F3EFFC', alignItems: 'center', justifyContent: 'center' }]}>
       <Text style={{ fontSize: big ? 64 : 38 }}>{item.emoji || '📦'}</Text>
     </View>
   );
@@ -82,7 +82,7 @@ export function SupplierStorefront({ supplierId, owner = false, onEditPage, onEd
     <View>
       {/* Capa com o logo por cima */}
       <View style={st.coverWrap}>
-        {sup.cover ? <Photo uri={sup.cover} style={st.cover} fallback={sup.logo} /> : <View style={[st.cover, { backgroundColor: '#F5EFE2' }]} />}
+        {sup.cover ? <Photo uri={sup.cover} style={st.cover} fallback={sup.logo} /> : <View style={[st.cover, { backgroundColor: '#F3EFFC' }]} />}
         <View style={st.coverShade} />
         {owner ? (
           <TouchableOpacity style={st.editPage} onPress={onEditPage} accessibilityLabel="Editar vitrine">

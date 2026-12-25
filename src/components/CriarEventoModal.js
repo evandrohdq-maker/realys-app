@@ -108,7 +108,7 @@ export default function CriarEventoModal({ visible, onClose, onMei }) {
 const st = StyleSheet.create({
   topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8, backgroundColor: colors.bg },
   topoT: { flex: 1, marginLeft: 10, color: colors.text, fontWeight: '800', fontSize: 17 },
-  voltar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt || '#F5EFE2', alignItems: 'center', justifyContent: 'center' },
+  voltar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt || '#F3EFFC', alignItems: 'center', justifyContent: 'center' },
   aviso: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: colors.card, borderRadius: 14, padding: 12 },
   avisoT: { flex: 1, marginLeft: 8, color: colors.text, fontSize: 13.5, lineHeight: 19 },
   rotulo: { color: colors.text, fontWeight: '700', fontSize: 13, marginBottom: 4 },

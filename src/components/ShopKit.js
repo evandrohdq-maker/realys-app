@@ -161,7 +161,7 @@ export function ShopProductCard({ p, storeName, onAdd, style, sponsored, onPress
     <View style={[styles.prod, sponsored && (dark ? styles.prodSpGold : styles.prodSp), style]}>
       {/* Foto e nome: abrem a tela do produto (fotos, vídeo, opções e ficha). */}
       <TouchableOpacity activeOpacity={0.85} onPress={onPress || (() => openProduct(p))} accessibilityLabel={`Ver ${p.name}`}>
-        <ProductThumb product={p} size={86} />
+        <ProductThumb product={p} size={140} larga />
         {p.video ? <View style={styles.vBadge}><Ionicons name="play" size={10} color="#fff" /></View> : null}
       </TouchableOpacity>
       {sponsored ? (

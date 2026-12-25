@@ -27,7 +27,7 @@ function Foto({ f, icone, style, children }) {
   }, [erro]);
   const fonte = uri && erro === 2 ? `${uri}${uri.includes('?') ? '&' : '?'}r=1` : uri;
   return (
-    <View style={[style, { backgroundColor: colors.cardAlt || '#F5EFE2', overflow: 'hidden' }]}>
+    <View style={[style, { backgroundColor: colors.cardAlt || '#F3EFFC', overflow: 'hidden' }]}>
       {uri && erro !== 1 && erro !== 3 ? (
         <Image key={fonte} source={{ uri: fonte }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setErro((e) => (e === 0 ? 1 : 3))} />
       ) : (
@@ -282,14 +282,14 @@ const st = StyleSheet.create({
   destinoLugar: { color: colors.primary, fontSize: 11.5, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
   destinoNome: { color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 2 },
   destinoChamada: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 3, minHeight: 36 },
-  tag: { color: colors.text, fontSize: 11, fontWeight: '700', backgroundColor: colors.cardAlt || '#F5EFE2', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginRight: 5, marginTop: 4, overflow: 'hidden' },
+  tag: { color: colors.text, fontSize: 11, fontWeight: '700', backgroundColor: colors.cardAlt || '#F3EFFC', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginRight: 5, marginTop: 4, overflow: 'hidden' },
   aventura: { width: 150, backgroundColor: colors.card, borderRadius: 16, marginRight: 10, marginBottom: 6, overflow: 'hidden' },
   aventuraFoto: { width: '100%', height: 110 },
   aventuraInfo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 10 },
   aventuraNome: { color: colors.text, fontWeight: '800', fontSize: 13.5, marginLeft: 6, flex: 1 },
   motivos: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   motivo: { width: '100%', flexDirection: 'row', backgroundColor: colors.card, borderRadius: 16, padding: 12, marginBottom: 8 },
-  motivoIcone: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt || '#F5EFE2', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  motivoIcone: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt || '#F3EFFC', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   motivoT: { color: colors.text, fontWeight: '800', fontSize: 14 },
   motivoS: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 2 },
   dicas: { backgroundColor: colors.card, borderRadius: 16, padding: 14, marginTop: 6 },
@@ -298,7 +298,7 @@ const st = StyleSheet.create({
   credito: { color: colors.muted, fontSize: 10.5, marginTop: 4 },
   topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8, backgroundColor: colors.bg },
   topoT: { flex: 1, marginHorizontal: 10, color: colors.text, fontWeight: '800', fontSize: 16 },
-  voltar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt || '#F5EFE2', alignItems: 'center', justifyContent: 'center' },
+  voltar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cardAlt || '#F3EFFC', alignItems: 'center', justifyContent: 'center' },
   pLugar: { color: colors.primary, fontWeight: '800', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 6 },
   pNome: { color: colors.text, fontWeight: '900', fontSize: 24, marginTop: 2 },
   pChamada: { color: colors.text, fontSize: 15.5, lineHeight: 22, marginTop: 6, fontStyle: 'italic' },
@@ -313,6 +313,6 @@ const st = StyleSheet.create({
   seguro: { backgroundColor: '#EEF7F1', borderRadius: 14, padding: 12, marginTop: 14 },
   seguroT: { color: '#1F6B3E', fontWeight: '800', fontSize: 15 },
   botao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 13, marginTop: 16 },
-  botao2: { backgroundColor: colors.cardAlt || '#F5EFE2', marginTop: 10 },
+  botao2: { backgroundColor: colors.cardAlt || '#F3EFFC', marginTop: 10 },
   botaoT: { color: '#1A1200', fontWeight: '800', fontSize: 14.5, marginLeft: 8 },
 });

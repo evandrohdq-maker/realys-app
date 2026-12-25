@@ -1,3 +1,4 @@
+import { classificar, setorValido, semAcento } from '../classificar.js';
 import { empresaIsenta } from '../orgaoIsento.js';
 // Empresas, produtos e pedidos (Shop, Food, lojas, fornecedores).
 import { registrarBusca } from '../inteligencia.js';
@@ -55,7 +56,7 @@ export default function commerceRoutes(r, deps) {
   // Promoções da semana: no dia e no horário, o preço da promoção substitui o normal (vitrine, busca e carrinho).
   const promocoes = deps.promocoes || makePromocoes(deps.db);
   const comPromo = (p) => promocoes.aplicar(p);
-  const productView = (p0) => { const p = comPromo(p0); return ({ precoNormal: p.promo ? toReais(p.preco_normal) : null, promo: p.promo || null, id: p.id, companyId: p.company_id, company: p.company_name, name: p.name, description: p.description, category: p.category, secao: p.secao || null, classe: p.classe || null, subclasse: p.subclasse || null, modos: p.modos ? JSON.parse(p.modos) : null, maioridade: !!p.maioridade, price: toReais(p.price), stock: p.stock, photo: p.photo, sponsored: !!p.sponsored, active: !!p.active, pesoG: p.peso_g || null, altCm: p.alt_cm || null, largCm: p.larg_cm || null, compCm: p.comp_cm || null, descontoPrestador: p.desconto_prestador_pct || 0 }); };
+  const productView = (p0) => { const p = comPromo(p0); return ({ precoNormal: p.promo ? toReais(p.preco_normal) : null, promo: p.promo || null, id: p.id, companyId: p.company_id, company: p.company_name, name: p.name, description: p.description, category: p.category, setor: p.setor || null, grupo: p.grupo || null, createdAt: p.created_at, secao: p.secao || null, classe: p.classe || null, subclasse: p.subclasse || null, modos: p.modos ? JSON.parse(p.modos) : null, maioridade: !!p.maioridade, price: toReais(p.price), stock: p.stock, photo: p.photo, sponsored: !!p.sponsored, active: !!p.active, pesoG: p.peso_g || null, altCm: p.alt_cm || null, largCm: p.larg_cm || null, compCm: p.comp_cm || null, descontoPrestador: p.desconto_prestador_pct || 0 }); };
   // Peso (g) e medidas (cm) do produto embalado: para a cotação do frete nacional. Vazio = pacote padrão.
   const medida = (v, nome, max) => (v === undefined ? undefined : v === null || v === '' || Number(v) === 0 ? null : int(v, nome, { min: 1, max }));
   // Endereço completo (rua, número, bairro, cidade, UF): o que a transportadora pede na etiqueta.
@@ -157,13 +158,36 @@ export default function commerceRoutes(r, deps) {
   });
 
   // ── Produtos ──
-  // Busca: patrocinados primeiro, depois os mais novos. ?q= &category= &companyId=
+  // Busca: patrocinados primeiro, depois os mais novos. ?q= &category= &companyId= &setor= &grupo= &tipo=shop
+  // &ordem=novos|menor|maior &limite= (até 100) &pular= (para o "Ver mais").
+  const ORDENS = { novos: 'p.sponsored DESC, p.created_at DESC, p.id', menor: 'p.price, p.id', maior: 'p.price DESC, p.id' };
   r.get('/products', ({ query }) => {
+    const limite = Math.max(1, Math.min(100, Math.floor(Number(query.limite)) || 100));
+    const pular = Math.max(0, Math.min(100000, Math.floor(Number(query.pular)) || 0));
     const where = ['p.active = 1'];
     const args = [];
     if (query.q) {
-      where.push('(p.name LIKE ? OR p.description LIKE ?)');
-      args.push(`%${query.q}%`, `%${query.q}%`);
+      // Cada palavra da busca tem de aparecer no nome, na descrição ou na loja; sem ligar para acento.
+      for (const w of semAcento(query.q).split(/\s+/).filter(Boolean).slice(0, 6)) {
+        where.push("sem_acento(p.name || ' ' || COALESCE(p.description,'') || ' ' || c.name) LIKE ? ESCAPE '!'");
+        args.push(`%${w.replace(/[!%_]/g, '!$&')}%`);
+      }
+    }
+    if (query.setor) {
+      where.push('p.setor = ?');
+      args.push(String(query.setor));
+    }
+    if (query.grupo) {
+      where.push('p.grupo = ?');
+      args.push(String(query.grupo));
+    }
+    // Só da Loja (sem comida nem mercado).
+    if (query.tipo === 'shop') where.push('p.classe IS NULL AND p.secao IS NULL');
+    // Produtos certos (os do carrinho): para conferir preço e se ainda estão à venda.
+    if (query.ids) {
+      const ids = String(query.ids).split(',').filter(Boolean).slice(0, 100);
+      where.push(`p.id IN (${ids.map(() => '?').join(',') || "''"})`);
+      args.push(...ids);
     }
     if (query.category) {
       where.push('p.category = ?');
@@ -190,12 +214,22 @@ export default function commerceRoutes(r, deps) {
       where.push('p.modos LIKE ?');
       args.push(`%"${query.modo}"%`);
     }
-    const lista = db.prepare(`SELECT p.*, c.name AS company_name, c.desconto_prestador_pct FROM products p JOIN companies c ON c.id = p.company_id WHERE ${where.join(' AND ')} ORDER BY p.sponsored DESC, p.created_at DESC LIMIT 100`).all(...args).map(productView);
+    // Com busca: primeiro os nomes que têm mais palavras inteiras do que foi digitado ("modelo 5" antes de "modelo 15").
+    const ws = query.q && (!query.ordem || query.ordem === 'novos') ? semAcento(query.q).split(/\s+/).filter(Boolean).slice(0, 6) : [];
+    const ordem = ws.length ? `p.sponsored DESC, (${ws.map(() => "((' ' || sem_acento(p.name) || ' ') LIKE ? ESCAPE '!')").join(' + ')}) DESC, p.created_at DESC, p.id` : ORDENS[query.ordem] || ORDENS.novos;
+    const lista = db.prepare(`SELECT p.*, c.name AS company_name, c.desconto_prestador_pct FROM products p JOIN companies c ON c.id = p.company_id WHERE ${where.join(' AND ')} ORDER BY ${ordem} LIMIT ? OFFSET ?`).all(...args, ...ws.map((w) => `% ${w.replace(/[!%_]/g, '!$&')} %`), limite, pular).map(productView);
     // Painel de inteligência: guarda só o termo buscado e quantos resultados vieram (nada de quem buscou).
-    if (query.q && !query.companyId) registrarBusca(db, query.q, 'produtos', lista.length);
+    if (query.q && !query.companyId && !pular) registrarBusca(db, query.q, 'produtos', lista.length);
     return lista;
   }, { auth: false });
 
+  // Setor da Loja: o que a loja escolheu ou o que o Realyz descobre pelo nome. Comida e mercado não têm setor.
+  const setorDe = (id, body) => {
+    const p = db.prepare('SELECT name, description, classe, secao FROM products WHERE id = ?').get(id);
+    if (p.classe || p.secao) return;
+    const s = setorValido(body.setor, body.grupo) || classificar(p.name, p.description) || { setor: 'varios', grupo: null };
+    db.prepare('UPDATE products SET setor = ?, grupo = ? WHERE id = ?').run(s.setor, s.grupo, id);
+  };
   r.post('/products', ({ user, body }) => {
     const c = myCompany(user);
     const id = newId('p');
@@ -205,6 +239,7 @@ export default function commerceRoutes(r, deps) {
       str(body.photo, 'a foto', { optional: true, max: 300 }) || null, secaoOf(body.secao),
       classeOf(body.classe), subclasseOf(body.subclasse), modosOf(body.modos) ?? JSON.stringify(MODOS), maioridadeDe(classeOf(body.classe), subclasseOf(body.subclasse)), now()
     );
+    setorDe(id, body);
     const med = medidasDe(body);
     const mk = Object.keys(med);
     if (mk.length) db.prepare(`UPDATE products SET ${mk.map((x) => `${x} = ?`).join(', ')} WHERE id = ?`).run(...mk.map((x) => med[x]), id);
@@ -233,6 +268,7 @@ export default function commerceRoutes(r, deps) {
     if (body.classe !== undefined || body.subclasse !== undefined) {
       f.maioridade = maioridadeDe(f.classe !== undefined ? f.classe : p.classe, f.subclasse !== undefined ? f.subclasse : p.subclasse);
     }
+    if (body.setor !== undefined) setorDe(p.id, body);
     const k = Object.keys(f);
     if (k.length) db.prepare(`UPDATE products SET ${k.map((x) => `${x} = ?`).join(', ')} WHERE id = ?`).run(...k.map((x) => f[x]), p.id);
     if (protecao && (f.price !== undefined || f.name !== undefined || f.description !== undefined)) protecao.produto(db.prepare('SELECT * FROM products WHERE id = ?').get(p.id));

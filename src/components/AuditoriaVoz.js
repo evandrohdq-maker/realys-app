@@ -187,7 +187,7 @@ export function AuditoriaRecebida() {
 }
 
 const st = StyleSheet.create({
-  tela: { flex: 1, backgroundColor: '#FBF8F1', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  tela: { flex: 1, backgroundColor: '#FAF8FF', alignItems: 'center', justifyContent: 'center', padding: 24 },
   gravando: { position: 'absolute', top: 56, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FDECEC', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
   ponto: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#D64545', marginRight: 8 },
   gravandoT: { color: '#9B2C2C', fontWeight: '700', fontSize: 12.5 },
@@ -197,7 +197,7 @@ const st = StyleSheet.create({
   status: { color: colors.muted, fontSize: 15, marginTop: 10 },
   redondo: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
   fundo: { flex: 1, backgroundColor: 'rgba(15,20,35,0.45)', alignItems: 'center', justifyContent: 'center', padding: 22 },
-  caixa: { width: '100%', maxWidth: 400, backgroundColor: '#FBF8F1', borderRadius: 22, padding: 20, alignItems: 'center' },
+  caixa: { width: '100%', maxWidth: 400, backgroundColor: '#FAF8FF', borderRadius: 22, padding: 20, alignItems: 'center' },
   aviso: { color: colors.text, fontSize: 14.5, textAlign: 'center', marginTop: 8, lineHeight: 20 },
   mini: { color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: 8 },
   acao: { flex: 1, borderRadius: 14, borderWidth: 1, paddingVertical: 12, alignItems: 'center' },

@@ -10,6 +10,8 @@ import { SHOP_SECTORS, shopSectorItems } from '../../shopSectorsData';
 import { useBuy, priceText } from './TechAgroScreen';
 import { useBack } from '../../back';
 import { useStore, storeOf } from '../../store';
+import LojaReal from '../../components/LojaReal';
+import { isServerId } from '../../serverShop';
 import LotusFocus from '../../components/LotusFocus';
 
 // Setores do Shop com subgrupos (mesmo jeito do Agro): Eletrônicos, Vestuário, Utensílios domésticos,
@@ -75,7 +77,7 @@ function SectorScreen({ sectorKey, explore, navigate }) {
   // Produtos que as lojas cadastraram (classificados neste setor) entram junto, como lançamentos.
   const { state, dispatch } = useStore();
   const fromStores = (state.products || [])
-    .filter((p) => p.sector === sectorKey && p.stock > 0)
+    .filter((p) => p.sector === sectorKey && p.stock > 0 && !isServerId(p.id)) // os do servidor vêm no <LojaReal>
     .map((p) => ({
       id: 'sp-' + p.id,
       sector: p.sector,
@@ -170,6 +172,9 @@ function SectorScreen({ sectorKey, explore, navigate }) {
           </ScrollView>
         </View>
       ) : null}
+
+      {/* Produtos das lojas de verdade deste setor, com "Ver mais" e ordem de preço. */}
+      <LojaReal titulo="Nas lojas do Realyz" setor={sectorKey} grupo={group} q={q} />
 
       <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
         <Text style={styles.count}>

@@ -134,5 +134,5 @@ const st = StyleSheet.create({
   dia: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   diaBtn: { width: 46, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: colors.primary, alignItems: 'center', marginRight: 8 },
   diaOn: { backgroundColor: colors.primary },
-  passo: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#EFE6CC', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 },
+  passo: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#E6DFF7', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 },
 });

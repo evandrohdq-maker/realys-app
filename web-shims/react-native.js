@@ -72,7 +72,7 @@ function DeskModal(props) {
     { style: { display: deskHidden ? 'none' : 'flex', position: 'fixed', top: 0, bottom: 0, left, right, zIndex: deskFull ? 1100 : 1000, alignItems: 'center', backgroundColor: transparent ? 'transparent' : 'rgba(241,235,221,0.85)' } },
     React.createElement(
       RN.View,
-      { style: { flex: 1, width: '100%', maxWidth: deskFull ? undefined : COLUMN, overflow: 'hidden', ...(transparent ? null : { backgroundColor: '#FBF8F1', borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#EFE6CC' }) } },
+      { style: { flex: 1, width: '100%', maxWidth: deskFull ? undefined : COLUMN, overflow: 'hidden', ...(transparent ? null : { backgroundColor: '#FAF8FF', borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#E6DFF7' }) } },
       children
     )
   );
@@ -124,7 +124,7 @@ function menuWeb(titulo, sub, opcoes) {
       ? 'border:0;background:transparent;color:#666;font-weight:700;font-size:14px;padding:10px;border-radius:10px;cursor:pointer;margin-top:2px'
       : 'border:0;background:#F5EFE2;color:#1B1B1F;font-weight:700;font-size:14.5px;padding:11px 12px;border-radius:10px;cursor:pointer;text-align:left;display:flex;align-items:center';
     b.onmouseenter = () => !o.cancelar && (b.style.background = COR);
-    b.onmouseleave = () => !o.cancelar && (b.style.background = '#F5EFE2');
+    b.onmouseleave = () => !o.cancelar && (b.style.background = '#F3EFFC');
     b.onclick = () => {
       fechar();
       if (o.onPress) setTimeout(o.onPress, 0);

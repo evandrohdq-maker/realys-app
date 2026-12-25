@@ -137,6 +137,9 @@ ${c.orcamentos.map((o) => `<div class="o"><b>${esc(o.empresa)}</b> · CNPJ ${esc
   r.post('/empresa/bling/ligar', ({ user }) => bling.linkAutorizar(empresa(user)));
   r.post('/empresa/bling/importar', ({ user }) => bling.importar(empresa(user)));
   r.put('/empresa/bling/margem', ({ user, body }) => bling.margem(empresa(user), body && body.margem));
+  r.put('/empresa/bling/escolher', ({ user, body }) => bling.escolher(empresa(user), !!(body && body.escolher)));
+  r.get('/empresa/bling/produtos', ({ user, query }) => bling.catalogo(empresa(user), query || {}));
+  r.post('/empresa/bling/mostrar', ({ user, body }) => bling.mostrar(empresa(user), body && body.ids, !!(body && body.mostrar)));
   r.delete('/empresa/bling', ({ user }) => bling.desligar(empresa(user)));
   r.get('/bling/retorno', async ({ query, res }) => {
     const out = await bling.retorno({ code: query && query.code, state: query && query.state });

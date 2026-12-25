@@ -84,8 +84,9 @@ test('a mesma promoção em vários dias, a lista da semana e o horário', async
   assert.equal(promo.precoAgora(row, t).cents, row.price);
   const t2 = Date.parse(`${agora().data}T19:30:00-03:00`);
   assert.equal(promo.precoAgora(row, t2).cents, Math.round(row.price * 0.9));
-  // Volta para segunda: senão, rodando o teste entre 18h e 21h, o happy hour de hoje muda os preços dos próximos testes.
-  db.prepare('UPDATE promocoes_semanais SET dia = 1 WHERE id = ?').run(movida.id);
+  // Tira o happy hour de hoje: senão, rodando o teste das 18h às 21h numa segunda, quarta ou sexta, ele muda os preços
+  // dos próximos testes (e o servidor deixava de se atualizar nesse horário).
+  db.prepare("UPDATE promocoes_semanais SET dia = ? WHERE nome = 'Happy hour'").run(ontem);
   promo.limpar();
 });
 

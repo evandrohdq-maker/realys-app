@@ -194,7 +194,7 @@ const st = StyleSheet.create({
   filtro: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.border, marginRight: 6, backgroundColor: colors.card },
   filtroOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   filtroTxt: { color: colors.text, fontWeight: '700', fontSize: 13 },
-  search: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, marginBottom: 8, borderWidth: 1, borderColor: '#EFE6CC' },
+  search: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, marginBottom: 8, borderWidth: 1, borderColor: '#E6DFF7' },
   input: { flex: 1, paddingVertical: 9, marginLeft: 6, color: colors.text },
   title: { color: colors.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.4, marginBottom: 6, marginTop: 4 },
   chip: { alignItems: 'center', width: 66, marginRight: 8 },

@@ -334,7 +334,7 @@ export function SusCard({ compact }) {
             <TouchableOpacity style={[st.btn, { flex: 1, marginRight: 6 }]} onPress={save}><Brilho radius={12} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Salvar</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[st.btn, { flex: 1, backgroundColor: '#F3F1EC' }]} onPress={() => setEditing(false)}><Brilho radius={12} />
+            <TouchableOpacity style={[st.btn, { flex: 1, backgroundColor: '#F3EFFC' }]} onPress={() => setEditing(false)}><Brilho radius={12} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[st.btnText, { color: colors.muted }]}>Cancelar</Text>
             </TouchableOpacity>
           </View>
@@ -384,7 +384,7 @@ const st = StyleSheet.create({
   postType: { color: colors.primaryDark, fontWeight: '800', fontSize: 12, marginLeft: 6 },
   postTitle: { color: colors.text, fontWeight: '800', fontSize: 14.5 },
   slot: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 12, marginBottom: 8 },
-  note: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F3F1EC', borderRadius: 12, padding: 10 },
+  note: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F3EFFC', borderRadius: 12, padding: 10 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   label: { fontSize: 12, color: colors.text, fontWeight: '700', marginBottom: 4 },
   input: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 9, color: colors.text, fontSize: 14 },

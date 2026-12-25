@@ -47,7 +47,7 @@ export function CartaoPlanos({ cartao, mine }) {
   const [escolhido, setEscolhido] = useState(null);
   if (!cartao || cartao.tipo !== 'planos_internet') return null;
   return (
-    <View style={[s.cartao, mine && { backgroundColor: '#FFFDF8' }]}>
+    <View style={[s.cartao, mine && { backgroundColor: '#FFFFFF' }]}>
       <Text style={s.cartaoTit}>📶 Planos de internet · {cartao.operadora && cartao.operadora.nome}</Text>
       {(cartao.planos || []).map((p) => (
         <PlanoLinha key={p.id} p={p} onPress={mine ? null : () => setEscolhido(p)} />
@@ -346,7 +346,7 @@ export const s = StyleSheet.create({
   contratoT: { color: colors.text, fontSize: 12.5, lineHeight: 18 },
   anexo: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   check: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 8 },
-  cartao: { backgroundColor: '#FBF8F1', borderRadius: 14, padding: 10, minWidth: 250 },
+  cartao: { backgroundColor: '#FAF8FF', borderRadius: 14, padding: 10, minWidth: 250 },
   cartaoTit: { color: colors.text, fontWeight: '800', fontSize: 13.5 },
   chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, marginRight: 6, marginBottom: 6, backgroundColor: '#fff' },
   chipOn: { borderColor: colors.primary },

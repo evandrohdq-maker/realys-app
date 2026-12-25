@@ -13,7 +13,7 @@ import { CAUSAS, VALORES_DOACAO, DOACAO_TAXA_PCT, campanhaAtual, podeNovaCampanh
 
 export function Barra({ a, b }) {
   return (
-    <View style={{ height: 8, borderRadius: 4, backgroundColor: '#EFE6CC', overflow: 'hidden', marginTop: 6 }}>
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: '#E6DFF7', overflow: 'hidden', marginTop: 6 }}>
       <View style={{ width: `${pct(a, b)}%`, height: '100%', backgroundColor: colors.success }} />
     </View>
   );
@@ -278,12 +278,12 @@ const st = StyleSheet.create({
   title: { color: colors.text, fontWeight: '800', fontSize: 15 },
   muted: { color: colors.muted, fontSize: 12.5 },
   sec: { color: colors.text, fontWeight: '800', fontSize: 14, marginTop: 12, marginBottom: 6 },
-  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#EFE6CC' },
+  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#E6DFF7' },
   save: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
   chip: { borderWidth: 1, borderColor: colors.primary, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, marginRight: 6, marginTop: 6 },
   chipOn: { backgroundColor: colors.primary },
   chipTxt: { color: colors.text, fontWeight: '700', fontSize: 12.5 },
-  input: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#EFE6CC', padding: 10, color: colors.text, marginTop: 8 },
+  input: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#E6DFF7', padding: 10, color: colors.text, marginTop: 8 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.success, borderRadius: 12, paddingVertical: 12, marginTop: 10 },
 });

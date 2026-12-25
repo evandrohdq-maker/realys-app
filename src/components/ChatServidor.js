@@ -461,15 +461,15 @@ export default function ChatServidor() {
               >
                 {!mine && m.ia ? <Text style={st.ia}>Assistente virtual</Text> : null}
                 {m.apagada ? (
-                  <Text style={[st.text, { fontStyle: 'italic', opacity: 0.7 }, mine && { color: '#FBF8F1' }]}>🚫 Mensagem apagada</Text>
+                  <Text style={[st.text, { fontStyle: 'italic', opacity: 0.7 }, mine && { color: '#FAF8FF' }]}>🚫 Mensagem apagada</Text>
                 ) : m.efemera ? <LimitadaMsg m={m} mine={mine} onAbrir={() => abrirLimitada(m)} /> : m.media ? <MidiaMsg m={m} mine={mine} onTranscrito={load} onAbrir={() => abrirMidia(m)} /> : m.cartao ? <CartaoPlanos cartao={m.cartao} mine={mine} /> : null}
                 {/* QR Code do serviço mandado a distância: no lugar do link, o botão Concluir serviço. */}
                 {m.text && !m.apagada && lerLinkConcluir(m.text) ? (
                   <>
-                    <Text style={[st.text, mine && { color: '#FBF8F1' }]}>{lerLinkConcluir(m.text).texto}</Text>
+                    <Text style={[st.text, mine && { color: '#FAF8FF' }]}>{lerLinkConcluir(m.text).texto}</Text>
                     <ConcluirNaMensagem callId={lerLinkConcluir(m.text).callId} token={lerLinkConcluir(m.text).token} mine={mine} />
                   </>
-                ) : m.text && !m.apagada ? <Text style={[st.text, mine && { color: '#FBF8F1' }, m.media && { paddingHorizontal: 8, paddingTop: 4 }]}>{m.text}</Text> : null}
+                ) : m.text && !m.apagada ? <Text style={[st.text, mine && { color: '#FAF8FF' }, m.media && { paddingHorizontal: 8, paddingTop: 4 }]}>{m.text}</Text> : null}
                 {/* Hora e, nas minhas, as pétalas: enviada, entregue, lida (douradas). */}
                 <View style={[st.rodape, m.media && { paddingHorizontal: 8, paddingBottom: 2 }]}>
                   {m.estrela ? <Ionicons name="star" size={11} color={mine ? '#F5C331' : '#C9A227'} style={{ marginRight: 4 }} /> : null}
@@ -608,7 +608,7 @@ function EscolherEnvio({ item, onCancel, onSend }) {
 // quem mandou vê se já foi aberta.
 function LimitadaMsg({ m, mine, onAbrir }) {
   const e = m.efemera;
-  const cor = mine ? '#FBF8F1' : colors.text;
+  const cor = mine ? '#FAF8FF' : colors.text;
   const fraco = mine ? 'rgba(251,248,241,0.7)' : colors.muted;
   const nome = NOME[m.mediaType] || 'Mídia';
   const limite = e.max === 1 ? 'visualização única' : '2 visualizações';
@@ -688,7 +688,7 @@ function MidiaMsg({ m, mine, onTranscrito, onAbrir }) {
 function ArquivoMsg({ m, mine }) {
   const nome = m.fileName || 'Arquivo';
   const ext = extDe(nome).toUpperCase().slice(0, 4) || 'ARQ';
-  const cor = mine ? '#FBF8F1' : colors.text;
+  const cor = mine ? '#FAF8FF' : colors.text;
   const abrir = () => abrirArquivoProtegido(String(m.media).replace(/^https?:\/\/[^/]+/, ''), { mime: MIME_POR_EXT[extDe(nome)] || 'application/octet-stream', nome });
   return (
     <TouchableOpacity onPress={abrir} style={st.arquivo} accessibilityLabel={`Abrir o arquivo ${nome}`}>
@@ -736,7 +736,7 @@ function Transcricao({ m, mine, onTranscrito }) {
       <TouchableOpacity onPress={ver} disabled={fazendo} accessibilityLabel={aberta ? 'Esconder a transcrição' : 'Ver transcrição do áudio'}>
         <Text style={{ color: cor, fontSize: 13, fontWeight: '700' }}>{fazendo ? 'Transcrevendo…' : aberta ? 'Esconder transcrição' : 'Ver transcrição'}</Text>
       </TouchableOpacity>
-      {aberta && texto ? <Text style={{ color: mine ? '#FBF8F1' : colors.text, fontSize: 14, lineHeight: 20, marginTop: 4 }}>{texto}</Text> : null}
+      {aberta && texto ? <Text style={{ color: mine ? '#FAF8FF' : colors.text, fontSize: 14, lineHeight: 20, marginTop: 4 }}>{texto}</Text> : null}
     </View>
   );
 }
@@ -752,7 +752,7 @@ function VideoNativo({ url, grande }) {
 // No site antes era o player branco do navegador, com o menu de baixar: destoava da conversa.
 function AudioMsg({ url, mine }) {
   if (Platform.OS === 'web') return <AudioWeb url={url} mine={mine} />;
-  if (!EA) return <Text style={[st.text, mine && { color: '#FBF8F1' }]}>🎤 Áudio</Text>;
+  if (!EA) return <Text style={[st.text, mine && { color: '#FAF8FF' }]}>🎤 Áudio</Text>;
   return <AudioNativo url={url} mine={mine} />;
 }
 // Um áudio de cada vez no site: tocar outro pausa o que estava tocando.
@@ -793,7 +793,7 @@ function AudioWeb({ url, mine }) {
       a.src = '';
     };
   }, [url]);
-  const cor = mine ? '#FBF8F1' : colors.text;
+  const cor = mine ? '#FAF8FF' : colors.text;
   const toggle = () => {
     const a = el.current;
     if (!a) return;
@@ -827,7 +827,7 @@ function AudioNativo({ url, mine }) {
   const player = EA.useAudioPlayer({ uri: url });
   const status = EA.useAudioPlayerStatus ? EA.useAudioPlayerStatus(player) : null;
   const tocando = !!(status && status.playing);
-  const cor = mine ? '#FBF8F1' : colors.text;
+  const cor = mine ? '#FAF8FF' : colors.text;
   const toggle = () => {
     if (tocando) return player.pause();
     if (status && status.didJustFinish) player.seekTo(0);
@@ -859,7 +859,7 @@ const st = StyleSheet.create({
   introFoto: { width: 104, height: 104, borderRadius: 52 },
   introNome: { color: colors.text, fontWeight: '800', fontSize: 21, marginTop: 10 },
   introUser: { color: colors.muted, fontSize: 15, marginTop: 2 },
-  introBtn: { marginTop: 12, backgroundColor: colors.cardAlt || '#F5EFE2', borderRadius: 12, paddingHorizontal: 18, paddingVertical: 8 },
+  introBtn: { marginTop: 12, backgroundColor: colors.cardAlt || '#F3EFFC', borderRadius: 12, paddingHorizontal: 18, paddingVertical: 8 },
   introBtnT: { color: colors.text, fontWeight: '800', fontSize: 14 },
   bloco: { alignSelf: 'center', color: colors.muted, fontSize: 12, fontWeight: '600', marginVertical: 10 },
   caixa2: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#fff', borderRadius: 26, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 5, paddingVertical: 5, minHeight: 52 },

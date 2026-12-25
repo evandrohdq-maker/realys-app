@@ -129,7 +129,7 @@ const st = StyleSheet.create({
   own: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 16, padding: 14, marginBottom: 14 },
   ownText: { color: colors.onPrimary, fontWeight: '800', fontSize: 15 },
   ownSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 },
-  form: { backgroundColor: '#fff', borderRadius: 16, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: '#EFE6CC' },
+  form: { backgroundColor: '#fff', borderRadius: 16, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: '#E6DFF7' },
   formTitle: { fontWeight: '800', fontSize: 16, color: colors.text, marginBottom: 6 },
   label: { color: colors.muted, fontSize: 12, fontWeight: '700', marginTop: 10, marginBottom: 4 },
   field: { borderWidth: 1, borderColor: '#E3DCC8', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, color: colors.text },
@@ -137,5 +137,5 @@ const st = StyleSheet.create({
   emoji: { width: 40, height: 40, borderRadius: 10, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', margin: 3, backgroundColor: '#F7F5EF' },
   testBtn: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.primary, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
   saveBtn: { flex: 1, backgroundColor: colors.primary, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
-  search: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9, marginBottom: 12, borderWidth: 1, borderColor: '#EFE6CC' },
+  search: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9, marginBottom: 12, borderWidth: 1, borderColor: '#E6DFF7' },
 });

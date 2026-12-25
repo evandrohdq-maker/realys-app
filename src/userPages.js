@@ -101,7 +101,7 @@ export const PAGE_RULES = [
 // O dono escolhe cor de destaque, fundo, letra e formato dos posts. Fica em pg.style.
 export const PAGE_ACCENTS = ['#14120E', '#A8843A', '#2F74D0', '#1E9E63', '#D9534F', '#7B6CF6', '#E8590C', '#C2185B'];
 export const PAGE_BACKGROUNDS = [
-  { key: 'claro', label: 'Claro', bg: '#FBF8F1', card: '#FFFFFF', text: '#14120E', muted: '#5B564B', line: '#F0E9DA' },
+  { key: 'claro', label: 'Claro', bg: '#FAF8FF', card: '#FFFFFF', text: '#14120E', muted: '#5B564B', line: '#F0E9DA' },
   { key: 'papel', label: 'Papel', bg: '#F1E8D8', card: '#FAF4E8', text: '#2B2620', muted: '#6B6255', line: '#E2D6BF' },
   { key: 'neve', label: 'Neve', bg: '#FFFFFF', card: '#F6F6F4', text: '#14120E', muted: '#5B564B', line: '#ECECE8' },
   { key: 'escuro', label: 'Escuro', bg: '#15130F', card: '#221F1A', text: '#F5F1E8', muted: '#B5AE9F', line: '#322E27' },

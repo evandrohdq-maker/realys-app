@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore, storeOf } from '../store';
-import { brl } from '../theme';
+import { brl, colors } from '../theme';
 import { Photo } from './ui';
 import { stockOf } from '../productOptions';
 import { isFoodStore } from '../data';
@@ -21,7 +21,7 @@ try {
   EV = require('expo-video');
 } catch (e) {}
 
-const C = { text: '#1B1B1F', muted: '#7A7468', gold: '#A8843A', line: '#EFE6CC', soft: '#FAF7EF', red: '#E5484D', green: '#2FB463' };
+const C = { text: '#17122B', muted: '#5F5A75', gold: '#8F6200', line: '#E6DFF7', soft: '#FFF8E2', red: '#E5484D', green: '#2FB463' };
 
 // Abrir de qualquer lugar: openProduct(produto) / closeProduct().
 let current = null;
@@ -320,7 +320,7 @@ function Sheet({ p }) {
             <TouchableOpacity onPress={() => setQty(Math.min(Math.max(1, left), qty + 1))} style={st.qBtn} accessibilityLabel="Mais um"><Ionicons name="add" size={18} color={C.text} /></TouchableOpacity>
           </View>
           <TouchableOpacity disabled={left <= 0} onPress={add} style={[st.addBtn, left <= 0 && { backgroundColor: '#CFC8B8' }]} accessibilityLabel="Pôr no carrinho">
-            <Ionicons name="cart-outline" size={18} color="#fff" />
+            <Ionicons name="cart-outline" size={18} color={colors.onPrimary} />
             <Text numberOfLines={1} style={st.addText}>{left <= 0 ? 'Esgotado' : `Carrinho · ${brl(p.price * qty)}`}</Text>
           </TouchableOpacity>
         </View>
@@ -366,8 +366,8 @@ const st = StyleSheet.create({
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: 14, paddingTop: 12 },
   qty: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 14, marginRight: 10 },
   qBtn: { padding: 10 },
-  addBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: C.gold, borderRadius: 14, paddingVertical: 14 },
-  addText: { color: '#fff', fontWeight: '800', fontSize: 15, marginLeft: 8 },
+  addBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 27, minHeight: 54 },
+  addText: { color: colors.onPrimary, fontWeight: '800', fontSize: 15, marginLeft: 8 },
 });
 
 // Botão "Carrinho" das vitrines: produto com opções (cor, metragem…) abre a tela para escolher;

@@ -241,7 +241,7 @@ export function GrupoChat({ id, onClose }) {
             ) : (
               <TouchableOpacity key={m.id} activeOpacity={0.9} onLongPress={() => segurarMsg(m)} delayLongPress={350} style={[st.bubble, m.from === me ? st.mine : st.theirs, m.status === 'pendente' && st.pendente]}>
                 {m.from !== me ? <Text style={st.quem}>{m.fromName}</Text> : null}
-                <Text style={[st.text, m.from === me && m.status !== 'pendente' && { color: '#FBF8F1' }]}>{m.text}</Text>
+                <Text style={[st.text, m.from === me && m.status !== 'pendente' && { color: '#FAF8FF' }]}>{m.text}</Text>
                 {m.status === 'pendente' ? (
                   <View>
                     <Text style={st.espera}>{m.from === me ? 'Esperando um moderador aprovar' : 'Esperando aprovação'}</Text>

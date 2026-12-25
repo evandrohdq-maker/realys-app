@@ -55,7 +55,7 @@ function Form({ onClose }) {
   const Field = ({ label, k, ph, kb, w }) => (
     <View style={{ flex: w ? undefined : 1, width: w, marginRight: 8 }}>
       <Text style={st.reqTitle}>{label}</Text>
-      <TextInput value={String(f[k])} onChangeText={set(k)} placeholder={ph} placeholderTextColor={colors.muted} keyboardType={kb} style={{ backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#EFE6CC', padding: 10, color: colors.text }} />
+      <TextInput value={String(f[k])} onChangeText={set(k)} placeholder={ph} placeholderTextColor={colors.muted} keyboardType={kb} style={{ backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#E6DFF7', padding: 10, color: colors.text }} />
     </View>
   );
   return (
