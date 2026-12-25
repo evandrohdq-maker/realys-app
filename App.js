@@ -685,12 +685,8 @@ function Shell({ inviteTick }) {
     return (
       <TouchableOpacity key={t.key} style={styles.tab} accessibilityLabel={t.label} onPress={() => pressTab(t)}>
         <View style={styles.tabIcon}>
-          {/* Aba ativa: o ícone acende na cor da área e sobe um pouquinho da barra. */}
-          {on ? (
-            <IconeLuz nome={t.icon.replace('-outline', '')} area={t.key} size={iconOnly ? 32 : 40} style={iconOnly ? null : { marginTop: -12 }} />
-          ) : (
-            <Ionicons name={t.icon} size={iconOnly ? 20 : 23} color={colors.menu} />
-          )}
+          {/* Cada área com a sua cor, sem quadrado atrás. A aberta fica cheia e um pouco maior. */}
+          <IconeLuz solto nome={on ? t.icon.replace('-outline', '') : t.icon} area={t.key} size={(iconOnly ? 21 : 24) + (on ? 4 : 0)} />
         </View>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tabLabel, iconOnly && styles.topLabel, on && { color: luzDe(t.key)[1], fontWeight: '800' }]}>{t.label}</Text>
       </TouchableOpacity>
@@ -1438,6 +1434,8 @@ const styles = StyleSheet.create({
   tabbar: {
     flexDirection: 'row',
     ...vidro,
+    // No Android não há desfoque: com a barra meio transparente, o conteúdo aparecia cortado por trás dela.
+    ...(Platform.OS === 'web' ? null : { backgroundColor: '#FFFFFF' }),
     borderWidth: 1,
     borderRadius: 28,
     marginHorizontal: 12,
@@ -1473,7 +1471,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 2,
+    // sem "elevation": num botão meio transparente o Android desenha um quadrado cinza por dentro
   },
   earDot: { position: 'absolute', top: 8, right: 8, width: 7, height: 7, borderRadius: 4, borderWidth: 1, borderColor: '#fff' },
   // Botão da Lotus: só o desenho da flor, sem fundo, sem borda e sem sombra.

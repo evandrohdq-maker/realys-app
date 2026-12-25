@@ -15,7 +15,7 @@ export function Bloco({ w = '100%', h = 12, r = 8, style }) {
     loop.start();
     return () => loop.stop();
   }, []);
-  return <Animated.View style={[{ width: w, height: h, borderRadius: r, backgroundColor: '#F1ECE2', opacity: a }, style]} />;
+  return <Animated.View style={[{ width: w, height: h, borderRadius: r, backgroundColor: '#E9E3F8', opacity: a }, style]} />;
 }
 
 // Pessoa ou post: bolinha da foto + duas linhas (n = quantos).

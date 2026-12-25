@@ -78,17 +78,17 @@ function Side({ tabs, currentKey, onTab, onLotus, onMenu, onProfile, profileOn, 
           const on = t.key === currentKey;
           return (
             <TouchableOpacity key={t.key} onPress={() => onTab(t)} style={[st.item, on && st.itemOn]} accessibilityLabel={t.label} accessibilityState={{ selected: on }}>
-              <IconeLuz nome={t.icon.replace('-outline', '')} area={t.key} size={36} apagado={!on} />
+              <IconeLuz solto nome={t.icon.replace('-outline', '')} area={t.key} size={25} />
               <Text numberOfLines={1} style={[st.itemText, on && st.itemTextOn]}>{t.label}</Text>
             </TouchableOpacity>
           );
         })}
         <TouchableOpacity onPress={onProfile} style={[st.item, profileOn && st.itemOn]} accessibilityLabel="Perfil">
-          <IconeLuz nome="person" area="eventos" size={36} apagado={!profileOn} />
+          <IconeLuz solto nome="person" area="eventos" size={25} />
           <Text numberOfLines={1} style={[st.itemText, profileOn && st.itemTextOn]}>Perfil</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onMenu} style={st.item} accessibilityLabel="Explorar o Realyz: todas as áreas">
-          <IconeLuz nome="grid" area="explorar" size={36} apagado />
+          <IconeLuz solto nome="grid" area="explorar" size={25} />
           <Text numberOfLines={1} style={st.itemText}>Explorar</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -132,7 +132,7 @@ function Rail({ onOrders, onLotus, onGo, commTop, currentKey }) {
           const red = t.red ? '#E5484D' : null;
           return (
             <TouchableOpacity key={t.top || t.label} onPress={() => onGo && onGo(t.go || { tab: 'stories', top: t.top })} style={[st.short, on && st.itemOn]} accessibilityLabel={t.label} accessibilityState={{ selected: on }}>
-              <IconeLuz nome={t.icon.replace('-outline', '')} area={t.top || 'viagens'} size={34} apagado={!on} />
+              <IconeLuz solto nome={t.icon.replace('-outline', '')} area={t.top || 'viagens'} size={25} />
               <Text numberOfLines={1} style={[st.shortText, red && { color: red }, on && { fontWeight: '800', color: red || colors.text }]}>{t.label}</Text>
             </TouchableOpacity>
           );

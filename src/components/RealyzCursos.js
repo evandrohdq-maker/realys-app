@@ -1,16 +1,18 @@
 // Realyz Cursos (Serviços › Cursos): Livraria Realyz, cursos dos criadores, Meus cursos, Vender e,
 // para o administrador, Aprovar. Tudo vem do servidor (server/src/routes/cursos.js); as taxas também
 // (GET /cursos/taxas), então mudar valor de taxa não precisa de APK novo.
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Modal, ActivityIndicator, Linking, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { Text, TextInput } from '../responsive';
 import { useStore } from '../store';
-import { api, serverOn, mediaUrl, uploadMedia, API_URL } from '../api';
+import { api, respostaGuardada, serverOn, mediaUrl, uploadMedia, API_URL } from '../api';
 import { colors, brl, soft } from '../theme';
 import { Photo } from './ui';
+import { LIVROS } from '../livrariaDados';
+import { EsqueletoLista } from './Esqueleto';
 import Brilho from './Brilho';
 
 const ABAS = [
@@ -92,12 +94,33 @@ export default function RealyzCursos({ navigate }) {
 
 // ---------- Vitrine ----------
 function Vitrine({ livraria, onAbrir }) {
-  const [lista, setLista] = useState(null);
+  // A tela nunca abre vazia: a Livraria já vem com os livros guardados no app; os Cursos mostram a cópia do
+  // aparelho ou o desenho da lista enquanto o servidor responde.
+  const caminho = `/cursos?livraria=${livraria ? 1 : 0}`;
+  const [lista, setLista] = useState(livraria ? LIVROS : null);
+  const [falhou, setFalhou] = useState(false);
   const [cat, setCat] = useState(null);
+  const vivo = useRef(true);
+  const buscar = () => {
+    setFalhou(false);
+    api('GET', caminho).then((l) => vivo.current && Array.isArray(l) && setLista(l)).catch(() => vivo.current && setFalhou(true));
+  };
   useEffect(() => {
-    api('GET', `/cursos?livraria=${livraria ? 1 : 0}`).then(setLista).catch(() => setLista([]));
+    vivo.current = true;
+    let veio = false;
+    if (!livraria) respostaGuardada(caminho).then((g) => vivo.current && !veio && Array.isArray(g) && g.length && setLista((l) => l || g)).catch(() => {});
+    buscar();
+    return () => {
+      veio = true;
+      vivo.current = false;
+    };
   }, [livraria]);
-  if (!lista) return <ActivityIndicator color={colors.primaryDark} style={{ marginVertical: 30 }} />;
+  const tentar = (
+    <TouchableOpacity onPress={buscar} style={{ minHeight: 48, justifyContent: 'center' }} accessibilityRole="button">
+      <Text style={[styles.vazio, { color: colors.primaryDark, fontWeight: '700' }]}>Não carregou. Toque para tentar de novo.</Text>
+    </TouchableOpacity>
+  );
+  if (!lista) return falhou ? tentar : <EsqueletoLista n={4} style={{ marginTop: 6 }} />;
   const cats = [...new Set(lista.map((c) => c.categoria))];
   const vis = lista.filter((c) => !cat || c.categoria === cat);
   return (

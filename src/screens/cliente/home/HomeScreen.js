@@ -114,8 +114,8 @@ export function TopTabs({ items, value, onChange }) {
         const red = t.red ? '#E5484D' : null; // Lives: vermelhinho, como o AO VIVO
         return (
           <TouchableOpacity key={t.key} style={styles.topTab} onPress={() => onChange(t.key)} accessibilityLabel={t.label}>
-            {/* Cada área com a sua cor e luz; a aberta fica cheia. */}
-            <IconeLuz nome={t.icon.replace('-outline', '')} area={t.key} size={46} apagado={!on} />
+            {/* Cada área com a sua cor, sem quadrado atrás; a aberta fica cheia e maior. */}
+            <View style={{ height: 34, justifyContent: 'center' }}><IconeLuz solto nome={on ? t.icon.replace('-outline', '') : t.icon} area={t.key} size={on ? 32 : 28} /></View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTabText, red && { color: red }, on && { color: luzDe(t.key)[1], fontWeight: '800' }]}>
               {t.label}
             </Text>
@@ -1420,7 +1420,7 @@ const styles = StyleSheet.create({
   sectorHit: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, padding: 10, marginBottom: 8, ...soft },
   sectorIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center' },
   promoTeaser: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FF3B5C', borderRadius: 18, padding: 13, marginBottom: 16, borderWidth: 1, borderColor: '#FF7A45' },
-  topTabText: { color: colors.menu, fontSize: 11.5, fontWeight: '700', marginTop: 7 },
+  topTabText: { color: colors.menu, fontSize: 11.5, fontWeight: '700', marginTop: 4 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 4 },
   sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   prodName: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 8 },

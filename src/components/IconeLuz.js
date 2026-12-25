@@ -1,5 +1,6 @@
 // Ícone do Realyz com luz própria: quadradinho arredondado com degradê, brilho por dentro e sombra da
 // mesma cor. Cada área tem a sua cor, para achar de longe. apagado = versão clara (não escolhido).
+// solto = só o ícone na cor da área, sem o quadrado atrás (menus de cima, de baixo e do computador).
 import React from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,8 +16,9 @@ export const LUZES = {
 const APELIDO = { stories: 'inicio', comunidade: 'inicio', home: 'loja', food: 'comida', stream: 'play', musicas: 'play', lives: 'aovivo', hospedagem: 'viagens', bens: 'negocios', painel: 'ouro', prestar: 'ouro', propostas: 'ouro', clientes: 'noticias', agenda: 'servicos', estoque: 'trends', caixa: 'verde', ganhos: 'verde', negocio: 'negocios', rh: 'eventos', pagina: 'play', orgao: 'servicos', solicitacoes: 'negocios', geral: 'ouro', sistema: 'servicos', mercado: 'negocios', moderacao: 'aovivo', suporte: 'viagens', cadastros: 'verde' };
 export const luzDe = (k) => LUZES[k] || LUZES[APELIDO[k]] || LUZES.ouro;
 
-export default function IconeLuz({ nome, area, luz, size = 40, apagado, style }) {
+export default function IconeLuz({ nome, area, luz, size = 40, apagado, solto, style }) {
   const [a, b] = luz || luzDe(area);
+  if (solto) return <Ionicons name={nome} size={size} color={b} style={style} />;
   const raio = Math.round(size * 0.34);
   return (
     <View
