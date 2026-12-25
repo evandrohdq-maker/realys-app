@@ -576,7 +576,7 @@ const st = StyleSheet.create({
   h: { color: colors.text, fontWeight: '800', fontSize: 15, marginTop: 14, marginBottom: 6, flexShrink: 0 },
   linha: { flexDirection: 'row', alignItems: 'center' },
   // Fundo da cor da página: ao ficar presa no topo, a barra cobre o que passa por baixo.
-  abasFundo: { height: ALTURA_ABAS, justifyContent: 'center', backgroundColor: colors.bg, marginHorizontal: -18, paddingHorizontal: 18, marginBottom: 4 },
+  abasFundo: { height: ALTURA_ABAS, justifyContent: 'center', backgroundColor: 'rgba(250,248,255,0.86)', borderRadius: 24, marginHorizontal: -8, paddingHorizontal: 8, marginBottom: 4 },
   aba: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginRight: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   abaOn: { backgroundColor: colors.gold || '#E3C26F', borderColor: colors.gold || '#E3C26F' },
   abaT: { color: colors.muted, fontWeight: '700', fontSize: 12.5, marginLeft: 5 },

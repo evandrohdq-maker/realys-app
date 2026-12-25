@@ -868,7 +868,7 @@ const styles = StyleSheet.create({
     // Centralizado embaixo: a Lotus fica à direita e as ferramentas do administrador à esquerda.
     position: 'absolute',
     alignSelf: 'center',
-    bottom: 14,
+    bottom: 50,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.primary,
