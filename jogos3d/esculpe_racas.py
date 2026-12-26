@@ -146,6 +146,7 @@ def anao(arq):
 orc('mod/r_orc.bin',dict(heroi=1,olho=.0112,pele=0x5a5e34,peito=1.1,barriga=.0,braco=1.2,perna=1.08,curva=.0,abd=1,descalco=0,abre=.035,queixo=.42,nariz=.3,testa=1.75,orelha=.058,presa=.05,cab=1.0,cicatriz=1),.0125,.0165)
 orc('mod/r_orcmau.bin',dict(heroi=0,olho=.0135,pele=0x414a2c,peito=1.05,barriga=.075,braco=1.28,perna=1.0,curva=.035,abd=0,descalco=1,abre=.05,queixo=1.9,nariz=1.9,testa=1.6,orelha=.1,presa=.075,cab=1.13,cicatriz=1,tufos=16,placa=1),.021,.031)
 orc('mod/r_goblin.bin',dict(heroi=0,olho=.0175,pele=0x575a26,peito=.78,barriga=.045,braco=.74,perna=.72,curva=.045,abd=0,descalco=1,abre=.03,queixo=.2,nariz=2.7,testa=.8,orelha=.17,presa=.03,cab=1.28,tufos=9,placa=0),.024,.027)
+orc('mod/r_troll.bin',dict(heroi=0,olho=.0125,pele=0x58604e,peito=1.22,barriga=.12,braco=1.6,perna=1.2,curva=.07,abd=0,descalco=1,abre=.055,queixo=1.5,nariz=3.6,testa=2.3,orelha=.165,presa=.1,cab=1.22,cicatriz=0,tufos=34,placa=0),.021,.031)
 anao('mod/r_anao.bin')
 
 def humano(arq):
