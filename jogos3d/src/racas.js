@@ -47,8 +47,8 @@ function rostoGuerreiro(raca, h, e, pele) {
 }
 
 // Orc: corpo inteiro de guerreiro de peito nu. Anão: barba e cabelo próprios. Todos com o rosto de guerreiro, na armadura que a pessoa montou.
-export function corpoRaca(raca, h, e, pele) {
-  if (PESSOAS[raca]) return vestePessoa(raca, h, e);
+export function corpoRaca(raca, h, e, pele, quem) {
+  if (quem && PESSOAS[quem] && PESSOAS[quem].b) return vestePessoa(quem, h, e);
   const c = h.raiz.children[0], orc = raca === 'orc', v = [], std = (o) => new T.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: dup, envMapIntensity: .8, ...o }), cab = std({ color: new T.Color(e.cabelo).multiplyScalar(raca === 'anao' ? .72 : 1.15), roughness: .62 });
   rostoGuerreiro(raca, h, e, pele);
   c.traverse((o) => { if (o.isMesh && (orc || o.isSkinnedMesh)) v.push([o, o.visible]); });

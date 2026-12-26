@@ -5,6 +5,6 @@ import sys
 n,b,o=sys.argv[1:];s=open(b).read();j=open(f'/tmp/{n}.js').read().replace('</script','<\\/script');s=s.replace('/*FONTES*/',open('fontes.css').read(),1).replace('/*JOGO*/',j,1);open(o,'w').write(s);print(o,len(s)//1024,'KB')
 P
 }
-um jogo base.html corrida.html; um predios base-predios.html guardiao.html; um lendas base-lendas.html lendas.html
+um jogo base.html corrida.html; um predios base-predios.html guardiao.html; node gente/lista.mjs; um lendas base-lendas.html lendas.html
 um rpg base-rpg.html ascensao.html
 um forte base-forte.html forte.html
