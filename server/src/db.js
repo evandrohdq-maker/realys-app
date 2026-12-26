@@ -2726,6 +2726,38 @@ const MIGRATIONS = [
     dados TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   );`,
+  // Realyz Ascensão (jogo de história): personagem, itens e mercado. a_venda = preço em ouro do jogo (0 = na bolsa).
+  // O ouro é só do jogo: não compra nem vira dinheiro de verdade.
+  `CREATE TABLE IF NOT EXISTS rpg_personagens (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    nome TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    classe TEXT NOT NULL,
+    nivel INTEGER NOT NULL DEFAULT 0,
+    xp INTEGER NOT NULL DEFAULT 0,
+    ouro INTEGER NOT NULL DEFAULT 30 CHECK (ouro >= 0),
+    torre INTEGER NOT NULL DEFAULT 0,
+    visual TEXT NOT NULL DEFAULT '{}',
+    missoes TEXT NOT NULL DEFAULT '{}',
+    servos TEXT NOT NULL DEFAULT '[]',
+    pocoes TEXT NOT NULL DEFAULT '{"vida":5,"mana":3}',
+    criado INTEGER NOT NULL,
+    visto INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS rpg_itens (
+    id TEXT PRIMARY KEY,
+    dono TEXT NOT NULL REFERENCES rpg_personagens(user_id) ON DELETE CASCADE,
+    espaco TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    nv INTEGER NOT NULL,
+    rar INTEGER NOT NULL,
+    classe TEXT,
+    at TEXT NOT NULL,
+    usando INTEGER NOT NULL DEFAULT 0,
+    a_venda INTEGER NOT NULL DEFAULT 0 CHECK (a_venda >= 0),
+    criado INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS rpg_itens_dono ON rpg_itens(dono, a_venda);
+  CREATE INDEX IF NOT EXISTS rpg_itens_venda ON rpg_itens(a_venda, criado DESC);`,
 ];
 
 export function openDb(file) {

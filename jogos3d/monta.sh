@@ -6,3 +6,5 @@ n,b,o=sys.argv[1:];s=open(b).read();j=open(f'/tmp/{n}.js').read().replace('</scr
 P
 }
 um jogo base.html corrida.html; um predios base-predios.html guardiao.html; um lendas base-lendas.html lendas.html
+um rpg base-rpg.html ascensao.html
+um forte base-forte.html forte.html

@@ -15,6 +15,7 @@ import { verifyToken, hashPassword } from './auth.js';
 import { makeWallet } from './wallet.js';
 import { Hub } from './ws.js';
 import { makeLendasVivo } from './lendasVivo.js';
+import { makeRpg } from './rpg/jogo.js';
 import { newId, now } from './http.js';
 import authRoutes from './routes/auth.js';
 import walletRoutes from './routes/wallet.js';
@@ -168,6 +169,7 @@ export function createApp(cfg) {
   };
   const deps = { db, cfg, wallet, hub, equipe, userById, publicUser, cipher, matcher, biometria, fiscal, pix, getnet, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
   // Promoções da semana das lojas: o preço da promoção entra e sai da vitrine sozinho, no dia e no horário.
+  deps.rpg = hub.jogo = makeRpg({ db }); // jogo de história com várias pessoas
   deps.promocoes = makePromocoes(db, { hub });
   deps.saqueLive = makeSaqueLive({ db, cfg, wallet, hub });
   // Guarda e limpeza de dados conforme a lei (LGPD e Marco Civil): src/privacidade.js.
@@ -401,6 +403,7 @@ export function createApp(cfg) {
 
   const close = () =>
     new Promise((resolve) => {
+      deps.rpg.para();
       hub.closeAll();
       hub.lendas.parar();
       fiscal.stop();

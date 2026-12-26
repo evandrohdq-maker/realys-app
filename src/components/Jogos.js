@@ -2,6 +2,7 @@
 // Os jogos de desenho ficam numa página (public/jogos.html) e os de 3D têm
 // página própria (public/corrida.html e public/guardiao.html, feitas na pasta jogos3d): no site ela abre numa moldura e no celular vem
 // guardada no app, então dá para jogar sem internet. O recorde fica no aparelho.
+// O Realyz Ascensão (public/ascensao.html) é online: o mundo roda no servidor (server/src/rpg).
 import React, { useEffect, useRef, useState } from 'react';
 import { View, ScrollView, ActivityIndicator, StyleSheet, TouchableOpacity, Image, Modal, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -9,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
 import { colors } from '../theme';
-import { api, apiOuFila, mediaUrl, API_URL } from '../api';
+import { api, apiOuFila, mediaUrl, serverOn, API_URL } from '../api';
 import Brilho from './Brilho';
 import PAGINA from '../jogos/pagina';
 import CORRIDA from '../jogos/corrida';
@@ -23,12 +24,14 @@ if (Platform.OS !== 'web') {
   } catch (e) {}
 }
 
+// Dois jogos de história: o Ascensão (abre pelo site) e o Lendas (vem no app; dá para jogar sozinho ou em equipe).
 export const JOGOS = [
+  { k: 'ascensao', nome: 'Realyz Ascensão', d3: null, online: true, txt: 'Crie seu herói, suba do nível 0 em masmorras e na Torre e jogue junto com outras pessoas. Dragão, equipe, troca e mercado.', img: require('../../assets/jogos/ascensao.jpg') },
   { k: 'lendas', nome: 'Realyz Lendas', d3: LENDAS, masmorra: true, txt: 'Crie seu herói no nível 0, ande pelo mapa, explore 20 masmorras, compre na vila e jogue em equipe com outras pessoas, em 3D.', img: require('../../assets/jogos/lendas.jpg') },
   { k: 'guardiao', nome: 'Realyz Guardião', d3: GUARDIAO, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
   { k: 'corrida', nome: 'Realyz Corrida', d3: CORRIDA, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
-  { k: 'forte', nome: 'Realyz Fortaleza', txt: 'Monte torres no caminho e não deixe o inimigo chegar ao castelo.', img: require('../../assets/jogos/forte.jpg') },
+  { k: 'forte', nome: 'Realyz Fortaleza', d3: null, site: true, defesa: true, txt: 'Os orcs estão chegando! Chame elfos, magos, Zeus e Iara para defender o castelo em 3D e escolha seu herói.', img: require('../../assets/jogos/forte.jpg') },
 ];
 // Jogos em 3D têm página própria (no site, d3 vem vazio: a página abre pelo endereço).
 const em3d = (j) => 'd3' in j;
@@ -63,10 +66,12 @@ function guardarFase(k, fase, letras, moedas) {
   ouvintes.forEach((x) => x());
 }
 const progresso = (j) => {
+  if (j.online) return 'Online, com outras pessoas';
   if (!em3d(j)) return recordes[j.k] ? `Seu recorde: ${recordes[j.k]}` : null;
   const f = Object.values(fasesDe(j.k));
   const n = f.filter((x) => x[0] === 6).length;
   if (j.masmorra) return f.length ? `${n} ${n === 1 ? 'masmorra vencida' : 'masmorras vencidas'}` : null;
+  if (j.defesa) return f.length ? `${n} ${n === 1 ? 'fase defendida' : 'fases defendidas'}` : null;
   return f.length ? `${n} ${n === 1 ? 'fase completa' : 'fases completas'}` : null;
 };
 function useRecordes() {
@@ -100,10 +105,10 @@ function Ranking({ jogo, onClose }) {
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={styles.rkNome}>{x.eu ? 'Você' : x.nome}</Text>
         <Text numberOfLines={1} style={[styles.rkInfo, d.fase && x.completa && { color: '#0B7A4B', fontWeight: '700' }]}>
-          {d.fase ? (jogo.masmorra ? 'Masmorra vencida' : x.completa ? 'REALYZ completo' : `Incompleta · ${x.letras} de 6 letras`) : jogo.masmorra ? `${x.completas} ${x.completas === 1 ? 'masmorra vencida' : 'masmorras vencidas'}` : `${x.completas} de ${x.fases} ${x.fases === 1 ? 'fase completa' : 'fases completas'}`}
+          {jogo.defesa ? (d.fase ? 'Fortaleza defendida' : `${x.completas} ${x.completas === 1 ? 'fase defendida' : 'fases defendidas'}`) : d.fase ? (jogo.masmorra ? 'Masmorra vencida' : x.completa ? 'REALYZ completo' : `Incompleta · ${x.letras} de 6 letras`) : jogo.masmorra ? `${x.completas} ${x.completas === 1 ? 'masmorra vencida' : 'masmorras vencidas'}` : `${x.completas} de ${x.fases} ${x.fases === 1 ? 'fase completa' : 'fases completas'}`}
         </Text>
       </View>
-      <Text style={styles.rkMoedas}>{x.moedas} <Text style={styles.rkInfo}>{jogo.masmorra ? 'de ouro' : x.moedas === 1 ? 'moeda' : 'moedas'}</Text></Text>
+      <Text style={styles.rkMoedas}>{x.moedas} <Text style={styles.rkInfo}>{jogo.masmorra ? 'de ouro' : jogo.defesa ? (x.moedas === 1 ? 'ponto' : 'pontos') : x.moedas === 1 ? 'moeda' : 'moedas'}</Text></Text>
     </View>
   );
   const fora = d && d.eu && !d.itens.some((x) => x.eu);
@@ -140,9 +145,25 @@ function Ranking({ jogo, onClose }) {
 function JogoAberto({ jogo, onClose }) {
   const insets = useSafeAreaInsets();
   const frame = useRef(null);
+  const web = useRef(null);
   const [ranking, setRanking] = useState(false);
   // Jogo em 3D no celular: se a página guardada não abrir em 20 s, usa a do site.
-  const [doSite, setDoSite] = useState(false);
+  // O jogo online e os marcados com site abrem sempre pela página do site (o app fica menor).
+  const [doSite, setDoSite] = useState(!!(jogo.online || jogo.site));
+  const [erro, setErro] = useState('');
+  // Jogo online: a página pede um bilhete de entrada e o app busca com a conta da pessoa.
+  const darBilhete = () => {
+    if (!jogo.online) return;
+    if (!serverOn()) return setErro('Entre na sua conta para jogar com outras pessoas.');
+    api('POST', '/jogos/ascensao/bilhete', {})
+      .then((r) => {
+        setErro('');
+        if (Platform.OS === 'web') {
+          if (frame.current) frame.current.contentWindow.postMessage(`rzbilhete|${API_URL}|${r.bilhete}`, window.location.origin);
+        } else if (web.current) web.current.injectJavaScript(`window.rzBilhete&&window.rzBilhete(${JSON.stringify(API_URL)},${JSON.stringify(r.bilhete)});true;`);
+      })
+      .catch((e) => setErro(e && e.status === 401 ? 'Entre na sua conta para jogar com outras pessoas.' : 'Sem conexão com o jogo. Tentando de novo...'));
+  };
   const pronto = useRef(false);
   useEffect(() => {
     if (Platform.OS === 'web' || !em3d(jogo)) return undefined;
@@ -150,7 +171,6 @@ function JogoAberto({ jogo, onClose }) {
     return () => clearTimeout(t);
   }, []);
   // Realyz Lendas: o personagem fica na conta. A página pede ao abrir e avisa quando ele muda.
-  const web = useRef(null);
   const lenda = useRef({ t: null, dados: null });
   const guardaLenda = () => {
     const l = lenda.current;
@@ -186,6 +206,7 @@ function JogoAberto({ jogo, onClose }) {
     if (p[1] === 'rec') guardarRecorde(p[2], Number(p[3]) || 0);
     if (p[1] === 'fase') guardarFase(p[2], Number(p[3]) || 0, Number(p[4]) || 0, Number(p[5]) || 0);
     if (p[1] === 'ranking') setRanking(true);
+    if (p[1] === 'bilhete') darBilhete();
   };
   useEffect(() => {
     if (Platform.OS !== 'web') return undefined;
@@ -211,10 +232,12 @@ function JogoAberto({ jogo, onClose }) {
           scrollEnabled={false}
           textZoom={100}
           setSupportMultipleWindows={false}
+          onError={() => setErro('Este jogo precisa de internet. Confira a conexão e abra de novo.')}
           onMessage={(e) => recebe(e.nativeEvent.data)}
           onRenderProcessGone={onClose}
         />
       ) : null}
+      {erro ? <Text style={[styles.erro, { top: insets.top + 64 }]}>{erro}</Text> : null}
       {ranking ? <Ranking jogo={jogo} onClose={() => setRanking(false)} /> : null}
     </View>
   );
@@ -263,7 +286,7 @@ export function JogosTab() {
               <Text style={styles.txt}>{j.txt}</Text>
               <View style={styles.pe}>
                 <Text style={styles.rec}>{progresso(j) || 'Você ainda não jogou'}</Text>
-                {em3d(j) ? (
+                {em3d(j) && !j.online ? (
                   <TouchableOpacity style={styles.btnRk} onPress={() => setRank(j)} activeOpacity={0.85} accessibilityLabel={`Ranking de ${j.nome}`}>
                     <Ionicons name="trophy" size={15} color={colors.primaryDark} />
                     <Text numberOfLines={1} style={styles.btnRkTxt}>Ranking</Text>
@@ -306,6 +329,7 @@ export function JogoDoDia({ onTodos }) {
 
 const styles = StyleSheet.create({
   tela: { flex: 1, backgroundColor: '#0C2A46' },
+  erro: { position: 'absolute', left: 20, right: 20, textAlign: 'center', color: '#2A1600', backgroundColor: '#FFE9A8', borderRadius: 12, padding: 12, fontSize: 15, fontWeight: '600', overflow: 'hidden' },
   lista: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
   card: { flexGrow: 1, flexBasis: 290, margin: 6, borderRadius: 20, backgroundColor: '#FFFFFF', overflow: 'hidden' },
   capa: { width: '100%', aspectRatio: 2 },

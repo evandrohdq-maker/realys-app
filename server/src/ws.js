@@ -34,8 +34,10 @@ export class Hub {
   attach(server, authenticate) {
     server.on('upgrade', (req, socket) => {
       const url = new URL(req.url, 'http://x');
-      if (url.pathname === '/ws/lendas' && this.lendas) return this.jogo(req, socket, url);
+      if (url.pathname === '/ws/lendas' && this.lendas) return this.ligaLendas(req, socket, url);
       const key = req.headers['sec-websocket-key'];
+      // Jogo com várias pessoas: ligação própria, separada dos avisos do app.
+      if (url.pathname === '/ws-jogo' && this.jogo) return this.ligaJogo(url, key, socket);
       const userId = url.pathname === '/ws' && key ? authenticate(url.searchParams.get('token')) : null;
       if (!userId) {
         socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
@@ -89,7 +91,7 @@ export class Hub {
   }
 
   // Realyz Lendas (src/lendasVivo.js): conexão própria da página do jogo, com bilhete de uso único.
-  jogo(req, socket, url) {
+  ligaLendas(req, socket, url) {
     const key = req.headers['sec-websocket-key'];
     const conta = key ? this.lendas.usar(url.searchParams.get('bilhete')) : null;
     if (!conta) return void socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
@@ -142,6 +144,55 @@ export class Hub {
     };
     socket.on('close', fim);
     socket.on('error', fim);
+  }
+
+  // this.jogo = { usaBilhete(k) → userId, conecta(userId, con) → recebe(texto), desliga(userId, con) }
+  ligaJogo(url, key, socket) {
+    const uid = key ? this.jogo.usaBilhete(url.searchParams.get('b') || '') : null;
+    if (!uid) return socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(key + GUID).digest('base64')}\r\n\r\n`);
+    socket.setNoDelay(true);
+    socket.setTimeout(45000, () => socket.destroy()); // sumiu sem avisar (sem sinal): sai do jogo
+    let fora = false;
+    const con = {
+      // Internet lenta: em vez de acumular, pula os quadros velhos.
+      manda: (t) => {
+        if (fora || socket.destroyed) return;
+        if (socket.writableLength > 1e6) return socket.destroy();
+        if (socket.writableLength > 60000 && t.startsWith('{"t":"s"')) return;
+        try { socket.write(frame(t)); } catch (e) {}
+      },
+      fecha: () => { socket.end(Buffer.from([0x88, 0])); setTimeout(() => socket.destroy(), 500).unref(); },
+    };
+    const some = () => { if (!fora) { fora = true; this.jogo.desliga(uid, con); } };
+    socket.on('close', some);
+    socket.on('error', some);
+    const recebe = this.jogo.conecta(uid, con);
+    let buf = Buffer.alloc(0);
+    socket.on('data', (chunk) => {
+      buf = Buffer.concat([buf, chunk]);
+      if (buf.length > 65536) return socket.destroy();
+      while (buf.length >= 2) {
+        const op = buf[0] & 0x0f;
+        let len = buf[1] & 0x7f;
+        let off = 2;
+        if (len === 127) return socket.destroy();
+        if (len === 126) {
+          if (buf.length < 4) return;
+          len = buf.readUInt16BE(2);
+          off = 4;
+        }
+        if (!(buf[1] & 0x80)) return socket.destroy(); // o navegador sempre manda com máscara
+        if (buf.length < off + 4 + len) return;
+        const mask = buf.subarray(off, off + 4);
+        const data = Buffer.from(buf.subarray(off + 4, off + 4 + len));
+        for (let i = 0; i < len; i++) data[i] ^= mask[i % 4];
+        buf = buf.subarray(off + 4 + len);
+        if (op === 0x8) return socket.end(Buffer.from([0x88, 0]));
+        if (op === 0x9) socket.write(Buffer.concat([Buffer.from([0x8a, data.length]), data]));
+        if (op === 0x1 && !fora) recebe(data.toString());
+      }
+    });
   }
   onConnect(fn) {
     (this.aoConectar = this.aoConectar || []).push(fn);

@@ -1,4 +1,7 @@
-# Modo história: Realyz Lendas
+# Modo história: Realyz Ascensão
+Feito na 1ª parte (26/12/2026): 5 classes com 3 poderes, aparência, nível 0, 4 masmorras com chefe, Torre, missões, itens com raridade, comerciantes, troca, mercado, equipe com regra de XP, servos do Necromante.
+Falta (ideias): mais masmorras e chefes da mitologia, mais poderes, história em capítulos, personagem feminina, guildas, baú, música própria.
+# Realyz Lendas (fica na lista junto com o Ascensão, a pedido do Evandro em 26/12/2026)
 Primeira parte pronta em 26/12/2026 (public/lendas.html): criar personagem (5 profissões e cores), nível 0, 10 masmorras com chefe e depois continua sem fim, poderes, inimigos especiais, Necromante que ergue aliados, mochila, itens, loja, missões, ranking e personagem guardado na conta.
 Segunda parte (26/12/2026): mapa aberto com vila e lojas, 20 masmorras em labirinto com nível para entrar, chave do chefe, equipe de até 4 ao vivo (XP: 4 profissões 100%, 3 85%, 2 70%, 1 50%), conversa com filtro, silenciar e denunciar, e visual do herói com bem mais opções.
 Falta: troca entre jogadores e mercado. Antes disso, ouro e itens precisam ser contados no servidor.
