@@ -25,15 +25,15 @@ export const ouro = {
     ? 'inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(150,90,0,0.22), 0 8px 22px -8px rgba(226,160,20,0.75)'
     : '0 6px 14px -4px rgba(226,160,20,0.5)',
 };
+// Sem desfoque de fundo: ele obrigava o computador a redesenhar a tela inteira e a rolagem travava.
 export const vidro = {
-  backgroundColor: WEB ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.9)',
+  backgroundColor: WEB ? 'rgba(255,255,255,0.93)' : 'rgba(255,255,255,0.9)',
   borderColor: 'rgba(255,255,255,0.95)',
-  ...(WEB ? { backdropFilter: 'blur(18px) saturate(1.5)', WebkitBackdropFilter: 'blur(18px) saturate(1.5)' } : null),
 };
 export const sombra = WEB ? '0 1px 2px rgba(60,40,140,0.05), 0 14px 34px -16px rgba(80,50,190,0.30)' : '0 8px 20px -8px rgba(80,50,190,0.22)';
-// Luzes paradas atrás das telas que abrem por cima (na tela principal elas se mexem: Aurora.js).
+// Luzes paradas atrás das telas: azul escuro no canto de cima e verde escuro do outro lado.
 export const AURORA =
-  'radial-gradient(circle at 0% 0%, rgba(178,140,255,0.30) 0%, rgba(178,140,255,0) 42%), radial-gradient(circle at 100% 12%, rgba(255,205,95,0.34) 0%, rgba(255,205,95,0) 40%), radial-gradient(circle at 80% 100%, rgba(110,200,255,0.26) 0%, rgba(110,200,255,0) 45%)';
+  'radial-gradient(circle at 0% 0%, rgba(20,52,140,0.42) 0%, rgba(20,52,140,0) 40%), radial-gradient(circle at 100% 14%, rgba(4,96,66,0.40) 0%, rgba(4,96,66,0) 38%), radial-gradient(circle at 100% 100%, rgba(4,96,66,0.30) 0%, rgba(4,96,66,0) 42%)';
 
 // Fundo colorido e luminoso para o lugar de uma foto que ainda não existe (a cor vem do próprio nome).
 const TONS = [['#FFE3A3', '#FFB86B'], ['#D9C8FF', '#9C7BFF'], ['#BDEBFF', '#6FB7FF'], ['#FFD0E8', '#FF8FC4'], ['#C4F5DF', '#5FD3B0'], ['#FFD5C2', '#FF9A7A']];

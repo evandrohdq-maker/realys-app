@@ -1434,8 +1434,8 @@ const styles = StyleSheet.create({
   tabbar: {
     flexDirection: 'row',
     ...vidro,
-    // No Android não há desfoque: com a barra meio transparente, o conteúdo aparecia cortado por trás dela.
-    ...(Platform.OS === 'web' ? null : { backgroundColor: '#FFFFFF' }),
+    // Fundo cheio: com a barra meio transparente, o conteúdo aparecia cortado por trás dela.
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderRadius: 28,
     marginHorizontal: 12,
