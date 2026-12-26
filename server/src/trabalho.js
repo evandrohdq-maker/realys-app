@@ -23,6 +23,39 @@ export function temTrabalho(db, user, tipo, roles = [], cfg = {}) {
   return !!db.prepare("SELECT 1 FROM perfis_trabalho WHERE owner_id = ? AND tipo = ? AND status = 'ativo'").get(user.id, tipo);
 }
 
+// Serviços que a pessoa já assumiu e ainda não terminou (chamados e entregas). Com algum em aberto, ela não
+// encerra o perfil nem troca de profissão: tem cliente esperando e taxa de visita guardada.
+export function servicosEmAberto(db, userId) {
+  const chamados = db.prepare("SELECT COUNT(*) AS n FROM service_calls WHERE provider_id = ? AND status NOT IN ('Concluído','Recusado','Cancelado')").get(userId).n;
+  const entregas = db.prepare("SELECT COUNT(*) AS n FROM entregas WHERE entregador_id = ? AND status IN ('aceita','coletada')").get(userId).n;
+  return chamados + entregas;
+}
+export function exigirSemServicoAberto(db, userId, oque) {
+  const n = servicosEmAberto(db, userId);
+  if (n) fail(409, `Você tem ${n === 1 ? '1 serviço em aberto' : `${n} serviços em aberto`}. Conclua ou recuse antes de ${oque}.`, 'servico_aberto');
+}
+
+// Encerrar o perfil de prestador: sai da busca e deixa de receber chamados. A nota e a posição ficam
+// guardadas para o caso de a pessoa voltar. (Chamar dentro de uma transação.)
+export function encerrarPrestador(db, userId, t) {
+  const p = db.prepare('SELECT * FROM providers WHERE user_id = ?').get(userId);
+  if (p) {
+    db.prepare('INSERT INTO providers_encerrados (user_id, dados, encerrado_em) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET dados = excluded.dados, encerrado_em = excluded.encerrado_em').run(userId, JSON.stringify(p), t);
+    db.prepare('DELETE FROM providers WHERE user_id = ?').run(userId);
+  }
+  const u = db.prepare('SELECT roles FROM users WHERE id = ?').get(userId);
+  const roles = JSON.parse((u && u.roles) || '[]');
+  if (roles.includes('prestador')) db.prepare('UPDATE users SET roles = ? WHERE id = ?').run(JSON.stringify(roles.filter((x) => x !== 'prestador')), userId);
+}
+// Voltou a prestar serviço: recupera a nota e a posição de antes.
+export function recuperarPrestador(db, userId) {
+  const a = db.prepare('SELECT dados FROM providers_encerrados WHERE user_id = ?').get(userId);
+  if (!a) return;
+  const p = JSON.parse(a.dados);
+  db.prepare('UPDATE providers SET rating = ?, rating_count = ?, degraus = ?, recusas_seguidas = ? WHERE user_id = ?').run(p.rating, p.rating_count, p.degraus || 0, p.recusas_seguidas || 0, userId);
+  db.prepare('DELETE FROM providers_encerrados WHERE user_id = ?').run(userId);
+}
+
 // Algum destes tipos (ex.: presentes de live valem para criador de conteúdo ou artista).
 export const temAlgum = (db, user, tipos, roles, cfg) => tipos.some((t) => temTrabalho(db, user, t, roles, cfg));
 export function exigirTrabalho(db, user, tipo, roles, cfg) {

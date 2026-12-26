@@ -2708,6 +2708,14 @@ const MIGRATIONS = [
     PRIMARY KEY (user_id, jogo, fase)
   );
   CREATE INDEX IF NOT EXISTS jogos_fases_rank ON jogos_fases(jogo, fase, completa DESC, moedas DESC);`,
+  // Prestador que encerrou o perfil: o cadastro sai de "providers" (some da busca e deixa de ser negócio) e
+  // fica guardado aqui. Se voltar um dia, recupera a nota e a posição que tinha.
+  `
+  CREATE TABLE IF NOT EXISTS providers_encerrados (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    dados TEXT NOT NULL,
+    encerrado_em INTEGER NOT NULL
+  );`,
   // Realyz Ascensão (jogo de história): personagem, itens e mercado. a_venda = preço em ouro do jogo (0 = na bolsa).
   // O ouro é só do jogo: não compra nem vira dinheiro de verdade.
   `CREATE TABLE IF NOT EXISTS rpg_personagens (

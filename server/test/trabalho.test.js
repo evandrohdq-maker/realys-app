@@ -55,3 +55,37 @@ test('live é livre, mas presente só para criador com CNPJ; receita só para sa
   token = anaToken;
   assert.equal((await api('POST', '/documentos', { tipo: 'receita', hash: 'a'.repeat(32) })).data.code, 'sem_cnpj', 'FALHOU: receita sem perfil de saúde');
 });
+
+test('trocar de profissão e encerrar o perfil de prestador (a nota volta se a pessoa voltar)', async () => {
+  const entrar = async (login) => { token = null; const d = (await api('POST', '/auth/login', { login, password: 'senha1234' })).data; token = d.accessToken; return d.user.id; };
+  const ana = await entrar('anatrab');
+  const mecanico = { service: 'mecanico', functions: ['Troca de óleo'], price: 100, priceUnit: 'serviço' };
+  app.db.prepare('UPDATE providers SET available = 1, auto_horario = 1, rating = 4, rating_count = 2 WHERE user_id = ?').run(ana);
+  const chamado = (st) => app.db.prepare("INSERT INTO service_calls (id, client_id, provider_id, service, status, created_at, updated_at) VALUES ('ch-t', ?, ?, 'eletricista', ?, 1, 1) ON CONFLICT(id) DO UPDATE SET status = excluded.status").run('realys', ana, st);
+  chamado('Aceito');
+  assert.equal((await api('PUT', '/providers/me', mecanico)).data.code, 'servico_aberto', 'FALHOU: trocou de profissão com serviço em aberto');
+  assert.equal((await api('DELETE', '/me/trabalho/prestador')).data.code, 'servico_aberto', 'FALHOU: encerrou com serviço em aberto');
+  chamado('Concluído');
+  const m = await api('PUT', '/providers/me', mecanico);
+  assert.equal(m.data.service, 'mecanico');
+  assert.equal(m.data.available, false, 'trocou: fica indisponível até ligar de novo');
+  assert.equal(m.data.rating, 4, 'a nota continua na troca');
+
+  const fim = await api('DELETE', '/me/trabalho/prestador');
+  assert.equal(fim.data.find((p) => p.tipo === 'prestador').status, 'encerrado');
+  assert.equal((await api('GET', `/providers/${ana}`)).status, 404, 'FALHOU: encerrado continua aparecendo');
+  const eu = (await api('GET', '/me')).data.user;
+  assert.ok(!eu.trabalho.includes('prestador') && !(eu.roles || []).includes('prestador'));
+  assert.equal((await api('PUT', '/providers/me', mecanico)).data.code, 'sem_cnpj');
+  // Cliente avalia um serviço feito antes de a Ana encerrar.
+  const beto = await entrar('betofa');
+  app.db.prepare("UPDATE service_calls SET client_id = ? WHERE id = 'ch-t'").run(beto);
+  assert.equal((await api('POST', '/ratings', { targetKind: 'call', targetId: 'ch-t', stars: 1 })).status, 201);
+
+  await entrar('anatrab');
+  assert.equal((await api('POST', '/me/trabalho', { tipo: 'prestador', cnpj: '11.222.333/0001-81', nome: 'Ana Mecânica' })).status, 201);
+  const volta = await api('PUT', '/providers/me', mecanico);
+  assert.equal(volta.data.rating, 3, 'voltou com a nota de antes');
+  assert.equal(volta.data.ratingCount, 3);
+  assert.ok((await api('GET', '/me')).data.user.roles.includes('prestador'));
+});

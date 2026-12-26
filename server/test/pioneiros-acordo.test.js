@@ -121,3 +121,24 @@ test('entregador marca motoboy ou motorista no começo do termo', async () => {
   assert.equal((await api('POST', '/pioneiros/meu/area', { who: 'moto', body: { area: 'food' } })).status, 400);
   assert.equal((await api('POST', '/pioneiros/meu/area', { who: 'emp', body: { area: 'motoboy' } })).status, 400);
 });
+
+test('recusar o termo de pioneiro: libera a vaga, não pede mais e dá para voltar pelo link', async () => {
+  const e = await ok('motorista se cadastrar', 'POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Recusa Teste', doc: '111.444.777-35', username: 'recusateste', email: 'recusa@teste.com', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: TERMO_ADESAO_VERSAO } });
+  keep('rec', e);
+  const semVaga = await api('POST', '/pioneiros/meu/recusar', { who: 'rec' });
+  assert.equal(semVaga.status, 404);
+  await ok('entrar como motorista', 'POST', '/pioneiros/entrar', { who: 'rec', body: { area: 'motorista' } });
+  const link = await ok('gerar link', 'POST', '/pioneiros/meu/link-titular', { who: 'rec', body: {} });
+  let s = await ok('recusar', 'POST', '/pioneiros/meu/recusar', { who: 'rec' });
+  assert.equal(s.pioneiro.status, 'desistiu');
+  assert.equal(s.assinado, null);
+  assert.ok((await api('POST', '/auth/titular', { body: { token: link.url.split('titular=')[1] } })).status >= 400, 'o link do titular deixa de valer');
+  bio(S.rec.id, 'em_analise');
+  assert.equal((await api('POST', '/pioneiros/meu/assinar', { who: 'rec', body: {} })).status, 409, 'recusado não assina');
+  s = await ok('voltar pelo link, em outra área', 'POST', '/pioneiros/entrar', { who: 'rec', body: { area: 'motoboy' } });
+  assert.equal(s.pioneiro.status, 'contato');
+  assert.equal(s.pioneiro.area, 'motoboy');
+  s = await ok('assinar', 'POST', '/pioneiros/meu/assinar', { who: 'rec', body: {} });
+  assert.ok(s.assinado);
+  assert.equal((await api('POST', '/pioneiros/meu/recusar', { who: 'rec' })).status, 409, 'assinado não se recusa');
+});

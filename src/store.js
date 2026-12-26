@@ -1288,7 +1288,8 @@ function baseReducer(state, a) {
     case 'SET_USER_ROLES':
       // Administrador/analista nunca perdem os perfis de teste (empresa, prestador, fornecedor).
       if (state.user && ehAdminOuAnalista(state.user.roles)) return state;
-      return state.user ? { ...state, user: { ...state.user, roles: a.roles, ...(a.trabalho ? { trabalho: a.trabalho } : null) } } : state;
+      // Encerrou o perfil que estava aberto (ex.: prestador): volta para o primeiro perfil da conta.
+      return state.user ? { ...state, activeRole: a.roles.includes(state.activeRole) ? state.activeRole : a.roles[0], user: { ...state.user, roles: a.roles, ...(a.trabalho ? { trabalho: a.trabalho } : null) } } : state;
     case 'SET_ID_VERIFIED':
       return state.user ? { ...state, user: { ...state.user, idVerified: !!a.on } } : state;
     case 'SET_VERIFIED':

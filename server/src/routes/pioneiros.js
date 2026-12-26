@@ -205,7 +205,9 @@ export default function pioneirosRoutes(r, { db, cfg, limitLogin, wallet, biomet
     const u = souEu(user);
     const b = body || {};
     const ja = doUsuario(u);
-    if (ja) return situacao(ja);
+    // Tinha recusado o termo e abriu o link de novo: a vaga reabre (se ainda houver).
+    const voltando = ja && ja.status === 'desistiu' && !ja.acordo_em;
+    if (ja && !voltando) return situacao(ja);
     const area = oneOf(b.area, 'a área', AREAS_PIONEIRO.map((a) => a.id));
     const a = contar().find((x) => x.id === area);
     if (a.restantes <= 0) fail(409, `As ${a.meta} vagas de "${a.label}" já foram preenchidas.`, 'vagas');
@@ -213,6 +215,11 @@ export default function pioneirosRoutes(r, { db, cfg, limitLogin, wallet, biomet
     if (AREA[area].grupo === 'empresa' && !cnpj) fail(400, 'Para ser pioneiro nessa área, a conta precisa ser de empresa (CNPJ). MEI também vale.', 'sem_cnpj');
     const titularWhats = soNumeros(b.titularWhatsapp) || null;
     const t = now();
+    if (voltando) {
+      db.prepare("UPDATE pioneiros SET area = ?, cnpj = ?, status = 'contato', encerrado_em = NULL, aceite_em = ?, aceite_texto = ?, updated_at = ? WHERE id = ?")
+        .run(area, AREA[area].grupo === 'empresa' ? cnpj : ja.cnpj, t, AVISO_PIONEIRO, t, ja.id);
+      return situacao(db.prepare('SELECT * FROM pioneiros WHERE id = ?').get(ja.id));
+    }
     const id = newId('fd');
     db.prepare('INSERT INTO pioneiros (id, area, nome, responsavel, cnpj, whatsapp, email, vendedor, status, user_id, titular_whatsapp, aceite_em, aceite_texto, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(id, area, u.name, u.titular_nome || u.name, AREA[area].grupo === 'empresa' ? cnpj : null, titularWhats || soNumeros(u.phone) || '', u.email || null, String(b.vendedor || '').trim().slice(0, 60) || null, 'contato', u.id, titularWhats, t, AVISO_PIONEIRO, t, t);
@@ -240,6 +247,21 @@ export default function pioneirosRoutes(r, { db, cfg, limitLogin, wallet, biomet
     return situacao(db.prepare('SELECT * FROM pioneiros WHERE id = ?').get(p.id));
   });
 
+  // Recusar o termo (antes de assinar): a vaga volta para outra pessoa, sem custo, e o app não pede mais.
+  // Quem já assinou sai por /pioneiros/meu/encerrar.
+  r.post('/pioneiros/meu/recusar', ({ user }) => {
+    const p = doUsuario(souEu(user));
+    if (!p) fail(404, 'Esta conta não tem vaga de pioneiro.');
+    if (p.acordo_em) fail(409, 'O termo já foi assinado.');
+    const t = now();
+    tx(db, () => {
+      db.prepare("UPDATE pioneiros SET status = 'desistiu', updated_at = ? WHERE id = ?").run(t, p.id);
+      // O link que foi para o titular deixa de valer.
+      db.prepare('UPDATE links_titular SET expira_em = ? WHERE user_id = ? AND usado_em IS NULL AND expira_em > ?').run(t, user.id, t);
+    });
+    return situacao(db.prepare('SELECT * FROM pioneiros WHERE id = ?').get(p.id));
+  });
+
   // Assinar o acordo com o rosto. Rosto já aprovado: confere de novo agora (verificação "contrato").
   // Rosto acabou de ser enviado (em análise): a assinatura fica registrada com o envio do cadastro.
   r.post('/pioneiros/meu/assinar', ({ body, user }) => {
@@ -247,6 +269,7 @@ export default function pioneirosRoutes(r, { db, cfg, limitLogin, wallet, biomet
     const p = doUsuario(u);
     if (!p) fail(404, 'Esta conta não tem vaga de pioneiro.');
     if (p.acordo_em) return situacao(p);
+    if (p.status === 'desistiu') fail(409, 'Este termo foi recusado. Para voltar, abra de novo o link de Pioneiro.', 'recusado');
     const bio = biometria ? biometria.status(u.id).status : 'aprovado';
     let metodo;
     if (bio === 'aprovado') {
@@ -286,6 +309,7 @@ export default function pioneirosRoutes(r, { db, cfg, limitLogin, wallet, biomet
     const p = doUsuario(u);
     if (!p) fail(404, 'Esta conta não tem vaga de pioneiro.');
     if (p.acordo_em) fail(409, 'O acordo já foi assinado.');
+    if (p.status === 'desistiu') fail(409, 'Este termo foi recusado. Para voltar, abra de novo o link de Pioneiro.', 'recusado');
     const b = body || {};
     const whats = soNumeros(b.whatsapp || p.titular_whatsapp);
     const email = String(b.email || '').trim().slice(0, 160);

@@ -35,6 +35,7 @@ import ConfirmarEmail from '../components/ConfirmarEmail';
 import DuasEtapas from '../components/DuasEtapas';
 import ExcluirConta from '../components/ExcluirConta';
 import PerfilTrabalho from '../components/PerfilTrabalho';
+import { PioneiroPendente } from '../components/AcordoPioneiro';
 import DemoScreen from './DemoScreen';
 import { ProfileEditor, PrivacyPanel, StudioPanel, FutureIcon, audienceLabel, coverTone } from '../components/ProfileStudio';
 import { ShowsPanel } from '../components/ArtistShowEditor';
@@ -299,7 +300,8 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
       <UnverifiedBanner />
       <ConfirmarEmail />
       <DuasEtapas />
-      <PerfilTrabalho />
+      <PerfilTrabalho navigate={navigate} />
+      <PioneiroPendente />
       {work ? (
         <WorkHead role={state.activeRole} navigate={navigate} />
       ) : (

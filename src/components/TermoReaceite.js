@@ -10,7 +10,7 @@ import { needsAccept, saveAccepted } from '../termsAccept';
 import Brilho from './Brilho';
 
 export default function TermoReaceite() {
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const insets = useSafeAreaInsets();
   const uid = state.user && state.user.id;
   const [show, setShow] = useState(false);
@@ -40,11 +40,15 @@ export default function TermoReaceite() {
           ))}
         </ScrollView>
         <TouchableOpacity
-          style={[st.btn, { marginBottom: 14 + insets.bottom }]}
+          style={st.btn}
           onPress={() => saveAccepted(uid).then(() => setShow(false))}
           accessibilityLabel="Li e aceito o termo"
         ><Brilho radius={14} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={st.btnText}>Li e aceito</Text>
+        </TouchableOpacity>
+        {/* Não quer aceitar agora: sai da conta, sem ficar preso nesta tela. */}
+        <TouchableOpacity style={{ paddingVertical: 13, alignItems: 'center', marginBottom: 6 + insets.bottom }} onPress={() => (setShow(false), dispatch({ type: 'LOGOUT' }))} accessibilityLabel="Não aceito agora: sair da conta">
+          <Text style={{ color: colors.muted, fontWeight: '700', fontSize: 14 }}>Não aceito agora, sair da conta</Text>
         </TouchableOpacity>
       </View>
     </Modal>
