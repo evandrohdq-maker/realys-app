@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Realyz Jogos</title>
+<meta name="claude:search" content="Quatro mini jogos em português para celular, no estilo painel futurista com néon azul e dourado: encaixar blocos em um tabuleiro 8x8, defender uma fortaleza com torres, corrida com pulos sobre prédios e carros, e um herói que se balança pela cidade com um cabo de luz. A pessoa escolhe um jogo, joga com o dedo e guarda o recorde.">
+<style>
+:root{color-scheme:dark;--fundo:#0A2036;--painel:#0E2C49;--ciano:#35E0FF;--ouro:#FFC93C;--tinta:#EAF9FF;--fraco:#A5CBE0;--perigo:#FF5468}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:500 16px/1.45 Saira,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+h1,h2,.num{font-family:"Saira Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}
+[hidden]{display:none!important}
+.b{position:relative;isolation:isolate;min-height:50px;padding:10px 22px;font:700 20px/1.1 "Saira Condensed",Impact,sans-serif;color:#fff;filter:drop-shadow(0 0 7px var(--c,#35E0FF)99);--c:#35E0FF;--d:#0B4F6B}
+.b::before,.b::after{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.b::before{background:var(--c)}.b::after{inset:2px;background:linear-gradient(#ffffff55,#ffffff00 28%),radial-gradient(closest-side,var(--d),#0A2A40)}
+.b.ouro{--c:#FFC93C;--d:#8A5F00}.b:active{transform:scale(.96)}.b:disabled{opacity:.45;filter:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#casa{position:absolute;inset:0;overflow-y:auto;background:radial-gradient(120% 60% at 50% 0,#175A86,#0A2036 70%)}
+#casa .dentro{max-width:920px;margin:auto;padding:18px 16px 36px}
+#casa header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+#casa h1{font-size:40px}
+.lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.jogo{position:relative;display:block;width:100%;text-align:left;filter:drop-shadow(0 0 9px #35E0FF66)}
+.jogo>div{clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);background:var(--ciano);padding:2px}
+.jogo>div>div{clip-path:polygon(17px 0,100% 0,100% calc(100% - 17px),calc(100% - 17px) 100%,0 100%,0 17px);background:var(--painel)}
+.jogo canvas{display:block;width:100%;aspect-ratio:2/1}
+.jogo .t{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 20px 14px 16px}
+.jogo h2{font-size:25px}.jogo p{margin:2px 0 0;font-size:14px;line-height:1.35;color:var(--fraco)}
+.jogo .rec{flex:none;text-align:right;font-size:13px;color:var(--fraco)}.jogo .rec b{display:block;font:800 24px/1 "Saira Condensed",Impact,sans-serif;color:var(--ouro)}
+.ic{width:44px;height:44px;display:grid;place-items:center}.ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<main id="casa"><div class="dentro">
+<header><h1>Realyz Jogos</h1><button class="ic som" aria-label="Ligar ou desligar o som"></button></header>
+<div class="lista" id="lista"></div>
+</div></main>
+<style>
+#mesa{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--fundo)}
+#topo{flex:none;height:56px;display:flex;align-items:center;gap:6px;padding:0 6px;background:#0C2A46;border-bottom:2px solid #35E0FF88;z-index:2}
+#dados{flex:1;display:flex;justify-content:space-evenly;align-items:center}
+#dados div{font-size:13px;line-height:1.1;color:var(--fraco);text-align:center}
+#dados .num{display:block;font-size:24px;color:#fff}#dados .o{color:var(--ouro)}#dados .v{color:#FF8794}
+#area{flex:1;position:relative;overflow:hidden;touch-action:none}
+#tela{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#dica{position:absolute;left:12px;right:12px;top:14px;text-align:center;pointer-events:none;font-size:16px;font-weight:600;text-shadow:0 1px 6px #001}
+#acao{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}#acao .b{pointer-events:auto}
+#pe{flex:none;background:#0C2A46;border-top:2px solid #35E0FF88;padding:8px 8px 10px}
+#pe .torres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:560px;margin:auto}
+#pe .to{border:2px solid #35E0FF55;background:#103757;padding:2px 2px 6px;text-align:center;font-size:13px;line-height:1.15;border-radius:4px}
+#pe .to canvas{width:46px;height:46px;display:block;margin:auto}#pe .to b{display:block;color:var(--ouro);font:800 18px/1.1 "Saira Condensed",Impact,sans-serif}
+#pe .to[aria-pressed=true]{border-color:var(--ouro);background:#4A3A10}#pe .to.caro{opacity:.5}
+#pe .info{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:90px;max-width:560px;margin:auto}
+#pe .info h2{font-size:22px}#pe .info p{margin:2px 0 0;font-size:14px;color:var(--fraco)}#pe .info .bs{display:flex;gap:8px;flex:none}
+#pe .info .b{padding:8px 12px;font-size:17px}
+#fim{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:radial-gradient(circle,#0B3A5ce8,#071A2Df2);text-align:center;padding:16px}
+#fim .roda{position:relative;width:min(320px,82vw);aspect-ratio:1;display:grid;place-items:center;margin:auto}
+#fim svg.an{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#fim .g1{transform-origin:100px 100px;animation:gira 14s linear infinite}#fim .g2{transform-origin:100px 100px;animation:gira 9s linear infinite reverse}
+@keyframes gira{to{transform:rotate(360deg)}}
+#fim h2{position:relative;font-size:min(74px,19vw);background:linear-gradient(#fff,#A8F0FF 55%,#3CC4F0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #35E0FF)}
+#fim .est{display:flex;justify-content:center;gap:12px;margin-bottom:-26px;position:relative;z-index:1}
+#fim .est svg{width:58px;height:58px}#fim .est svg:nth-child(2){margin-top:-24px;width:66px;height:66px}
+#fim .pts{font-size:46px;color:var(--ouro);margin-top:-8px}#fim p{margin:4px 0 18px;color:var(--fraco)}
+#fim .bs{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+</style>
+<section id="mesa" hidden>
+<div id="topo"><button class="ic" id="voltar" aria-label="Voltar aos jogos"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="dados"></div><button class="ic" id="pausa" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button><button class="ic som" aria-label="Ligar ou desligar o som"></button></div>
+<div id="area"><canvas id="tela"></canvas><div id="dica" role="status"></div><div id="acao"></div></div>
+<div id="pe" hidden></div>
+<div id="fim" hidden></div>
+</section>
+<script>
+"use strict";
+// ───────── Base comum ─────────
+const $=i=>document.getElementById(i),R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v,PI2=Math.PI*2;
+const guarda={ler(k,d){try{const v=localStorage.getItem('rzj_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},por(k,v){try{localStorage.setItem('rzj_'+k,JSON.stringify(v))}catch(e){}}};
+let mudo=guarda.ler('mudo',false),ac=null;
+function acordaSom(){if(mudo)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function tom(f,d=.12,tp='square',v=.05,f2=0,at=0){if(mudo||!ac||ac.state!=='running')return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=tp;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+let bufR=null;function ruido(d=.25,v=.12,fq=900){if(mudo||!ac||ac.state!=='running')return;if(!bufR){bufR=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const c=bufR.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=R()*2-1}const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=bufR;f.type='lowpass';f.frequency.setValueAtTime(fq,t);f.frequency.exponentialRampToValueAtTime(80,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+d)}
+const som={moeda(){tom(988,.07,'square',.035);tom(1319,.14,'square',.035,0,.06)},pulo(){tom(300,.16,'triangle',.09,620)},bate(){ruido(.3,.2,1200);tom(140,.25,'sawtooth',.06,50)},poe(){tom(220,.07,'triangle',.12,330)},linha(n){for(let i=0;i<3+n;i++)tom(440*Math.pow(1.122,[0,4,7,12,16,19,24][i%7]),.16,'triangle',.09,0,i*.055)},erro(){tom(180,.14,'square',.04,120)},tiro(){tom(720,.05,'square',.014,300)},canhao(){ruido(.2,.09,700)},raio(){tom(1500,.09,'sawtooth',.018,300)},cabo(){tom(500,.12,'sine',.08,1100)},vence(){[523,659,784,1047].forEach((f,i)=>tom(f,.25,'triangle',.1,0,i*.13))},perde(){[392,330,262,196].forEach((f,i)=>tom(f,.28,'triangle',.1,0,i*.16))}};
+const treme=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const icSom=()=>document.querySelectorAll('.som').forEach(b=>{b.innerHTML='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 10v4h3l5 4V6L7 10z"/>'+(mudo?'<path d="M16 9l5 6M21 9l-5 6"/>':'<path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/>')+'</svg>';b.onclick=()=>{mudo=!mudo;guarda.por('mudo',mudo);icSom();acordaSom()}});
+addEventListener('pointerdown',acordaSom,true);
+const reduz=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// desenho
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function poli(c,p){c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath()}
+function bola(c,x,y,r,cor){c.beginPath();c.arc(x,y,r,0,PI2);c.fillStyle=cor;c.fill()}
+function luz(c,x,y,r,cor){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,cor);g.addColorStop(1,cor.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+function folha(w,h,f){const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));f(c.getContext('2d'),c.width,c.height);return c}
+function texto(c,t,x,y,s,cor,al='center'){c.font=`800 ${s}px "Saira Condensed",Impact,sans-serif`;c.textAlign=al;c.lineWidth=s*.16;c.strokeStyle='#06182Acc';c.lineJoin='round';c.strokeText(t,x,y);c.fillStyle=cor;c.fillText(t,x,y)}
+function moeda(c,x,y,r,t){const k=Math.abs(Math.cos(t*4+x*.02));c.save();c.translate(x,y);c.scale(.25+.75*k,1);bola(c,0,0,r,'#B87400');bola(c,0,-.6,r*.9,'#FFD34D');bola(c,0,-.6,r*.6,'#F2A900');c.fillStyle='#FFF3B8';c.fillRect(-r*.14,-r*.45,r*.28,r*.8);c.restore()}
+class Faiscas{constructor(){this.a=[];this.tx=[]}
+ solta(x,y,n,cor,f=160,g=0){for(let i=0;i<n&&this.a.length<260;i++){const a=R()*PI2,v=f*(.3+R()*.8);this.a.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.35+R()*.35,m:.7,cor,g,r:1.5+R()*2.5})}}
+ diz(x,y,t,cor='#fff',s=20){this.tx.push({x,y,t,cor,s,v:1})}
+ anda(d){for(const p of this.a){p.t-=d;p.x+=p.vx*d;p.y+=p.vy*d;p.vy+=p.g*d;p.vx*=.98}this.a=this.a.filter(p=>p.t>0);for(const t of this.tx){t.v-=d;t.y-=34*d}this.tx=this.tx.filter(t=>t.v>0)}
+ pinta(c){for(const p of this.a){c.globalAlpha=clamp(p.t/p.m*1.6,0,1);c.fillStyle=p.cor;c.fillRect(p.x-p.r/2,p.y-p.r/2,p.r,p.r)}for(const t of this.tx){c.globalAlpha=clamp(t.v*2.2,0,1);texto(c,t.t,t.x,t.y,t.s,t.cor)}c.globalAlpha=1}}
+// ───────── Controle da tela ─────────
+const tela=$('tela'),cx=tela.getContext('2d');let W=0,H=0,DPR=1,atual=null,parado=false,ult=0;
+const JOGOS={};
+// Dentro do Realyz: a tela abre direto num jogo (window.JOGO no celular, #app-nome no site) e avisa o app.
+const DIRETO=window.JOGO||(location.hash.startsWith('#app-')?location.hash.slice(5):''),avisa=m=>{try{window.ReactNativeWebView?window.ReactNativeWebView.postMessage('rzjogo:'+m):DIRETO&&parent!==window&&parent.postMessage('rzjogo:'+m,location.origin)}catch(e){}};
+function mede(){const r=$('area').getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;DPR=Math.min(devicePixelRatio||1,2);tela.width=Math.round(W*DPR);tela.height=Math.round(H*DPR);atual&&atual.mede()}
+new ResizeObserver(mede).observe($('area'));
+let dadosHTML='';function dados(l){const h=l.map(([n,v,c])=>`<div>${n}<span class="num ${c||''}">${v}</span></div>`).join('');if(h!==dadosHTML)$('dados').innerHTML=dadosHTML=h}
+let dt0=0;function dica(t,s=3.2){$('dica').textContent=t;dt0=s}
+function abre(k,novo){acordaSom();atual=JOGOS[k];$('casa').hidden=true;$('mesa').hidden=false;$('fim').hidden=true;$('acao').innerHTML='';$('pe').hidden=true;$('pe').innerHTML='';dica('');parado=false;atual.reviveu=false;mede();atual.comeca(novo);atual.mede();ult=0}
+function sai(){if(atual&&atual.sai)atual.sai();if(DIRETO){parado=true;avisa('sair');return}atual=null;$('mesa').hidden=true;$('casa').hidden=false;vitrine()}
+$('voltar').onclick=sai;
+const estrela=on=>`<svg viewBox="0 0 48 48"><path d="M24 3l6 14 15 1.300-11.500 10 3.600 15L24 35.200 10.900 43.300l3.600-15L3 18.300 18 17z" fill="${on?'#FFC93C':'#14507A'}" stroke="${on?'#FFF1B5':'#35E0FF'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const aneis=`<svg class="an" viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="92" fill="#0E4A73aa" stroke="#2FA9DD" stroke-width="1"/><g class="g1" stroke="#1E86C4"><circle cx="100" cy="100" r="84" stroke-width="11" stroke-dasharray="58 14 20 14 90 22"/><circle cx="100" cy="100" r="96" stroke-width="2" stroke-dasharray="4 7"/></g><g class="g2"><circle cx="100" cy="100" r="70" stroke="#B9F4FF" stroke-width="4" stroke-dasharray="34 12 10 9 50 30"/><circle cx="100" cy="100" r="62" stroke="#35E0FF" stroke-width="1.500"/></g></svg>`;
+function painel(tit,meio,bs,est){$('fim').innerHTML=`<div>${est==null?'':`<div class="est">${[1,2,3].map(i=>estrela(est>=i)).join('')}</div>`}<div class="roda">${aneis}<h2>${tit}</h2></div>${meio}<div class="bs">${bs.map((b,i)=>`<button class="b ${b[2]||''}" data-i="${i}">${b[0]}</button>`).join('')}</div></div>`;$('fim').querySelectorAll('.bs .b').forEach(e=>e.onclick=()=>{$('fim').hidden=true;bs[e.dataset.i][1]()});$('fim').hidden=false}
+$('pausa').onclick=()=>pausar();
+function pausar(){if(!atual||!$('fim').hidden)return;parado=true;painel('PAUSA','<p>O jogo está esperando por você.</p>',[['Continuar',()=>{parado=false;ult=0},'ouro'],['Recomeçar',()=>abre(atual.k,true)],['Sair',sai]])}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&atual&&atual.vivo)pausar()});
+// fim de partida: pontos, recorde, estrelas e a chance de reviver uma vez
+function acabou(venceu,pts,est,frase){const k=atual.k,rec=guarda.ler('rec_'+k,0),novo=pts>rec;if(novo){guarda.por('rec_'+k,pts);avisa('rec:'+k+':'+pts)}venceu?som.vence():som.perde();treme(120);
+ const bs=[];if(!venceu&&!atual.reviveu)bs.push(['Reviver',()=>{atual.reviveu=true;atual.revive();ult=0},'ouro']);if(venceu&&atual.segue)bs.push(['Continuar',()=>{atual.segue();ult=0},'ouro']);bs.push(['Jogar de novo',()=>abre(k,true)],['Sair',sai]);
+ painel(venceu?'VITÓRIA':'DERROTA',`<div class="num pts">${pts}</div><p>${frase}<br>${novo&&pts?'Novo recorde seu!':'Seu recorde: '+rec}</p>`,bs,est)}
+function quadro(t){requestAnimationFrame(quadro);if(!atual)return;const d=ult?Math.min((t-ult)/1000,.05):0;ult=t;if(dt0>0&&!parado&&(dt0-=d)<=0)$('dica').textContent='';if($('fim').hidden&&!parado)atual.anda(d);cx.setTransform(DPR,0,0,DPR,0,0);atual.pinta(cx,t/1000)}
+const pos=e=>{const r=tela.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+tela.addEventListener('pointerdown',e=>{if(!atual||!$('fim').hidden)return;try{tela.setPointerCapture(e.pointerId)}catch(_){}atual.baixa(...pos(e),e)});
+tela.addEventListener('pointermove',e=>atual&&atual.move&&atual.move(...pos(e),e));
+for(const n of['pointerup','pointercancel'])tela.addEventListener(n,e=>atual&&atual.solta&&atual.solta(...pos(e),n==='pointercancel'));
+addEventListener('keydown',e=>{if(atual&&$('fim').hidden&&atual.tecla&&['Space','ArrowUp','ArrowDown'].includes(e.code)&&!e.repeat){e.preventDefault();atual.tecla(e.code,true)}});
+addEventListener('keyup',e=>{if(atual&&atual.tecla)atual.tecla(e.code,false)});
+</script>

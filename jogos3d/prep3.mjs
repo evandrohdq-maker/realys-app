@@ -1,0 +1,5 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {prune,dedup,textureCompress,quantize,mergeDocuments,weld} from '@gltf-transform/functions';import sharp from 'sharp';
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),C='m/KayKit-City-Builder-Bits-1.0/addons/kaykit_city_builder_bits/Assets/gltf/';let b=null;
+for(const l of['car_hatchback','car_police','car_sedan','car_stationwagon','car_taxi']){const d=await io.read(C+l+'.gltf');const s=d.getRoot().listScenes()[0];const g=d.createNode('CARRO_'+l);for(const c of s.listChildren()){s.removeChild(c);g.addChild(c)}s.addChild(g);if(!b)b=d;else mergeDocuments(b,d)}
+const r=b.getRoot(),sc=r.listScenes();for(const s of sc.slice(1)){for(const c of s.listChildren())sc[0].addChild(c);s.dispose()}r.setDefaultScene(sc[0]);const bf=r.listBuffers();for(const a of r.listAccessors())a.setBuffer(bf[0]);bf.slice(1).forEach(x=>x.dispose());
+await b.transform(dedup(),prune(),weld(),textureCompress({encoder:sharp,targetFormat:'webp',resize:[256,256],quality:85}),quantize());await io.write('mod/carros.glb',b);

@@ -1,0 +1,7 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {prune,dedup,textureCompress,quantize,joinPrimitives,weld} from '@gltf-transform/functions';import sharp from 'sharp';import fs from 'fs';
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);const d=await io.readBinary(new Uint8Array(fs.readFileSync('m/vrm-samples/vroid/beta/Sakurada_Fumiriya.vrm')));const r=d.getRoot();
+for(const n of r.listNodes()){const m=n.getMesh();if(!m)continue;const g=new Map;for(const p of m.listPrimitives()){for(const t of p.listTargets())p.removeTarget(t);for(const s of p.listSemantics())if(/TANGENT|TEXCOORD_1|COLOR/.test(s))p.setAttribute(s,null);const k=p.getMaterial().getName();if(/AccessoryNeck|EyeExtra/.test(k)){m.removePrimitive(p);continue}(g.get(k)||g.set(k,[]).get(k)).push(p)}
+ for(const[k,l]of g)if(l.length>1){for(const p of l)m.removePrimitive(p);m.addPrimitive(joinPrimitives(l))}}
+for(const m of r.listMaterials()){m.setExtension('KHR_materials_unlit',null);m.setEmissiveTexture(null).setOcclusionTexture(null).setMetallicRoughnessTexture(null);if(/Face|Eye/.test(m.getName()))m.setNormalTexture(null)}
+r.listAnimations().forEach(a=>a.dispose());
+await d.transform(prune({keepLeaves:true,keepAttributes:true}),dedup(),weld(),prune({keepLeaves:true,keepAttributes:true}),textureCompress({encoder:sharp,targetFormat:'webp',resize:[1024,1024],quality:82}),quantize({quantizeWeight:8}));await io.write('mod/corpo.glb',d);

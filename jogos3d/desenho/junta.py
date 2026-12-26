@@ -1,0 +1,1 @@
+a=open('p1.html').read();a=a.replace('<style>\n:root','<style>\n'+open('fontes.css').read()+':root',1);open('index.html','w').write(a+open('p2.html').read()+open('p3.html').read())

@@ -1,5 +1,6 @@
 // Realyz Jogos: os mini jogos da aba Play › Jogos e o cartão "Jogo do dia" do Início.
-// Os jogos são uma página só (public/jogos.html): no site ela abre numa moldura e no celular vem
+// Os jogos de desenho ficam numa página (public/jogos.html) e a Corrida em 3D em outra
+// (public/corrida.html, feita na pasta jogos3d): no site ela abre numa moldura e no celular vem
 // guardada no app, então dá para jogar sem internet. O recorde fica no aparelho.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Image, Modal, Platform } from 'react-native';
@@ -10,6 +11,7 @@ import { Text } from '../responsive';
 import { colors } from '../theme';
 import Brilho from './Brilho';
 import PAGINA from '../jogos/pagina';
+import CORRIDA from '../jogos/corrida';
 
 let WebView = null;
 if (Platform.OS !== 'web') {
@@ -20,7 +22,7 @@ if (Platform.OS !== 'web') {
 
 export const JOGOS = [
   { k: 'guardiao', nome: 'Realyz Guardião', txt: 'Balance pela cidade no cabo de luz, derrube os vilões e salve as pessoas.', img: require('../../assets/jogos/guardiao.jpg') },
-  { k: 'corrida', nome: 'Realyz Corrida', txt: 'Corra pelos prédios e por cima dos carros, pegue moedas e fuja dos espinhos.', img: require('../../assets/jogos/corrida.jpg') },
+  { k: 'corrida', nome: 'Realyz Corrida', d3: true, txt: 'Escolha o herói e corra em 3D pela cidade: salte carros e telhados, junte moedas e fuja dos espinhos.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
   { k: 'forte', nome: 'Realyz Fortaleza', txt: 'Monte torres no caminho e não deixe o inimigo chegar ao castelo.', img: require('../../assets/jogos/forte.jpg') },
 ];
@@ -28,7 +30,7 @@ export const JOGOS = [
 export const jogoDoDia = (d = new Date()) => JOGOS[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % JOGOS.length];
 
 // Recordes: a página avisa e a lista mostra.
-const CHAVE = 'realyz_jogos_recordes';
+const CHAVE = 'realyz_jogos_recordes_2';
 let recordes = {};
 const ouvintes = new Set();
 AsyncStorage.getItem(CHAVE).then((v) => {
@@ -54,9 +56,18 @@ function useRecordes() {
 function JogoAberto({ jogo, onClose }) {
   const insets = useSafeAreaInsets();
   const frame = useRef(null);
+  // Corrida 3D no celular: se a página guardada não abrir em 20 s, usa a do site.
+  const [doSite, setDoSite] = useState(false);
+  const pronto = useRef(false);
+  useEffect(() => {
+    if (Platform.OS === 'web' || !jogo.d3) return undefined;
+    const t = setTimeout(() => !pronto.current && setDoSite(true), 20000);
+    return () => clearTimeout(t);
+  }, []);
   const recebe = (m) => {
     const p = String(m || '').split(':');
     if (p[0] !== 'rzjogo') return;
+    if (p[1] === 'pronto') pronto.current = true;
     if (p[1] === 'sair') onClose();
     if (p[1] === 'rec') guardarRecorde(p[2], Number(p[3]) || 0);
   };
@@ -69,10 +80,10 @@ function JogoAberto({ jogo, onClose }) {
   return (
     <View style={[styles.tela, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {Platform.OS === 'web' ? (
-        React.createElement('iframe', { ref: frame, src: `/jogos.html#app-${jogo.k}`, title: jogo.nome, allow: 'autoplay', style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
+        React.createElement('iframe', { ref: frame, src: `/${jogo.d3 ? 'corrida' : 'jogos'}.html#app-${jogo.k}`, title: jogo.nome, allow: 'autoplay', style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
       ) : WebView && PAGINA ? (
         <WebView
-          source={{ html: PAGINA.replace('<head>', `<head><script>window.JOGO='${jogo.k}'</script>`), baseUrl: 'https://realyz.com.br/' }}
+          source={doSite ? { uri: 'https://realyz.com.br/corrida.html#app-corrida' } : { html: (jogo.d3 ? CORRIDA : PAGINA).replace('<head>', `<head><script>window.JOGO='${jogo.k}'</script>`), baseUrl: 'https://realyz.com.br/' }}
           originWhitelist={['https://realyz.com.br', 'about:blank']}
           style={{ flex: 1, backgroundColor: '#0A2036' }}
           javaScriptEnabled
@@ -118,6 +129,7 @@ export function JogosTab() {
         {[dia, ...JOGOS.filter((j) => j.k !== dia.k)].map((j) => (
           <TouchableOpacity key={j.k} style={styles.card} activeOpacity={0.9} onPress={() => setAberto(j)} accessibilityLabel={`Abrir ${j.nome}`}>
             <View style={styles.capa}><Image source={j.img} style={styles.img} resizeMode="cover" /></View>
+            {j.d3 ? <View style={styles.selo3d}><Text style={styles.seloTxt}>3D</Text></View> : null}
             {j.k === dia.k ? <View style={styles.selo}><Text style={styles.seloTxt}>Jogo do dia</Text></View> : null}
             <View style={styles.corpo}>
               <Text style={styles.nome}>{j.nome}</Text>
@@ -165,6 +177,7 @@ const styles = StyleSheet.create({
   capa: { width: '100%', aspectRatio: 2 },
   img: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   selo: { position: 'absolute', top: 10, left: 10, backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4 },
+  selo3d: { position: 'absolute', top: 10, right: 10, backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4 },
   seloTxt: { fontSize: 12, fontWeight: '700', color: colors.accent },
   corpo: { padding: 13 },
   nome: { fontSize: 17, fontWeight: '800', color: colors.text },
