@@ -3,12 +3,13 @@
 // página própria (public/corrida.html e public/guardiao.html, feitas na pasta jogos3d): no site ela abre numa moldura e no celular vem
 // guardada no app, então dá para jogar sem internet. O recorde fica no aparelho.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Image, Modal, Platform } from 'react-native';
+import { View, ScrollView, ActivityIndicator, StyleSheet, TouchableOpacity, Image, Modal, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
 import { colors } from '../theme';
+import { api, apiOuFila, mediaUrl } from '../api';
 import Brilho from './Brilho';
 import PAGINA from '../jogos/pagina';
 import CORRIDA from '../jogos/corrida';
@@ -46,6 +47,25 @@ function guardarRecorde(k, n) {
   AsyncStorage.setItem(CHAVE, JSON.stringify(recordes)).catch(() => {});
   ouvintes.forEach((f) => f());
 }
+// Fases dos jogos em 3D: guarda no aparelho e manda para o ranking (sem internet, vai depois).
+const fasesDe = (k) => (recordes.fases && recordes.fases[k]) || {};
+function guardarFase(k, fase, letras, moedas) {
+  if (!JOGOS.some((j) => j.k === k) || !(fase > 0)) return;
+  apiOuFila('POST', '/jogos/fase', { jogo: k, fase, letras, moedas }).catch(() => {});
+  const f = fasesDe(k);
+  const a = f[fase];
+  if (a && (a[0] === 6) > (letras === 6)) return;
+  if (a && (a[0] === 6) === (letras === 6) && a[1] >= moedas) return;
+  recordes = { ...recordes, fases: { ...recordes.fases, [k]: { ...f, [fase]: [letras, moedas] } } };
+  AsyncStorage.setItem(CHAVE, JSON.stringify(recordes)).catch(() => {});
+  ouvintes.forEach((x) => x());
+}
+const progresso = (j) => {
+  if (!em3d(j)) return recordes[j.k] ? `Seu recorde: ${recordes[j.k]}` : null;
+  const f = Object.values(fasesDe(j.k));
+  const n = f.filter((x) => x[0] === 6).length;
+  return f.length ? `${n} ${n === 1 ? 'fase completa' : 'fases completas'}` : null;
+};
 function useRecordes() {
   const [, set] = useState(0);
   useEffect(() => {
@@ -56,9 +76,68 @@ function useRecordes() {
   return recordes;
 }
 
+// Ranking: geral (fases completas) ou de uma fase (quem completou a palavra e quantas moedas).
+function Ranking({ jogo, onClose }) {
+  const insets = useSafeAreaInsets();
+  const [fase, setFase] = useState(0); // 0 = geral
+  const [d, setD] = useState(null);
+  const [erro, setErro] = useState('');
+  useEffect(() => {
+    let vivo = true;
+    setErro('');
+    api('GET', `/jogos/ranking?jogo=${jogo.k}${fase ? `&fase=${fase}` : ''}`)
+      .then((r) => vivo && setD({ ...r, fase }))
+      .catch((e) => vivo && setErro(e && e.status === 401 ? 'Entre na sua conta para ver o ranking.' : 'Não deu para abrir o ranking agora. Tente de novo daqui a pouco.'));
+    return () => (vivo = false);
+  }, [fase]);
+  const linha = (x, k) => (
+    <View key={k} style={[styles.rkLinha, x.eu && styles.rkEu]}>
+      <Text style={[styles.rkPos, x.pos < 4 && { color: colors.primaryDark }]}>{x.pos}º</Text>
+      {x.foto ? <Image source={{ uri: mediaUrl(x.foto) }} style={styles.rkFoto} /> : <View style={[styles.rkFoto, styles.rkSem]}><Text style={styles.rkIni}>{String(x.nome || '?').trim().charAt(0).toUpperCase()}</Text></View>}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={styles.rkNome}>{x.eu ? 'Você' : x.nome}</Text>
+        <Text numberOfLines={1} style={[styles.rkInfo, d.fase && x.completa && { color: '#0B7A4B', fontWeight: '700' }]}>
+          {d.fase ? (x.completa ? 'REALYZ completo' : `Incompleta · ${x.letras} de 6 letras`) : `${x.completas} de ${x.fases} ${x.fases === 1 ? 'fase completa' : 'fases completas'}`}
+        </Text>
+      </View>
+      <Text style={styles.rkMoedas}>{x.moedas} <Text style={styles.rkInfo}>{x.moedas === 1 ? 'moeda' : 'moedas'}</Text></Text>
+    </View>
+  );
+  const fora = d && d.eu && !d.itens.some((x) => x.eu);
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.rk, { paddingTop: insets.top + 10, paddingBottom: insets.bottom }]}>
+      <View style={styles.rkMeio}>
+        <View style={styles.rkTopo}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rkTit}>Ranking</Text>
+            <Text style={styles.txt}>{jogo.nome}</Text>
+          </View>
+          <TouchableOpacity onPress={onClose} style={styles.rkX} accessibilityLabel="Fechar o ranking">
+            <Ionicons name="close" size={22} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 10 }}>
+          {Array.from({ length: Math.min(200, (d && d.ultimaFase) || 1) + 1 }, (_, i) => (
+            <TouchableOpacity key={i} onPress={() => setFase(i)} style={[styles.rkAba, fase === i && styles.rkAbaOn]} accessibilityLabel={i ? `Fase ${i}` : 'Geral'}>
+              <Text style={[styles.rkAbaTxt, fase === i && { color: '#FFFFFF' }]}>{i ? `Fase ${i}` : 'Geral'}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        {erro ? <Text style={styles.rkAviso}>{erro}</Text> : !d || d.fase !== fase ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : (
+          <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+            {d.itens.length ? d.itens.map(linha) : <Text style={styles.rkAviso}>Ninguém passou esta fase ainda. Seja o primeiro!</Text>}
+            {fora ? linha(d.eu, 'eu') : null}
+          </ScrollView>
+        )}
+      </View>
+    </View>
+  );
+}
+
 function JogoAberto({ jogo, onClose }) {
   const insets = useSafeAreaInsets();
   const frame = useRef(null);
+  const [ranking, setRanking] = useState(false);
   // Jogo em 3D no celular: se a página guardada não abrir em 20 s, usa a do site.
   const [doSite, setDoSite] = useState(false);
   const pronto = useRef(false);
@@ -73,6 +152,8 @@ function JogoAberto({ jogo, onClose }) {
     if (p[1] === 'pronto') pronto.current = true;
     if (p[1] === 'sair') onClose();
     if (p[1] === 'rec') guardarRecorde(p[2], Number(p[3]) || 0);
+    if (p[1] === 'fase') guardarFase(p[2], Number(p[3]) || 0, Number(p[4]) || 0, Number(p[5]) || 0);
+    if (p[1] === 'ranking') setRanking(true);
   };
   useEffect(() => {
     if (Platform.OS !== 'web') return undefined;
@@ -101,6 +182,7 @@ function JogoAberto({ jogo, onClose }) {
           onRenderProcessGone={onClose}
         />
       ) : null}
+      {ranking ? <Ranking jogo={jogo} onClose={() => setRanking(false)} /> : null}
     </View>
   );
 }
@@ -108,6 +190,14 @@ function JanelaJogo({ jogo, onClose }) {
   return (
     <Modal visible={!!jogo} animationType="fade" onRequestClose={onClose}>
       {jogo ? <JogoAberto jogo={jogo} onClose={onClose} /> : null}
+    </Modal>
+  );
+}
+
+function JanelaRanking({ jogo, onClose }) {
+  return (
+    <Modal visible={!!jogo} animationType="slide" onRequestClose={onClose}>
+      {jogo ? <Ranking jogo={jogo} onClose={onClose} /> : null}
     </Modal>
   );
 }
@@ -124,7 +214,8 @@ function Jogar({ onPress, nome }) {
 
 export function JogosTab() {
   const [aberto, setAberto] = useState(null);
-  const rec = useRecordes();
+  const [rank, setRank] = useState(null);
+  useRecordes();
   const dia = jogoDoDia();
   return (
     <View>
@@ -138,7 +229,13 @@ export function JogosTab() {
               <Text style={styles.nome}>{j.nome}</Text>
               <Text style={styles.txt}>{j.txt}</Text>
               <View style={styles.pe}>
-                <Text style={styles.rec}>{rec[j.k] ? `Seu recorde: ${rec[j.k]}` : 'Você ainda não jogou'}</Text>
+                <Text style={styles.rec}>{progresso(j) || 'Você ainda não jogou'}</Text>
+                {em3d(j) ? (
+                  <TouchableOpacity style={styles.btnRk} onPress={() => setRank(j)} activeOpacity={0.85} accessibilityLabel={`Ranking de ${j.nome}`}>
+                    <Ionicons name="trophy" size={15} color={colors.primaryDark} />
+                    <Text numberOfLines={1} style={styles.btnRkTxt}>Ranking</Text>
+                  </TouchableOpacity>
+                ) : null}
                 <Jogar nome={j.nome} onPress={() => setAberto(j)} />
               </View>
             </View>
@@ -146,6 +243,7 @@ export function JogosTab() {
         ))}
       </View>
       <JanelaJogo jogo={aberto} onClose={() => setAberto(null)} />
+      <JanelaRanking jogo={rank} onClose={() => setRank(null)} />
     </View>
   );
 }
@@ -153,7 +251,7 @@ export function JogosTab() {
 // Cartão pequeno no alto do Início.
 export function JogoDoDia({ onTodos }) {
   const [aberto, setAberto] = useState(null);
-  const rec = useRecordes();
+  useRecordes();
   const j = jogoDoDia();
   return (
     <View style={styles.dia}>
@@ -164,7 +262,7 @@ export function JogoDoDia({ onTodos }) {
         <Text numberOfLines={1} style={styles.diaRot}>Jogo do dia</Text>
         <Text numberOfLines={1} style={styles.diaNome}>{j.nome}</Text>
         <TouchableOpacity onPress={onTodos} hitSlop={8} accessibilityLabel="Ver todos os jogos">
-          <Text numberOfLines={1} style={styles.diaTodos}>{rec[j.k] ? `Recorde ${rec[j.k]} · ` : ''}Ver todos</Text>
+          <Text numberOfLines={1} style={styles.diaTodos}>{progresso(j) ? `${progresso(j)} · ` : ''}Ver todos</Text>
         </TouchableOpacity>
       </View>
       <Jogar nome={j.nome} onPress={() => setAberto(j)} />
@@ -189,6 +287,26 @@ const styles = StyleSheet.create({
   rec: { flex: 1, fontSize: 13, color: colors.muted, marginRight: 8 },
   btn: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 15, paddingVertical: 10, overflow: 'hidden' },
   btnTxt: { fontSize: 14, fontWeight: '800', color: colors.onPrimary, marginLeft: 5 },
+  btnRk: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF1C9', borderRadius: 14, paddingHorizontal: 11, paddingVertical: 10, marginRight: 7 },
+  btnRkTxt: { fontSize: 13, fontWeight: '700', color: colors.primaryDark, marginLeft: 5 },
+  rk: { backgroundColor: '#F4F8FB', paddingHorizontal: 14 },
+  rkMeio: { flex: 1, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  rkTopo: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  rkTit: { fontSize: 24, fontWeight: '800', color: colors.text },
+  rkX: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  rkAba: { paddingHorizontal: 15, paddingVertical: 10, borderRadius: 13, backgroundColor: '#FFFFFF', marginRight: 7 },
+  rkAbaOn: { backgroundColor: '#0B6B4A' },
+  rkAbaTxt: { fontSize: 14, fontWeight: '700', color: colors.text },
+  rkLinha: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 7 },
+  rkEu: { backgroundColor: '#FFF6DC', borderWidth: 1.5, borderColor: '#EDBE45' },
+  rkPos: { width: 38, fontSize: 16, fontWeight: '800', color: colors.muted },
+  rkFoto: { width: 38, height: 38, borderRadius: 19, marginRight: 10 },
+  rkSem: { backgroundColor: '#1B3F94', alignItems: 'center', justifyContent: 'center' },
+  rkIni: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  rkNome: { fontSize: 15, fontWeight: '700', color: colors.text },
+  rkInfo: { fontSize: 12, fontWeight: '400', color: colors.muted, marginTop: 1 },
+  rkMoedas: { fontSize: 16, fontWeight: '800', color: colors.primaryDark, marginLeft: 8 },
+  rkAviso: { textAlign: 'center', fontSize: 15, color: colors.muted, marginTop: 40, paddingHorizontal: 20 },
   dia: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 18, padding: 9, marginBottom: 12 },
   diaImg: { width: 92, height: 56, borderRadius: 12 },
   diaRot: { fontSize: 12, fontWeight: '700', color: colors.accent },

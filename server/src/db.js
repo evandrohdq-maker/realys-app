@@ -2696,6 +2696,18 @@ const MIGRATIONS = [
   ALTER TABLE products ADD COLUMN bling_fora INTEGER NOT NULL DEFAULT 0;
   CREATE INDEX IF NOT EXISTS products_setor ON products(setor, grupo, active);
   ALTER TABLE bling_contas ADD COLUMN escolher INTEGER NOT NULL DEFAULT 0;`,
+  // Jogos em 3D: o melhor resultado de cada pessoa em cada fase (ranking).
+  `CREATE TABLE IF NOT EXISTS jogos_fases (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    jogo TEXT NOT NULL,
+    fase INTEGER NOT NULL,
+    completa INTEGER NOT NULL DEFAULT 0,
+    letras INTEGER NOT NULL DEFAULT 0,
+    moedas INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, jogo, fase)
+  );
+  CREATE INDEX IF NOT EXISTS jogos_fases_rank ON jogos_fases(jogo, fase, completa DESC, moedas DESC);`,
 ];
 
 export function openDb(file) {

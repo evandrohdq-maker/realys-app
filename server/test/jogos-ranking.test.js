@@ -1,0 +1,72 @@
+// Ranking dos jogos: fase completa na frente, moedas desempatam, só melhora.
+// Base copiada do robô das duas contas: faz tudo o que duas pessoas fazem uma com a outra no Realyz, do jeito que o
+// app e o site fazem (mesmos endereços do servidor). Se algo quebrar, o relatório diz em português
+// qual passo falhou, para corrigir antes de ir para o servidor.
+//   npm test   (roda sozinho no GitHub a cada mudança no servidor)
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadConfig } from '../src/config.js';
+import { createApp } from '../src/app.js';
+import { TERMO_ADESAO_VERSAO } from '../src/termos.js';
+
+let app, base, dir;
+const S = {};
+const enviados = []; // e-mails que o servidor mandaria (código do esqueci a senha)
+
+before(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'realyz-jogos-'));
+  app = createApp(loadConfig({ dataDir: dir, jwtSecret: 'segredo-de-teste', adminUsername: 'chefe', adminPassword: 'Admin12345', testDeposits: true, mail: { ready: true, send: async (m) => enviados.push(m) } }));
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${app.server.address().port}`;
+});
+after(async () => {
+  await app.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+async function api(method, path, { who, body, headers = {}, raw } = {}) {
+  const h = { ...headers };
+  if (who) h.Authorization = `Bearer ${S[who].token}`;
+  if (body !== undefined) h['Content-Type'] = 'application/json';
+  const res = await fetch(base + path, { method, headers: h, body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined) });
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    data = text;
+  }
+  return { status: res.status, data };
+}
+// passo: o que a pessoa estava fazendo (aparece no relatório se falhar).
+const ok = async (passo, ...a) => {
+  const r = await api(...a);
+  assert.ok(r.status < 300, `FALHOU: ${passo} → ${a[0]} ${a[1]} respondeu ${r.status}: ${JSON.stringify(r.data)}`);
+  return r.data;
+};
+
+const keep = (who, d) => (S[who] = { token: d.accessToken, id: d.user.id });
+test('ranking dos jogos', async () => {
+  keep('ana', await ok('Ana se cadastrar', 'POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Ana Teste', doc: '529.982.247-25', username: 'anateste', email: 'ana@realyz.com.br', password: 'senha1234', nascimento: '1990-05-10', aceiteTermos: TERMO_ADESAO_VERSAO } }));
+  keep('bia', await ok('Bia se cadastrar', 'POST', '/auth/signup', { body: { kind: 'pessoa', name: 'Bia Teste', doc: '111.444.777-35', username: 'biateste', email: 'bia@realyz.com.br', password: 'senha1234', nascimento: '1991-05-10', aceiteTermos: TERMO_ADESAO_VERSAO } }));
+  const f = (who, fase, letras, moedas) => ok('mandar a fase', 'POST', '/jogos/fase', { who, body: { jogo: 'guardiao', fase, letras, moedas } });
+  await f('ana', 1, 4, 900); // muitas moedas, sem a palavra
+  await f('bia', 1, 6, 120); // palavra completa
+  let k = await ok('ver o ranking da fase', 'GET', '/jogos/ranking?jogo=guardiao&fase=1', { who: 'ana' });
+  assert.deepEqual(k.itens.map((x) => [x.nome, x.completa, x.letras, x.moedas]), [['Bia Teste', true, 6, 120], ['Ana Teste', false, 4, 900]]);
+  assert.equal(k.eu.pos, 2);
+  await f('bia', 1, 3, 2000); // piorou (perdeu a palavra): não troca
+  await f('ana', 1, 6, 150);
+  await f('ana', 2, 2, 50);
+  k = await ok('ver de novo', 'GET', '/jogos/ranking?jogo=guardiao&fase=1', { who: 'bia' });
+  assert.deepEqual(k.itens.map((x) => [x.nome, x.moedas]), [['Ana Teste', 150], ['Bia Teste', 120]]);
+  k = await ok('ranking geral', 'GET', '/jogos/ranking?jogo=guardiao', { who: 'bia' });
+  assert.deepEqual(k.itens.map((x) => [x.nome, x.completas, x.fases, x.moedas]), [['Ana Teste', 1, 2, 200], ['Bia Teste', 1, 1, 120]]);
+  assert.equal(k.ultimaFase, 2);
+  assert.equal((await ok('outro jogo vazio', 'GET', '/jogos/ranking?jogo=corrida', { who: 'bia' })).itens.length, 0);
+  for (const body of [{ jogo: 'xadrez', fase: 1, letras: 6, moedas: 1 }, { jogo: 'guardiao', fase: 1, letras: 7, moedas: 1 }, { jogo: 'guardiao', fase: 1, letras: 6, moedas: 99999 }, { jogo: 'guardiao', fase: 1.5, letras: 6, moedas: 1 }]) assert.equal((await api('POST', '/jogos/fase', { who: 'ana', body })).status, 400);
+  assert.equal((await api('GET', '/jogos/ranking?jogo=guardiao')).status, 401);
+});
