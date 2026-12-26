@@ -31,3 +31,5 @@
 - `esculpe_feras.py` → `mod/f_*.bin` e `mod/feras.json`: Urso, Leão e Águia, com ossos próprios (`src/feras.js`).
 - Bônus de equipe e formas: `AURAS` e `FORMAS` em `src/classes.js`. Passagem secreta: `this.secretas` em `src/masmorra.js` e `segPerto` em `src/lendas.js`.
 - Lendas, entrada: o jogo abre na escolha de herói (`entrada` em `src/lendas.js`). Dia e noite: `hora` (16 minutos por volta, `VOLTA`), igual para todos. Tocha e Luz Mágica: `luzHeroi`. Gráficos automático, leve e bonito: `poeGraf`; preparo escondido do mapa: `aqueceMundo`.
+- Lendas, ilhas: `ILHAS`, `vaiPara` e `cidadeInimiga` em `src/mundo3.js` (um mapa por vez na memória); masmorras 21 a 40 em `FASES` (`ilhaDe`, `INICIO`, `abriuMar` em `classes.js`). Barco, casas e viagem: `viaja`, `PAG.barco`, `PAG.casa` em `lendas.js`. No servidor ao vivo cada ilha ocupa um canto do mapa (`CANTO`).
+- Lendas, peso: `PESOS` e `CAPAC` em `classes.js`. Computador: classe `pc` no `body`, teclas no `keydown` de `lendas.js`. Troll: `mod/r_troll.bin` (`esculpe_racas.py`).

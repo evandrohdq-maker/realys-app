@@ -21,7 +21,7 @@ if (Platform.OS !== 'web') {
 
 export const JOGOS = [
   { k: 'ascensao', nome: 'Realyz Ascensão', d3: true, online: true, txt: 'Crie seu herói, suba do nível 0 em masmorras e na Torre e lute ao lado de outras pessoas. Dragão, equipe, conversa, troca e mercado.', img: require('../../assets/jogos/ascensao.jpg') },
-  { k: 'lendas', nome: 'Realyz Lendas', d3: true, masmorra: true, txt: 'Um mundo medieval para explorar: cidade murada, cavernas, minas, esgotos e 20 masmorras cheias de caminhos. Sozinho ou em equipe.', img: require('../../assets/jogos/lendas.jpg') },
+  { k: 'lendas', nome: 'Realyz Lendas', d3: true, masmorra: true, txt: 'Um mundo medieval para explorar: cidade murada, cavernas, minas, esgotos e 40 masmorras cheias de caminhos e ilhas para explorar de barco. Sozinho ou em equipe.', img: require('../../assets/jogos/lendas.jpg') },
   { k: 'guardiao', nome: 'Realyz Guardião', d3: true, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
   { k: 'corrida', nome: 'Realyz Corrida', d3: true, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
