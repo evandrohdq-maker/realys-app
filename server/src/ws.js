@@ -34,6 +34,7 @@ export class Hub {
   attach(server, authenticate) {
     server.on('upgrade', (req, socket) => {
       const url = new URL(req.url, 'http://x');
+      if (url.pathname === '/ws/lendas' && this.lendas) return this.jogo(req, socket, url);
       const key = req.headers['sec-websocket-key'];
       const userId = url.pathname === '/ws' && key ? authenticate(url.searchParams.get('token')) : null;
       if (!userId) {
@@ -87,6 +88,61 @@ export class Hub {
     });
   }
 
+  // Realyz Lendas (src/lendasVivo.js): conexão própria da página do jogo, com bilhete de uso único.
+  jogo(req, socket, url) {
+    const key = req.headers['sec-websocket-key'];
+    const conta = key ? this.lendas.usar(url.searchParams.get('bilhete')) : null;
+    if (!conta) return void socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(key + GUID).digest('base64')}\r\n\r\n`);
+    socket.setNoDelay(true);
+    const j = this.lendas.entra(conta, {
+      // Internet lenta demais: pula o recado em vez de acumular na memória.
+      envia: (t) => {
+        if (!socket.destroyed && socket.writable && socket.writableLength < 262144) socket.write(frame(t));
+      },
+      fecha: () => socket.end(Buffer.from([0x88, 0])),
+    });
+    this.jogando = this.jogando || new Set();
+    this.jogando.add(socket);
+    let buf = Buffer.alloc(0);
+    socket.setTimeout(45000, () => socket.destroy()); // o jogo manda sinal a cada poucos segundos
+    socket.on('data', (chunk) => {
+      buf = Buffer.concat([buf, chunk]);
+      if (buf.length > 65536) return socket.destroy();
+      while (buf.length >= 6) {
+        const op = buf[0] & 0x0f;
+        let len = buf[1] & 0x7f;
+        let off = 2;
+        if (!(buf[1] & 0x80) || len === 127) return socket.destroy();
+        if (len === 126) {
+          if (buf.length < 8) return;
+          len = buf.readUInt16BE(2);
+          off = 4;
+        }
+        const total = off + 4 + len;
+        if (buf.length < total) return;
+        const mask = buf.subarray(off, off + 4);
+        const data = Buffer.from(buf.subarray(off + 4, total));
+        for (let i = 0; i < data.length; i++) data[i] ^= mask[i % 4];
+        buf = buf.subarray(total);
+        if (op === 0x8) return socket.end(Buffer.from([0x88, 0]));
+        if (op === 0x9 && data.length < 126) socket.write(Buffer.concat([Buffer.from([0x8a, data.length]), data]));
+        if (op === 0x1) {
+          try {
+            j.recebe(data.toString());
+          } catch (e) {
+            console.error('lendas', e);
+          }
+        }
+      }
+    });
+    const fim = () => {
+      this.jogando.delete(socket);
+      j.saiu();
+    };
+    socket.on('close', fim);
+    socket.on('error', fim);
+  }
   onConnect(fn) {
     (this.aoConectar = this.aoConectar || []).push(fn);
   }
@@ -121,5 +177,6 @@ export class Hub {
   closeAll() {
     for (const set of this.clients.values()) for (const s of set) s.destroy();
     this.clients.clear();
+    for (const s of this.jogando || []) s.destroy();
   }
 }

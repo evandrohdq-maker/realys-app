@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
 import { colors } from '../theme';
-import { api, apiOuFila, mediaUrl } from '../api';
+import { api, apiOuFila, mediaUrl, API_URL } from '../api';
 import Brilho from './Brilho';
 import PAGINA from '../jogos/pagina';
 import CORRIDA from '../jogos/corrida';
@@ -24,7 +24,7 @@ if (Platform.OS !== 'web') {
 }
 
 export const JOGOS = [
-  { k: 'lendas', nome: 'Realyz Lendas', d3: LENDAS, masmorra: true, txt: 'Crie seu herói no nível 0, vença as masmorras da Torre, junte itens e enfrente o dragão em 3D.', img: require('../../assets/jogos/lendas.jpg') },
+  { k: 'lendas', nome: 'Realyz Lendas', d3: LENDAS, masmorra: true, txt: 'Crie seu herói no nível 0, ande pelo mapa, explore 20 masmorras, compre na vila e jogue em equipe com outras pessoas, em 3D.', img: require('../../assets/jogos/lendas.jpg') },
   { k: 'guardiao', nome: 'Realyz Guardião', d3: GUARDIAO, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
   { k: 'corrida', nome: 'Realyz Corrida', d3: CORRIDA, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
@@ -161,11 +161,13 @@ function JogoAberto({ jogo, onClose }) {
     api('POST', '/jogos/lendas', { dados }).catch(() => {}); // sem internet fica no aparelho e vai na próxima vez
   };
   useEffect(() => guardaLenda, []);
-  const pedeLenda = () => api('GET', '/jogos/lendas').then((r) => {
-    const m = 'rzlendas:' + JSON.stringify(r);
+  const paraJogo = (m) => {
     if (Platform.OS === 'web') frame.current && frame.current.contentWindow.postMessage(m, window.location.origin);
     else web.current && web.current.injectJavaScript(`window.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(m)}}));true;`);
-  }).catch(() => {});
+  };
+  const pedeLenda = () => api('GET', '/jogos/lendas').then((r) => paraJogo('rzlendas:' + JSON.stringify(r))).catch(() => {});
+  // Jogar com outras pessoas: a página recebe só um bilhete que vale uma vez, nunca o acesso da conta.
+  const entraRede = () => api('POST', '/jogos/lendas/entrar', {}).then((r) => paraJogo('rzrede:' + JSON.stringify({ url: `${API_URL.replace(/^http/, 'ws')}${r.caminho}?bilhete=${encodeURIComponent(r.bilhete)}` }))).catch(() => {});
   const recebe = (m) => {
     if (jogo.k === 'lendas' && String(m).startsWith('rzjogo:lendas:')) {
       try {
@@ -176,6 +178,7 @@ function JogoAberto({ jogo, onClose }) {
       return;
     }
     if (jogo.k === 'lendas' && m === 'rzjogo:lendas-pede') return void pedeLenda();
+    if (jogo.k === 'lendas' && m === 'rzjogo:lendas-rede') return void entraRede();
     const p = String(m || '').split(':');
     if (p[0] !== 'rzjogo') return;
     if (p[1] === 'pronto') pronto.current = true;

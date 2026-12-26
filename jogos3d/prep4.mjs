@@ -3,7 +3,7 @@ import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),A='/tmp/as/KayKit-Character-Pack-Skeletons-1.0/addons/kaykit_character_pack_skeletons/',D='/tmp/as/KayKit-Dungeon-Remastered-1.0/addons/kaykit_dungeon_remastered/Assets/gltf/';
 const umBuf=(r)=>{const b=r.listBuffers();for(const a of r.listAccessors())a.setBuffer(b[0]);b.slice(1).forEach(x=>x.dispose())};
 const tex=(n)=>textureCompress({encoder:sharp,targetFormat:'webp',resize:[n,n],quality:88});
-const FICA=/^(Idle_Combat|Walking_D_Skeletons|Running_A|1H_Melee_Attack_Chop|1H_Melee_Attack_Slice_Diagonal|2H_Melee_Attack_Chop|2H_Melee_Attack_Spin|Spellcast_Shoot|Spellcast_Raise|Hit_A|Death_A|Death_C_Skeletons|Spawn_Ground_Skeletons|Taunt)$/;
+const FICA=/^(Idle|Idle_Combat|Cheer|Interact|Walking_D_Skeletons|Running_A|1H_Melee_Attack_Chop|1H_Melee_Attack_Slice_Diagonal|2H_Melee_Attack_Chop|2H_Melee_Attack_Spin|Spellcast_Shoot|Spellcast_Raise|Hit_A|Death_A|Death_C_Skeletons|Spawn_Ground_Skeletons|Taunt)$/;
 const ARMA={Minion:['Skeleton_Blade'],Mage:['Skeleton_Staff'],Rogue:['Skeleton_Crossbow'],Warrior:['Skeleton_Axe','Skeleton_Shield_Large_A']};
 for(const n of ['Minion','Mage','Rogue','Warrior']){const d=await io.read(A+'Characters/gltf/Skeleton_'+n+'.glb'),r=d.getRoot(),cena=r.listScenes()[0];
  for(const a of r.listAnimations()){if(n!=='Minion'||!FICA.test(a.getName())){for(const c of a.listChannels())c.dispose();for(const c of a.listSamplers())c.dispose();a.dispose();continue}for(const c of a.listChannels()){const t=c.getTargetNode();if(!t||/IK|control/.test(t.getName())||c.getTargetPath()==='scale'||(c.getTargetPath()==='translation'&&!/^(hips|root)$/.test(t.getName())))c.dispose()}}

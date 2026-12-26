@@ -1,4 +1,5 @@
 // Monta o servidor: banco, rotas, autenticação, WebSocket.
+import { randomBytes } from 'node:crypto';
 import credentialRoutes from './routes/credentials.js';
 import { makeSaqueLive } from './saqueLive.js';
 import segurancaRoutes from './routes/seguranca.js';
@@ -13,6 +14,7 @@ import { Router, HttpError, readBody, sendJson, corsHeaders } from './http.js';
 import { verifyToken, hashPassword } from './auth.js';
 import { makeWallet } from './wallet.js';
 import { Hub } from './ws.js';
+import { makeLendasVivo } from './lendasVivo.js';
 import { newId, now } from './http.js';
 import authRoutes from './routes/auth.js';
 import walletRoutes from './routes/wallet.js';
@@ -124,6 +126,9 @@ export function createApp(cfg) {
   const db = openDb(cfg.dbFile || join(cfg.dataDir, 'realys.db'));
   const wallet = makeWallet(db, cfg);
   const hub = new Hub();
+  hub.lendas = makeLendasVivo({
+    denunciar: (de, alvo, motivo) => db.prepare('INSERT INTO reports (id, from_id, target_kind, target_id, reason, created_at) VALUES (?,?,?,?,?,?)').run('rp_' + randomBytes(9).toString('hex'), de, 'user', alvo, motivo, Date.now()),
+  });
   const router = new Router();
   // Crescimento: conta quem usou o app em cada dia e hora (painel e preço da publicidade).
   const crescimento = makeCrescimento(db);
@@ -397,6 +402,7 @@ export function createApp(cfg) {
   const close = () =>
     new Promise((resolve) => {
       hub.closeAll();
+      hub.lendas.parar();
       fiscal.stop();
       server.close(() => {
         db.close();

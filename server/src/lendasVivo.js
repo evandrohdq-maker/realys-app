@@ -1,0 +1,295 @@
+// Realyz Lendas ao vivo: quem está no mapa se vê, monta equipe de até 4 e entra junto na masmorra.
+// O jogo abre a própria conexão em  /ws/lendas?bilhete=...  (o bilhete vem de POST /jogos/lendas/entrar, vale
+// 60 s e uma vez só, para a página do jogo não precisar da senha nem do acesso da conta).
+// Aqui só passam posições e avisos curtos; nada disso é gravado. Um jogador da equipe (o "anfitrião") cuida dos
+// inimigos da masmorra e o servidor repassa. Ninguém vê a conta de ninguém: só o nome do personagem.
+import { randomBytes, randomInt } from 'node:crypto';
+import { moderateText, antiDesvio } from './moderacaoTexto.js';
+import { pontuarGolpe } from './protecao.js';
+
+export const EQUIPE_MAX = 4;
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida']);
+const POR_MAPA = 60; // pessoas em cada cópia do mapa
+const PERTO = 65; // metros: até onde um vê o outro
+const VISTOS = 16; // quantos jogadores cada um vê ao mesmo tempo
+const FRASES = 10;
+// O que dá para escolher no visual do herói (quantas opções tem cada coisa; igual a CORES e ESTILO em classes.js).
+export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8 };
+const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
+const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
+
+export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null } = {}) {
+  const bilhetes = new Map();
+  const gente = new Map(); // id curto -> jogador
+  const porConta = new Map(); // conta -> jogador (uma conexão por conta)
+  const grupos = new Map();
+  let seq = 0;
+
+  const bilhete = (userId) => {
+    const t = agora();
+    for (const [k, b] of bilhetes) if (b.ate < t) bilhetes.delete(k);
+    const k = randomBytes(18).toString('base64url');
+    bilhetes.set(k, { userId, ate: t + 60000 });
+    return k;
+  };
+  const usar = (k) => {
+    const b = bilhetes.get(k);
+    bilhetes.delete(k);
+    return b && b.ate >= agora() ? b.userId : null;
+  };
+
+  const ficha = (j) => ({ id: j.id, ...j.p });
+  const manda = (j, m) => j.envia(JSON.stringify(m));
+  const doGrupo = (g, m, menos) => g.membros.forEach((id) => id !== menos && gente.has(id) && manda(gente.get(id), m));
+  const contaGrupo = (g) => doGrupo(g, { t: 'grupo', g: { id: g.id, lider: g.lider, anf: g.anf, dentro: [...g.dentro], membros: g.membros.map((id) => ficha(gente.get(id))) } });
+  const novoMapa = () => {
+    const n = new Map();
+    gente.forEach((j) => n.set(j.mapa, (n.get(j.mapa) || 0) + 1));
+    for (let i = 1; ; i++) if ((n.get(i) || 0) < POR_MAPA) return i;
+  };
+  function saiDaMasmorra(j) {
+    const g = grupos.get(j.grupo);
+    j.dentro = false;
+    if (!g || !g.dentro.delete(j.id)) return;
+    if (g.anf === j.id) g.anf = [...g.dentro][0] || 0; // o próximo passa a cuidar dos inimigos
+  }
+  function saiDoGrupo(j) {
+    const g = grupos.get(j.grupo);
+    saiDaMasmorra(j);
+    j.grupo = 0;
+    if (!g) return;
+    g.membros = g.membros.filter((id) => id !== j.id);
+    manda(j, { t: 'grupo', g: null });
+    if (g.membros.length < 2) {
+      g.membros.forEach((id) => {
+        const o = gente.get(id);
+        if (!o) return;
+        o.grupo = 0;
+        o.dentro = false;
+        manda(o, { t: 'grupo', g: null });
+      });
+      grupos.delete(g.id);
+      return;
+    }
+    if (g.lider === j.id) g.lider = g.membros[0];
+    contaGrupo(g);
+  }
+  function lerFicha(p) {
+    p = p && typeof p === 'object' ? p : {};
+    let nome = String(p.nome || '').replace(/[<>&"\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 16);
+    if (nome.length < 2 || !moderar(nome).ok || /https?:|www\.|\d{7,}/i.test(nome)) nome = 'Aventureiro';
+    const c = p.cor && typeof p.cor === 'object' ? p.cor : {};
+    return { nome, classe: CLASSES.has(p.classe) ? p.classe : 'guerreiro', cor: Object.fromEntries(Object.entries(VISUAL).map(([k, n]) => [k, k === 'alt' && c.alt === undefined ? 1 : int(c[k], 0, n - 1)])), nivel: int(p.nivel, 0, 200), arma: int(p.arma, 0, 4) };
+  }
+
+  const acoes = {
+    oi(j, m) {
+      j.p = lerFicha(m.p);
+      j.pronto = true;
+      gente.forEach((o) => o.conhece.delete(j.id)); // mudou de roupa ou de nível: manda a ficha nova
+      if (grupos.has(j.grupo)) contaGrupo(grupos.get(j.grupo));
+    },
+    p(j, m) {
+      const v = Array.isArray(m.v) ? m.v : [];
+      j.x = num(v[0], -400, 400);
+      j.z = num(v[1], -400, 400);
+      j.v = [j.x, j.z, num(v[2], -20, 20), int(v[3], 0, 9)];
+    },
+    fala(j, m) {
+      const i = int(m.i, 0, FRASES - 1);
+      if (agora() - (j.falou || 0) < 1500) return;
+      j.falou = agora();
+      gente.forEach((o) => o !== j && ((j.dentro && o.grupo === j.grupo && j.grupo) || (!j.dentro && !o.dentro && o.mapa === j.mapa && Math.hypot(o.x - j.x, o.z - j.z) < PERTO)) && manda(o, { t: 'fala', id: j.id, i }));
+    },
+    // Conversa: com quem está perto no mapa ou só com a equipe. Passa pelo filtro de ofensa, golpe e contato.
+    chat(j, m) {
+      const txt = String(m.txt || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, ' ').trim().slice(0, 140);
+      if (!txt) return;
+      const nao = (why) => manda(j, { t: 'chatnao', txt: why });
+      const t = agora();
+      j.falas = j.falas.filter((x) => t - x.t < 10000);
+      if (j.falas.length >= 5) return nao('Você está mandando mensagens rápido demais. Espere um pouquinho.');
+      const mod = moderar(txt);
+      if (!mod.ok) return nao(mod.why);
+      if (!antiDesvio(txt).ok || /https?:|www\./i.test(txt)) return nao('Para a sua segurança, não dá para passar telefone, link, Pix nem outra rede social no jogo.');
+      if (pontuarGolpe(txt).pontos >= 40) return nao('Essa mensagem parece golpe e não foi enviada.');
+      j.falas.push({ t });
+      j.disse = [...j.disse, txt].slice(-6);
+      const eq = m.c === 'equipe';
+      if (eq && !j.grupo) return nao('Você ainda não tem uma equipe.');
+      gente.forEach((o) => {
+        if (o === j || o.mudos.has(j.conta)) return;
+        const ouve = eq ? o.grupo === j.grupo : !o.dentro && !j.dentro && o.mapa === j.mapa && Math.hypot(o.x - j.x, o.z - j.z) < PERTO;
+        if (ouve) manda(o, { t: 'chat', id: j.id, nome: j.p.nome, c: eq ? 'equipe' : 'perto', txt });
+      });
+      manda(j, { t: 'chat', id: j.id, nome: j.p.nome, c: eq ? 'equipe' : 'perto', txt });
+    },
+    muda(j, m) {
+      const o = gente.get(m.id);
+      if (o && o !== j) j.mudos.add(o.conta);
+    },
+    denuncia(j, m) {
+      const o = gente.get(m.id);
+      if (!o || o === j || j.denunciou.has(o.conta)) return;
+      j.denunciou.add(o.conta);
+      j.mudos.add(o.conta);
+      if (denunciar) denunciar(j.conta, o.conta, `Realyz Lendas (personagem ${o.p.nome}). Últimas mensagens: ${o.disse.join(' | ') || 'nenhuma'}`.slice(0, 900));
+      manda(j, { t: 'aviso', txt: 'Denúncia enviada. Você não vai mais ver as mensagens dessa pessoa.' });
+    },
+    lista(j) {
+      manda(j, { t: 'lista', l: [...gente.values()].filter((o) => o !== j && o.pronto && o.mapa === j.mapa).sort((a, b) => Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(b.x - j.x, b.z - j.z)).slice(0, 40).map((o) => ({ ...ficha(o), dentro: o.dentro, equipe: grupos.has(o.grupo) ? grupos.get(o.grupo).membros.length : 0 })) });
+    },
+    convida(j, m) {
+      const o = gente.get(m.id);
+      const g = grupos.get(j.grupo);
+      const diz = (txt) => manda(j, { t: 'aviso', txt });
+      if (!o || o === j || !o.pronto) return diz('Essa pessoa saiu do jogo.');
+      if (g && g.membros.length >= EQUIPE_MAX) return diz('Sua equipe já tem 4 pessoas.');
+      if (o.grupo) return diz(o.grupo === j.grupo ? `${o.p.nome} já está na sua equipe.` : `${o.p.nome} já está em outra equipe.`);
+      if ((o.recusou.get(j.conta) || 0) > agora()) return diz(`${o.p.nome} não quer formar equipe agora.`);
+      if (agora() - (j.convidou.get(o.id) || 0) < 8000) return diz('Convite enviado. Espere a resposta.');
+      j.convidou.set(o.id, agora());
+      o.convites.set(j.id, agora() + 30000);
+      manda(o, { t: 'convite', de: j.id, nome: j.p.nome, classe: j.p.classe, nivel: j.p.nivel });
+      diz(`Convite enviado para ${o.p.nome}.`);
+    },
+    responde(j, m) {
+      const o = gente.get(m.de);
+      const vale = (j.convites.get(m.de) || 0) >= agora();
+      j.convites.delete(m.de);
+      if (m.sim !== true) {
+        if (o) {
+          j.recusou.set(o.conta, agora() + 120000);
+          manda(o, { t: 'aviso', txt: `${j.p.nome} não aceitou o convite.` });
+        }
+        return;
+      }
+      const diz = (txt) => manda(j, { t: 'aviso', txt });
+      if (!o || !vale) return diz('Esse convite não vale mais.');
+      if (j.grupo) return diz('Você já está em uma equipe.');
+      let g = grupos.get(o.grupo);
+      if (g && g.membros.length >= EQUIPE_MAX) return diz('A equipe já está cheia.');
+      if (!g) {
+        g = { id: ++seq, lider: o.id, anf: 0, membros: [o.id], dentro: new Set() };
+        grupos.set(g.id, g);
+        o.grupo = g.id;
+      }
+      g.membros.push(j.id);
+      j.grupo = g.id;
+      j.mapa = o.mapa;
+      contaGrupo(g);
+    },
+    sai: (j) => saiDoGrupo(j),
+    tira(j, m) {
+      const g = grupos.get(j.grupo);
+      const o = gente.get(m.id);
+      if (g && o && g.lider === j.id && o !== j && o.grupo === g.id) saiDoGrupo(o);
+    },
+    // Alguém da equipe chegou na porta: todos recebem o chamado com o mesmo desenho de masmorra (semente).
+    vai(j, m) {
+      const g = grupos.get(j.grupo);
+      if (!g || !Number.isInteger(m.fase) || m.fase < 1 || m.fase > 500) return;
+      if (g.dentro.size) return manda(j, { t: 'aviso', txt: 'Sua equipe já está em uma masmorra. Espere ela sair.' });
+      if (agora() - (g.chamou || 0) < 4000) return;
+      g.chamou = agora();
+      g.fase = m.fase;
+      g.sem = randomInt(1, 2 ** 31 - 1);
+      doGrupo(g, { t: 'vai', fase: g.fase, sem: g.sem, de: j.id });
+    },
+    dentro(j, m) {
+      const g = grupos.get(j.grupo);
+      if (!g || m.sem !== g.sem) return manda(j, { t: 'grupo', g: null, tarde: true });
+      j.dentro = true;
+      g.dentro.add(j.id);
+      if (!g.anf) g.anf = j.id;
+      contaGrupo(g);
+    },
+    fora(j) {
+      const g = grupos.get(j.grupo);
+      saiDaMasmorra(j);
+      if (g) contaGrupo(g);
+    },
+    // O anfitrião minimizou o jogo: outro da equipe assume os inimigos.
+    cede(j) {
+      const g = grupos.get(j.grupo);
+      if (!g || g.anf !== j.id) return;
+      const o = [...g.dentro].find((id) => id !== j.id);
+      if (!o) return;
+      g.anf = o;
+      contaGrupo(g);
+    },
+    // Dentro da masmorra: repassa para a equipe (ou só para "pa").
+    d(j, m) {
+      const g = grupos.get(j.grupo);
+      if (!g || !j.dentro) return;
+      const pa = m.pa;
+      delete m.pa;
+      const txt = JSON.stringify({ ...m, t: 'd', de: j.id });
+      for (const id of g.dentro) if (id !== j.id && (!pa || pa === id) && gente.has(id)) gente.get(id).envia(txt);
+    },
+  };
+
+  // conexao = { envia(texto), fecha() }. Devolve { recebe(texto), saiu() }.
+  function entra(conta, conexao) {
+    const velho = porConta.get(conta);
+    if (velho) {
+      manda(velho, { t: 'outro' }); // abriu em outro aparelho
+      velho.sair();
+      velho.fecha();
+    }
+    const j = { id: ++seq, conta, envia: conexao.envia, fecha: conexao.fecha, p: lerFicha(null), pronto: false, x: 0, z: 0, v: [0, 0, 0, 0], mapa: novoMapa(), grupo: 0, dentro: false, conhece: new Set(), convites: new Map(), convidou: new Map(), recusou: new Map(), falas: [], disse: [], mudos: new Set(), denunciou: new Set(), balde: 120, em: agora() };
+    let fora = false;
+    j.sair = () => {
+      if (fora) return;
+      fora = true;
+      saiDoGrupo(j);
+      gente.delete(j.id);
+      if (porConta.get(conta) === j) porConta.delete(conta);
+    };
+    gente.set(j.id, j);
+    porConta.set(conta, j);
+    manda(j, { t: 'voce', id: j.id });
+    return {
+      saiu: j.sair,
+      recebe(txt) {
+        if (fora || txt.length > 16000) return;
+        // Limite de mensagens por pessoa (60 por segundo, com folga para rajadas).
+        const t = agora();
+        j.balde = Math.min(120, j.balde + ((t - j.em) / 1000) * 60);
+        j.em = t;
+        if (j.balde < 1) return;
+        j.balde -= 1;
+        let m;
+        try {
+          m = JSON.parse(txt);
+        } catch (e) {
+          return;
+        }
+        if (!m || typeof m !== 'object' || !Object.hasOwn(acoes, m.t) || (!j.pronto && m.t !== 'oi')) return;
+        acoes[m.t](j, m);
+      },
+    };
+  }
+
+  // Várias vezes por segundo: cada um recebe quem está perto (a ficha vai só na primeira vez).
+  function tique() {
+    const fora = [...gente.values()].filter((j) => j.pronto && !j.dentro);
+    for (const j of fora) {
+      const l = [];
+      for (const o of fora) {
+        if (o === j || o.mapa !== j.mapa) continue;
+        const d = Math.hypot(o.x - j.x, o.z - j.z);
+        if (d < PERTO || (o.grupo && o.grupo === j.grupo)) l.push([d - (o.grupo && o.grupo === j.grupo ? 1000 : 0), o]);
+      }
+      l.sort((a, b) => a[0] - b[0]);
+      const vistos = l.slice(0, VISTOS).map((x) => x[1]);
+      const novos = vistos.filter((o) => !j.conhece.has(o.id));
+      if (novos.length) manda(j, { t: 'q', l: novos.map(ficha) });
+      if (vistos.length || j.conhece.size) manda(j, { t: 'm', l: vistos.map((o) => [o.id, ...o.v]) });
+      j.conhece = new Set(vistos.map((o) => o.id));
+    }
+  }
+  const timer = passo ? setInterval(tique, passo) : null;
+  if (timer && timer.unref) timer.unref();
+  return { bilhete, usar, entra, tique, gente, grupos, total: () => gente.size, parar: () => timer && clearInterval(timer) };
+}

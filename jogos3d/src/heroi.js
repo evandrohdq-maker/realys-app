@@ -17,8 +17,10 @@ function telaPano(e) {
   x.strokeStyle = e.borda; x.lineWidth = 9; x.strokeRect(5, -12, 246, 519); x.lineWidth = 2.5; x.strokeRect(17, -12, 222, 507);
   x.lineWidth = 3; for (let i = 0; i < 9; i++) { const px = 28 + i * 25; x.beginPath(); x.arc(px, 484, 10, Math.PI, 0); x.stroke(); }
   x.save(); x.translate(128, 330); x.fillStyle = e.borda; x.globalAlpha = .92; // sol com juba
-  for (let i = 0; i < 16; i++) { x.rotate(Math.PI / 8); x.beginPath(); x.moveTo(-9, -36); x.quadraticCurveTo(6, -54, 0, -(i % 2 ? 62 : 74)); x.quadraticCurveTo(12, -50, 9, -36); x.fill(); }
-  x.beginPath(); x.arc(0, 0, 31, 0, 7); x.lineWidth = 6; x.strokeStyle = e.borda; x.stroke(); x.beginPath(); x.moveTo(0, -18); x.lineTo(13, 0); x.lineTo(0, 18); x.lineTo(-13, 0); x.fill(); x.restore();
+  const forma = (l) => { x.beginPath(); l.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.fill(); };
+  if (e.simbolo === 1) { x.beginPath(); x.arc(0, 0, 66, .6, 5.68); x.arc(30, 0, 48, 5.2, 1.08, true); x.closePath(); x.fill(); } else if (e.simbolo === 2) forma(Array.from({ length: 10 }, (_, i) => { const q = i % 2 ? 30 : 74, a = i * Math.PI / 5 - Math.PI / 2; return [Math.cos(a) * q, Math.sin(a) * q]; })); else if (e.simbolo === 3) forma([[16, -80], [-42, 10], [-6, 10], [-18, 80], [44, -18], [6, -18]]); else if (e.simbolo === 4) { forma([[-62, 42], [-70, -34], [-32, 2], [0, -60], [32, 2], [70, -34], [62, 42]]); x.fillRect(-62, 52, 124, 14); } else if (e.simbolo === 5) { x.beginPath(); x.moveTo(0, -82); x.bezierCurveTo(14, -30, 60, -14, 48, 34); x.bezierCurveTo(40, 72, -40, 72, -48, 34); x.bezierCurveTo(-56, -4, -20, -10, -20, -44); x.bezierCurveTo(-4, -30, 2, -50, 0, -82); x.fill(); }
+  if (e.simbolo) x.restore(); else { for (let i = 0; i < 16; i++) { x.rotate(Math.PI / 8); x.beginPath(); x.moveTo(-9, -36); x.quadraticCurveTo(6, -54, 0, -(i % 2 ? 62 : 74)); x.quadraticCurveTo(12, -50, 9, -36); x.fill(); }
+  x.beginPath(); x.arc(0, 0, 31, 0, 7); x.lineWidth = 6; x.strokeStyle = e.borda; x.stroke(); x.beginPath(); x.moveTo(0, -18); x.lineTo(13, 0); x.lineTo(0, 18); x.lineTo(-13, 0); x.fill(); x.restore(); }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
@@ -82,12 +84,13 @@ export function criarBase(gltf, estilo, ex) {
   const mk = (g, m) => { const o = new T.Mesh(g, m); o.castShadow = true; return o; };
   for (const [s, l] of [['L', -1], ['R', 1]]) {
     const u = pos[s + '_UpperArm'], G = new T.Group;
-    [[.128, 0, 0], [.112, .052, -.028], [.096, .098, -.058]].forEach(([r, x, y], i) => {
+    if (e.ombro !== 3) (e.ombro === 2 ? [[.128, 0, 0]] : [[.128, 0, 0], [.112, .052, -.028], [.096, .098, -.058]]).forEach(([r, x, y], i) => {
       const cup = mk(new T.SphereGeometry(r, 22, 10, 0, Math.PI * 2, 0, Math.PI * .47), i === 1 ? M.ouro : M.aco); cup.scale.set(1.04, .82, 1.12); cup.position.set(l * (x - .02), y - .012, 0); cup.rotation.z = -l * (.42 + i * .22); G.add(cup);
       const aro = mk(new T.TorusGeometry(r * 1.0, .0085, 8, 30), i === 1 ? M.aco : M.ouro); aro.rotation.x = Math.PI / 2; aro.position.y = r * .1; aro.scale.set(1, 1, 1); cup.add(aro);
     });
-    for (let i = 0; i < 3; i++) { const p = mk(new T.ConeGeometry(.026 - i * .004, .15 - i * .025, 5), M.ouro); p.position.set(l * (.012 + i * .042), .118 - i * .012, .018 - i * .01); p.rotation.set(.25, 0, -l * (.42 + i * .3)); G.add(p); }
-    const gema = mk(new T.OctahedronGeometry(.03), M.luz); gema.scale.set(.8, 1.3, .8); gema.position.set(l * .03, .055, -.128); G.add(gema);
+    if (e.ombro === 2) for (let i = 0; i < 4; i++) { const p = mk(new T.ConeGeometry(.034, .34 - i * .055, 4), i % 2 ? M.ouro : M.aco); p.scale.z = .3; p.position.set(l * (.06 + i * .035), .13 - i * .035, .03 + i * .02); p.rotation.set(.35, 0, -l * (.5 + i * .3)); G.add(p); }
+    if (!e.ombro) for (let i = 0; i < 3; i++) { const p = mk(new T.ConeGeometry(.026 - i * .004, .15 - i * .025, 5), M.ouro); p.position.set(l * (.012 + i * .042), .118 - i * .012, .018 - i * .01); p.rotation.set(.25, 0, -l * (.42 + i * .3)); G.add(p); }
+    const gema = mk(new T.OctahedronGeometry(.03), M.luz); gema.scale.set(.8, 1.3, .8); gema.position.set(l * .03, .055, -.128); if (e.ombro !== 3) G.add(gema);
     prende(s + '_UpperArm', G, u.x + l * .012, u.y + .012, u.z);
     // ombreira segue metade do braço, para não girar demais
     G.userData.ombro = s; raiz.userData[s] = G;
@@ -102,8 +105,12 @@ export function criarBase(gltf, estilo, ex) {
   const gola = mk(new T.CylinderGeometry(.128, .098, .1, 26, 1, true, Math.PI * -.62, Math.PI * 1.24), M.aco); prende('C_UpperChest', gola, 0, pos.C_Neck.y + .035, pos.C_Neck.z + .018);
   const fiv = mk(new T.OctahedronGeometry(.045), M.ouro); fiv.scale.set(1.2, 1, .45); prende('C_Hips', fiv, 0, cinY + .005, pos.C_Spine.z - .15);
   // tiara
-  const ti = mk(new T.TorusGeometry(.106, .0075, 8, 40, Math.PI * 1.25), M.ouro); ti.rotation.set(Math.PI / 2, 0, -Math.PI * .125 + Math.PI); ti.scale.set(.98, 1.12, 1); prende('C_Head', ti, 0, hd.y + .152, hd.z - .012);
-  const tj = mk(new T.OctahedronGeometry(.021), M.luz); tj.scale.y = 1.5; prende('C_Head', tj, 0, hd.y + .163, hd.z - .134);
+  const cab = e.cabeca || 0; if (cab === 1) { const a = mk(new T.CylinderGeometry(.118, .112, .045, 24, 1, true), M.ouro); a.scale.z = 1.12; prende('C_Head', a, 0, hd.y + .19, hd.z - .004); for (let i = 0; i < 9; i++) { const g = i / 9 * 6.283, c = mk(new T.ConeGeometry(.02, .08 + (i % 3 ? 0 : .035), 4), M.ouro); prende('C_Head', c, Math.sin(g) * .118, hd.y + .245, hd.z - .004 - Math.cos(g) * .13); if (i % 3 === 0) { const j = mk(new T.OctahedronGeometry(.015), M.luz); prende('C_Head', j, Math.sin(g) * .125, hd.y + .195, hd.z - .004 - Math.cos(g) * .138); } } }
+  if (cab === 2) { const c = mk(new T.SphereGeometry(.15, 28, 16, 0, 6.283, 0, 1.5), M.aco); c.scale.set(.98, 1.02, 1.12); prende('C_Head', c, 0, hd.y + .125, hd.z + .008); const b = mk(new T.TorusGeometry(.149, .011, 8, 32), M.ouro); b.rotation.x = Math.PI / 2; b.scale.set(.98, 1.13, 1); prende('C_Head', b, 0, hd.y + .135, hd.z + .008); const n = mk(new T.BoxGeometry(.022, .12, .014), M.ouro); prende('C_Head', n, 0, hd.y + .1, hd.z - .162); for (const l of [-1, 1]) { const f = mk(new T.BoxGeometry(.012, .15, .1), M.aco); f.rotation.z = l * .08; prende('C_Head', f, l * .135, hd.y + .06, hd.z - .03); } for (let i = 0; i < 7; i++) { const p = mk(new T.ConeGeometry(.022, .17, 4), M.luz); p.scale.x = .4; const a = -.5 + i * .32; p.rotation.x = a; prende('C_Head', p, 0, hd.y + .13 + Math.cos(a) * .2, hd.z + .008 + Math.sin(a) * .22); } }
+  if (cab === 3) for (const l of [-1, 1]) for (let i = 0; i < 6; i++) { const p = mk(new T.CylinderGeometry(.03 - i * .005, .035 - i * .005, .075, 7), i % 2 ? M.ouro : M.couro); const a = i * .28; p.rotation.z = -l * (1.1 - a); prende('C_Head', p, l * (.1 + Math.sin(1.2 - a) * .04 * i + i * .022), hd.y + .19 + i * .045, hd.z - .01); }
+  if (cab === 4) for (const l of [-1, 1]) for (let i = 0; i < 5; i++) { const p = mk(new T.ConeGeometry(.026, .24 - i * .03, 4), i % 2 ? M.ouro : M.aco); p.scale.x = .35; p.rotation.set(.85 + i * .22, 0, -l * .35); prende('C_Head', p, l * .135, hd.y + .17 - i * .022, hd.z + .06 + i * .02); }
+  const ti = mk(new T.TorusGeometry(.106, .0075, 8, 40, Math.PI * 1.25), M.ouro); ti.rotation.set(Math.PI / 2, 0, -Math.PI * .125 + Math.PI); ti.scale.set(.98, 1.12, 1); if (!cab || cab === 3 || cab === 4) prende('C_Head', ti, 0, hd.y + .152, hd.z - .012);
+  const tj = mk(new T.OctahedronGeometry(.021), M.luz); tj.scale.y = 1.5; if (!cab || cab === 3 || cab === 4) prende('C_Head', tj, 0, hd.y + .163, hd.z - .134);
   // espada nas costas
   const esp = new T.Group; const lam = mk(new T.CylinderGeometry(.036, .036, .92, 4), M.lamina); lam.scale.set(1, 1, .24); lam.rotation.y = 0; const pt = mk(new T.ConeGeometry(.036, .12, 4), M.lamina); pt.scale.z = .24; pt.position.y = -.52; pt.rotation.x = Math.PI; const fio = mk(new T.BoxGeometry(.012, .84, .021), M.luz); const gd = mk(new T.BoxGeometry(.24, .04, .05), M.ouro); gd.position.y = .47; const cb = mk(new T.CylinderGeometry(.017, .017, .22, 10), M.couro); cb.position.y = .59; const pm = mk(new T.OctahedronGeometry(.036), M.luz); pm.position.y = .72; esp.add(lam, pt, fio, gd, cb, pm); esp.rotation.set(.06, 0, -.62); if (!e.semEspada) prende('C_UpperChest', esp, .02, uc.y + .02, uc.z + .2);
   }
@@ -122,10 +129,11 @@ export function criarBase(gltf, estilo, ex) {
   }
   const lin = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1) * 2 - 1));
   if (ex) ex.panos({ pano, lin, pos, acha }); else {
-  pano('C_UpperChest', lin(9, (u) => new V(u * .155, uc.y + .125 - .012 * u * u, uc.z + .115 - .06 * u * u)), 12, 1.08, .75, panoMat, { peso: 1 });
+  if (e.capa === 2) for (const l of [-1, 1]) pano('C_UpperChest', lin(5, (u) => { const w = l * .09 + u * .062; return new V(w, uc.y + .125 - .5 * w * w, uc.z + .115 - 2.4 * w * w); }), 12, 1.1, .5, panoMat, { peso: 1 }); else if (e.capa !== 3) pano('C_UpperChest', lin(9, (u) => new V(u * .155, uc.y + .125 - .012 * u * u, uc.z + .115 - .06 * u * u)), e.capa === 1 ? 7 : 12, e.capa === 1 ? .56 : 1.08, e.capa === 1 ? .5 : .75, panoMat, { peso: 1 });
   const pq = panoMat.clone(); for (const [cx, cz, w, c] of [[0, -.135, .075, .42], [-.135, -.02, .07, .5], [.135, -.02, .07, .5]]) pano('C_Hips', lin(4, (u) => cx ? new V(cx * 1.12, cinY - .03, cz + .05 + u * w * Math.sign(-cx)) : new V(u * w, cinY - .03, cz)), 7, c, .3, pq, { lado: Math.sign(cx), frente: !cx });
   const cabTx = acha(/Hair_00_HAIR/).material.map; const cabM = [e.cabelo, e.cabelo2].map((c) => new T.MeshStandardMaterial({ map: cabTx, color: c, side: T.DoubleSide, roughness: .4, envMapIntensity: .9, metalness: .05 }));
-  for (let i = 0; i < 17; i++) { const a = (i / 16 - .5) * 2.5, y = .13 - .05 * Math.abs(a) + (i % 3) * .022, w = .024 + (i % 2) * .008; const c = new V(Math.sin(a) * .098, hd.y + y, hd.z + .028 + Math.cos(a) * .085); const dx = Math.cos(a) * w, dz = -Math.sin(a) * w; pano('C_Head', [new V(c.x - dx, c.y, c.z - dz), new V(c.x + dx, c.y, c.z + dz)], 9, .5 + (i * 7 % 5) * .055, .1, cabM[i % 5 === 2 ? 1 : 0], { fio: 1, tras: .1, fina: 1 }); }
+  if (e.corte === 2) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, c = new V(Math.cos(a) * .03, hd.y + .205 + Math.sin(a) * .022, hd.z + .135), w = .02; pano('C_Head', [new V(c.x - w, c.y, c.z), new V(c.x + w, c.y, c.z)], 9, .62 + (i % 3) * .06, .1, cabM[i % 3 === 1 ? 1 : 0], { fio: 1, tras: .16, fina: 1 }); }
+  else if (e.corte !== 1) for (let i = 0; i < 17; i++) { const a = (i / 16 - .5) * 2.5, y = .13 - .05 * Math.abs(a) + (i % 3) * .022, w = .024 + (i % 2) * .008; const c = new V(Math.sin(a) * .098, hd.y + y, hd.z + .028 + Math.cos(a) * .085); const dx = Math.cos(a) * w, dz = -Math.sin(a) * w; pano('C_Head', [new V(c.x - dx, c.y, c.z - dz), new V(c.x + dx, c.y, c.z + dz)], 9, (.5 + (i * 7 % 5) * .055) * (e.corte === 3 ? 1.5 : 1), .1, cabM[i % 5 === 2 ? 1 : 0], { fio: 1, tras: .1, fina: 1 }); }
   }
   const cenaPanos = new T.Group; panos.forEach((p) => cenaPanos.add(p.m));
 
@@ -182,5 +190,5 @@ export function criarBase(gltf, estilo, ex) {
     }
   }
   const reinicia = () => { ulp = null; for (const o of panos) { const b = o.ini.map((v) => o.b.localToWorld(v.clone())); for (let k = o.nc; k < o.P.length; k++) { const j = Math.floor(k / o.nc); o.P[k].copy(b[k % o.nc]); o.P[k].y -= j * o.seg * .7; o.P[k].z += j * o.seg * .5; } o.O = o.P.map((p) => p.clone()); } };
-  return { raiz, cenaPanos, osso, anima, fisica, reinicia, altura: 1.9, M, estilo: e };
+  return { raiz, cenaPanos, panos, osso, anima, fisica, reinicia, altura: 1.9, M, estilo: e };
 }

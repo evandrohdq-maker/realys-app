@@ -1,6 +1,7 @@
 # Modo história: Realyz Lendas
 Primeira parte pronta em 26/12/2026 (public/lendas.html): criar personagem (5 profissões e cores), nível 0, 10 masmorras com chefe e depois continua sem fim, poderes, inimigos especiais, Necromante que ergue aliados, mochila, itens, loja, missões, ranking e personagem guardado na conta.
-Falta: jogar com outras pessoas (equipe de 4 e a regra de XP), cidade para andar, troca entre jogadores e mercado. Antes do mercado, ouro e itens precisam ser contados no servidor.
+Segunda parte (26/12/2026): mapa aberto com vila e lojas, 20 masmorras em labirinto com nível para entrar, chave do chefe, equipe de até 4 ao vivo (XP: 4 profissões 100%, 3 85%, 2 70%, 1 50%), conversa com filtro, silenciar e denunciar, e visual do herói com bem mais opções.
+Falta: troca entre jogadores e mercado. Antes disso, ouro e itens precisam ser contados no servidor.
 ## Pedidos
 Pedidos do Evandro em 25/12/2026. Inspiração: Solo Leveling e Tibia, com história, nomes e personagens nossos.
 - Todos começam no nível 0 e sobem em masmorras, torres e missões. Chefes, dragões e mitologia.

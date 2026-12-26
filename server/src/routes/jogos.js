@@ -13,7 +13,7 @@ const MOEDAS_MAX = 3000;
 const FASE_MAX = 500;
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 
-export default function jogosRoutes(r, { db }) {
+export default function jogosRoutes(r, { db, hub }) {
   r.post('/jogos/fase', ({ body, user }) => {
     const { jogo, fase, letras, moedas } = body || {};
     if (!JOGOS.has(jogo) || !inteiro(fase, 1, FASE_MAX) || !inteiro(letras, 0, LETRAS) || !inteiro(moedas, 0, MOEDAS_MAX)) fail(400, 'Resultado de jogo inválido.');
@@ -43,6 +43,9 @@ export default function jogosRoutes(r, { db }) {
       ON CONFLICT (user_id) DO UPDATE SET criado = excluded.criado, xp_total = excluded.xp_total, nivel = excluded.nivel, dados = excluded.dados, updated_at = excluded.updated_at`).run(user.id, d.criado, d.xpT, d.nivel, txt, now());
     return { ok: true, guardado: true };
   });
+
+  // Jogar com outras pessoas: bilhete para a página do jogo abrir a conexão ao vivo (src/lendasVivo.js).
+  r.post('/jogos/lendas/entrar', ({ user }) => ({ bilhete: hub.lendas.bilhete(user.id), caminho: '/ws/lendas' }));
 
   r.get('/jogos/ranking', ({ user, query }) => {
     const jogo = String((query && query.jogo) || '');
