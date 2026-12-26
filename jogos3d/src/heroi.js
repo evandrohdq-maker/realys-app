@@ -53,6 +53,7 @@ export function criarBase(gltf, estilo, ex) {
     const std = new T.MeshStandardMaterial({ map: m.map, normalMap: m.normalMap || null, transparent: m.transparent, alphaTest: m.alphaTest || (/HAIR|CLOTH|SKIN/.test(n) ? .4 : 0), side: T.DoubleSide, roughness: .72, metalness: 0, envMapIntensity: .55, name: n });
     if (/SKIN|EYE|FACE/.test(n)) { std.emissive.set(0xffffff); std.emissiveMap = m.map; std.emissiveIntensity = .16; if (/EYE|FACE/.test(n)) { std.depthWrite = !m.transparent; o.castShadow = false; } }
     if (/EyeIris/.test(n)) { std.color.set(e.olho); std.emissive.set(e.olho); std.emissiveIntensity = .8; }
+    if (e.pele && /SKIN|FACE/.test(n) && !/Brow|Eye/i.test(n)) std.color.set(e.pele);
     if (/HAIR/.test(n)) { std.color.set(e.cabelo); std.roughness = .42; std.envMapIntensity = .8; std.transparent = false; std.alphaTest = .35; }
     if (!ex && /Tops|Bottoms/.test(n)) { std.map = null; std.color.set(e.base); std.metalness = .25; std.roughness = .55; }
     if (!ex && /Shoes/.test(n)) { std.map = null; std.color.set(e.aco2); std.metalness = 1; std.roughness = .3; }
@@ -147,10 +148,11 @@ export function criarBase(gltf, estilo, ex) {
   const dedos = Object.keys(osso).filter((k) => /_(Index|Middle|Ring|Little)[123]$/.test(k));
   dedos.forEach((k) => { osso[k].rotation.z = (k[0] === 'L' ? 1 : -1) * .75; });
   const est = { modo: 'idle', t: 0, mix: 1, sub: 0 }; const wind = new V(0, 0, 0); let tt = 0; const vA = new V, vB = new V, mm = new T.Matrix4;
-  function anima(modo, d, vel = 1, prog = 0) {
+  function anima(modo, d, vel = 1, prog = 0, sobre = null) { // sobre = golpe por cima do movimento: { p: pose, k: força }
     tt += d; est.t += d * vel; let h = 1; if (MOVS[modo]) h = amostra(modo, est.t, pq1); else { const p = POSES[modo]; for (const n of nomes) { const r = p[n]; r ? pq1[n].setFromEuler(eu.set(r[0], r[1], r[2])) : pq1[n].identity(); } }
     if (modo === 'run' && ex) { tmp.setFromEuler(eu.set(-.2, 0, 0)); pq1.C_Spine.multiply(tmp); tmp.setFromEuler(eu.set(.24, 0, 0)); pq1.C_Neck.multiply(tmp); }
-    const k = 1 - Math.exp(-d * (modo === 'bola' ? 26 : modo === 'run' ? 17 : 15)); for (const n of nomes) { at[n].slerp(pq1[n], k); osso[n].quaternion.copy(at[n]); } alt += (h - alt) * k; osso.C_Hips.position.y = hipY * alt;
+    if (sobre) for (const n in sobre.p) { const r = sobre.p[n]; if (pq1[n]) pq1[n].slerp(tmp.setFromEuler(eu.set(r[0], r[1], r[2])), sobre.k); }
+    const k = 1 - Math.exp(-d * (sobre ? 30 : modo === 'bola' ? 26 : modo === 'run' ? 17 : 15)); for (const n of nomes) { at[n].slerp(pq1[n], k); osso[n].quaternion.copy(at[n]); } alt += (h - alt) * k; osso.C_Hips.position.y = hipY * alt;
   }
   // passo da física: P no espaço do mundo
   let pronto = false, ulp = null; const col = [['C_Hips', .15], ['C_Spine', .135], ['C_UpperChest', .14], ['C_Head', .115], ['L_UpperLeg', .095], ['R_UpperLeg', .095], ['L_LowerLeg', .075], ['R_LowerLeg', .075]]; const cp = col.map(() => new V);

@@ -1,0 +1,11 @@
+// robô: anda, bate, usa poderes, esquiva dos círculos, toma poção
+window.robo=(limite=60*240)=>{const j=__j,J=j.J;let i=0,min=1;for(;i<limite&&j.tel==='jogo';i++){if(i%6===0){let e=null,d=99;for(const q of J.ini)if(!q.morto){const w=Math.hypot(q.x-J.x,q.z-J.z);if(w<d){d=w;e=q}}const S=j.S,l=['guerreiro'].includes(S.classe)?1.6:6.5;let gx=0,gz=-1;J.at=false;
+ if(e){const a=Math.atan2(e.x-J.x,e.z-J.z);if(d>l+e.raio){gx=Math.sin(a);gz=Math.cos(a)}else if(l>3&&d<3.2){gx=-Math.sin(a+.7);gz=-Math.cos(a+.7)}else{gx=gz=0}J.at=d<l+e.raio+2;if(d<8)for(let k=0;k<3;k++)if(J.esp[k]<=0&&!J.golpe){if(S.classe==='druida'&&k===0&&J.vida>j.st.vida*.6)continue;if(S.classe==='necro'&&k===0&&!J.corpos.length)continue;j.poder(k);break}}
+ else if(J.arca){const a=Math.atan2(J.arca.position.x-J.x,J.arca.position.z-J.z);gx=Math.sin(a);gz=Math.cos(a)}else{gx=Math.max(-1,Math.min(1,-J.x*1.2));const s=j.mas.sala(J.z);if(S.classe==='necro'&&J.corpos.length&&J.esp[0]<=0)j.poder(0);if(Math.abs(J.x)>.7&&J.z<s.z1+2.5)gz=0;if(s.limpa===false&&s.ativa)gz=0}
+ const q=Math.hypot(gx,gz)||1;J.ax=gx/q;J.az=gz/q;if(J.vida<j.st.vida*.35)j.pocao();
+ if(j.perigo&&Math.random()<.5){}}
+ if(i%10===0&&Math.random()<.55){for(const m of j.marcas)if(m.visible&&m.t/m.d>.45&&Math.hypot(m.position.x-J.x,m.position.z-J.z)<m.r+.3){const a=Math.atan2(J.x-m.position.x,J.z-m.position.z);J.ax=Math.sin(a);J.az=Math.cos(a);J.mv=1;J.rotM=a;j.rola();break}}
+ j.ciclo(1/60,true);min=Math.min(min,J.vida/j.st.vida);if(isNaN(J.x)||isNaN(J.vida))return 'NaN'}
+ return {tel:j.tel,seg:Math.round(i/60),nivel:j.S.nivel,vida:+(J.vida/j.st.vida).toFixed(2),min:+min.toFixed(2),mortos:J.nm,ouro:j.S.ouro,itens:j.S.itens.length,poc:j.S.poc,fase:j.S.fase,al:J.ali.length}};
+window.arruma=()=>{const S=__j.S;for(let k=0;k<40;k++){let i=S.itens.find(q=>(!q.c||q.c===S.classe)&&(!S.eq[q.s]||f(q)>f(S.eq[q.s])));if(!i)break;S.itens=S.itens.filter(q=>q!==i);S.eq[i.s]=i}S.itens=[];while(S.pts>0){const o=S.classe==='guerreiro'?['forca','vigor','vigor','agil','mente']:['forca','vigor','mente','agil'];S.atr[o[S.pts%o.length]]++;S.pts--}while(S.ouro>25+S.nivel*3&&S.poc<5){S.ouro-=25+S.nivel*3;S.poc++}};
+const f=(i)=>(i.b.atq||0)*5+(i.b.vida||0)+(i.b.def||0)*7+(i.b.crit||0)*5+(i.b.vel||0)*4;

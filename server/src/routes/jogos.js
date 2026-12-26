@@ -1,11 +1,13 @@
 // Jogos em 3D: o que cada pessoa fez em cada fase e o ranking.
 //   POST /jogos/fase     { jogo, fase, letras, moedas } → guarda se for o melhor da pessoa nessa fase
+//   GET  /jogos/lendas · POST { dados }                  → personagem do modo história (um por conta)
 //   GET  /jogos/ranking?jogo=guardiao[&fase=3]          → sem fase: geral (fases completas, depois moedas)
 // Fase completa = pegou a palavra inteira (6 letras). Completa fica sempre na frente de incompleta;
 // entre iguais, quem juntou mais moedas. A pontuação vem do aparelho, então aqui só entra o que é possível.
 import { fail, now } from '../http.js';
 
-const JOGOS = new Set(['guardiao', 'corrida']);
+const JOGOS = new Set(['guardiao', 'corrida', 'lendas']);
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida']);
 const LETRAS = 6;
 const MOEDAS_MAX = 3000;
 const FASE_MAX = 500;
@@ -24,6 +26,25 @@ export default function jogosRoutes(r, { db, rpg }) {
        WHERE excluded.completa > jogos_fases.completa OR (excluded.completa = jogos_fases.completa AND excluded.moedas > jogos_fases.moedas)`
     ).run(user.id, jogo, fase, letras === LETRAS ? 1 : 0, letras, moedas, now());
     return { ok: true };
+  });
+
+  // Realyz Lendas: o personagem vai junto com a conta. Entre dois aparelhos fica o que andou mais;
+  // personagem novo (criado depois) substitui o antigo. Quando houver mercado e troca entre jogadores,
+  // ouro e itens precisam ser contados aqui no servidor, e não vir prontos do aparelho.
+  const lerLenda = (id) => db.prepare('SELECT criado, xp_total, dados FROM jogos_lendas WHERE user_id = ?').get(id);
+  r.get('/jogos/lendas', ({ user }) => {
+    const l = lerLenda(user.id);
+    return { dono: user.id, dados: l ? JSON.parse(l.dados) : null };
+  });
+  r.post('/jogos/lendas', ({ body, user }) => {
+    const d = body && body.dados;
+    const txt = d && typeof d === 'object' && !Array.isArray(d) ? JSON.stringify(d) : '';
+    if (!txt || txt.length > 40000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 200) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5)) fail(400, 'Personagem inválido.');
+    const a = lerLenda(user.id);
+    if (a && (a.criado > d.criado || (a.criado === d.criado && a.xp_total > d.xpT))) return { ok: true, guardado: false };
+    db.prepare(`INSERT INTO jogos_lendas (user_id, criado, xp_total, nivel, dados, updated_at) VALUES (?,?,?,?,?,?)
+      ON CONFLICT (user_id) DO UPDATE SET criado = excluded.criado, xp_total = excluded.xp_total, nivel = excluded.nivel, dados = excluded.dados, updated_at = excluded.updated_at`).run(user.id, d.criado, d.xpT, d.nivel, txt, now());
+    return { ok: true, guardado: true };
   });
 
   r.get('/jogos/ranking', ({ user, query }) => {

@@ -2716,6 +2716,16 @@ const MIGRATIONS = [
     dados TEXT NOT NULL,
     encerrado_em INTEGER NOT NULL
   );`,
+  // Realyz Lendas (modo história): o personagem da pessoa, guardado na conta para abrir em qualquer aparelho.
+  `
+  CREATE TABLE IF NOT EXISTS jogos_lendas (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    criado INTEGER NOT NULL,
+    xp_total INTEGER NOT NULL,
+    nivel INTEGER NOT NULL,
+    dados TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );`,
   // Realyz Ascensão (jogo de história): personagem, itens e mercado. a_venda = preço em ouro do jogo (0 = na bolsa).
   // O ouro é só do jogo: não compra nem vira dinheiro de verdade.
   `CREATE TABLE IF NOT EXISTS rpg_personagens (

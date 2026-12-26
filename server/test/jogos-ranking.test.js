@@ -70,3 +70,20 @@ test('ranking dos jogos', async () => {
   for (const body of [{ jogo: 'xadrez', fase: 1, letras: 6, moedas: 1 }, { jogo: 'guardiao', fase: 1, letras: 7, moedas: 1 }, { jogo: 'guardiao', fase: 1, letras: 6, moedas: 99999 }, { jogo: 'guardiao', fase: 1.5, letras: 6, moedas: 1 }]) assert.equal((await api('POST', '/jogos/fase', { who: 'ana', body })).status, 400);
   assert.equal((await api('GET', '/jogos/ranking?jogo=guardiao')).status, 401);
 });
+
+test('Realyz Lendas: personagem guardado na conta', async () => {
+  const p = (x) => ({ v: 1, criado: 1000, nome: 'Zeca', classe: 'necro', nivel: 3, xpT: 500, fase: 2, itens: [], ...x });
+  assert.equal((await ok('abrir sem personagem', 'GET', '/jogos/lendas', { who: 'ana' })).dados, null);
+  await ok('guardar', 'POST', '/jogos/lendas', { who: 'ana', body: { dados: p() } });
+  const velho = await ok('outro aparelho com menos XP', 'POST', '/jogos/lendas', { who: 'ana', body: { dados: p({ xpT: 100, nivel: 1 }) } });
+  assert.equal(velho.guardado, false, 'o aparelho atrasado não apaga o progresso');
+  let g = await ok('abrir de novo', 'GET', '/jogos/lendas', { who: 'ana' });
+  assert.deepEqual([g.dono, g.dados.nivel, g.dados.xpT], [S.ana.id, 3, 500]);
+  assert.equal((await ok('ver o da Bia', 'GET', '/jogos/lendas', { who: 'bia' })).dados, null, 'cada conta só vê o seu');
+  await ok('criar outro personagem', 'POST', '/jogos/lendas', { who: 'ana', body: { dados: p({ criado: 2000, nome: 'Lia', classe: 'elfo', nivel: 0, xpT: 0, fase: 1 }) } });
+  g = await ok('abrir o novo', 'GET', '/jogos/lendas', { who: 'ana' });
+  assert.equal(g.dados.nome, 'Lia');
+  for (const ruim of [p({ nivel: 999 }), p({ classe: 'x' }), p({ nome: '' }), p({ itens: ['x'.repeat(50000)] }), [], 'oi']) assert.equal((await api('POST', '/jogos/lendas', { who: 'ana', body: { dados: ruim } })).status, 400);
+  await ok('masmorra vencida no ranking', 'POST', '/jogos/fase', { who: 'ana', body: { jogo: 'lendas', fase: 1, letras: 6, moedas: 200 } });
+  assert.equal((await ok('ranking do Lendas', 'GET', '/jogos/ranking?jogo=lendas', { who: 'ana' })).itens[0].completas, 1);
+});
