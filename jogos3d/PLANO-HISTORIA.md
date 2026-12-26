@@ -51,3 +51,5 @@ Pedidos do Evandro que ficaram para depois:
 - Necromante: Livro das almas (`S.livro`), chama de volta a criatura que caiu; 1 no começo e mais 1 a cada 5 níveis, até 6.
 - Guerreiro: Guardião (escudo), Berserker (abre a defesa) e Mestre de Armas (equilíbrio, tornado).
 - Elfo novo (`gente/elfo.py`) seguindo a pintura. Faltam: as outras raças em 3D, mulheres, classe Assassino, montarias, loja de capas, voz e live dentro do jogo.
+- Câmera fica atrás do herói e gira com ele (dá para deixar parada no menu de pausa). Até 6 heróis por conta (`S.reserva`, `S.troca`).
+- Equipe maior = mais criaturas (45% a mais por pessoa, mais especiais, mais uma leva com 3 ou 4) e guardas junto do chefe.

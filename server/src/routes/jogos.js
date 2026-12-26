@@ -39,11 +39,12 @@ export default function jogosRoutes(r, { db, hub, rpg }) {
   r.post('/jogos/lendas', ({ body, user }) => {
     const d = body && body.dados;
     const txt = d && typeof d === 'object' && !Array.isArray(d) ? JSON.stringify(d) : '';
-    if (!txt || txt.length > 40000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 200) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5)) fail(400, 'Personagem inválido.');
-    const a = lerLenda(user.id);
-    if (a && (a.criado > d.criado || (a.criado === d.criado && a.xp_total > d.xpT))) return { ok: true, guardado: false };
+    if (!txt || txt.length > 240000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 200) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5) || (d.troca !== undefined && !inteiro(d.troca, 1, now() + 864e5))) fail(400, 'Personagem inválido.');
+    // a conta pode ter vários heróis (d.reserva): vale o conjunto em que a pessoa mexeu por último (d.troca)
+    const chave = d.troca || d.criado, a = lerLenda(user.id);
+    if (a && (a.criado > chave || (a.criado === chave && a.xp_total > d.xpT))) return { ok: true, guardado: false };
     db.prepare(`INSERT INTO jogos_lendas (user_id, criado, xp_total, nivel, dados, updated_at) VALUES (?,?,?,?,?,?)
-      ON CONFLICT (user_id) DO UPDATE SET criado = excluded.criado, xp_total = excluded.xp_total, nivel = excluded.nivel, dados = excluded.dados, updated_at = excluded.updated_at`).run(user.id, d.criado, d.xpT, d.nivel, txt, now());
+      ON CONFLICT (user_id) DO UPDATE SET criado = excluded.criado, xp_total = excluded.xp_total, nivel = excluded.nivel, dados = excluded.dados, updated_at = excluded.updated_at`).run(user.id, chave, d.xpT, d.nivel, txt, now());
     return { ok: true, guardado: true };
   });
 

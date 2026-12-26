@@ -89,7 +89,12 @@ test('Realyz Lendas: personagem guardado na conta', async () => {
   await ok('criar outro personagem', 'POST', '/jogos/lendas', { who: 'ana', body: { dados: p({ criado: 2000, nome: 'Lia', classe: 'elfo', nivel: 0, xpT: 0, fase: 1 }) } });
   g = await ok('abrir o novo', 'GET', '/jogos/lendas', { who: 'ana' });
   assert.equal(g.dados.nome, 'Lia');
-  for (const ruim of [p({ nivel: 999 }), p({ classe: 'x' }), p({ nome: '' }), p({ itens: ['x'.repeat(50000)] }), [], 'oi']) assert.equal((await api('POST', '/jogos/lendas', { who: 'ana', body: { dados: ruim } })).status, 400);
+  // vários heróis: voltar a jogar com um mais antigo também vale, e o conjunto antigo não apaga o novo
+  await ok('trocar para o herói mais antigo', 'POST', '/jogos/lendas', { who: 'ana', body: { dados: p({ troca: 3000, reserva: [p({ criado: 2000, nome: 'Lia', classe: 'elfo' })] }) } });
+  g = await ok('abrir depois da troca', 'GET', '/jogos/lendas', { who: 'ana' });
+  assert.deepEqual([g.dados.nome, g.dados.reserva[0].nome], ['Zeca', 'Lia']);
+  assert.equal((await ok('aparelho que ainda não viu a troca', 'POST', '/jogos/lendas', { who: 'ana', body: { dados: p({ criado: 2000, nome: 'Lia', xpT: 9000 }) } })).guardado, false);
+  for (const ruim of [p({ nivel: 999 }), p({ classe: 'x' }), p({ nome: '' }), p({ itens: ['x'.repeat(250000)] }), p({ troca: 'x' }), [], 'oi']) assert.equal((await api('POST', '/jogos/lendas', { who: 'ana', body: { dados: ruim } })).status, 400);
   await ok('masmorra vencida no ranking', 'POST', '/jogos/fase', { who: 'ana', body: { jogo: 'lendas', fase: 1, letras: 6, moedas: 200 } });
   assert.equal((await ok('ranking do Lendas', 'GET', '/jogos/ranking?jogo=lendas', { who: 'ana' })).itens[0].completas, 1);
 });
