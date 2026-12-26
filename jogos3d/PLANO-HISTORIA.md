@@ -16,3 +16,12 @@ Pedidos do Evandro em 25/12/2026. Inspiração: Solo Leveling e Tibia, com hist�
 # Fortaleza (próximo)
 - Invasão de orcs. Defensores: arqueiro élfico (gelo), mago do fogo, guerreiro, Zeus, Valquíria, Iara, Curupira. Só arqueiros acertam voadores (harpia).
 - Herói da base: 1 entre 5, com poderes próprios.
+# Mudança de visual e de jogo (26/12/2026)
+Feito: visual medieval sério, com traço de anime (Lendas, Ascensão e Fortaleza); masmorras do Lendas em cripta, caverna, mina e esgoto, com curvas, andares, buracos, corda e escalada; criaturas que voltam se a pessoa fica parada; cidade murada com uma casa por vendedor; 17 territórios; música que muda com o perigo; conversa escrita com quem está perto, equipe e amigos; Fortaleza com caminho longo, ondas automáticas, torres e herói que anda, luta, cai e volta; jogos fora do aplicativo.
+Pedidos do Evandro que ficaram para depois:
+- Ascensão: trocar as salas em fila por labirintos como os do Lendas (o servidor é que monta o mapa: `server/src/rpg/comum.js`).
+- Casas para alugar por mês, de 2 e 3 andares, para morar e expor os itens. Itens bem desenhados.
+- Viagem de barco viking, navio ou trem para ilhas mais perigosas.
+- Povos dos heróis: druidas (círculo de pedras na selva) e necromantes (cidadela nas terras de cinza), nos dois jogos.
+- Jogo de corrida de carros no estilo dos clássicos de pista e outro de kart com itens. Pistas, carros e personagens nossos.
+- Corrida e Guardião ficam como estão por enquanto.

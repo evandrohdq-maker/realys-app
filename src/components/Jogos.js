@@ -1,7 +1,6 @@
 // Realyz Jogos: os mini jogos da aba Play › Jogos e o cartão "Jogo do dia" do Início.
-// Os jogos de desenho ficam numa página (public/jogos.html) e os de 3D têm
-// página própria (public/corrida.html e public/guardiao.html, feitas na pasta jogos3d): no site ela abre numa moldura e no celular vem
-// guardada no app, então dá para jogar sem internet. O recorde fica no aparelho.
+// Os jogos ficam guardados no servidor (pasta public do site, feitos em jogos3d): aqui vai só a entrada, com a capa e o
+// botão de jogar. Assim o aplicativo fica leve e um jogo pode mudar sem precisar de aplicativo novo.
 // O Realyz Ascensão (public/ascensao.html) é online: o mundo roda no servidor (server/src/rpg).
 import React, { useEffect, useRef, useState } from 'react';
 import { View, ScrollView, ActivityIndicator, StyleSheet, TouchableOpacity, Image, Modal, Platform } from 'react-native';
@@ -12,10 +11,6 @@ import { Text } from '../responsive';
 import { colors } from '../theme';
 import { api, apiOuFila, mediaUrl, serverOn, API_URL } from '../api';
 import Brilho from './Brilho';
-import PAGINA from '../jogos/pagina';
-import CORRIDA from '../jogos/corrida';
-import GUARDIAO from '../jogos/guardiao';
-import LENDAS from '../jogos/lendas';
 
 let WebView = null;
 if (Platform.OS !== 'web') {
@@ -24,17 +19,17 @@ if (Platform.OS !== 'web') {
   } catch (e) {}
 }
 
-// Dois jogos de história: o Ascensão (abre pelo site) e o Lendas (vem no app; dá para jogar sozinho ou em equipe).
 export const JOGOS = [
-  { k: 'ascensao', nome: 'Realyz Ascensão', d3: null, online: true, txt: 'Crie seu herói, suba do nível 0 em masmorras e na Torre e jogue junto com outras pessoas. Dragão, equipe, troca e mercado.', img: require('../../assets/jogos/ascensao.jpg') },
-  { k: 'lendas', nome: 'Realyz Lendas', d3: LENDAS, masmorra: true, txt: 'Crie seu herói no nível 0, ande pelo mapa, explore 20 masmorras, compre na vila e jogue em equipe com outras pessoas, em 3D.', img: require('../../assets/jogos/lendas.jpg') },
-  { k: 'guardiao', nome: 'Realyz Guardião', d3: GUARDIAO, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
-  { k: 'corrida', nome: 'Realyz Corrida', d3: CORRIDA, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
+  { k: 'ascensao', nome: 'Realyz Ascensão', d3: true, online: true, txt: 'Crie seu herói, suba do nível 0 em masmorras e na Torre e lute ao lado de outras pessoas. Dragão, equipe, conversa, troca e mercado.', img: require('../../assets/jogos/ascensao.jpg') },
+  { k: 'lendas', nome: 'Realyz Lendas', d3: true, masmorra: true, txt: 'Um mundo medieval para explorar: cidade murada, cavernas, minas, esgotos e 20 masmorras cheias de caminhos. Sozinho ou em equipe.', img: require('../../assets/jogos/lendas.jpg') },
+  { k: 'guardiao', nome: 'Realyz Guardião', d3: true, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
+  { k: 'corrida', nome: 'Realyz Corrida', d3: true, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
-  { k: 'forte', nome: 'Realyz Fortaleza', d3: null, site: true, defesa: true, txt: 'Os orcs estão chegando! Chame elfos, magos, Zeus e Iara para defender o castelo em 3D e escolha seu herói.', img: require('../../assets/jogos/forte.jpg') },
+  { k: 'forte', nome: 'Realyz Fortaleza', d3: true, defesa: true, txt: 'Os orcs não param de chegar! Erga torres, comande seu herói no caminho e segure o castelo até a última onda.', img: require('../../assets/jogos/forte.jpg') },
 ];
-// Jogos em 3D têm página própria (no site, d3 vem vazio: a página abre pelo endereço).
-const em3d = (j) => 'd3' in j;
+// Jogos em 3D têm página própria; os de desenho dividem a página jogos.html.
+const em3d = (j) => !!j.d3;
+const enderecoDe = (j) => `/${em3d(j) ? j.k : 'jogos'}.html#app-${j.k}`;
 // Um jogo por dia, na ordem, trocando à meia-noite do aparelho.
 export const jogoDoDia = (d = new Date()) => JOGOS[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % JOGOS.length];
 
@@ -147,9 +142,6 @@ function JogoAberto({ jogo, onClose }) {
   const frame = useRef(null);
   const web = useRef(null);
   const [ranking, setRanking] = useState(false);
-  // Jogo em 3D no celular: se a página guardada não abrir em 20 s, usa a do site.
-  // O jogo online e os marcados com site abrem sempre pela página do site (o app fica menor).
-  const [doSite, setDoSite] = useState(!!(jogo.online || jogo.site));
   const [erro, setErro] = useState('');
   // Jogo online: a página pede um bilhete de entrada e o app busca com a conta da pessoa.
   const darBilhete = () => {
@@ -164,12 +156,7 @@ function JogoAberto({ jogo, onClose }) {
       })
       .catch((e) => setErro(e && e.status === 401 ? 'Entre na sua conta para jogar com outras pessoas.' : 'Sem conexão com o jogo. Tentando de novo...'));
   };
-  const pronto = useRef(false);
-  useEffect(() => {
-    if (Platform.OS === 'web' || !em3d(jogo)) return undefined;
-    const t = setTimeout(() => !pronto.current && setDoSite(true), 20000);
-    return () => clearTimeout(t);
-  }, []);
+  const [abrindo, setAbrindo] = useState(Platform.OS !== 'web');
   // Realyz Lendas: o personagem fica na conta. A página pede ao abrir e avisa quando ele muda.
   const lenda = useRef({ t: null, dados: null });
   const guardaLenda = () => {
@@ -201,7 +188,7 @@ function JogoAberto({ jogo, onClose }) {
     if (jogo.k === 'lendas' && m === 'rzjogo:lendas-rede') return void entraRede();
     const p = String(m || '').split(':');
     if (p[0] !== 'rzjogo') return;
-    if (p[1] === 'pronto') pronto.current = true;
+    if (p[1] === 'pronto') setAbrindo(false);
     if (p[1] === 'sair') onClose();
     if (p[1] === 'rec') guardarRecorde(p[2], Number(p[3]) || 0);
     if (p[1] === 'fase') guardarFase(p[2], Number(p[3]) || 0, Number(p[4]) || 0, Number(p[5]) || 0);
@@ -217,13 +204,16 @@ function JogoAberto({ jogo, onClose }) {
   return (
     <View style={[styles.tela, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {Platform.OS === 'web' ? (
-        React.createElement('iframe', { ref: frame, src: `/${em3d(jogo) ? jogo.k : 'jogos'}.html#app-${jogo.k}`, title: jogo.nome, allow: 'autoplay', style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
-      ) : WebView && PAGINA ? (
+        React.createElement('iframe', { ref: frame, src: enderecoDe(jogo), title: jogo.nome, allow: 'autoplay', style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
+      ) : WebView ? (
         <WebView
           ref={web}
-          source={doSite ? { uri: `https://realyz.com.br/${jogo.k}.html#app-${jogo.k}` } : { html: (jogo.d3 || PAGINA).replace('<head>', `<head><script>window.JOGO='${jogo.k}'</script>`), baseUrl: 'https://realyz.com.br/' }}
+          source={{ uri: `https://realyz.com.br${enderecoDe(jogo)}` }}
+          cacheEnabled
+          keyboardDisplayRequiresUserAction={false}
+          onLoadEnd={() => setTimeout(() => setAbrindo(false), 1500)}
           originWhitelist={['https://realyz.com.br', 'about:blank']}
-          style={{ flex: 1, backgroundColor: '#0A2036' }}
+          style={{ flex: 1, backgroundColor: '#1D1815' }}
           javaScriptEnabled
           domStorageEnabled
           mediaPlaybackRequiresUserAction={false}
@@ -232,10 +222,20 @@ function JogoAberto({ jogo, onClose }) {
           scrollEnabled={false}
           textZoom={100}
           setSupportMultipleWindows={false}
-          onError={() => setErro('Este jogo precisa de internet. Confira a conexão e abra de novo.')}
+          onError={() => {
+            setAbrindo(false);
+            setErro('Este jogo precisa de internet. Confira a conexão e abra de novo.');
+          }}
           onMessage={(e) => recebe(e.nativeEvent.data)}
           onRenderProcessGone={onClose}
         />
+      ) : null}
+      {abrindo && !erro ? (
+        <View style={[StyleSheet.absoluteFill, styles.abrindo]} pointerEvents="none">
+          <Image source={jogo.img} style={styles.abrindoImg} resizeMode="cover" />
+          <Text style={styles.abrindoTxt}>Abrindo {jogo.nome}...</Text>
+          <ActivityIndicator color="#E9C06A" size="large" />
+        </View>
       ) : null}
       {erro ? <Text style={[styles.erro, { top: insets.top + 64 }]}>{erro}</Text> : null}
       {ranking ? <Ranking jogo={jogo} onClose={() => setRanking(false)} /> : null}
@@ -328,7 +328,10 @@ export function JogoDoDia({ onTodos }) {
 }
 
 const styles = StyleSheet.create({
-  tela: { flex: 1, backgroundColor: '#0C2A46' },
+  tela: { flex: 1, backgroundColor: '#1D1815' },
+  abrindo: { backgroundColor: '#1D1815', alignItems: 'center', justifyContent: 'center' },
+  abrindoImg: { width: '86%', maxWidth: 460, aspectRatio: 2, borderRadius: 18 },
+  abrindoTxt: { color: '#F4EAD8', fontSize: 18, fontWeight: '800', marginTop: 18, marginBottom: 12 },
   erro: { position: 'absolute', left: 20, right: 20, textAlign: 'center', color: '#2A1600', backgroundColor: '#FFE9A8', borderRadius: 12, padding: 12, fontSize: 15, fontWeight: '600', overflow: 'hidden' },
   lista: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
   card: { flexGrow: 1, flexBasis: 290, margin: 6, borderRadius: 20, backgroundColor: '#FFFFFF', overflow: 'hidden' },

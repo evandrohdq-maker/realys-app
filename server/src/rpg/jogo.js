@@ -4,12 +4,14 @@ import { randomBytes } from 'node:crypto';
 import { newId, now } from '../http.js';
 import { tx } from '../db.js';
 import { moderateText } from '../moderacaoTexto.js';
+import { filtroJogo, ritmo } from '../amigosJogo.js';
 import { PASSO, EQUIPE_MAX, BOLSA_MAX, CLASSES, MONSTROS, MASMORRAS, CHEFES_TORRE, MISSOES, FRASES, POCOES, ESPACOS, servosMax, novoItem, valorItem, xpPara, parteXp, forca, sorteio, mapaCidade, mapaMasmorra, mapaTorre, cabe, anda, visualCerto } from './comum.js';
 
 const R = Math.random, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), arr = (v) => Math.round(v * 100) / 100, pick = (l) => l[Math.floor(R() * l.length)];
 const VOLTA_S = 6, CIDADE_MAX = 40, NIVEL_MAX = 60;
 
-export function makeRpg({ db, log = console.error }) {
+export function makeRpg({ db, log = console.error, amigos: rede = null }) {
+  const podeFalar = ritmo();
   const online = new Map(), salas = new Map(), equipes = new Map(), trocas = new Map(); // userId → P
   let ids = 1, relogio = null;
   // ───── banco ─────
@@ -49,8 +51,8 @@ export function makeRpg({ db, log = console.error }) {
     S.mon.set(m.id, m); todos(S, { t: 'ent', e: [fichaM(m)] }); return m;
   }
   function lugar(S, s, perto = 0) { for (let i = 0; i < 40; i++) { const x = s.x + (R() - 0.5) * 2 * (s.w - 2.5), z = s.z + (R() - 0.5) * 2 * (s.h - 2.5); if (cabe(S.mapa, x, z, 1, 99) && S.mapa.pil.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + 1) && [...S.jog.values()].every((P) => Math.hypot(P.x - x, P.z - z) > perto)) return [x, z]; } return [s.x, s.z]; }
-  function povoaMasmorra(S) { const d = MASMORRAS[S.masm]; S.mapa.salas.forEach((s, i) => { if (!i) return; const fim = i === S.mapa.salas.length - 1, bota = (t, extra = 0) => { const [x, z] = lugar(S, s); poeMonstro(S, t, d.nv + extra, x, z, { sala: i }); }; if (fim) { poeMonstro(S, d.chefe, d.nv + 2, s.x, s.z - 3, { sala: i }); return; } const q = 2 + Math.min(3, i) + (S.equipe > 1 ? S.equipe - 1 : 0); for (let k = 0; k < q; k++) bota(pick(d.gente), i > 2 ? 1 : 0); if (i === S.mapa.salas.length - 2 || (i > 1 && R() < 0.35)) bota(pick(d.elite), 1); }); }
-  function povoaTorre(S) { const f = S.andar, s = S.mapa.salas[0], nv = Math.floor(f * 1.1), tipos = Object.keys(MONSTROS).filter((t) => !MONSTROS[t].esp).slice(0, 2 + Math.ceil(f / 2)); if (f % 5 === 0) { poeMonstro(S, CHEFES_TORRE[(f / 5 - 1) % 4], nv + 1, 0, -6, { sala: 0 }); return; } const q = Math.min(9, 3 + Math.floor(f / 2)) + (S.equipe - 1); for (let k = 0; k < q; k++) { const [x, z] = lugar(S, s, 7); poeMonstro(S, pick(tipos), nv, x, z, { sala: 0 }); } if (f % 3 === 0) { const [x, z] = lugar(S, s, 7); poeMonstro(S, pick(['alfa', 'tecela', 'guardiao', 'xama'].slice(0, 1 + Math.ceil(f / 4))), nv, x, z, { sala: 0 }); } }
+  function povoaMasmorra(S) { const d = MASMORRAS[S.masm]; S.mapa.salas.forEach((s, i) => { if (!i) return; const fim = i === S.mapa.salas.length - 1, bota = (t, extra = 0) => { const [x, z] = lugar(S, s); poeMonstro(S, t, d.nv + extra, x, z, { sala: i }); }; if (fim) { poeMonstro(S, d.chefe, d.nv + 2, s.x, s.z - 3, { sala: i }); return; } const q = 4 + Math.min(4, i) + (S.equipe > 1 ? S.equipe - 1 : 0); for (let k = 0; k < q; k++) bota(pick(d.gente), i > 2 ? 1 : 0); if (i === S.mapa.salas.length - 2 || (i > 1 && R() < 0.35)) bota(pick(d.elite), 1); }); }
+  function povoaTorre(S) { const f = S.andar, s = S.mapa.salas[0], nv = Math.floor(f * 1.1), tipos = Object.keys(MONSTROS).filter((t) => !MONSTROS[t].esp).slice(0, 2 + Math.ceil(f / 2)); if (f % 5 === 0) { poeMonstro(S, CHEFES_TORRE[(f / 5 - 1) % 4], nv + 1, 0, -6, { sala: 0 }); return; } const q = Math.min(11, 4 + Math.floor(f / 2)) + (S.equipe - 1); for (let k = 0; k < q; k++) { const [x, z] = lugar(S, s, 7); poeMonstro(S, pick(tipos), nv, x, z, { sala: 0 }); } if (f % 3 === 0) { const [x, z] = lugar(S, s, 7); poeMonstro(S, pick(['alfa', 'tecela', 'guardiao', 'xama'].slice(0, 1 + Math.ceil(f / 4))), nv, x, z, { sala: 0 }); } }
 
   // ───── lutar ─────
   const amigos = (S, P) => S.jog.values();
@@ -118,7 +120,13 @@ export function makeRpg({ db, log = console.error }) {
     if (m.at > 0.25) return; if (q > b.alc) anda1(a.x, a.z); else { m.g = Math.atan2(a.x - m.x, a.z - m.z); if (m.cd <= 0) { m.cd = b.cd * (m.lento > 0 ? 1.6 : 1); m.a = 1; m.at = 0.55; if (b.proj) { const l = Math.hypot(a.x - m.x, a.z - m.z) || 1; tiro(S, { k: m.dono ? 'sombra' : m.tipo, m, x: m.x, z: m.z, vx: ((a.x - m.x) / l) * b.proj, vz: ((a.z - m.z) / l) * b.proj, dano: m.dano, r: 0.6, vida: 1.2 }); } else (S.adia = S.adia || []).push({ em: 0.28, f: () => { if (m.hp > 0 && !m.preso && dist(m, a) - (a.b ? a.b.r : 0.45) < b.alc + 0.7) golpeia(S, m, a, m.dano); } }); } else if (!m.at) m.a = 0; }
     for (const k of S.mon.values()) if (k !== m && k.hp > 0) { const v = dist(m, k), w = (m.b.r + k.b.r) * 0.85; if (v < w && v > 1e-3) anda(S.mapa, m, ((m.x - k.x) / v) * (w - v) * 0.3, ((m.z - k.z) / v) * (w - v) * 0.3, Math.min(b.r, 0.9), S.ab); }
   }
+  // Quem fica parado na sala vazia chama mais criaturas (só nas salas já vencidas, para não travar o caminho).
+  function renasce(S, d) {
+    if (S.tipo !== 'masmorra' || S.ok || S.fim > 0) return; const vivos = [...S.jog.values()].filter((P) => !P.morto), mons = [...S.mon.values()].filter((m) => !m.dono && m.hp > 0 && m.sala <= S.ab); if (!vivos.length || mons.some((m) => vivos.some((P) => dist(P, m) < 17))) { S.quieto = 0; return; } S.quieto = (S.quieto || 0) + d; if (S.quieto < 13 || mons.length > 9) return; S.quieto = 0;
+    const P = pick(vivos); let i = 0, q = 1e9; S.mapa.salas.forEach((s, k) => { const v = Math.hypot(s.x - P.x, s.z - P.z); if (k > 0 && k < S.ab && v < q) { q = v; i = k; } }); if (!i || q > 22) return; const D = MASMORRAS[S.masm]; for (let k = 0; k < 3; k++) { const [x, z] = lugar(S, S.mapa.salas[i], 5); poeMonstro(S, pick(D.gente), D.nv, x, z, { sala: i, bravo: true }); } if (!S.avisou) { S.avisou = true; todos(S, { t: 'diz', txt: 'Quem fica parado chama os bichos. Continue avançando!' }); }
+  }
   function passo(S, d) {
+    renasce(S, d);
     S.t += d; if (S.adia) S.adia = S.adia.filter((k) => ((k.em -= d) <= 0 ? (k.f(), false) : true));
     for (const P of S.jog.values()) {
       const c = CLASSES[P.c.classe]; for (const k in P.buff) if (P.buff[k] > 0) P.buff[k] -= d; if (P.inv > 0) P.inv -= d; P.cd -= d; for (let i = 0; i < 3; i++) if (P.hcd[i] > 0) P.hcd[i] -= d; if (P.pcd > 0) P.pcd -= d; if (P.at > 0 && (P.at -= d) <= 0) P.a = 0; P.salvo += d; if (P.salvo > 15) salva(P);
@@ -202,6 +210,17 @@ export function makeRpg({ db, log = console.error }) {
     },
     missao(P, m) { if (!naCidade(P)) return; const q = MISSOES.find((x) => x.id === m.id); if (!q) return; const e = P.c.missoes[q.id]; if (e === undefined) { P.c.missoes[q.id] = q.id === 'm6' && P.c.torre >= 5 ? 1 : 0; } else if (e >= q.n) { P.c.missoes[q.id] = -1; ouro(P.uid, q.ouro); if (q.item) { if (cabeBolsa(P.uid)) { poeItem(P.uid, novoItem(pick(Object.keys(ESPACOS)), P.c.nivel, q.item, P.c.classe)); P.itens = bolsa(P.uid); P.sujaBolsa = true; } else { P.c.missoes[q.id] = e; ouro(P.uid, -q.ouro); return diz(P, 'Abra espaço na bolsa para receber o prêmio.', 'ruim'); } } diz(P, `Missão completa: +${q.xp} XP e +${q.ouro} de ouro.`, 'bom'); ganhaXp(P, q.xp); } salva(P); P.sujo = true; },
     frase(P, m) { const f = FRASES[m.i | 0]; if (f && P.sala && !(P.fala > Date.now())) { P.fala = Date.now() + 1500; todos(P.sala, { t: 'fala', id: P.id, txt: f }); } },
+    // conversa escrita: com quem está no mesmo lugar, com a equipe ou com um amigo do Realyz
+    chat(P, m) {
+      const c = m.c === 'equipe' ? 'equipe' : 'perto', nao = (txt) => manda(P, { t: 'chatnao', c, txt }); const f = filtroJogo(m.txt); if (!f.ok) return f.why ? nao(f.why) : undefined; const E = equipes.get(P.eq); if (c === 'equipe' && !E) return nao('Você ainda não tem uma equipe.'); if (!podeFalar(P.uid)) return nao('Você está mandando mensagens rápido demais. Espere um pouquinho.');
+      P.disse = [...(P.disse || []), f.txt].slice(-6); for (const Q of c === 'equipe' ? online.values() : P.sala ? P.sala.jog.values() : [P]) { if (c === 'equipe' && Q.eq !== P.eq || Q.mudos && Q.mudos.has(P.uid)) continue; manda(Q, { t: 'chat', id: P.id, nome: P.c.nome, c, txt: f.txt }); }
+    },
+    amigos(P) { if (rede) manda(P, rede.lista(P.uid)); },
+    dm(P, m) { if (rede) rede.dm(P.uid, m.pa, m.txt); },
+    amizade(P, m) {
+      const Q = m.id ? [...online.values()].find((q) => q.id === m.id) : null, alvo = Q ? Q.uid : typeof m.conta === 'string' ? m.conta : null; if (!rede || !alvo || alvo === P.uid || (P.pediu || 0) > Date.now()) return; if (!Q && !rede.lista(P.uid).pedidos.some((x) => x.id === alvo)) return; P.pediu = Date.now() + 1500; const r = rede.pede(P.uid, alvo), nome = Q ? Q.c.nome : 'essa pessoa'; diz(P, r === 'amigos' ? `Você e ${nome} agora são amigos.` : r ? `Pedido de amizade enviado para ${nome}.` : 'Não deu para adicionar essa pessoa.'); if (Q && r === 'enviado') manda(Q, { t: 'pedeamigo', id: P.id, nome: P.c.nome });
+    },
+    muda(P, m) { const Q = [...online.values()].find((q) => q.id === m.id); if (Q && Q !== P) (P.mudos = P.mudos || new Set()).add(Q.uid); },
     solta(P, m) { if (P.c.classe !== 'necromante') return; const i = m.i | 0; if (P.c.servos[i] && naCidade(P)) { P.c.servos.splice(i, 1); salva(P); P.sujo = true; } },
   };
   function criar(uid, m) {
@@ -212,12 +231,12 @@ export function makeRpg({ db, log = console.error }) {
   // con = { manda(texto), fecha() }
   function conecta(uid, con) {
     const velho = online.get(uid); if (velho) { velho.con.manda(JSON.stringify({ t: 'outro' })); velho.con.fecha(); desliga(uid, velho.con); }
-    const comeca = () => { const c = carrega(uid); if (!c) return con.manda(JSON.stringify({ t: 'criar' })); const P = { uid, id: 'p' + ids++, con, c, hcd: [0, 0, 0], cd: 0, pcd: 0, a: 0, salvo: 0, buff: {}, x: 0, z: 0, g: 0 }; online.set(uid, P); refaz(P, true); manda(P, { t: 'ola', nome: c.nome, classe: c.classe, visual: c.visual, brilho: P.brilho }); entra(P, cidade()); };
+    const comeca = () => { const c = carrega(uid); if (!c) return con.manda(JSON.stringify({ t: 'criar' })); const P = { uid, id: 'p' + ids++, con, c, hcd: [0, 0, 0], cd: 0, pcd: 0, a: 0, salvo: 0, buff: {}, x: 0, z: 0, g: 0 }; online.set(uid, P); if (rede) { P.am = (o) => manda(P, o); rede.liga(uid, { jogo: 'Realyz Ascensão', heroi: () => `${P.c.nome}, nível ${P.c.nivel}`, envia: P.am }); } refaz(P, true); manda(P, { t: 'ola', nome: c.nome, classe: c.classe, visual: c.visual, brilho: P.brilho }); entra(P, cidade()); };
     comeca(); let jan = Date.now(), n = 0;
     return (txt) => { const t = Date.now(); if (t - jan > 1000) { jan = t; n = 0; } if (++n > 60 || txt.length > 2000) return; let m; try { m = JSON.parse(txt); } catch (e) { return; } if (!m || typeof m !== 'object') return; const P = online.get(uid);
       try { if (!P) { if (m.t === 'criar' && !carrega(uid)) { const e = criar(uid, m); if (e) con.manda(JSON.stringify({ t: 'criar', erro: e })); else comeca(); } return; } if (P.con === con && Object.hasOwn(PEDIDOS, m.t)) PEDIDOS[m.t](P, m); } catch (e) { log('[ascensao]', e); } };
   }
-  function desliga(uid, con) { const P = online.get(uid); if (!P || P.con !== con) return; salva(P); saiE(P); sai(P); online.delete(uid); }
+  function desliga(uid, con) { const P = online.get(uid); if (!P || P.con !== con) return; if (rede) rede.desliga(uid, P.am); salva(P); saiE(P); sai(P); online.delete(uid); }
   // entrada: o app pede um bilhete (vale 1 minuto e uma vez) e a página do jogo usa para conectar
   const bilhetes = new Map();
   const bilhete = (uid) => { const t = Date.now(); for (const [k, b] of bilhetes) if (b.ate < t) bilhetes.delete(k); const k = randomBytes(24).toString('base64url'); bilhetes.set(k, { uid, ate: t + 60000 }); return k; };

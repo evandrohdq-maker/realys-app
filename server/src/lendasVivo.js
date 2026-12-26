@@ -4,8 +4,8 @@
 // Aqui só passam posições e avisos curtos; nada disso é gravado. Um jogador da equipe (o "anfitrião") cuida dos
 // inimigos da masmorra e o servidor repassa. Ninguém vê a conta de ninguém: só o nome do personagem.
 import { randomBytes, randomInt } from 'node:crypto';
-import { moderateText, antiDesvio } from './moderacaoTexto.js';
-import { pontuarGolpe } from './protecao.js';
+import { moderateText } from './moderacaoTexto.js';
+import { filtroJogo } from './amigosJogo.js';
 
 export const EQUIPE_MAX = 4;
 const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida']);
@@ -18,7 +18,7 @@ export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, meta
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
 
-export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null } = {}) {
+export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null } = {}) {
   const bilhetes = new Map();
   const gente = new Map(); // id curto -> jogador
   const porConta = new Map(); // conta -> jogador (uma conexão por conta)
@@ -86,6 +86,10 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     oi(j, m) {
       j.p = lerFicha(m.p);
       j.pronto = true;
+      if (amigos && !j.am) {
+        j.am = (o) => manda(j, o);
+        amigos.liga(j.conta, { jogo: 'Realyz Lendas', heroi: () => `${j.p.nome}, nível ${j.p.nivel}`, envia: j.am });
+      }
       gente.forEach((o) => o.conhece.delete(j.id)); // mudou de roupa ou de nível: manda a ficha nova
       if (grupos.has(j.grupo)) contaGrupo(grupos.get(j.grupo));
     },
@@ -103,16 +107,14 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     },
     // Conversa: com quem está perto no mapa ou só com a equipe. Passa pelo filtro de ofensa, golpe e contato.
     chat(j, m) {
-      const txt = String(m.txt || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, ' ').trim().slice(0, 140);
-      if (!txt) return;
-      const nao = (why) => manda(j, { t: 'chatnao', txt: why });
+      const nao = (why) => manda(j, { t: 'chatnao', c: m.c === 'equipe' ? 'equipe' : 'perto', txt: why });
+      const f = filtroJogo(m.txt, moderar);
+      const txt = f.txt;
+      if (!f.ok && !f.why) return;
       const t = agora();
       j.falas = j.falas.filter((x) => t - x.t < 10000);
       if (j.falas.length >= 5) return nao('Você está mandando mensagens rápido demais. Espere um pouquinho.');
-      const mod = moderar(txt);
-      if (!mod.ok) return nao(mod.why);
-      if (!antiDesvio(txt).ok || /https?:|www\./i.test(txt)) return nao('Para a sua segurança, não dá para passar telefone, link, Pix nem outra rede social no jogo.');
-      if (pontuarGolpe(txt).pontos >= 40) return nao('Essa mensagem parece golpe e não foi enviada.');
+      if (!f.ok) return nao(f.why);
       j.falas.push({ t });
       j.disse = [...j.disse, txt].slice(-6);
       const eq = m.c === 'equipe';
@@ -123,6 +125,26 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
         if (ouve) manda(o, { t: 'chat', id: j.id, nome: j.p.nome, c: eq ? 'equipe' : 'perto', txt });
       });
       manda(j, { t: 'chat', id: j.id, nome: j.p.nome, c: eq ? 'equipe' : 'perto', txt });
+    },
+    // Amigos do Realyz que estão nos jogos: lista, conversa particular e pedido de amizade.
+    amigos(j) {
+      if (amigos) manda(j, amigos.lista(j.conta));
+    },
+    dm(j, m) {
+      if (amigos) amigos.dm(j.conta, m.pa, m.txt);
+    },
+    amizade(j, m) {
+      const o = gente.get(m.id);
+      const alvo = o ? o.conta : typeof m.conta === 'string' ? m.conta : null; // conta: responder a um pedido da lista
+      if (!amigos || !alvo || alvo === j.conta) return;
+      if (!o && !amigos.lista(j.conta).pedidos.some((x) => x.id === alvo)) return;
+      if (agora() - (j.pediu || 0) < 1500) return;
+      j.pediu = agora();
+      const r2 = amigos.pede(j.conta, alvo);
+      const nome = o ? o.p.nome : 'Essa pessoa';
+      manda(j, { t: 'aviso', txt: r2 === 'amigos' ? `Você e ${nome} agora são amigos.` : r2 ? `Pedido de amizade enviado para ${nome}.` : 'Não deu para adicionar essa pessoa.' });
+      if (o && r2 === 'enviado') manda(o, { t: 'pedeamigo', id: j.id, nome: j.p.nome });
+      if (o && r2 === 'amigos') manda(o, { t: 'aviso', txt: `Você e ${j.p.nome} agora são amigos.` });
     },
     muda(j, m) {
       const o = gente.get(m.id);
@@ -188,7 +210,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     // Alguém da equipe chegou na porta: todos recebem o chamado com o mesmo desenho de masmorra (semente).
     vai(j, m) {
       const g = grupos.get(j.grupo);
-      if (!g || !Number.isInteger(m.fase) || m.fase < 1 || m.fase > 500) return;
+      if (!g || !Number.isInteger(m.fase) || m.fase < 1 || m.fase > 999) return;
       if (g.dentro.size) return manda(j, { t: 'aviso', txt: 'Sua equipe já está em uma masmorra. Espere ela sair.' });
       if (agora() - (g.chamou || 0) < 4000) return;
       g.chamou = agora();
@@ -242,6 +264,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     j.sair = () => {
       if (fora) return;
       fora = true;
+      if (amigos && j.am) amigos.desliga(j.conta, j.am);
       saiDoGrupo(j);
       gente.delete(j.id);
       if (porConta.get(conta) === j) porConta.delete(conta);

@@ -16,6 +16,7 @@ import { makeWallet } from './wallet.js';
 import { Hub } from './ws.js';
 import { makeLendasVivo } from './lendasVivo.js';
 import { makeRpg } from './rpg/jogo.js';
+import { makeAmigosJogo } from './amigosJogo.js';
 import { newId, now } from './http.js';
 import authRoutes from './routes/auth.js';
 import walletRoutes from './routes/wallet.js';
@@ -127,7 +128,9 @@ export function createApp(cfg) {
   const db = openDb(cfg.dbFile || join(cfg.dataDir, 'realys.db'));
   const wallet = makeWallet(db, cfg);
   const hub = new Hub();
+  const amigosJogo = makeAmigosJogo({ db, hub });
   hub.lendas = makeLendasVivo({
+    amigos: amigosJogo,
     denunciar: (de, alvo, motivo) => db.prepare('INSERT INTO reports (id, from_id, target_kind, target_id, reason, created_at) VALUES (?,?,?,?,?,?)').run('rp_' + randomBytes(9).toString('hex'), de, 'user', alvo, motivo, Date.now()),
   });
   const router = new Router();
@@ -169,7 +172,7 @@ export function createApp(cfg) {
   };
   const deps = { db, cfg, wallet, hub, equipe, userById, publicUser, cipher, matcher, biometria, fiscal, pix, getnet, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
   // Promoções da semana das lojas: o preço da promoção entra e sai da vitrine sozinho, no dia e no horário.
-  deps.rpg = hub.jogo = makeRpg({ db }); // jogo de história com várias pessoas
+  deps.rpg = hub.jogo = makeRpg({ db, amigos: amigosJogo }); // jogo de história com várias pessoas
   deps.promocoes = makePromocoes(db, { hub });
   deps.saqueLive = makeSaqueLive({ db, cfg, wallet, hub });
   // Guarda e limpeza de dados conforme a lei (LGPD e Marco Civil): src/privacidade.js.

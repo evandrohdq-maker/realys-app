@@ -45,39 +45,49 @@ export const migra = (S) => { if (!S) return S; if (!Array.isArray(S.venc)) { S.
 export const partilha = (classes) => classes.length < 2 ? 1 : [0, .5, .7, .85, 1][new Set(classes).size];
 // Monstros: vida e ataque no nível 0
 export const MONSTROS = {
-  osso: { nome: 'Ossudo', mod: 'minion', vida: 34, atq: 8, vel: 2.7, alc: 1.7, xp: 9, esc: .92 },
-  brutamonte: { nome: 'Quebra-ossos', mod: 'warrior', vida: 78, atq: 14, vel: 2.1, alc: 2, xp: 18, esc: 1.1 },
-  besteiro: { nome: 'Besteiro', mod: 'rogue', vida: 36, atq: 9, vel: 2.5, alc: 8.5, longe: 'seta', xp: 13, esc: .95 },
-  bruxo: { nome: 'Bruxo Seco', mod: 'mage', vida: 40, atq: 11, vel: 2.1, alc: 8, longe: 'orbe', xp: 15, esc: 1 },
+  osso: { nome: 'Ossudo', mod: 'esqueleto', vida: 34, atq: 8, vel: 2.7, alc: 1.7, xp: 9, esc: .92 },
+  brutamonte: { nome: 'Quebra-ossos', mod: 'esqforte', vida: 78, atq: 14, vel: 2.1, alc: 2, xp: 18, esc: 1.1 },
+  besteiro: { nome: 'Besteiro', mod: 'esqarco', vida: 36, atq: 9, vel: 2.5, alc: 8.5, longe: 'seta', xp: 13, esc: .95 },
+  bruxo: { nome: 'Bruxo Seco', mod: 'bruxo', vida: 40, atq: 11, vel: 2.1, alc: 8, longe: 'orbe', xp: 15, esc: 1 },
   aranha: { nome: 'Aranha', mod: 'aranha', vida: 26, atq: 7, vel: 3.9, alc: 1.6, xp: 9, esc: 1 },
   golem: { nome: 'Golem', mod: 'golem', vida: 120, atq: 17, vel: 1.6, alc: 2.2, xp: 26, esc: 1 },
+  lobo: { nome: 'Lobo Faminto', mod: 'lobo', vida: 28, atq: 8, vel: 4.6, alc: 1.6, xp: 10, esc: 1.05 }, goblin: { nome: 'Goblin', mod: 'goblin', vida: 30, atq: 7, vel: 3.6, alc: 1.6, xp: 9, esc: 1 }, orc: { nome: 'Orc', mod: 'orc', vida: 82, atq: 14, vel: 2.6, alc: 1.9, xp: 19, esc: 1 }, xama: { nome: 'Xamã Orc', mod: 'xama', vida: 60, atq: 13, vel: 2.2, alc: 8, longe: 'orbe', xp: 20, esc: 1 },
+  caido: { nome: 'Cavaleiro Morto', mod: 'caido', vida: 74, atq: 15, vel: 3, alc: 1.9, xp: 20, esc: 1.05 }, vulto: { nome: 'Vulto', mod: 'vulto', vida: 48, atq: 13, vel: 3.2, alc: 7, longe: 'orbe', xp: 19, esc: 1 }, serpente: { nome: 'Serpente', mod: 'serpente', vida: 52, atq: 14, vel: 3.1, alc: 2, xp: 17, esc: 1 }, guardiao: { nome: 'Guardião Maldito', mod: 'guardiao', vida: 150, atq: 19, vel: 2.4, alc: 2.3, xp: 34, esc: 1 },
 };
 const f = (nome, chefe, txt, c) => ({ nome, chefe, txt, ...c });
 export const FASES = [
-  f('Cripta dos Esquecidos', ['Capitão Ossário', 'warrior', 2], 'A Torre Partida acordou e levou o sol das vilas. São vinte Chamas, uma no fundo de cada masmorra. A mais perto está na cripta, e os mortos não querem devolver.', { chao: 0xb9c2d8, luz: 0xffa64d, nev: 0x33406b, m: ['osso', 'osso', 'osso', 'brutamonte'] }),
-  f('Ninho das Sombras', ['Mãe das Teias', 'aranha', 2.7], 'Na beira da selva tem um ninho. As teias tremem quando alguém pisa, e alguma coisa grande está ouvindo.', { chao: 0xb4a4cf, luz: 0xc07bff, nev: 0x3a2b5c, m: ['aranha', 'aranha', 'osso'] }),
-  f('Salão dos Besteiros', ['Rei sem Coroa', 'rogue', 2], 'Um rei vendeu a própria coroa por mais um dia de vida. Já faz mil anos que ele espera alguém para culpar.', { chao: 0xd8c4a0, luz: 0xffc257, nev: 0x5a4630, m: ['besteiro', 'osso', 'brutamonte'] }),
-  f('Biblioteca Gelada', ['Bruxa do Inverno', 'mage', 2], 'Os livros congelaram abertos na mesma página: "Quem subir até o fim vai ter que escolher".', { chao: 0xa9d4ee, luz: 0x6fd0ff, nev: 0x3a6a94, m: ['bruxo', 'osso', 'besteiro'] }),
-  f('Forja Profunda', ['Colosso de Brasa', 'golem', 2], 'Aqui a Torre fabrica os próprios guardas. O martelo ainda bate, mas não tem ninguém segurando.', { chao: 0xd3a188, luz: 0xff6a2a, nev: 0x6b2f22, m: ['golem', 'osso', 'brutamonte'] }),
-  f('Jardim Enterrado', ['Rainha do Musgo', 'aranha', 3.1], 'Uma floresta inteira cresceu sem sol. Ela aprendeu a comer outras coisas.', { chao: 0xa8cf9a, luz: 0xa6ff5c, nev: 0x2f5b3c, m: ['aranha', 'golem', 'besteiro'] }),
-  f('Galeria do Trovão', ['Cavaleiro do Trovão', 'warrior', 2.3], 'Cada passo aqui faz barulho de tempestade. O cavaleiro jurou guardar a Chama e esqueceu de quem.', { chao: 0xb3bdea, luz: 0x7f9bff, nev: 0x2c3b80, m: ['brutamonte', 'bruxo', 'aranha'] }),
-  f('Templo Afogado', ['Oráculo Afogado', 'mage', 2.4], 'O oráculo viu você chegando há muito tempo. Ele também viu como acaba, e não quis contar.', { chao: 0x93d2c8, luz: 0x3fffd2, nev: 0x1f5e63, m: ['bruxo', 'besteiro', 'golem'] }),
-  f('Portão de Cinzas', ['Guardião das Cinzas', 'golem', 2.4], 'As cinzas ainda estão quentes. Ninguém que passou por este portão voltou para fechar.', { chao: 0xd9a7a7, luz: 0xff4a3a, nev: 0x6a2030, m: ['golem', 'brutamonte', 'bruxo'] }),
-  f('Trono de Auraz', ['Auraz, o Dragão', 'dragao', 1.5], 'Auraz não roubou a Chama: ele engoliu, para a Torre não engolir o mundo. Agora está acordado e com fome.', { chao: 0xe6cf95, luz: 0xffd04a, nev: 0x7a5524, m: ['brutamonte', 'bruxo', 'golem', 'besteiro'] }),
-  f('Raízes Famintas', ['Avó das Aranhas', 'aranha', 3.3], 'A selva respira devagar aqui embaixo. Quem dorme perto das raízes acorda do outro lado delas.', { chao: 0x9fc48a, luz: 0x8dff6a, nev: 0x28562f, m: ['aranha', 'aranha', 'golem', 'bruxo'] }),
-  f('Cemitério das Lanternas', ['Coveiro Mudo', 'rogue', 2.4], 'Toda noite alguém acende as lanternas. Toda manhã tem uma cova a mais.', { chao: 0xd9b48f, luz: 0xffa03a, nev: 0x6a4322, m: ['osso', 'besteiro', 'brutamonte'] }),
-  f('Mansão sem Janelas', ['Conde Corvane', 'arogue', 2.3], 'A família inteira ainda janta às oito. Só não pergunte o que tem no prato.', { chao: 0xcdb0c4, luz: 0xff6fa8, nev: 0x552a49, m: ['bruxo', 'brutamonte', 'besteiro'] }),
-  f('Fenda do Gelo Eterno', ['Hroldar, o Congelado', 'barbarian', 2.4], 'Hroldar desafiou o inverno para uma luta. O inverno ainda não respondeu, e ele ainda está esperando.', { chao: 0xb5dcf2, luz: 0x8fe6ff, nev: 0x3c7098, m: ['golem', 'bruxo', 'brutamonte'] }),
-  f('Templo da Serpente Verde', ['Alta Sacerdotisa', 'amage', 2.3], 'As paredes contam uma guerra que ninguém venceu. A última página ainda está em branco, e tem o seu tamanho.', { chao: 0xa5cfa6, luz: 0x4dff9a, nev: 0x24604a, m: ['bruxo', 'aranha', 'besteiro'] }),
-  f('Circo Abandonado', ['Mestre Gargalhada', 'mage', 2.7], 'O espetáculo acabou há cem anos. Os aplausos, não.', { chao: 0xe0b7a0, luz: 0xffd23a, nev: 0x7a3550, m: ['besteiro', 'bruxo', 'osso', 'aranha'] }),
-  f('Observatório Partido', ['Astrônoma Cega', 'amage', 2.5], 'Ela mapeou todas as estrelas menos uma. Foi a que olhou de volta.', { chao: 0xb9c0ee, luz: 0xa08bff, nev: 0x33357c, m: ['bruxo', 'golem', 'brutamonte'] }),
-  f('Coração do Vulcão', ['Magmor', 'golem', 2.9], 'O chão bate como um coração. Quanto mais fundo, mais depressa.', { chao: 0xdba08c, luz: 0xff5522, nev: 0x74261c, m: ['golem', 'golem', 'brutamonte', 'bruxo'] }),
-  f('Vila Submersa em Folhas', ['Cavaleiro Caído', 'knight', 2.5], 'Ele jurou proteger esta vila. A vila acabou, o juramento não.', { chao: 0xdcc08a, luz: 0xffb84a, nev: 0x6e4e24, m: ['brutamonte', 'besteiro', 'aranha', 'golem'] }),
-  f('Ninho da Tempestade Branca', ['Nivara, a Primeira', 'dragao', 1.75], 'Nivara é mais velha que a Torre. Ela guardou a última Chama só para ver quem teria coragem de pedir.', { chao: 0xd2e4f7, luz: 0x9fd8ff, nev: 0x4a7fb5, cor: 0xcfe4f5, m: ['golem', 'bruxo', 'brutamonte', 'aranha'] }),
+  f('Cripta dos Esquecidos', ['Capitão Ossário', 'esqforte', 1.35], 'A Torre Partida acordou e levou o sol das vilas. São vinte Chamas, uma no fundo de cada masmorra. A mais perto está na cripta, e os mortos não querem devolver.', { tipo: 'cripta', chao: 0xb9c2d8, luz: 0xffa64d, nev: 0x33406b, m: ['osso', 'osso', 'osso', 'brutamonte'] }),
+  f('Ninho das Sombras', ['Mãe das Teias', 'aranha', 3.4], 'Na beira da selva tem um ninho. As teias tremem quando alguém pisa, e alguma coisa grande está ouvindo.', { tipo: 'caverna', chao: 0xb4a4cf, luz: 0xc07bff, nev: 0x3a2b5c, m: ['aranha', 'aranha', 'osso'] }),
+  f('Salão dos Besteiros', ['Rei sem Coroa', 'rei', 1.35], 'Um rei vendeu a própria coroa por mais um dia de vida. Já faz mil anos que ele espera alguém para culpar.', { tipo: 'cripta', chao: 0xd8c4a0, luz: 0xffc257, nev: 0x5a4630, m: ['besteiro', 'osso', 'brutamonte'] }),
+  f('Biblioteca Gelada', ['Bruxa do Inverno', 'bruxo', 1.8], 'Os livros congelaram abertos na mesma página: "Quem subir até o fim vai ter que escolher".', { tipo: 'cripta', chao: 0xa9d4ee, luz: 0x6fd0ff, nev: 0x3a6a94, m: ['bruxo', 'osso', 'besteiro'] }),
+  f('Forja Profunda', ['Colosso de Brasa', 'golem', 2], 'Aqui a Torre fabrica os próprios guardas. O martelo ainda bate, mas não tem ninguém segurando.', { tipo: 'mina', chao: 0xd3a188, luz: 0xff6a2a, nev: 0x6b2f22, m: ['golem', 'osso', 'brutamonte'] }),
+  f('Jardim Enterrado', ['Rainha do Musgo', 'aranha', 3.8], 'Uma floresta inteira cresceu sem sol. Ela aprendeu a comer outras coisas.', { tipo: 'caverna', chao: 0xa8cf9a, luz: 0xa6ff5c, nev: 0x2f5b3c, m: ['aranha', 'golem', 'besteiro'] }),
+  f('Galeria do Trovão', ['Cavaleiro do Trovão', 'guardiao', 1.5], 'Cada passo aqui faz barulho de tempestade. O cavaleiro jurou guardar a Chama e esqueceu de quem.', { tipo: 'cripta', chao: 0xb3bdea, luz: 0x7f9bff, nev: 0x2c3b80, m: ['brutamonte', 'bruxo', 'aranha'] }),
+  f('Templo Afogado', ['Oráculo Afogado', 'medusa', 1.3], 'O oráculo viu você chegando há muito tempo. Ele também viu como acaba, e não quis contar.', { tipo: 'esgoto', chao: 0x93d2c8, luz: 0x3fffd2, nev: 0x1f5e63, m: ['bruxo', 'besteiro', 'golem'] }),
+  f('Portão de Cinzas', ['Guardião das Cinzas', 'golem', 2.4], 'As cinzas ainda estão quentes. Ninguém que passou por este portão voltou para fechar.', { tipo: 'mina', chao: 0xd9a7a7, luz: 0xff4a3a, nev: 0x6a2030, m: ['golem', 'brutamonte', 'bruxo'] }),
+  f('Trono de Auraz', ['Auraz, o Dragão', 'dragao', 1.35], 'Auraz não roubou a Chama: ele engoliu, para a Torre não engolir o mundo. Agora está acordado e com fome.', { tipo: 'cripta', chao: 0xe6cf95, luz: 0xffd04a, nev: 0x7a5524, m: ['brutamonte', 'bruxo', 'golem', 'besteiro'] }),
+  f('Raízes Famintas', ['Avó das Aranhas', 'aranha', 4], 'A selva respira devagar aqui embaixo. Quem dorme perto das raízes acorda do outro lado delas.', { tipo: 'caverna', chao: 0x9fc48a, luz: 0x8dff6a, nev: 0x28562f, m: ['aranha', 'aranha', 'golem', 'bruxo'] }),
+  f('Cemitério das Lanternas', ['Coveiro Mudo', 'vulto', 2], 'Toda noite alguém acende as lanternas. Toda manhã tem uma cova a mais.', { tipo: 'cripta', chao: 0xd9b48f, luz: 0xffa03a, nev: 0x6a4322, m: ['osso', 'besteiro', 'brutamonte'] }),
+  f('Mansão sem Janelas', ['Conde Corvane', 'vulto', 1.9], 'A família inteira ainda janta às oito. Só não pergunte o que tem no prato.', { tipo: 'cripta', chao: 0xcdb0c4, luz: 0xff6fa8, nev: 0x552a49, m: ['bruxo', 'brutamonte', 'besteiro'] }),
+  f('Fenda do Gelo Eterno', ['Hroldar, o Congelado', 'orcg', 1.7], 'Hroldar desafiou o inverno para uma luta. O inverno ainda não respondeu, e ele ainda está esperando.', { tipo: 'caverna', chao: 0xb5dcf2, luz: 0x8fe6ff, nev: 0x3c7098, m: ['golem', 'bruxo', 'brutamonte'] }),
+  f('Templo da Serpente Verde', ['Alta Sacerdotisa', 'medusa', 1.35], 'As paredes contam uma guerra que ninguém venceu. A última página ainda está em branco, e tem o seu tamanho.', { tipo: 'cripta', chao: 0xa5cfa6, luz: 0x4dff9a, nev: 0x24604a, m: ['bruxo', 'aranha', 'besteiro'] }),
+  f('Circo Abandonado', ['Mestre Gargalhada', 'bruxo', 2], 'O espetáculo acabou há cem anos. Os aplausos, não.', { tipo: 'cripta', chao: 0xe0b7a0, luz: 0xffd23a, nev: 0x7a3550, m: ['besteiro', 'bruxo', 'osso', 'aranha'] }),
+  f('Observatório Partido', ['Astrônoma Cega', 'vulto', 2.1], 'Ela mapeou todas as estrelas menos uma. Foi a que olhou de volta.', { tipo: 'cripta', chao: 0xb9c0ee, luz: 0xa08bff, nev: 0x33357c, m: ['bruxo', 'golem', 'brutamonte'] }),
+  f('Coração do Vulcão', ['Magmor', 'golem', 2.9], 'O chão bate como um coração. Quanto mais fundo, mais depressa.', { tipo: 'caverna', chao: 0xdba08c, luz: 0xff5522, nev: 0x74261c, m: ['golem', 'golem', 'brutamonte', 'bruxo'] }),
+  f('Vila Submersa em Folhas', ['Cavaleiro Caído', 'guardiao', 1.7], 'Ele jurou proteger esta vila. A vila acabou, o juramento não.', { tipo: 'cripta', chao: 0xdcc08a, luz: 0xffb84a, nev: 0x6e4e24, m: ['brutamonte', 'besteiro', 'aranha', 'golem'] }),
+  f('Ninho da Tempestade Branca', ['Nivara, a Primeira', 'dragao', 1.6], 'Nivara é mais velha que a Torre. Ela guardou a última Chama só para ver quem teria coragem de pedir.', { tipo: 'caverna', chao: 0xd2e4f7, luz: 0x9fd8ff, nev: 0x4a7fb5, cor: 0xcfe4f5, m: ['golem', 'bruxo', 'brutamonte', 'aranha'] }),
 ];
 export const TOTAL = FASES.length;
+// lugares fora da lista das 20: o esgoto da cidade e os buracos do mapa (só sobe com corda)
+export const EXTRAS = [
+  f('Esgoto da Cidade', ['', 'aranha', 1], 'Embaixo da tampa do bueiro a cidade tem outra cidade. O cheiro avisa antes dos bichos.', { tipo: 'esgoto', andares: 1, semChefe: true, lv: 1, chao: 0xb8c0a0, luz: 0xffa04a, nev: 0x2f4a30, m: ['aranha', 'osso', 'aranha', 'goblin'] }),
+  f('Toca Funda', ['', 'aranha', 1], 'Um buraco no chão, sem escada.', { tipo: 'caverna', andares: 1, semChefe: true, corda: true, lv: 3, chao: 0xc0b8b0, luz: 0xffa04a, nev: 0x3a3a52, m: ['lobo', 'aranha', 'lobo'] }),
+  f('Mina Abandonada', ['', 'aranha', 1], 'Os trilhos ainda estão aqui. Os mineiros também.', { tipo: 'mina', andares: 2, semChefe: true, corda: true, lv: 9, chao: 0xc8b8a8, luz: 0xffb050, nev: 0x4a3c34, m: ['goblin', 'osso', 'golem'] }),
+  f('Garganta do Norte', ['', 'aranha', 1], 'O vento entra e não sai.', { tipo: 'caverna', andares: 2, semChefe: true, corda: true, lv: 6, chao: 0xb8c8d8, luz: 0x9fd0ff, nev: 0x3c5068, m: ['lobo', 'caido', 'osso'] }),
+];
+export const PRECO_CORDA = 60;
 // Nível mínimo para entrar: as três primeiras são livres.
-export const lvMin = (n) => n < 4 ? 0 : n > TOTAL ? 30 : Math.round((n - 1) * 1.5);
-export const faseDe = (n) => { const b = FASES[n > TOTAL ? (n * 7) % TOTAL : n - 1]; return n > TOTAL ? { ...b, nome: `Torre sem Fim, andar ${n - TOTAL}`, txt: 'A Torre se refez, mais alta e mais forte. Ela gostou de você.' } : b; };
-export const nivelFase = (n) => Math.round((n - 1) * 2.4);
+export const lvMin = (n) => n < 4 || n >= 900 ? 0 : n > TOTAL ? 30 : Math.round((n - 1) * 1.5);
+export const faseDe = (n) => { if (n >= 900) return EXTRAS[n - 900] || EXTRAS[0]; const b = FASES[n > TOTAL ? (n * 7) % TOTAL : n - 1]; return n > TOTAL ? { ...b, nome: `Torre sem Fim, andar ${n - TOTAL}`, txt: 'A Torre se refez, mais alta e mais forte. Ela gostou de você.' } : b; };
+export const nivelFase = (n) => n >= 900 ? (EXTRAS[n - 900] || EXTRAS[0]).lv : Math.round((n - 1) * 2.4);
 export const MISSOES = [['mortos', 15, 'Vença 15 inimigos', 60], ['chefes', 1, 'Vença um chefe', 80], ['nivel', 3, 'Chegue ao nível 3', 100], ['mortos', 60, 'Vença 60 inimigos', 150], ['chefes', 3, 'Vença 3 chefes', 220], ['bau', 5, 'Abra 5 baús', 240], ['nivel', 10, 'Chegue ao nível 10', 350], ['mortos', 200, 'Vença 200 inimigos', 420], ['chefes', 8, 'Vença 8 chefes', 600], ['nivel', 20, 'Chegue ao nível 20', 900], ['chefes', 10, 'Vença 10 chefes', 1200], ['mortos', 800, 'Vença 800 inimigos', 1500], ['chefes', 20, 'Vença 20 chefes', 2200], ['nivel', 35, 'Chegue ao nível 35', 2500], ['mortos', 2500, 'Vença 2.500 inimigos', 4000]];
