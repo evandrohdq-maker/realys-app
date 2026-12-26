@@ -1,4 +1,5 @@
 // Realyz Fortaleza em 3D: a página do jogo. As contas da batalha ficam em forte-regras.js e o campo em forte-cena.js.
+import './telacheia.js';
 import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { $, R, cl, guarda, DIRETO, avisa, E, liga, mede, vigia, solta, fxAnda, riscos, painel } from './motor.js'; import { suave, sombras, descansa } from './liso.js'; import { som, trilha, clima9, acorda, mudo, alternaSom, treme } from './som.js'; import { traco, poeNanquim, ceuPesado } from './anime.js'; import { carregaSup } from './medieval.js';
 import { guardaArmas } from './aventureiro.js'; import { fabricaBichos } from './bichos.js'; import { criaChama } from './chama.js'; import { fasesDo, menuFases } from './fases.js'; import { DEF, NIVEL, melhora, venda, INI, HEROIS, batalha, onda, nOndas, CHEFES, ponto } from './forte-regras.js'; import { criaCampo, criaDefensor, criaGuarda, LISTA, torreD, altT } from './forte-cena.js';

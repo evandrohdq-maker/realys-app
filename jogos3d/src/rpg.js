@@ -1,4 +1,5 @@
 // Realyz Ascensão: a página do jogo. Desenha o que o servidor manda e envia só os comandos da pessoa.
+import './telacheia.js';
 import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { $, R, cl, guarda, DIRETO, avisa, E, liga, mede, vigia, solta, fxAnda, riscos } from './motor.js'; import { SOL } from './mundo.js'; import { suave, sombras, descansa } from './liso.js'; import { som, trilha, clima9, acorda, mudo, alternaSom, treme } from './som.js';
 import { criarAventureiro, guardaArmas, CORES } from './aventureiro.js'; import { fabricaBichos } from './bichos.js'; import { criaCenario } from './cenario.js';

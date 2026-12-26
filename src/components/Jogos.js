@@ -165,9 +165,23 @@ function JogoAberto({ jogo, onClose }) {
     if (!l.dados) return;
     const dados = l.dados;
     l.dados = null;
-    api('POST', '/jogos/lendas', { dados }).catch(() => {}); // sem internet fica no aparelho e vai na próxima vez
+    api('POST', '/jogos/lendas', { dados }).catch((e) => {
+      if (l.dados || l.fim || (e && e.status === 400)) return;
+      l.dados = dados; // sem internet: tenta de novo daqui a pouco (e também fica no aparelho)
+      l.t = setTimeout(guardaLenda, 8000);
+    });
   };
-  useEffect(() => guardaLenda, []);
+  useEffect(() => {
+    // fechou a aba ou saiu do app: manda na hora, sem esperar
+    const sai = () => guardaLenda();
+    const web9 = Platform.OS === 'web';
+    if (web9) for (const n of ['pagehide', 'blur']) window.addEventListener(n, sai);
+    return () => {
+      if (web9) for (const n of ['pagehide', 'blur']) window.removeEventListener(n, sai);
+      guardaLenda();
+      lenda.current.fim = true;
+    };
+  }, []);
   const paraJogo = (m) => {
     if (Platform.OS === 'web') frame.current && frame.current.contentWindow.postMessage(m, window.location.origin);
     else web.current && web.current.injectJavaScript(`window.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(m)}}));true;`);
@@ -180,7 +194,9 @@ function JogoAberto({ jogo, onClose }) {
       try {
         lenda.current.dados = JSON.parse(String(m).slice(14));
         clearTimeout(lenda.current.t);
-        lenda.current.t = setTimeout(guardaLenda, 1500);
+        const { troca, apagados } = lenda.current.dados, k = `${troca}|${(apagados || []).length}`;
+        if (lenda.current.k !== k) { lenda.current.k = k; guardaLenda(); } // criou, trocou ou apagou herói: vai na hora
+        else lenda.current.t = setTimeout(guardaLenda, 1500);
       } catch (e) {}
       return;
     }

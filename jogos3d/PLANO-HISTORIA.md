@@ -53,3 +53,4 @@ Pedidos do Evandro que ficaram para depois:
 - Elfo novo (`gente/elfo.py`) seguindo a pintura. Faltam: as outras raças em 3D, mulheres, classe Assassino, montarias, loja de capas, voz e live dentro do jogo.
 - Câmera fica atrás do herói e gira com ele (dá para deixar parada no menu de pausa). Até 6 heróis por conta (`S.reserva`, `S.troca`).
 - Equipe maior = mais criaturas (45% a mais por pessoa, mais especiais, mais uma leva com 3 ou 4) e guardas junto do chefe.
+- Câmera baixa: as paredes não abaixam mais (`camBaixa`); a parede de trás some porque só tem frente, e a câmera para antes de entrar em outro corredor (`folga9` em lendas.js). Corredores cerca de 50% mais largos e salas 25 a 40% maiores, para jogar em equipe.
