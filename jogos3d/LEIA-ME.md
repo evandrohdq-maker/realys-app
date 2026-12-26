@@ -24,7 +24,7 @@
 - `src/compacta.js` junta cada personagem em duas malhas (muito mais leve no celular). `mod/corpo_min.glb` é o corpo com menos pontos (`prep7.mjs`).
 - `node fortaleza-dificuldade.mjs`: um robô joga as fases e mostra se estão fáceis ou difíceis.
 - Minotauro e Ciclope: `python3 esculpe.py` gera `mod/touro.bin` e `mod/ciclope.bin` (corpo esculpido em cima dos ossos).
-- Lendas: câmera do alto e girada (`GIRO` em `src/lendas.js`); `corteD` e `furoU` em `medieval.js` abaixam as paredes e abrem a janela em volta do herói; o mapa por cima da tela é `sobreMapa`.
+- Lendas: câmera baixa, atrás do herói (`camera` e `GIRO` em `src/lendas.js`; a do alto é a opção `camFixa`, no menu Pausa); a altura do chão desenhado vem de `pisoY` em `mundo3.js`; `corteD` e `furoU` em `medieval.js` abaixam as paredes e abrem a janela em volta do herói; o mapa por cima da tela é `sobreMapa`.
 
 ## Raças e formas do Druida
 - `esculpe_racas.py` → `mod/r_*.bin`: Orc herói, orc e goblin de caçada, cabeça do Anão, barba do Humano e cachos do Pequenino (`src/racas.js`).
