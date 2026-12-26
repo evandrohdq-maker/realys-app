@@ -6,9 +6,9 @@ window.vaiSala=(j)=>{const J=j.J,m=j.mas,l=m.salas,at=m.sala(J.x,J.z),D={n:[0,-1
  if(!fim)return ir(at.cx,at.cz);let c=fim;while(de.get(c)[0]!==at)c=de.get(c)[0];const [,p,g]=de.get(c),[dx,dz]=D[g];const lado=dx?J.z-p.z:J.x-p.x;const perto=dx?Math.abs(J.x-p.x):Math.abs(J.z-p.z);if(Math.abs(lado)>.6&&perto<4)return dx?[0,-Math.sign(lado)]:[-Math.sign(lado),0];return Math.abs(lado)>.6?ir(p.x-dx*3.5,p.z-dz*3.5):ir(p.x+dx*3,p.z+dz*3)};
 // robô: anda, bate, usa poderes, esquiva dos círculos, toma poção
 window.robo=(limite=60*600)=>{const j=__j,J=j.J;let i=0,min=1;for(;i<limite&&j.tel==='jogo';i++){if(i%6===0){let e=null,d=99;for(const q of J.ini)if(!q.morto){const w=Math.hypot(q.x-J.x,q.z-J.z);if(w<d){d=w;e=q}}const S=j.S,l=['guerreiro'].includes(S.classe)?1.6:6.5;let gx=0,gz=-1;J.at=false;
- if(e){const a=Math.atan2(e.x-J.x,e.z-J.z);if(d>l+e.raio){gx=Math.sin(a);gz=Math.cos(a)}else if(l>3&&d<3.2){gx=-Math.sin(a+.7);gz=-Math.cos(a+.7)}else{gx=gz=0}J.at=d<l+e.raio+2;if(d<8)for(let k=0;k<3;k++)if(J.esp[k]<=0&&!J.golpe){if(S.classe==='druida'&&k===0&&J.vida>j.st.vida*.6)continue;if(S.classe==='necro'&&k===0&&!J.corpos.length)continue;j.poder(k);break}}
- else{if(S.classe==='necro'&&J.corpos.length&&J.esp[0]<=0)j.poder(0);const v=vaiSala(j);gx=v[0];gz=v[1]}
- const q=Math.hypot(gx,gz)||1;J.ax=gx/q;J.az=gz/q;if(J.vida<j.st.vida*.35)j.pocao();
+ if(e){const a=Math.atan2(e.x-J.x,e.z-J.z);if(d>l+e.raio){gx=Math.sin(a);gz=Math.cos(a)}else if(l>3&&d<3.2){gx=-Math.sin(a+.7);gz=-Math.cos(a+.7)}else{gx=gz=0}J.at=d<l+e.raio+2;if(d<8)for(let k=0;k<3;k++)if(J.esp[k]<=0&&!J.golpe){if(S.classe==='druida'&&k===0&&J.vida>j.st.vida*.6)continue;if(S.classe==='necro'&&k===0&&!S.almas.length)continue;j.poder(k);break}}
+ else{if(S.classe==='necro'&&S.almas.length&&J.esp[0]<=0)j.poder(0);const v=vaiSala(j);gx=v[0];gz=v[1]}
+ const q=Math.hypot(gx,gz)||1;J.ax=gx/q;J.az=gz/q;if(J.vida<j.st.vida*.35)j.pocao();if(!(S.fed>0)&&j.comer)j.comer();
  if(j.perigo&&Math.random()<.5){}}
  if(i%10===0&&Math.random()<.55){for(const m of j.marcas)if(m.visible&&m.t/m.d>.45&&Math.hypot(m.position.x-J.x,m.position.z-J.z)<m.r+.3){const a=Math.atan2(J.x-m.position.x,J.z-m.position.z);J.ax=Math.sin(a);J.az=Math.cos(a);J.mv=1;J.rotM=a;j.rola();break}}
  j.ciclo(1/60,true);min=Math.min(min,J.vida/j.st.vida);if(isNaN(J.x)||isNaN(J.vida))return 'NaN'}

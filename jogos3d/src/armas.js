@@ -4,6 +4,14 @@
 export const ARMAS = {
   treino: ['Espada do Recruta', 'guerreiro', 0, 1.25, .1, { ritmo: .05 }, null, 'Leve: ataca 5% mais rápido', 0xd6e2f0],
   portao: ['Lâmina do Portão', 'guerreiro', 1, 1.4, .13, {}, ['sangra', .25, .18], '1 em cada 4 golpes faz sangrar por 3 segundos', 0xff5a4a],
+  lenhador: ['Machado do Lenhador', 'guerreiro', 0, 1.25, .3, { exec: .1 }, null, '10% mais dano em quem está com pouca vida', 0xcfd8e6],
+  porrete: ['Porrete de Ferro', 'guerreiro', 0, 1.2, .2, {}, ['tonto', .08, .5], 'De vez em quando deixa o inimigo tonto', 0xe8e0c8],
+  machadinha: ['Machadinha da Vila', 'guerreiro', 1, 1.3, .3, { exec: .2 }, null, '20% mais dano em quem está com pouca vida', 0xcfd8e6],
+  maca: ['Maça do Portão', 'guerreiro', 1, 1.3, .2, {}, ['tonto', .13, .6], '1 em cada 8 golpes deixa o inimigo tonto', 0xe8e0c8],
+  norte: ['Espada do Norte', 'guerreiro', 2, 1.4, .1, { crit: 6 }, null, '6% mais golpes críticos', 0xa8d0ff],
+  carrasco: ['Machado do Carrasco', 'guerreiro', 3, 1.45, .3, { exec: .45 }, null, '45% mais dano em quem está com pouca vida', 0xff5040],
+  barbaro: ['Fúria do Bárbaro', 'guerreiro', 4, 1.55, .3, { exec: .4 }, ['sangra', .5, .3], 'Faz sangrar e castiga quem está com pouca vida', 0xff3a2a],
+  malho: ['Malho do Trovão', 'guerreiro', 4, 1.55, .25, {}, ['tremor', .4, .9], 'O chão treme quase a cada dois golpes', 0xffd060],
   machado: ['Machado da Fronteira', 'guerreiro', 2, 1.4, .3, { exec: .3 }, null, '30% mais dano em quem está com pouca vida', 0xcfd8e6],
   estrela: ['Estrela de Ferro', 'guerreiro', 2, 1.35, .2, {}, ['tonto', .18, .8], '1 em cada 5 golpes deixa o inimigo tonto', 0xe8e0c8],
   montanha: ['Quebra-Montanha', 'guerreiro', 3, 1.45, .25, {}, ['tremor', .22, .7], 'O chão treme: acerta todos em volta do inimigo', 0xffc070],
@@ -47,6 +55,8 @@ export const ARMAS = {
   ferrao: ['Ferrão Duplo', 'ladrao', 3, 1.2, .42, { ritmo: .12 }, null, 'Ataca 12% mais rápido', 0xff5a4a],
   sangue: ['Estrela de Sangue', 'ladrao', 4, .5, .5, { critd: .3 }, ['raio', .4, .7, 3], 'O corte salta para mais três inimigos', 0xff2a3a],
 };
+// armas que usam o desenho de outra (cada tipo existe em todas as raridades, para o guerreiro treinar o que quiser)
+export const DESENHO = { lenhador: 'machado', machadinha: 'machado', carrasco: 'machado', barbaro: 'machado', porrete: 'estrela', maca: 'estrela', malho: 'montanha', norte: 'treino' };
 export const armasDe = (classe, r) => Object.keys(ARMAS).filter((k) => ARMAS[k][1] === classe && ARMAS[k][2] === r);
 export const sorteiaArma = (classe, r) => { const l = armasDe(classe, r); return l[Math.floor(Math.random() * l.length)]; };
 export const armaDe = (i, classe) => i && i.s === 'arma' ? ARMAS[i.a] && i.a || armasDe(classe || i.c, i.r)[0] : null;
