@@ -5,9 +5,10 @@
 // Fase completa = pegou a palavra inteira (6 letras). Completa fica sempre na frente de incompleta;
 // entre iguais, quem juntou mais moedas. A pontuação vem do aparelho, então aqui só entra o que é possível.
 import { fail, now } from '../http.js';
+import { chaveL, juntaLendas, marcaL } from '../lendasJunta.js';
 
 const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte']);
-const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida']);
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao']);
 const LETRAS = 6;
 const MOEDAS_MAX = 3000;
 const FASE_MAX = 500;
@@ -28,8 +29,8 @@ export default function jogosRoutes(r, { db, hub, rpg }) {
     return { ok: true };
   });
 
-  // Realyz Lendas: o personagem vai junto com a conta. Entre dois aparelhos fica o que andou mais;
-  // personagem novo (criado depois) substitui o antigo. Quando houver mercado e troca entre jogadores,
+  // Realyz Lendas: o personagem vai junto com a conta. Entre dois aparelhos os heróis se juntam
+  // (lendasJunta.js): do mesmo herói fica o que andou mais. Quando houver mercado e troca entre jogadores,
   // ouro e itens precisam ser contados aqui no servidor, e não vir prontos do aparelho.
   const lerLenda = (id) => db.prepare('SELECT criado, xp_total, dados FROM jogos_lendas WHERE user_id = ?').get(id);
   r.get('/jogos/lendas', ({ user }) => {
@@ -39,11 +40,14 @@ export default function jogosRoutes(r, { db, hub, rpg }) {
   r.post('/jogos/lendas', ({ body, user }) => {
     const d = body && body.dados;
     const txt = d && typeof d === 'object' && !Array.isArray(d) ? JSON.stringify(d) : '';
-    if (!txt || txt.length > 40000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 200) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5)) fail(400, 'Personagem inválido.');
-    const a = lerLenda(user.id);
-    if (a && (a.criado > d.criado || (a.criado === d.criado && a.xp_total > d.xpT))) return { ok: true, guardado: false };
+    if (!txt || txt.length > 240000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 200) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5) || (d.troca !== undefined && !inteiro(d.troca, 1, now() + 864e5))) fail(400, 'Personagem inválido.');
+    // a conta pode ter vários heróis (d.reserva): os dos dois aparelhos ficam, e nenhum apaga o outro
+    const a = lerLenda(user.id), antes = a ? JSON.parse(a.dados) : null, j = juntaLendas(antes, d);
+    if (antes && marcaL(j) === marcaL(antes) && (chaveL(antes) > chaveL(d) || antes.xpT > d.xpT)) return { ok: true, guardado: false };
+    const junto = JSON.stringify(j);
+    if (junto.length > 900000) fail(400, 'Heróis demais nesta conta.');
     db.prepare(`INSERT INTO jogos_lendas (user_id, criado, xp_total, nivel, dados, updated_at) VALUES (?,?,?,?,?,?)
-      ON CONFLICT (user_id) DO UPDATE SET criado = excluded.criado, xp_total = excluded.xp_total, nivel = excluded.nivel, dados = excluded.dados, updated_at = excluded.updated_at`).run(user.id, d.criado, d.xpT, d.nivel, txt, now());
+      ON CONFLICT (user_id) DO UPDATE SET criado = excluded.criado, xp_total = excluded.xp_total, nivel = excluded.nivel, dados = excluded.dados, updated_at = excluded.updated_at`).run(user.id, chaveL(j), j.xpT, j.nivel, junto, now());
     return { ok: true, guardado: true };
   });
 

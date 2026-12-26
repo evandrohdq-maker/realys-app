@@ -1,5 +1,5 @@
 # Jogos em 3D do Realyz
-- `bash monta.sh` gera as páginas dos jogos em 3D (precisa de `npm i --no-save three@0.170.0 esbuild`). Depois: copiar para `public/`. O aplicativo tem só a entrada (`src/components/Jogos.js`): todo jogo abre pelo site.
+- `bash monta.sh` gera as páginas dos jogos em 3D (precisa de `npm i --no-save three@0.170.0 esbuild`). Depois: `node jogos3d/publica.mjs` (põe em `public/` e separa o jogo num arquivo que o celular guarda). O aplicativo tem só a entrada (`src/components/Jogos.js`): todo jogo abre pelo site.
 - **Corrida e Guardião:** as páginas em `public/` são as de antes da mudança de visual de dez/2026. O som (`src/som.js`) mudou depois; confira os dois se montar de novo.
 - `desenho/` guarda os jogos de desenho plano (`python3 junta.py` gera a página).
 ## De onde vieram os modelos
@@ -23,3 +23,15 @@
 - `src/forte-regras.js`: caminhos, defensores, inimigos, ondas e contas. `src/forte-cena.js`: campo, castelo e defensores. `src/forte.js` + `base-forte.html`: a tela. Gera `forte.html` → copiar para `public/`.
 - `src/compacta.js` junta cada personagem em duas malhas (muito mais leve no celular). `mod/corpo_min.glb` é o corpo com menos pontos (`prep7.mjs`).
 - `node fortaleza-dificuldade.mjs`: um robô joga as fases e mostra se estão fáceis ou difíceis.
+- Minotauro e Ciclope: `python3 esculpe.py` gera `mod/touro.bin` e `mod/ciclope.bin` (corpo esculpido em cima dos ossos).
+- Lendas: câmera baixa, atrás do herói (`camera` e `GIRO` em `src/lendas.js`; a do alto é a opção `camFixa`, no menu Pausa); a altura do chão desenhado vem de `pisoY` em `mundo3.js`; `corteD` e `furoU` em `medieval.js` abaixam as paredes e abrem a janela em volta do herói; o mapa por cima da tela é `sobreMapa`.
+
+## Raças e formas do Druida
+- `esculpe_racas.py` → `mod/r_*.bin`: Orc herói, orc e goblin de caçada, cabeça do Anão, barba do Humano e cachos do Pequenino (`src/racas.js`).
+- `esculpe_feras.py` → `mod/f_*.bin` e `mod/feras.json`: Urso, Leão e Águia, com ossos próprios (`src/feras.js`).
+- Bônus de equipe e formas: `AURAS` e `FORMAS` em `src/classes.js`. Passagem secreta: `this.secretas` em `src/masmorra.js` e `segPerto` em `src/lendas.js`.
+- Lendas, entrada: o jogo abre na escolha de herói (`entrada` em `src/lendas.js`). Dia e noite: `hora` (16 minutos por volta, `VOLTA`), igual para todos. Tocha e Luz Mágica: `luzHeroi`. Gráficos automático, leve e bonito: `poeGraf`; preparo escondido do mapa: `aqueceMundo`.
+- Lendas, ilhas: `ILHAS`, `vaiPara` e `cidadeInimiga` em `src/mundo3.js` (um mapa por vez na memória); masmorras 21 a 40 em `FASES` (`ilhaDe`, `INICIO`, `abriuMar` em `classes.js`). Barco, casas e viagem: `viaja`, `PAG.barco`, `PAG.casa` em `lendas.js`. No servidor ao vivo cada ilha ocupa um canto do mapa (`CANTO`).
+- Lendas, peso: `PESOS` e `CAPAC` em `classes.js`. Computador: classe `pc` no `body`, teclas no `keydown` de `lendas.js`. Troll: `mod/r_troll.bin` (`esculpe_racas.py`).
+- Lendas, heróis na conta: `server/src/lendasJunta.js` (servidor e jogo) junta os de todos os aparelhos; `chegouConta` em `lendas.js`.
+- Lendas, mapa: trilhas e fortalezas cercadas em `fazTrilhas` e `FORTES` (`mundo3.js`); nível de cada fortaleza em `nivelForte`, e a mata aberta fica até 1 nível acima do herói (`mundoAnda`); tela do mapa em `pintaMapa`; cartão de ganhos em `cartaoG`.

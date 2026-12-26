@@ -8,7 +8,8 @@ import { moderateText } from './moderacaoTexto.js';
 import { filtroJogo } from './amigosJogo.js';
 
 export const EQUIPE_MAX = 4;
-const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida']);
+const RACAS = new Set(['humano', 'elfo', 'anao', 'orc', 'pequenino', 'sombrio']);
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao']);
 const POR_MAPA = 60; // pessoas em cada cópia do mapa
 const PERTO = 65; // metros: até onde um vê o outro
 const VISTOS = 16; // quantos jogadores cada um vê ao mesmo tempo
@@ -79,7 +80,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     let nome = String(p.nome || '').replace(/[<>&"\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 16);
     if (nome.length < 2 || !moderar(nome).ok || /https?:|www\.|\d{7,}/i.test(nome)) nome = 'Aventureiro';
     const c = p.cor && typeof p.cor === 'object' ? p.cor : {};
-    return { nome, classe: CLASSES.has(p.classe) ? p.classe : 'guerreiro', cor: Object.fromEntries(Object.entries(VISUAL).map(([k, n]) => [k, k === 'alt' && c.alt === undefined ? 1 : int(c[k], 0, n - 1)])), nivel: int(p.nivel, 0, 200), arma: int(p.arma, 0, 4) };
+    return { nome, classe: CLASSES.has(p.classe) ? p.classe : 'guerreiro', cor: Object.fromEntries(Object.entries(VISUAL).map(([k, n]) => [k, k === 'alt' && c.alt === undefined ? 1 : int(c[k], 0, n - 1)])), nivel: int(p.nivel, 0, 200), arma: int(p.arma, 0, 4), aw: /^[a-z]{2,12}$/.test(p.aw) ? p.aw : '', au: int(p.au, 0, 15), arco: p.arco === true, esc: p.esc === true, raca: RACAS.has(p.raca) ? p.raca : 'humano' };
   }
 
   const acoes = {
