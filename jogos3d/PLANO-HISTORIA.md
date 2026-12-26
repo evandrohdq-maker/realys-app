@@ -1,4 +1,6 @@
-# Modo história (plano, ainda não começado)
+# Modo história: Realyz Ascensão
+Feito na 1ª parte (26/12/2026): 5 classes com 3 poderes, aparência, nível 0, 4 masmorras com chefe, Torre, missões, itens com raridade, comerciantes, troca, mercado, equipe com regra de XP, servos do Necromante.
+Falta (ideias): mais masmorras e chefes da mitologia, mais poderes, história em capítulos, personagem feminina, guildas, baú, música própria.
 Pedidos do Evandro em 25/12/2026. Inspiração: Solo Leveling e Tibia, com história, nomes e personagens nossos.
 - Todos começam no nível 0 e sobem em masmorras, torres e missões. Chefes, dragões e mitologia.
 - Classes: Necromante, Druida, Guerreiro, Elfo Arqueiro, Mago. Aparência escolhida pelo jogador.

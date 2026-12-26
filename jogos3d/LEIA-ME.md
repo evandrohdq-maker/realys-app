@@ -5,3 +5,8 @@
 - `mod/corpo.glb`: corpo do modelo de exemplo do VRoid (Sakurada Fumiriya), licença CC0. Armadura, capa, saiote e cabelo longo são nossos.
 - `mod/carros.glb`: KayKit City Builder Bits, de Kay Lousberg, licença CC0.
 - `src/movs.json`: movimentos de correr, andar e parado, da biblioteca Mixamo (liberada para uso em jogos).
+## Realyz Ascensão (jogo de história, online)
+- Regras e mapas: `server/src/rpg/comum.js` (o servidor e a página usam o mesmo arquivo). Mundo: `server/src/rpg/jogo.js`. Página: `src/rpg.js` + `base-rpg.html`, que geram `ascensao.html` → copiar para `public/`. Não entra no aplicativo: abre pelo site.
+- Mudou `comum.js`? Rode `monta.sh` de novo e publique os dois juntos.
+- Movimentos de luta (`movs2.json`): Universal Animation Library, de Quaternius (CC0). Criaturas, armas e vila (`mod/b_*.glb`, `armas.glb`, `vila.glb`): pacotes de Quaternius (CC0).
+- `node srv2.mjs` + `python3 t23.py`: servidor de teste e fotos com 4 jogadores.

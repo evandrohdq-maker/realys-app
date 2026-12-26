@@ -11,7 +11,10 @@ const MOEDAS_MAX = 3000;
 const FASE_MAX = 500;
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 
-export default function jogosRoutes(r, { db }) {
+export default function jogosRoutes(r, { db, rpg }) {
+  // Realyz Ascensão: bilhete para a página do jogo se ligar (vale 1 minuto, uma vez só).
+  r.post('/jogos/ascensao/bilhete', ({ user }) => ({ bilhete: rpg.bilhete(user.id) }));
+
   r.post('/jogos/fase', ({ body, user }) => {
     const { jogo, fase, letras, moedas } = body || {};
     if (!JOGOS.has(jogo) || !inteiro(fase, 1, FASE_MAX) || !inteiro(letras, 0, LETRAS) || !inteiro(moedas, 0, MOEDAS_MAX)) fail(400, 'Resultado de jogo inválido.');

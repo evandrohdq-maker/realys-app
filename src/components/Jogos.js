@@ -2,6 +2,7 @@
 // Os jogos de desenho ficam numa página (public/jogos.html) e os de 3D têm
 // página própria (public/corrida.html e public/guardiao.html, feitas na pasta jogos3d): no site ela abre numa moldura e no celular vem
 // guardada no app, então dá para jogar sem internet. O recorde fica no aparelho.
+// O Realyz Ascensão (public/ascensao.html) é online: o mundo roda no servidor (server/src/rpg).
 import React, { useEffect, useRef, useState } from 'react';
 import { View, ScrollView, ActivityIndicator, StyleSheet, TouchableOpacity, Image, Modal, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -9,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
 import { colors } from '../theme';
-import { api, apiOuFila, mediaUrl } from '../api';
+import { api, apiOuFila, mediaUrl, serverOn, API_URL } from '../api';
 import Brilho from './Brilho';
 import PAGINA from '../jogos/pagina';
 import CORRIDA from '../jogos/corrida';
@@ -23,6 +24,7 @@ if (Platform.OS !== 'web') {
 }
 
 export const JOGOS = [
+  { k: 'ascensao', nome: 'Realyz Ascensão', d3: null, online: true, txt: 'Crie seu herói, suba do nível 0 em masmorras e na Torre e jogue junto com outras pessoas. Dragão, equipe, troca e mercado.', img: require('../../assets/jogos/ascensao.jpg') },
   { k: 'guardiao', nome: 'Realyz Guardião', d3: GUARDIAO, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
   { k: 'corrida', nome: 'Realyz Corrida', d3: CORRIDA, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
@@ -61,6 +63,7 @@ function guardarFase(k, fase, letras, moedas) {
   ouvintes.forEach((x) => x());
 }
 const progresso = (j) => {
+  if (j.online) return 'Online, com outras pessoas';
   if (!em3d(j)) return recordes[j.k] ? `Seu recorde: ${recordes[j.k]}` : null;
   const f = Object.values(fasesDe(j.k));
   const n = f.filter((x) => x[0] === 6).length;
@@ -137,9 +140,25 @@ function Ranking({ jogo, onClose }) {
 function JogoAberto({ jogo, onClose }) {
   const insets = useSafeAreaInsets();
   const frame = useRef(null);
+  const web = useRef(null);
   const [ranking, setRanking] = useState(false);
   // Jogo em 3D no celular: se a página guardada não abrir em 20 s, usa a do site.
-  const [doSite, setDoSite] = useState(false);
+  // O jogo online abre sempre pela página do site (precisa de internet mesmo).
+  const [doSite, setDoSite] = useState(!!jogo.online);
+  const [erro, setErro] = useState('');
+  // Jogo online: a página pede um bilhete de entrada e o app busca com a conta da pessoa.
+  const darBilhete = () => {
+    if (!jogo.online) return;
+    if (!serverOn()) return setErro('Entre na sua conta para jogar com outras pessoas.');
+    api('POST', '/jogos/ascensao/bilhete', {})
+      .then((r) => {
+        setErro('');
+        if (Platform.OS === 'web') {
+          if (frame.current) frame.current.contentWindow.postMessage(`rzbilhete|${API_URL}|${r.bilhete}`, window.location.origin);
+        } else if (web.current) web.current.injectJavaScript(`window.rzBilhete&&window.rzBilhete(${JSON.stringify(API_URL)},${JSON.stringify(r.bilhete)});true;`);
+      })
+      .catch((e) => setErro(e && e.status === 401 ? 'Entre na sua conta para jogar com outras pessoas.' : 'Sem conexão com o jogo. Tentando de novo...'));
+  };
   const pronto = useRef(false);
   useEffect(() => {
     if (Platform.OS === 'web' || !em3d(jogo)) return undefined;
@@ -154,6 +173,7 @@ function JogoAberto({ jogo, onClose }) {
     if (p[1] === 'rec') guardarRecorde(p[2], Number(p[3]) || 0);
     if (p[1] === 'fase') guardarFase(p[2], Number(p[3]) || 0, Number(p[4]) || 0, Number(p[5]) || 0);
     if (p[1] === 'ranking') setRanking(true);
+    if (p[1] === 'bilhete') darBilhete();
   };
   useEffect(() => {
     if (Platform.OS !== 'web') return undefined;
@@ -167,6 +187,7 @@ function JogoAberto({ jogo, onClose }) {
         React.createElement('iframe', { ref: frame, src: `/${em3d(jogo) ? jogo.k : 'jogos'}.html#app-${jogo.k}`, title: jogo.nome, allow: 'autoplay', style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
       ) : WebView && PAGINA ? (
         <WebView
+          ref={web}
           source={doSite ? { uri: `https://realyz.com.br/${jogo.k}.html#app-${jogo.k}` } : { html: (jogo.d3 || PAGINA).replace('<head>', `<head><script>window.JOGO='${jogo.k}'</script>`), baseUrl: 'https://realyz.com.br/' }}
           originWhitelist={['https://realyz.com.br', 'about:blank']}
           style={{ flex: 1, backgroundColor: '#0A2036' }}
@@ -182,6 +203,7 @@ function JogoAberto({ jogo, onClose }) {
           onRenderProcessGone={onClose}
         />
       ) : null}
+      {erro ? <Text style={[styles.erro, { top: insets.top + 64 }]}>{erro}</Text> : null}
       {ranking ? <Ranking jogo={jogo} onClose={() => setRanking(false)} /> : null}
     </View>
   );
@@ -230,7 +252,7 @@ export function JogosTab() {
               <Text style={styles.txt}>{j.txt}</Text>
               <View style={styles.pe}>
                 <Text style={styles.rec}>{progresso(j) || 'Você ainda não jogou'}</Text>
-                {em3d(j) ? (
+                {em3d(j) && !j.online ? (
                   <TouchableOpacity style={styles.btnRk} onPress={() => setRank(j)} activeOpacity={0.85} accessibilityLabel={`Ranking de ${j.nome}`}>
                     <Ionicons name="trophy" size={15} color={colors.primaryDark} />
                     <Text numberOfLines={1} style={styles.btnRkTxt}>Ranking</Text>
@@ -273,6 +295,7 @@ export function JogoDoDia({ onTodos }) {
 
 const styles = StyleSheet.create({
   tela: { flex: 1, backgroundColor: '#0C2A46' },
+  erro: { position: 'absolute', left: 20, right: 20, textAlign: 'center', color: '#2A1600', backgroundColor: '#FFE9A8', borderRadius: 12, padding: 12, fontSize: 15, fontWeight: '600', overflow: 'hidden' },
   lista: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
   card: { flexGrow: 1, flexBasis: 290, margin: 6, borderRadius: 20, backgroundColor: '#FFFFFF', overflow: 'hidden' },
   capa: { width: '100%', aspectRatio: 2 },

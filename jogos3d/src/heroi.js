@@ -10,7 +10,7 @@ export const ESTILOS = [
   { id: 'jade', nome: 'Dragão de Jade', aco: 0xe6efe9, aco2: 0xd8b04c, base: 0x0f2c28, pano: ['#0fa37f', '#053b35'], borda: '#ffe39a', cabelo: 0x15181c, cabelo2: 0x2f6f62, brilho: 0x2dffb3, olho: 0x5dffc4 },
 ];
 
-function telaPano(e) {
+export function telaPano(e) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, e.pano[0]); g.addColorStop(1, e.pano[1]); x.fillStyle = g; x.fillRect(0, 0, 256, 512);
   for (let i = 0; i < 900; i++) { x.fillStyle = Math.random() < .5 ? '#ffffff08' : '#00000012'; x.fillRect(Math.random() * 256, 0, 1, 512); }
