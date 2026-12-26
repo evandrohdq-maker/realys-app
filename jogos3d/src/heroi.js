@@ -39,6 +39,8 @@ export function placa(mesh, escolhe, fora, mat, borda) {
 }
 
 export const repouso = 0;
+// tira do corpo o que a roupa já cobre (menos coisa para desenhar)
+export function recorta(mesh, some) { const g = mesh.geometry, ix = g.index.array, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, b = mesh.skeleton.bones, inv = mesh.skeleton.boneInverses, c = [], p = new V; for (let i = 0; i < pos.count; i++) { let m = -1, d = 0; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > m) { m = w; d = si.getComponent(i, k); } } p.fromBufferAttribute(pos, i).applyMatrix4(inv[d]).applyMatrix4(b[d].matrixWorld); c.push(some(b[d].name, p)); } const n = []; for (let i = 0; i < ix.length; i += 3) if (!(c[ix[i]] && c[ix[i + 1]] && c[ix[i + 2]])) n.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(n); }
 // ex = peças de outro tipo de personagem (ver corredor.js); sem ex, sai o herói de armadura
 export const criarHeroi = (gltf, estilo) => criarBase(gltf, estilo, null);
 export function criarBase(gltf, estilo, ex) {
@@ -152,6 +154,7 @@ export function criarBase(gltf, estilo, ex) {
   }
   // passo da física: P no espaço do mundo
   let pronto = false, ulp = null; const col = [['C_Hips', .15], ['C_Spine', .135], ['C_UpperChest', .14], ['C_Head', .115], ['L_UpperLeg', .095], ['R_UpperLeg', .095], ['L_LowerLeg', .075], ['R_LowerLeg', .075]]; const cp = col.map(() => new V);
+  const meio = [new V, new V, new V, new V];
   const alc = [['L_UpperLeg', 'L_LowerLeg'], ['R_UpperLeg', 'R_LowerLeg'], ['L_LowerLeg', 'L_Foot'], ['R_LowerLeg', 'R_Foot']];
   function fisica(d, vento, chao = -99, leve = false) {
     raiz.updateMatrixWorld(true); if (!pronto) { for (const o of panos) { for (let k = 0; k < o.P.length; k++) { const b = k % o.nc; vA.copy(o.ini[b]); o.b.localToWorld(vA); o.P[k].x += 0; if (k < o.nc) { o.P[k].copy(vA); } else { const j = Math.floor(k / o.nc); vB.subVectors(o.O[k], o.O[b]).applyQuaternion(raiz.quaternion).multiplyScalar(raiz.scale.x); o.P[k].copy(o.P[b]).add(vB); } } o.O = o.P.map((p) => p.clone()); o.L.forEach((q) => { q[2] *= raiz.scale.x; }); } pronto = true; }
@@ -159,7 +162,7 @@ export function criarBase(gltf, estilo, ex) {
     const rp = raiz.position; if (ulp) { const dx = rp.x - ulp.x, dy = rp.y - ulp.y, dz = rp.z - ulp.z, k = .8; for (const o of panos) for (let i = o.nc; i < o.P.length; i++) { o.P[i].x += dx * k; o.O[i].x += dx * k; o.P[i].y += dy * .7; o.O[i].y += dy * .7; o.P[i].z += dz; o.O[i].z += dz; } ulp.copy(rp); } else ulp = rp.clone();
     d = Math.min(d, .033); col.forEach(([b], i) => osso[b].getWorldPosition(cp[i])); cp[3].y += .08; const f = d * d * 1;
     // pontos no meio das coxas e canelas
-    const meio = alc.map(([a, b]) => osso[a].getWorldPosition(new V).lerp(osso[b].getWorldPosition(vB), .5));
+    alc.forEach(([a, b], i) => osso[a].getWorldPosition(meio[i]).lerp(osso[b].getWorldPosition(vB), .5));
     const rz = raiz.quaternion;
     for (const o of panos) {
       const fio = o.opt.fio; const am = fio ? .955 : .965;

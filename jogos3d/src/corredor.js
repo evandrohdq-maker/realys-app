@@ -1,6 +1,6 @@
 // O corredor: corpo com roupa de velocista desenhada por cálculo, óculos, tênis, cachecol e cabelo ao vento.
 import * as T from 'three';
-import { criarBase, placa, repouso } from './heroi.js';
+import { criarBase, placa, recorta } from './heroi.js';
 const V = T.Vector3;
 export const CORREDORES = [
   { id: 'zas', nome: 'Zás', cor: [0xf4f1ff, 0x5a2fd0, 0x1a1238], luz: 0xffc22e, cabelo: 0xfff4dc, cabelo2: 0xffb21e, pano: ['#ffd45c', '#ff8a1e'], desenho: 0, visor: 0xffb020, olho: 0x9a6bff, rastro: [0xffc23a, 0x8a5bff] },
@@ -40,7 +40,7 @@ export function criarCorredor(gltf, e) {
   const f = (hex, r = .4, m = .1) => new T.MeshPhysicalMaterial({ color: hex, roughness: r, metalness: m, clearcoat: .6, clearcoatRoughness: .25 });
   const h = criarBase(gltf, e, { roupa: fio, prepara({ acha, poe, prende, pos, osso, corpo }) {
     const pele = acha(/Body_00_SKIN/), blusa = acha(/Tops/), calca = acha(/Bottoms/), sapato = acha(/Shoes/);
-    blusa.visible = calca.visible = false; poe(placa(pele, (d, p) => p.y < pos.C_Neck.y + .012 && !/Head/.test(d), .0045, fio));
+    blusa.visible = calca.visible = false; poe(placa(pele, (d, p) => p.y < pos.C_Neck.y + .012 && !/Head/.test(d), .0045, fio)); recorta(pele, (d, p) => p.y < pos.C_Neck.y - .02 && !/Head/.test(d));
     // jaqueta curta, aberta na frente, com barra de luz
     const jc = f(e.cor[1], .5, .05); jc.side = T.DoubleSide; const br = (d) => /Arm|Shoulder/.test(d); const jq = poe(placa(blusa, (d, p) => p.y > 1.275 && (p.z > -.02 || Math.abs(p.x) > .062), .006, jc)); if (jq) jq.material.polygonOffset = true;
     sapato.material = f(e.cor[0], .4); sapato.visible = false;

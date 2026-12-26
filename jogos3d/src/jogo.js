@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { criarCorredor, CORREDORES } from './corredor.js';
 import { Mundo, ceu, ambiente, SOL, FAIXA, TETO } from './mundo.js';
+import { nivelInicial, NITIDEZ, aplicaNivel, prepara, pesado, descansa, suave, sombras, aquece } from './liso.js';
 import { som, musica, acorda, mudo, alternaSom, treme } from './som.js';
 import CORPO from '../mod/corpo.glb'; import CARROS from '../mod/carros.glb';
 const $ = (i) => document.getElementById(i), R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = (a) => a[Math.floor(R() * a.length)], cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -13,7 +14,7 @@ const guarda = { ler(k, d) { try { const v = localStorage.getItem('rz3_' + k); r
 const DIRETO = window.JOGO || location.hash.startsWith('#app-'); const avisa = (m) => { try { window.ReactNativeWebView ? window.ReactNativeWebView.postMessage('rzjogo:' + m) : DIRETO && parent !== window && parent.postMessage('rzjogo:' + m, location.origin); } catch (e) {} };
 
 const G = 36, VP = 13.2, ALT = 1.8;
-let rend, comp, cena, cam, sol, bloom, mundo, heroi, dome, tel = 'menu', qual = 2, W = 0, H = 0;
+let rend, comp, cena, cam, sol, bloom, mundo, heroi, dome, tel = 'menu', qual = nivelInicial(guarda.ler('nivel', null)), W = 0, H = 0;
 const QUEM = CORREDORES[Math.max(0, CORREDORES.findIndex((c) => c.id === (window.CORREDOR || 'zas')))];
 const J = {};
 
@@ -21,19 +22,19 @@ async function carrega() {
   const cv = $('tela'); rend = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); rend.toneMapping = T.ACESFilmicToneMapping; rend.toneMappingExposure = 1.02; rend.shadowMap.enabled = true; rend.shadowMap.type = T.PCFSoftShadowMap;
   cena = new T.Scene; cena.fog = new T.Fog(0xe8906c, 70, 230); cena.environment = ambiente(rend); cena.environmentIntensity = .7; dome = ceu(); cena.add(dome);
   cam = new T.PerspectiveCamera(60, 1, .1, 400); cena.add(new T.HemisphereLight(0xb9c8ff, 0x6a3a44, .6));
-  sol = new T.DirectionalLight(0xffc98f, 3.6); sol.castShadow = true; const s = sol.shadow; s.mapSize.set(1536, 1536); s.camera.left = -15; s.camera.right = 15; s.camera.top = 22; s.camera.bottom = -20; s.camera.near = 1; s.camera.far = 90; s.bias = -.0006; s.normalBias = .035; cena.add(sol, sol.target);
+  sol = new T.DirectionalLight(0xffc98f, 3.6); sol.castShadow = true; const s = sol.shadow; s.mapSize.set(1024, 1024); s.camera.left = -15; s.camera.right = 15; s.camera.top = 22; s.camera.bottom = -20; s.camera.near = 1; s.camera.far = 90; s.bias = -.0006; s.normalBias = .035; cena.add(sol, sol.target);
   const luzC = new T.DirectionalLight(0xffe9d6, .95); luzC.position.set(2, 4, 8); cena.add(luzC, luzC.target); J.luzC = luzC;
   try { window.createImageBitmap = undefined; } catch (e) {} // imagens embutidas, sem buscar nada fora
   const L = new GLTFLoader; const buf = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); J.le = () => L.parseAsync(buf(CORPO), '');
   prog(35); mundo = new Mundo(cena, await L.parseAsync(buf(CARROS), '')); prog(70);
-  comp = new EffectComposer(rend, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 })); comp.addPass(new RenderPass(cena, cam)); bloom = new UnrealBloomPass(new T.Vector2(256, 256), .42, .55, .92); comp.addPass(bloom); comp.addPass(new OutputPass);
-  faiscas(); vento_(); await poeCorredor(); rastros_(); prog(100); mede(); menu(); $('carga').hidden = true; avisa('pronto'); if (guarda.ler('rec', 0)) avisa('rec:corrida:' + guarda.ler('rec', 0)); requestAnimationFrame(quadro);
+  comp = new EffectComposer(rend, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 })); comp.addPass(new RenderPass(cena, cam)); bloom = new UnrealBloomPass(new T.Vector2(256, 256), .38, .45, 1.25); comp.addPass(bloom); comp.addPass(new OutputPass); prepara({ rend, bloom, sol }); aplicaNivel(qual, { rend, comp, bloom, sol });
+  faiscas(); vento_(); await poeCorredor(); rastros_(); prog(100); mede(); aquece(mundo, cam, comp, fitas.map((f) => f.m)); menu(); descansa(); $('carga').hidden = true; avisa('pronto'); if (guarda.ler('rec', 0)) avisa('rec:corrida:' + guarda.ler('rec', 0)); requestAnimationFrame(quadro);
 }
 const prog = (n) => { $('barra').style.width = n + '%'; };
 async function poeCorredor() { heroi = criarCorredor(await J.le(), QUEM); cena.add(heroi.raiz, heroi.cenaPanos); $('hnome').textContent = QUEM.nome; document.documentElement.style.setProperty('--h', '#' + new T.Color(QUEM.luz).getHexString()); heroi.novo = true; }
-function mede() { const r = $('palco').getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); const p = Math.min(devicePixelRatio || 1, [.8, 1.15, 1.6][qual]); rend.setPixelRatio(p); rend.setSize(W, H, false); comp.setPixelRatio(p); comp.setSize(W, H); bloom.resolution.set(W / 2, H / 2); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+function mede() { const r = $('palco').getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); const p = Math.min(devicePixelRatio || 1, NITIDEZ[qual]); rend.setPixelRatio(p); rend.setSize(W, H, false); comp.setPixelRatio(p); comp.setSize(W, H); bloom.resolution.set(W / 2, H / 2); cam.aspect = W / H; cam.updateProjectionMatrix(); }
 // se o celular não acompanhar, diminui os enfeites sozinho
-let qt = 0, qn = 0; function vigia(d) { if (document.hidden || window.SEMVIGIA) return; qt += d; qn++; if (qt > 2.2) { const m = qt / qn; if (m > .027 && qual > 0) { qual--; bloom.enabled = qual > 0; sol.shadow.mapSize.set(qual ? 1024 : 512, qual ? 1024 : 512); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } mede(); } qt = qn = 0; } }
+function vigia(d) { if (pesado(d) && qual > 0) { qual--; guarda.por('nivel', qual); aplicaNivel(qual, { rend, comp, bloom, sol }); mede(); descansa(); } }
 
 // ───── partículas e linhas de vento ─────
 let fx, fxP, fxV, fxI = 0, fxL, fxC, fxN = 420;
@@ -50,7 +51,7 @@ function rastroAnda(d, viv) { heroi.raiz.updateMatrixWorld(true); for (const f o
 // ───── corrida ─────
 function comeca() {
   Object.assign(J, { x: 0, fx: 1, y: 0, vy: 0, z: 0, v: 13.5, chao: true, rola: 0, dist: 0, moedas: 0, obs: [], coins: [], pod: [], tetos: [], gz: -34, fila: 0, morto: 0, ima: 0, turbo: 0, esc: 0, inv: 0, trem: 0, tempo: 0, tonto: 0, reviveu: false, coy: 0, quer: 0, queR: 0, ar: 0, voo: false, linhas: 0, rows: [], fases: 0 });
-  mundo.zera(); tel = 'jogo'; heroi.raiz.scale.setScalar(1); heroi.raiz.rotation.set(0, 0, 0); heroi.raiz.position.set(0, 0, 0); heroi.novo = true; gera(); ui(); dica('Arraste para os lados, para cima e para baixo', 4.5); musica(true); cam.position.set(0, 3.4, 7); som.vai();
+  mundo.zera(); descansa(); tel = 'jogo'; heroi.raiz.scale.setScalar(1); heroi.raiz.rotation.set(0, 0, 0); heroi.raiz.position.set(0, 0, 0); heroi.novo = true; gera(); ui(); dica('Arraste para os lados, para cima e para baixo', 4.5); musica(true); cam.position.set(0, 3.4, 7); som.vai();
 }
 const O = (tp, l, z, o = {}) => { const d = { barreira: [.25, 1.02, 1.1], viga: [.3, 0, 1.15], muro: [.35, 3.5, 1.1], carro: [2.05, 1.62, .98], caminhao: [4.5, 3.0, 1.1], rampa: [3.5, 3.0, 1.1], salto: [1.7, .1, 4] }[tp]; const b = { tp, x: FAIXA[l], z, m: d[0], h: d[1], w: d[2], base: 0, c: ri(0, 4), v: 0, ...o }; J.obs.push(b); return b; };
 const C = (l, z, y = 0, x = null) => J.coins.push({ x: x == null ? FAIXA[l] : x, y: y + 1, z, r: R() * 6 });
@@ -108,7 +109,7 @@ function desenha(t) { mundo.limpa(); const p = (k, x, y, z, ry = 0, s = 1) => { 
 
 // ───── quadro ─────
 let ult = 0; const ven = new T.Vector3, olho = new T.Vector3, alvo = new T.Vector3; let tG = 0, dT = 0; let camA = Math.PI + .35;
-function quadro(t) { requestAnimationFrame(quadro); const d = ult ? Math.min((t - ult) / 1000, .05) : .016; ult = t; if (tel === 'pausa' || !W) return; ciclo(d); vigia(d); }
+function quadro(t) { requestAnimationFrame(quadro); const d = ult ? Math.min((t - ult) / 1000, .05) : .016; ult = t; if (tel === 'pausa' || !W) return; ciclo(suave(d)); vigia(d); }
 function ciclo(d, semDesenho) {
   tG += d; if (dT > 0 && (dT -= d) <= 0) $('dica').textContent = '';
   dome.material.uniforms.t.value = tG; const r = heroi.raiz;
@@ -125,7 +126,7 @@ function ciclo(d, semDesenho) {
     riscos.visible = viv && J.v > 14; riscos.material.opacity = .1 + k * .32 + (J.voo ? .15 : 0) + (J.turbo > 0 ? .5 : 0); riscos.userData.p.forEach((q, i) => { q[2] += (J.vr || J.v) * 1.5 * d; if (q[2] > 5) { q[2] = -38 - R() * 10; q[0] = (R() < .5 ? -1 : 1) * (1.8 + R() * 5); q[1] = R() * 6; } M.makeScale(1, 1, q[3]); M.setPosition(J.x + q[0], J.cy + q[1], J.z + q[2]); riscos.setMatrixAt(i, M); }); riscos.instanceMatrix.needsUpdate = true;
     if (viv && R() < d * 16) solta(J.x + (R() - .5) * 14, J.cy + 2 + R() * 4, J.z - 8 - R() * 18, 1, 0xff7aa8, .8, .5);
     if (viv) hud(); }
-  J.luzC.target.updateMatrixWorld(); sol.target.updateMatrixWorld(); dome.position.copy(cam.position); fx.material.uniforms.h.value = H * rend.getPixelRatio(); fxAnda(d); if (!semDesenho) comp.render(d);
+  J.luzC.target.updateMatrixWorld(); sol.target.updateMatrixWorld(); dome.position.copy(cam.position); fx.material.uniforms.h.value = H * rend.getPixelRatio(); fxAnda(d); if (!semDesenho) { sombras(rend); comp.render(d); }
 }
 const fov = (v) => { cam.fov += (v - cam.fov) * .12; cam.updateProjectionMatrix(); };
 let hA = ''; function hud() { const p = Math.floor(J.dist), h = `<div>Distância<b>${p} m</b></div><div>Moedas<b class="o">${J.moedas}</b></div><div>Pontos<b>${p + J.moedas * 10}</b></div>`; if (h !== hA) $('dados').innerHTML = hA = h; const q = (J.ima > 0 ? `<i style="--v:${J.ima * 10}%">Ímã</i>` : '') + (J.esc ? '<i class="e" style="--v:100%">Escudo</i>' : '') + (J.turbo > 0 ? `<i class="t" style="--v:${Math.round(J.turbo * 20)}%">Super velocidade</i>` : ''); if (q !== J.qA) $('pod').innerHTML = J.qA = q; }
@@ -145,5 +146,5 @@ addEventListener('keydown', (e) => { if (e.repeat) return; const k = e.code; if 
 const ic = () => document.querySelectorAll('.som').forEach((b) => { b.classList.toggle('mudo', mudo()); }); document.querySelectorAll('.som').forEach((b) => { b.onclick = () => { alternaSom(); ic(); }; }); ic();
 $('correr').onclick = () => { acorda(); comeca(); }; $('pausa').onclick = pausa; document.querySelectorAll('.volta').forEach((b) => { b.hidden = !DIRETO; b.onclick = () => avisa('sair'); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); }); new ResizeObserver(() => { if (bloom) mede(); }).observe(pal);
-window.__j = { J, comeca, passo, gera, faxina, ciclo, lado, pula, rola, set: (k, v) => { if (k === 'qual') { qual = v; mede(); } if (k === 'tel') { tel = v; ui(); } }, get tel() { return tel; } };
+window.__j = { rend: () => rend, J, comeca, passo, gera, faxina, ciclo, lado, pula, rola, set: (k, v) => { if (k === 'qual') { qual = v; mede(); } if (k === 'tel') { tel = v; ui(); } }, get tel() { return tel; } };
 carrega().catch((e) => { console.error(e); avisa('pronto'); $('carga').innerHTML = '<p>Este aparelho não conseguiu abrir o jogo em 3D.</p>'; });
