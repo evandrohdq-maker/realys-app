@@ -1,4 +1,5 @@
 // Realyz Guardião em 3D: avança reto entre os prédios, com gancho e corda dos dois lados.
+import './telacheia.js';
 import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { $, R, ri, pick, cl, guarda, DIRETO, avisa, E, liga, mede, vigia, solta, fxAnda, riscos, painel } from './motor.js';
 import { Mundo, SOL } from './mundo.js'; import { suave, sombras, aquece, descansa } from './liso.js'; import { criarDosPredios, criarCapanga, DOS_PREDIOS } from './vigia.js'; import { lotesPremio, placar, PALAVRA, COFRE } from './premios.js'; import { fasesDo, novaPalavra, letraEm, poeLetra, confere, acabouFase, juntadas, letrinhas, menuFases } from './fases.js';

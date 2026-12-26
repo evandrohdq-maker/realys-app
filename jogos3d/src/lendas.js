@@ -1,4 +1,5 @@
 // Realyz Lendas: modo história. Cria o personagem, entra na masmorra, vence salas e chefe, sobe de nível e monta a mochila.
+import './telacheia.js';
 import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { $, R, ri, pick, cl, guarda, DIRETO, avisa, E, liga, mede, vigia, solta as solta0, fxAnda, riscos } from './motor.js'; import { traco, poeNanquim, ceuPesado } from './anime.js';
 import { corteD, furoU } from './medieval.js'; import { corpoRaca } from './racas.js'; import { PESSOAS } from './gente.js'; import { arte, cartao, par } from './arte.js'; import { criarFera } from './feras.js'; import { ARMAS, armaDe, armasDe } from './armas.js'; import { armaNaMao, quadro as quadroArma } from './arma3.js'; import { dons9, RODA, CUSTO, livres, desenha } from './roda.js'; import { suave, sombras, descansa, aplicaNivel, nivelInicial } from './liso.js'; import { criarHeroi } from './heroi.js'; import { som, trilha, clima9, acorda, mudo, alternaSom, treme } from './som.js';
