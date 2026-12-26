@@ -25,6 +25,7 @@ import { profConfig, buscarProfissoes, profissaoPorKey, infoProfissao } from '..
 import ProfissaoBusca, { FuncoesTags, ProfissaoInfo, MeiGuia } from './ProfissaoBusca';
 import { conectado, carregarCarteira, carregarDescontoPrestador } from '../serverShop';
 import { rolesDoServidor } from '../serverAuth';
+import { encerrarPerfil, pegarTrocaDeProfissao, aoPedirTroca } from '../trabalhoApp';
 import { aCada } from '../ritmo';
 
 const NEXT = { Solicitado: 'Aceito', Aceito: 'A caminho', 'A caminho': 'Chegou', Chegou: 'Concluído' };
@@ -96,6 +97,21 @@ export default function ServerProviderPanel() {
       stop();
     };
   }, [on, me]);
+
+  const editar = (trocar = false) => {
+    const din = (v) => (v ? String(v).replace('.', ',') : '');
+    setForm({ service: perfil.service, outros: perfil.outros || [], functions: perfil.functions || [], novaFuncao: '', price: String(perfil.price).replace('.', ','), priceUnit: perfil.priceUnit, visitFee: din(perfil.visitFee), visitFeeFiel: din(perfil.visitFeeFiel), vehicle: perfil.vehicle || '' });
+    setTrocando(trocar);
+    setAddOutra(false);
+    setEditing(true);
+  };
+  // Veio do Perfil › Perfil de trabalho › Trocar profissão: já abre na escolha.
+  useEffect(() => {
+    if (!perfil) return undefined;
+    const abrir = () => pegarTrocaDeProfissao() && editar(true);
+    abrir();
+    return aoPedirTroca(abrir);
+  }, [perfil]);
 
   if (!on) return null;
 
@@ -181,6 +197,8 @@ export default function ServerProviderPanel() {
     if (!p || !p.key) return setForm({ ...form, service: null });
     const c = profConfig(p.key);
     setTrocando(false);
+    // Profissão nova: o que faz e os preços da antiga não valem mais.
+    if (p.key !== form.service) return setForm({ ...novoForm(), service: p.key, outros: form.outros.filter((x) => x !== p.key), priceUnit: c.units[0] });
     setForm({ ...form, service: p.key, outros: form.outros.filter((x) => x !== p.key), priceUnit: c.units.includes(form.priceUnit) ? form.priceUnit : c.units[0], visitFee: c.visit ? form.visitFee : '', vehicle: c.vehicle ? form.vehicle : '' });
   };
 
@@ -214,6 +232,11 @@ export default function ServerProviderPanel() {
           ) : (
             <ProfissaoBusca value={null} onPick={escolherProf} autoFocus={trocando} />
           )}
+          {editing ? (
+            <TouchableOpacity onPress={() => (setTrocando(false), setEditing(false))} style={{ paddingVertical: 8 }} accessibilityLabel="Cancelar e voltar">
+              <Text style={ps.link}>Cancelar</Text>
+            </TouchableOpacity>
+          ) : null}
           {prof && !trocando ? <ProfissaoInfo profKey={form.service} onMei={() => setMei(true)} /> : null}
           <MeiGuia visible={mei} onClose={() => setMei(false)} profKey={form.service} />
 
@@ -295,7 +318,7 @@ export default function ServerProviderPanel() {
             <Text style={{ color: colors.text, flex: 1 }} numberOfLines={2}>
               {perfil.service} · {perfil.price ? `${brl(perfil.price)} por ${perfil.priceUnit}` : (perfil.visitFee ? 'a combinar na visita' : 'a combinar no orçamento')}{perfil.visitFee ? ` · visita ${brl(perfil.visitFee)}` : ''}{perfil.visitFeeFiel ? ` · cliente fiel ${brl(perfil.visitFeeFiel)}` : ''}
             </Text>
-            <TouchableOpacity onPress={() => { setForm({ service: perfil.service, outros: perfil.outros || [], functions: perfil.functions || [], novaFuncao: '', price: String(perfil.price).replace('.', ','), priceUnit: perfil.priceUnit, visitFee: perfil.visitFee ? String(perfil.visitFee).replace('.', ',') : '', visitFeeFiel: perfil.visitFeeFiel ? String(perfil.visitFeeFiel).replace('.', ',') : '', vehicle: perfil.vehicle || '' }); setTrocando(false); setAddOutra(false); setEditing(true); }}>
+            <TouchableOpacity onPress={() => editar()} accessibilityLabel="Editar o cadastro">
               <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Editar</Text>
             </TouchableOpacity>
           </Row>
@@ -307,6 +330,15 @@ export default function ServerProviderPanel() {
             style={{ marginTop: 10 }}
           />
           {perfil.available ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>Abra o app de tempos em tempos para manter sua posição atualizada.</Text> : null}
+          {/* Mudou de profissão ou não quer mais prestar serviço. */}
+          <Row style={{ justifyContent: 'space-around', marginTop: 12 }}>
+            <TouchableOpacity onPress={() => editar(true)} style={{ padding: 8 }} accessibilityLabel="Trocar de profissão">
+              <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Trocar profissão</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => encerrarPerfil('prestador', 'prestador de serviço', dispatch, load)} style={{ padding: 8 }} accessibilityLabel="Encerrar o perfil de prestador">
+              <Text style={{ color: colors.danger, fontWeight: '700' }}>Encerrar perfil</Text>
+            </TouchableOpacity>
+          </Row>
         </View>
       ) : (
         <Text style={{ color: colors.muted }}>Carregando…</Text>

@@ -11,7 +11,16 @@ export async function acceptedVersion(userId) {
 }
 export async function needsAccept(userId) {
   if (!userId) return false;
-  return (await acceptedVersion(userId)) !== TERMO_ADESAO_VERSAO;
+  if ((await acceptedVersion(userId)) === TERMO_ADESAO_VERSAO) return false;
+  // Já aceitou em outro aparelho ou no site: o aceite está na conta, não pergunta de novo.
+  if (serverOn()) {
+    const r = await api('GET', '/termos/adesao/meu').catch(() => null);
+    if (r && r.versaoAceita === TERMO_ADESAO_VERSAO) {
+      await AsyncStorage.setItem(key(userId), TERMO_ADESAO_VERSAO).catch(() => {});
+      return false;
+    }
+  }
+  return true;
 }
 export async function saveAccepted(userId) {
   if (!userId) return;

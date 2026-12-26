@@ -11,6 +11,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Modal, ScrollView, TouchableOpacity, StyleSheet, Platform, Linking, Share, ActivityIndicator, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, TextInput } from '../responsive';
 import { useStore } from '../store';
@@ -70,6 +71,42 @@ async function baixarPdf(s) {
   if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: 'Acordo de Pioneiro', UTI: 'com.adobe.pdf' });
 }
 
+// Fechou sem assinar: a tela não abre mais sozinha. Fica um cartão no Perfil para quando a pessoa quiser.
+const chaveDepois = (id) => 'realyz.pioneiro.depois.' + id;
+const ouvintes = new Set(); // o cartão do Perfil fala com a tela do termo
+const avisar = (m) => ouvintes.forEach((f) => f(m));
+const faltaAssinar = (r) => !!(r && r.pioneiro && !r.assinado && r.pioneiro.status !== 'desistiu');
+
+// Perfil: "Termo de Pioneiro · falta assinar" (só aparece para quem ainda não assinou nem recusou).
+export function PioneiroPendente() {
+  const { state } = useStore();
+  const me = state.user && state.user.serverId;
+  const [s, setS] = useState(null);
+  useEffect(() => {
+    setS(null);
+    if (!me || !serverOn()) return undefined;
+    let vivo = true;
+    api('GET', '/pioneiros/meu').then((r) => vivo && setS(r)).catch(() => {});
+    const f = (m) => m.situacao && setS(m.situacao);
+    ouvintes.add(f);
+    return () => {
+      vivo = false;
+      ouvintes.delete(f);
+    };
+  }, [me]);
+  if (!faltaAssinar(s)) return null;
+  return (
+    <TouchableOpacity style={st.pendente} onPress={() => avisar({ abrir: true })} activeOpacity={0.85} accessibilityLabel="Termo de Pioneiro: ler, assinar ou recusar">
+      <Ionicons name="ribbon-outline" size={20} color={colors.text} />
+      <View style={{ flex: 1, marginLeft: 10 }}>
+        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>Termo de Pioneiro</Text>
+        <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>Falta assinar · {s.pioneiro.areaNome}</Text>
+      </View>
+      <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12.5 }}>Ver</Text>
+    </TouchableOpacity>
+  );
+}
+
 export default function AcordoPioneiro() {
   const { state, dispatch } = useStore();
   const insets = useSafeAreaInsets();
@@ -87,15 +124,50 @@ export default function AcordoPioneiro() {
   const [erro, setErro] = useState('');
   const salvoNoPerfil = useRef(false);
 
-  const carregar = async () => {
+  const carregar = async ({ abrir = false } = {}) => {
     try {
       const r = await api('GET', '/pioneiros/meu');
       if (!r || !r.pioneiro) return setS(null);
       setS(r);
-      if (!r.assinado) setAberto(true);
+      avisar({ situacao: r });
+      if (faltaAssinar(r) && (abrir || !(await AsyncStorage.getItem(chaveDepois(r.pioneiro.id)).catch(() => null)))) setAberto(true);
       return r;
     } catch (e) {}
   };
+  // "Agora não", o X e o voltar do celular: fecha e não abre mais sozinha.
+  const fechar = () => {
+    setAberto(false);
+    if (faltaAssinar(s)) AsyncStorage.setItem(chaveDepois(s.pioneiro.id), '1').catch(() => {});
+  };
+  const recusar = () =>
+    Alert.alert('Recusar o termo?', 'Você deixa a vaga de Pioneiro e este termo não aparece mais. Não custa nada e a sua conta continua normal. Se mudar de ideia, abra de novo o link que você recebeu (se ainda houver vaga).', [
+      { text: 'Voltar', style: 'cancel' },
+      {
+        text: 'Recusar',
+        style: 'destructive',
+        onPress: async () => {
+          setBusy(true);
+          setErro('');
+          try {
+            const r = await api('POST', '/pioneiros/meu/recusar');
+            setS(r);
+            avisar({ situacao: r });
+            setAberto(false);
+            setModo('escolher');
+          } catch (e) {
+            Alert.alert('Não deu para recusar', e.message);
+          } finally {
+            setBusy(false);
+          }
+        },
+      },
+    ]);
+  // Cartão do Perfil: abre o termo de novo.
+  useEffect(() => {
+    const f = (m) => m.abrir && carregar({ abrir: true });
+    ouvintes.add(f);
+    return () => ouvintes.delete(f);
+  }, []);
   const carregarBio = () => api('GET', '/biometria').then(setBio).catch(() => setBio({ status: 'sem_consentimento' }));
 
   // Ao entrar: reserva a vaga do link do vendedor (se tiver) e vê se há acordo para assinar.
@@ -104,6 +176,7 @@ export default function AcordoPioneiro() {
     let vivo = true;
     (async () => {
       const intencao = await lerIntencao();
+      const veioDoLink = !!(intencao && intencao.area);
       if (intencao && intencao.area) {
         try {
           await api('POST', '/pioneiros/entrar', intencao);
@@ -112,7 +185,7 @@ export default function AcordoPioneiro() {
         }
         limparIntencao();
       }
-      if (vivo) carregar();
+      if (vivo) carregar({ abrir: veioDoLink }); // abriu o link agora: mostra o termo
     })();
     const stop = connectEvents((e) => e.type === 'pioneiro' && carregar());
     return () => {
@@ -164,6 +237,7 @@ export default function AcordoPioneiro() {
     try {
       const r = await api('POST', '/pioneiros/meu/assinar', { aparelho: Platform.OS === 'web' ? 'Site (navegador)' : 'App Android' });
       setS(r);
+      avisar({ situacao: r });
       setModo('pronto');
     } catch (e) {
       setErro(e.message);
@@ -215,7 +289,7 @@ export default function AcordoPioneiro() {
         </TouchableOpacity>
       ) : null}
 
-      <Modal visible={aberto} animationType="slide" onRequestClose={() => setAberto(false)}>
+      <Modal visible={aberto} animationType="slide" onRequestClose={fechar}>
         <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
           <View style={st.head}>
             <Ionicons name="ribbon-outline" size={22} color={colors.primary} />
@@ -224,8 +298,8 @@ export default function AcordoPioneiro() {
               <Text style={st.sub} numberOfLines={1}>{s.pioneiro.nome} · {s.pioneiro.areaNome}</Text>
             </View>
             {modo !== 'pronto' ? (
-              <TouchableOpacity onPress={() => setAberto(false)} hitSlop={10} accessibilityLabel="Fechar e assinar depois">
-                <Text style={{ color: colors.muted, fontWeight: '700' }}>Depois</Text>
+              <TouchableOpacity onPress={fechar} hitSlop={10} style={st.fechar} accessibilityLabel="Fechar sem assinar">
+                <Ionicons name="close" size={22} color={colors.text} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -361,6 +435,15 @@ export default function AcordoPioneiro() {
                     </View>
                   </View>
                 ) : null}
+
+                {/* Ninguém é obrigado a assinar: fechar (fica no Perfil) ou recusar de vez. */}
+                <TouchableOpacity style={[st.btn2, { marginTop: 4 }]} onPress={fechar} accessibilityLabel="Agora não: fechar sem assinar">
+                  <Text style={st.btn2T}>Agora não</Text>
+                </TouchableOpacity>
+                <Text style={st.mini}>O termo fica guardado no seu Perfil e não abre mais sozinho.</Text>
+                <TouchableOpacity onPress={busy ? undefined : recusar} style={{ marginTop: 14, padding: 10, alignSelf: 'center' }} accessibilityLabel="Recusar o termo">
+                  <Text style={{ color: colors.danger, fontWeight: '800', fontSize: 14.5 }}>Não quero, recusar o termo</Text>
+                </TouchableOpacity>
               </>
             )}
           </ScrollView>
@@ -398,6 +481,8 @@ export default function AcordoPioneiro() {
 }
 
 const st = StyleSheet.create({
+  pendente: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, padding: 12, marginBottom: 10 },
+  fechar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardAlt },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
   h1: { color: colors.text, fontWeight: '800', fontSize: 17 },
   sub: { color: colors.muted, fontSize: 12.5 },

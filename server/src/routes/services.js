@@ -2,7 +2,7 @@
 // O prestador liga o GPS e fica disponível; o cliente vê os mais próximos com nota, o que faz e
 // quanto cobra, escolhe, chama ou agenda e acompanha o prestador chegando.
 import { exigirParceiroDeTeste } from '../teste.js';
-import { exigirTrabalho } from '../trabalho.js';
+import { exigirTrabalho, exigirSemServicoAberto, recuperarPrestador } from '../trabalho.js';
 import { fail, newId, now, str, money, int, coord, toReais } from '../http.js';
 import { tx } from '../db.js';
 import { verifyToken } from '../auth.js';
@@ -142,13 +142,20 @@ export default function servicesRoutes(r, deps) {
       if (row.visit_fee_fiel >= row.visit_fee) fail(400, 'O preço de cliente fiel precisa ser menor que a visita normal.');
       if (row.visit_fee_fiel < taxa) fail(400, `O preço de cliente fiel não pode ser menor que a taxa do Realyz (${toReais(taxa).toFixed(2).replace('.', ',')}), que é calculada sobre a visita normal.`);
     }
+    // Trocou de profissão (ex.: motorista virou mecânico): sem serviço em aberto, e volta a ficar
+    // indisponível até ligar de novo, porque cada profissão tem a sua conferência (rosto, veículo).
+    const antes = db.prepare('SELECT service FROM providers WHERE user_id = ?').get(user.id);
+    const trocou = !!antes && antes.service !== row.service;
+    if (trocou) exigirSemServicoAberto(db, user.id, 'trocar de profissão');
     tx(db, () => {
-      if (db.prepare('SELECT 1 FROM providers WHERE user_id = ?').get(user.id)) {
+      if (trocou) db.prepare('UPDATE providers SET available = 0, auto_horario = 0 WHERE user_id = ?').run(user.id);
+      if (antes) {
         db.prepare('UPDATE providers SET visit_fee = ?, outros = ?, visit_fee_fiel = ? WHERE user_id = ?').run(row.visit_fee, row.outros, row.visit_fee_fiel, user.id);
         db.prepare('UPDATE providers SET service = ?, functions = ?, price = ?, price_unit = ?, vehicle = ?, updated_at = ? WHERE user_id = ?').run(row.service, row.functions, row.price, row.price_unit, row.vehicle, now(), user.id);
       } else {
         db.prepare('INSERT INTO providers (user_id, service, functions, price, price_unit, vehicle, updated_at) VALUES (?,?,?,?,?,?,?)').run(user.id, row.service, row.functions, row.price, row.price_unit, row.vehicle, now());
         db.prepare('UPDATE providers SET visit_fee = ?, outros = ?, visit_fee_fiel = ? WHERE user_id = ?').run(row.visit_fee, row.outros, row.visit_fee_fiel, user.id);
+        recuperarPrestador(db, user.id);
         const roles = JSON.parse(user.roles);
         if (!roles.includes('prestador')) db.prepare('UPDATE users SET roles = ? WHERE id = ?').run(JSON.stringify([...roles, 'prestador']), user.id);
       }
@@ -624,8 +631,15 @@ export default function servicesRoutes(r, deps) {
       if (kind === 'call') {
         const c = db.prepare('SELECT provider_id FROM service_calls WHERE id = ?').get(id);
         const p = db.prepare('SELECT rating, rating_count FROM providers WHERE user_id = ?').get(c.provider_id);
-        const n = p.rating_count + 1;
-        db.prepare('UPDATE providers SET rating = ?, rating_count = ? WHERE user_id = ?').run((p.rating * p.rating_count + stars) / n, n, c.provider_id);
+        // O prestador pode ter encerrado o perfil depois do serviço: a nota entra no cadastro guardado.
+        const guardado = p ? null : db.prepare('SELECT dados FROM providers_encerrados WHERE user_id = ?').get(c.provider_id);
+        const x = p || (guardado && JSON.parse(guardado.dados));
+        if (x) {
+          const n = x.rating_count + 1;
+          const nota = (x.rating * x.rating_count + stars) / n;
+          if (p) db.prepare('UPDATE providers SET rating = ?, rating_count = ? WHERE user_id = ?').run(nota, n, c.provider_id);
+          else db.prepare('UPDATE providers_encerrados SET dados = ? WHERE user_id = ?').run(JSON.stringify({ ...x, rating: nota, rating_count: n }), c.provider_id);
+        }
       }
     });
     return { ok: true };

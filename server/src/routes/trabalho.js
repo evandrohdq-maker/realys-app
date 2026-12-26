@@ -4,8 +4,9 @@
 //   POST   /me/trabalho          → { tipo, cnpj, nome } cria ou atualiza o perfil desse tipo
 //   DELETE /me/trabalho/:tipo    → encerra o perfil de trabalho (o social continua)
 import { fail, str, newId, now } from '../http.js';
+import { tx } from '../db.js';
 import { onlyDigits, validCnpj } from '../auth.js';
-import { TIPOS_TRABALHO, consultarCnpj, conferirTitular } from '../trabalho.js';
+import { TIPOS_TRABALHO, consultarCnpj, conferirTitular, exigirSemServicoAberto, encerrarPrestador } from '../trabalho.js';
 import { podeComprar } from '../bioGate.js';
 
 const TIPOS_PESSOA = ['prestador', 'artista', 'criador', 'professor', 'saude', 'imobiliaria', 'radio'];
@@ -49,8 +50,14 @@ export default function trabalhoRoutes(r, { db, cfg }) {
     return { ok: true, socialTitular: true };
   });
   r.delete('/me/trabalho/:tipo', ({ params, user }) => {
-    db.prepare("UPDATE perfis_trabalho SET status = 'encerrado' WHERE owner_id = ? AND tipo = ?").run(user.id, params.tipo);
-    if (params.tipo === 'prestador') db.prepare('UPDATE providers SET available = 0 WHERE user_id = ?').run(user.id);
+    if (!TIPOS_TRABALHO[params.tipo]) fail(400, 'Escolha o tipo de trabalho.');
+    // Com cliente esperando, primeiro termina (ou recusa) o que está em aberto.
+    if (params.tipo === 'prestador') exigirSemServicoAberto(db, user.id, 'encerrar o perfil');
+    if (params.tipo === 'artista' && db.prepare("SELECT 1 FROM show_pedidos WHERE artist_id = ? AND status = 'confirmado'").get(user.id)) fail(409, 'Você tem show confirmado. Realize ou cancele antes de encerrar o perfil.', 'servico_aberto');
+    tx(db, () => {
+      db.prepare("UPDATE perfis_trabalho SET status = 'encerrado' WHERE owner_id = ? AND tipo = ?").run(user.id, params.tipo);
+      if (params.tipo === 'prestador') encerrarPrestador(db, user.id, now());
+    });
     return lista(user.id);
   });
 }

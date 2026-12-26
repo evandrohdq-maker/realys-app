@@ -3,13 +3,14 @@
 // perfil social dele, e o botão de troca passa a ir da empresa para o social.
 import { MeiGuia } from './ProfissaoBusca';
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal, Alert } from 'react-native';
+import { View, ScrollView, StyleSheet, TouchableOpacity, Modal, Alert } from 'react-native';
 import { Text, TextInput } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { api, serverOn } from '../api';
 import { useStore } from '../store';
 import { conectado } from '../serverShop';
 import { rolesDoServidor } from '../serverAuth';
+import { encerrarPerfil, pedirTrocaDeProfissao } from '../trabalhoApp';
 import { colors } from '../theme';
 import Brilho from './Brilho';
 
@@ -27,7 +28,7 @@ const TIPOS = [
   ['radio', 'Rádio / TV', 'radio-outline'],
 ];
 
-export default function PerfilTrabalho() {
+export default function PerfilTrabalho({ navigate }) {
   const { state, dispatch } = useStore();
   const on = serverOn() && conectado(state);
   const [eu, setEu] = useState(null);
@@ -96,6 +97,13 @@ export default function PerfilTrabalho() {
       setBusy(false);
     }
   };
+  // A nova profissão é escolhida no painel do prestador (o que faz, preço e taxa de visita mudam junto).
+  const trocarProfissao = () => {
+    setAberto(false);
+    pedirTrocaDeProfissao();
+    if (navigate) navigate({ tab: 'prestar' });
+    else dispatch({ type: 'SET_ROLE', role: 'prestador' });
+  };
   const resumo = perfis.filter((p) => p.status === 'ativo' || p.status === 'em_analise');
 
   return (
@@ -112,13 +120,31 @@ export default function PerfilTrabalho() {
       </TouchableOpacity>
       <Modal visible={aberto} transparent animationType="fade" onRequestClose={() => setAberto(false)}>
         <View style={st.back}>
-          <View style={st.sheet}>
+          <ScrollView style={st.sheet} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
             <View style={st.head}>
               <Text style={st.title}>Perfil de trabalho</Text>
               <TouchableOpacity onPress={() => setAberto(false)} hitSlop={10} accessibilityLabel="Fechar">
                 <Ionicons name="close" size={22} color={colors.text} />
               </TouchableOpacity>
             </View>
+            {/* Os perfis que a pessoa já tem: trocar de profissão ou encerrar. */}
+            {resumo.map((p) => (
+              <View key={p.tipo} style={st.meu}>
+                <Text style={st.t}>{p.rotulo}{p.status === 'em_analise' ? ' (em análise)' : ''}</Text>
+                <Text numberOfLines={1} style={st.s}>{p.nome}</Text>
+                <View style={{ flexDirection: 'row', marginTop: 8 }}>
+                  {p.tipo === 'prestador' && p.status === 'ativo' ? (
+                    <TouchableOpacity style={st.meuBtn} onPress={trocarProfissao} accessibilityLabel="Trocar de profissão">
+                      <Text style={st.meuBtnT}>Trocar profissão</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  <TouchableOpacity style={[st.meuBtn, { borderColor: colors.danger }]} onPress={() => encerrarPerfil(p.tipo, p.rotulo, dispatch, () => (setAberto(false), carregar()))} accessibilityLabel={`Encerrar o perfil de ${p.rotulo}`}>
+                    <Text style={[st.meuBtnT, { color: colors.danger }]}>Encerrar</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+            {resumo.length ? <Text style={[st.t, { marginTop: 6, marginBottom: 4 }]}>Criar outro perfil</Text> : null}
             <Text style={st.txt}>Para trabalhar no Realyz, informe o CNPJ aberto com o seu CPF (MEI vale). O seu perfil social continua só para navegar e comprar.</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10, marginHorizontal: -3 }}>
               {TIPOS.map(([k, l, ic]) => (
@@ -143,7 +169,7 @@ export default function PerfilTrabalho() {
             <TouchableOpacity style={[st.btn, busy && { opacity: 0.6 }]} onPress={enviar} disabled={busy}><Brilho radius={12} />
               <Text style={st.btnTxt}>{busy ? 'Conferindo na Receita…' : 'Criar perfil de trabalho'}</Text>
             </TouchableOpacity>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
       {/* Fechou o passo a passo: volta para o cadastro do perfil de trabalho. */}
@@ -158,7 +184,10 @@ const st = StyleSheet.create({
   s: { color: colors.muted, fontSize: 12, marginTop: 1 },
   acao: { color: colors.text, fontWeight: '800', fontSize: 12.5 },
   back: { flex: 1, backgroundColor: 'rgba(20,18,14,0.35)', justifyContent: 'center', padding: 18 },
-  sheet: { backgroundColor: colors.card, borderRadius: 16, padding: 16, width: '100%', maxWidth: 420, alignSelf: 'center' },
+  sheet: { backgroundColor: colors.card, borderRadius: 16, width: '100%', maxWidth: 420, maxHeight: '88%', flexGrow: 0, alignSelf: 'center' },
+  meu: { backgroundColor: colors.bg, borderRadius: 12, padding: 12, marginBottom: 8 },
+  meuBtn: { flex: 1, borderWidth: 1, borderColor: colors.primary, borderRadius: 12, paddingVertical: 9, alignItems: 'center', marginRight: 8 },
+  meuBtnT: { color: colors.primaryDark, fontWeight: '800', fontSize: 13 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   title: { color: colors.text, fontWeight: '800', fontSize: 16 },
   txt: { color: colors.muted, fontSize: 13, lineHeight: 18, marginBottom: 12 },
