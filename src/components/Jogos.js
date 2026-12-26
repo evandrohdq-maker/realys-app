@@ -1,6 +1,6 @@
 // Realyz Jogos: os mini jogos da aba Play › Jogos e o cartão "Jogo do dia" do Início.
-// Os jogos de desenho ficam numa página (public/jogos.html) e a Corrida em 3D em outra
-// (public/corrida.html, feita na pasta jogos3d): no site ela abre numa moldura e no celular vem
+// Os jogos de desenho ficam numa página (public/jogos.html) e os de 3D têm
+// página própria (public/corrida.html e public/guardiao.html, feitas na pasta jogos3d): no site ela abre numa moldura e no celular vem
 // guardada no app, então dá para jogar sem internet. O recorde fica no aparelho.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Image, Modal, Platform } from 'react-native';
@@ -12,6 +12,7 @@ import { colors } from '../theme';
 import Brilho from './Brilho';
 import PAGINA from '../jogos/pagina';
 import CORRIDA from '../jogos/corrida';
+import GUARDIAO from '../jogos/guardiao';
 
 let WebView = null;
 if (Platform.OS !== 'web') {
@@ -21,11 +22,13 @@ if (Platform.OS !== 'web') {
 }
 
 export const JOGOS = [
-  { k: 'guardiao', nome: 'Realyz Guardião', txt: 'Balance pela cidade no cabo de luz, derrube os vilões e salve as pessoas.', img: require('../../assets/jogos/guardiao.jpg') },
-  { k: 'corrida', nome: 'Realyz Corrida', d3: true, txt: 'Escolha o herói e corra em 3D pela cidade: salte carros e telhados, junte moedas e fuja dos espinhos.', img: require('../../assets/jogos/corrida.jpg') },
+  { k: 'guardiao', nome: 'Realyz Guardião', d3: GUARDIAO, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
+  { k: 'corrida', nome: 'Realyz Corrida', d3: CORRIDA, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
   { k: 'forte', nome: 'Realyz Fortaleza', txt: 'Monte torres no caminho e não deixe o inimigo chegar ao castelo.', img: require('../../assets/jogos/forte.jpg') },
 ];
+// Jogos em 3D têm página própria (no site, d3 vem vazio: a página abre pelo endereço).
+const em3d = (j) => 'd3' in j;
 // Um jogo por dia, na ordem, trocando à meia-noite do aparelho.
 export const jogoDoDia = (d = new Date()) => JOGOS[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % JOGOS.length];
 
@@ -56,11 +59,11 @@ function useRecordes() {
 function JogoAberto({ jogo, onClose }) {
   const insets = useSafeAreaInsets();
   const frame = useRef(null);
-  // Corrida 3D no celular: se a página guardada não abrir em 20 s, usa a do site.
+  // Jogo em 3D no celular: se a página guardada não abrir em 20 s, usa a do site.
   const [doSite, setDoSite] = useState(false);
   const pronto = useRef(false);
   useEffect(() => {
-    if (Platform.OS === 'web' || !jogo.d3) return undefined;
+    if (Platform.OS === 'web' || !em3d(jogo)) return undefined;
     const t = setTimeout(() => !pronto.current && setDoSite(true), 20000);
     return () => clearTimeout(t);
   }, []);
@@ -80,10 +83,10 @@ function JogoAberto({ jogo, onClose }) {
   return (
     <View style={[styles.tela, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {Platform.OS === 'web' ? (
-        React.createElement('iframe', { ref: frame, src: `/${jogo.d3 ? 'corrida' : 'jogos'}.html#app-${jogo.k}`, title: jogo.nome, allow: 'autoplay', style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
+        React.createElement('iframe', { ref: frame, src: `/${em3d(jogo) ? jogo.k : 'jogos'}.html#app-${jogo.k}`, title: jogo.nome, allow: 'autoplay', style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
       ) : WebView && PAGINA ? (
         <WebView
-          source={doSite ? { uri: 'https://realyz.com.br/corrida.html#app-corrida' } : { html: (jogo.d3 ? CORRIDA : PAGINA).replace('<head>', `<head><script>window.JOGO='${jogo.k}'</script>`), baseUrl: 'https://realyz.com.br/' }}
+          source={doSite ? { uri: `https://realyz.com.br/${jogo.k}.html#app-${jogo.k}` } : { html: (jogo.d3 || PAGINA).replace('<head>', `<head><script>window.JOGO='${jogo.k}'</script>`), baseUrl: 'https://realyz.com.br/' }}
           originWhitelist={['https://realyz.com.br', 'about:blank']}
           style={{ flex: 1, backgroundColor: '#0A2036' }}
           javaScriptEnabled
@@ -129,7 +132,7 @@ export function JogosTab() {
         {[dia, ...JOGOS.filter((j) => j.k !== dia.k)].map((j) => (
           <TouchableOpacity key={j.k} style={styles.card} activeOpacity={0.9} onPress={() => setAberto(j)} accessibilityLabel={`Abrir ${j.nome}`}>
             <View style={styles.capa}><Image source={j.img} style={styles.img} resizeMode="cover" /></View>
-            {j.d3 ? <View style={styles.selo3d}><Text style={styles.seloTxt}>3D</Text></View> : null}
+            {em3d(j) ? <View style={styles.selo3d}><Text style={styles.seloTxt}>3D</Text></View> : null}
             {j.k === dia.k ? <View style={styles.selo}><Text style={styles.seloTxt}>Jogo do dia</Text></View> : null}
             <View style={styles.corpo}>
               <Text style={styles.nome}>{j.nome}</Text>
