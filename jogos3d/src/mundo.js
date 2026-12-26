@@ -36,7 +36,8 @@ const G0 = (g) => { for (const k of Object.keys(g.attributes)) if (!/position|no
 const junta = (l) => mergeGeometries(l.map(G0));
 
 export class Mundo {
-  constructor(cena, carrosGltf) {
+  constructor(cena, carrosGltf, op = {}) {
+    this.op = op;
     this.cena = cena; this.C = 60; const met = (c, r = .35, m = .9) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
     const luz = (c, k = 3) => new T.MeshStandardMaterial({ color: 0x000000, emissive: c, emissiveIntensity: k });
     const pedra = tela(256, 256, (c) => { c.fillStyle = '#9c8f8c'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) { const v = 130 + R() * 36; c.fillStyle = `rgb(${v + 12},${v},${v - 4})`; c.fillRect(x * 128 + (y % 2) * 64 - 64 + 2, y * 64 + 2, 124, 60); c.fillRect(x * 128 + (y % 2) * 64 + 64 + 2, y * 64 + 2, 124, 60); } for (let i = 0; i < 2600; i++) { c.fillStyle = R() < .5 ? '#ffffff14' : '#0000001c'; c.fillRect(R() * 256, R() * 256, 1 + R() * 3, 1 + R() * 3); } });
@@ -60,7 +61,7 @@ export class Mundo {
     const cx = (w, h, d, x, y, z) => { const b = new T.BoxGeometry(w, h, d); b.translate(x, y + h / 2, z); return b; };
     for (const s of [-1, 1]) {
       const cal = new T.BoxGeometry(4.6, .22, C); const u = cal.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 2.300, u.getY(i) * 28); cal.translate(s * (LG / 2 + 2.3), .1, -C / 2); L.pedra.push(cal);
-      let z = 0; while (z < C - 1) { let d = 11 + R() * 9; if (C - z - d < 9) d = C - z; const h = 15 + R() * 26 + (R() < .22 ? 20 : 0), w = 14, x = s * (LG / 2 + 4.6 + w / 2), tp = Math.floor(R() * 3), zc = -(z + d / 2); L['f' + tp].push(caixa(w, h, d - .35, x, 0, zc));
+      let z = 0; while (z < C - 1) { let d = 11 + R() * 9; if (C - z - d < 9) d = C - z; const h = this.op.alto ? 40 + R() * 34 : 15 + R() * 26 + (R() < .22 ? 20 : 0), w = 14, x = s * (LG / 2 + 4.6 + w / 2), tp = Math.floor(R() * 3), zc = -(z + d / 2); L['f' + tp].push(caixa(w, h, d - .35, x, 0, zc));
         L.ouro.push(cx(w + .5, .5, d - .1, x, h, zc)); L.escuro.push(cx(w + .3, .35, d - .2, x, 4.300, zc)); if (R() < .6) L['f' + tp].push(caixa(w * .7, 7 + R() * 9, d * .6, x + s, h + .4, zc)); if (R() < .5) { const an = new T.CylinderGeometry(.08, .14, 9, 6); an.translate(x, h + 13, zc); L.escuro.push(an); }
         // toldos, letreiros e bandeiras
         const fx = s * (LG / 2 + 4.6); const nc = pick(['ciano', 'ambar', 'rosa', 'ambar']); if (R() < .75) { L.escuro.push(cx(1.5, 5.4, .34, fx - s * .85, 6.2, zc + d * .26)); L[nc].push(cx(1.25, .16, .38, fx - s * .85, 11.2, zc + d * .26), cx(1.25, .16, .38, fx - s * .85, 6.45, zc + d * .26)); for (let i = 0; i < 4; i++) L[nc].push(cx(.62 - (i % 2) * .2, .5, .4, fx - s * .85, 7.1 + i * 1.02, zc + d * .26)); }
@@ -90,6 +91,7 @@ export class Mundo {
     this.lote.moeda = this.novoLote([[[disco, aro], new T.MeshStandardMaterial({ color: 0xffb92e, metalness: 1, roughness: .2, emissive: 0xff8a00, emissiveIntensity: .32 })], [[eg], new T.MeshStandardMaterial({ color: 0xffe9a0, metalness: 1, roughness: .15, emissive: 0xffc23a, emissiveIntensity: .7 })]], 170, false);
     // poderes
     const cr = (cor) => new T.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 1.6, metalness: .3, roughness: .1, transparent: true, opacity: .92 }); const im = new T.TorusGeometry(.32, .12, 10, 20, Math.PI); this.lote.ima = this.novoLote([[[im, cx(.24, .22, .24, -.32, -.2, 0), cx(.24, .22, .24, .32, -.2, 0)], cr(0xff3557)]], 4, false); this.lote.escudo = this.novoLote([[[new T.OctahedronGeometry(.46)], cr(0x32d8ff)]], 4, false);
+    { const a = new T.Shape; [[.1, .5], [-.26, -.04], [-.02, -.04], [-.12, -.5], [.28, .1], [.03, .1]].forEach(([x, y], i) => a[i ? 'lineTo' : 'moveTo'](x, y)); const g = new T.ExtrudeGeometry(a, { depth: .12, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 2 }); g.translate(0, 0, -.06); const an = new T.TorusGeometry(.58, .035, 8, 32); this.lote.turbo = this.novoLote([[[g], cr(0xffd21e)], [[an], this.m.ambar]], 4, false); }
     // telhados
     this.telhados = []; for (let i = 0; i < 9; i++) { const g = new T.Group; const c = new T.Mesh(new T.BoxGeometry(1, 1, 1), m.f[i % 3].clone()); c.material.map = c.material.map.clone(); c.material.emissiveMap = c.material.emissiveMap.clone(); c.material.roughnessMap = c.material.metalnessMap = c.material.roughnessMap.clone(); const t = new T.Mesh(new T.BoxGeometry(1, .4, 1), m.teto.clone()); t.material.map = t.material.map.clone(); t.receiveShadow = true; c.receiveShadow = true; const b = [0, 1, 2, 3].map(() => { const q = new T.Mesh(new T.BoxGeometry(1, .34, 1), m.ouro); q.receiveShadow = true; g.add(q); return q; }), n = [0, 1].map(() => { const q = new T.Mesh(new T.BoxGeometry(1, .09, 1), m.ambar); g.add(q); return q; }); g.add(c, t); g.userData = { c, t, b, n }; g.visible = false; this.cena.add(g); this.telhados.push(g); }
   }

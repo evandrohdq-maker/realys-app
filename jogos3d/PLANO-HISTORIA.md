@@ -1,0 +1,11 @@
+# Modo história (plano, ainda não começado)
+Pedidos do Evandro em 25/12/2026. Inspiração: Solo Leveling e Tibia, com história, nomes e personagens nossos.
+- Todos começam no nível 0 e sobem em masmorras, torres e missões. Chefes, dragões e mitologia.
+- Classes: Necromante, Druida, Guerreiro, Elfo Arqueiro, Mago. Aparência escolhida pelo jogador.
+- Necromante levanta só inimigos especiais, para lutar por ele. Mochila, inventário e itens.
+- Multiplayer desde o começo. Equipe de 4 com 4 profissões diferentes: cada um ganha XP como se caçasse sozinho. Sem as 4, menos XP (sugestão: 3 diferentes 75%, 2 diferentes 50%, iguais 25%).
+- Cidade com comerciantes. Troca direta entre jogadores. Mercado: o jogador anuncia com preço e outro compra pelo valor pedido.
+- Nível, itens, XP e moeda ficam no servidor. Só moeda do jogo.
+# Fortaleza (próximo)
+- Invasão de orcs. Defensores: arqueiro élfico (gelo), mago do fogo, guerreiro, Zeus, Valquíria, Iara, Curupira. Só arqueiros acertam voadores (harpia).
+- Herói da base: 1 entre 5, com poderes próprios.

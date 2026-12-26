@@ -23,7 +23,7 @@ function telaPano(e) {
 }
 
 // Pega um pedaço da roupa/corpo, afasta da pele e vira placa de metal (acompanha os ossos).
-function placa(mesh, escolhe, fora, mat, borda) {
+export function placa(mesh, escolhe, fora, mat, borda) {
   const g = mesh.geometry, idx = g.index.array, pos = g.attributes.position, nor = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = mesh.skeleton.bones;
   const n = pos.count, dom = new Array(n), p = new V, vp = [];
   for (let i = 0; i < n; i++) { let m = -1, b = 0; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > m) { m = w; b = si.getComponent(i, k); } } dom[i] = bones[b].name; { let mb = 0, mw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > mw) { mw = w; mb = si.getComponent(i, k); } } p.fromBufferAttribute(pos, i).applyMatrix4(mesh.skeleton.boneInverses[mb]).applyMatrix4(bones[mb].matrixWorld); } vp.push(p.clone()); }
@@ -32,35 +32,41 @@ function placa(mesh, escolhe, fora, mat, borda) {
   // solda por posição para o metal ficar liso
   const mapa = new Map, novo = [], ix = [], N = []; const nn = new V;
   for (const v of fica) { const k = vp[v].toArray().map((q) => Math.round(q * 900)).join(); let j = mapa.get(k); if (j === undefined) { j = novo.length; mapa.set(k, j); novo.push(v); N.push(new V); } nn.fromBufferAttribute(nor, v); N[j].add(nn); ix.push(j); }
-  const P = new Float32Array(novo.length * 3), NN = new Float32Array(novo.length * 3), SI = new Uint16Array(novo.length * 4), SW = new Float32Array(novo.length * 4), UV = new Float32Array(novo.length * 2);
-  novo.forEach((v, j) => { N[j].normalize(); const q = vp[v].clone().addScaledVector(N[j], typeof fora === 'function' ? fora(vp[v]) : fora); q.toArray(P, j * 3); N[j].toArray(NN, j * 3); UV[j * 2] = Math.atan2(q.x, q.z); UV[j * 2 + 1] = q.y * 3; for (let k = 0; k < 4; k++) { SI[j * 4 + k] = si.getComponent(v, k); SW[j * 4 + k] = sw.getComponent(v, k); } });
-  const G = new T.BufferGeometry; G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(NN, 3)); G.setAttribute('uv', new T.BufferAttribute(UV, 2)); G.setAttribute('skinIndex', new T.BufferAttribute(SI, 4)); G.setAttribute('skinWeight', new T.BufferAttribute(SW, 4)); G.setIndex(ix); G.computeVertexNormals();
+  const P = new Float32Array(novo.length * 3), NN = new Float32Array(novo.length * 3), SI = new Uint16Array(novo.length * 4), SW = new Float32Array(novo.length * 4), UV = new Float32Array(novo.length * 2), RP = new Float32Array(novo.length * 3);
+  novo.forEach((v, j) => { N[j].normalize(); const q = vp[v].clone().addScaledVector(N[j], typeof fora === 'function' ? fora(vp[v]) : fora); q.toArray(P, j * 3); N[j].toArray(NN, j * 3); vp[v].toArray(RP, j * 3); UV[j * 2] = Math.atan2(q.x, q.z); UV[j * 2 + 1] = q.y * 3; for (let k = 0; k < 4; k++) { SI[j * 4 + k] = si.getComponent(v, k); SW[j * 4 + k] = sw.getComponent(v, k); } });
+  const G = new T.BufferGeometry; G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(NN, 3)); G.setAttribute('uv', new T.BufferAttribute(UV, 2)); G.setAttribute('skinIndex', new T.BufferAttribute(SI, 4)); G.setAttribute('skinWeight', new T.BufferAttribute(SW, 4)); G.setAttribute('rp', new T.BufferAttribute(RP, 3)); G.setIndex(ix); G.computeVertexNormals();
   const s = new T.SkinnedMesh(G, mat); s.castShadow = true; s.frustumCulled = false; s.bind(mesh.skeleton.userData_rep || (mesh.skeleton.userData_rep = new T.Skeleton(bones)), new T.Matrix4); return s;
 }
 
-export function criarHeroi(gltf, estilo, env) {
+export const repouso = 0;
+// ex = peças de outro tipo de personagem (ver corredor.js); sem ex, sai o herói de armadura
+export const criarHeroi = (gltf, estilo) => criarBase(gltf, estilo, null);
+export function criarBase(gltf, estilo, ex) {
   const e = estilo, raiz = new T.Group, corpo = gltf.scene; raiz.add(corpo); corpo.updateMatrixWorld(true);
   const osso = {}; corpo.traverse((o) => { if (/^J_Bip_/.test(o.name)) osso[o.name.slice(6)] = o; });
   const met = (cor, r = .26, m = 1) => new T.MeshStandardMaterial({ color: cor, metalness: m, roughness: r, envMapIntensity: 1.25, side: T.DoubleSide });
-  const M = { aco: met(e.aco, .24), ouro: met(e.aco2, .2), couro: new T.MeshStandardMaterial({ color: e.base, roughness: .62, metalness: .15 }), luz: new T.MeshStandardMaterial({ color: 0, emissive: e.brilho, emissiveIntensity: 3.2 }), lamina: met(0xeaf4ff, .12) };
+  const M = ex ? {} : { aco: met(e.aco, .24), ouro: met(e.aco2, .2), couro: new T.MeshStandardMaterial({ color: e.base, roughness: .62, metalness: .15 }), luz: new T.MeshStandardMaterial({ color: 0, emissive: e.brilho, emissiveIntensity: 3.2 }), lamina: met(0xeaf4ff, .12) };
   const malha = {}; const novos = [];
   corpo.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = true; const m = o.material, n = m.name; malha[n.replace(/^.*?_00_|_00_.*$/g, '')] = o; malha[n] = o;
     const std = new T.MeshStandardMaterial({ map: m.map, normalMap: m.normalMap || null, transparent: m.transparent, alphaTest: m.alphaTest || (/HAIR|CLOTH|SKIN/.test(n) ? .4 : 0), side: T.DoubleSide, roughness: .72, metalness: 0, envMapIntensity: .55, name: n });
     if (/SKIN|EYE|FACE/.test(n)) { std.emissive.set(0xffffff); std.emissiveMap = m.map; std.emissiveIntensity = .16; if (/EYE|FACE/.test(n)) { std.depthWrite = !m.transparent; o.castShadow = false; } }
     if (/EyeIris/.test(n)) { std.color.set(e.olho); std.emissive.set(e.olho); std.emissiveIntensity = .8; }
     if (/HAIR/.test(n)) { std.color.set(e.cabelo); std.roughness = .42; std.envMapIntensity = .8; std.transparent = false; std.alphaTest = .35; }
-    if (/Tops|Bottoms/.test(n)) { std.map = null; std.color.set(e.base); std.metalness = .25; std.roughness = .55; }
-    if (/Shoes/.test(n)) { std.map = null; std.color.set(e.aco2); std.metalness = 1; std.roughness = .3; }
+    if (!ex && /Tops|Bottoms/.test(n)) { std.map = null; std.color.set(e.base); std.metalness = .25; std.roughness = .55; }
+    if (!ex && /Shoes/.test(n)) { std.map = null; std.color.set(e.aco2); std.metalness = 1; std.roughness = .3; }
     if (/FaceBrow|Eyelash|Eyeline/.test(n)) std.color.set(0x6b4a3a);
     o.material = std; } });
   const acha = (r) => { let x; corpo.traverse((o) => { if (o.isSkinnedMesh && r.test(o.material.name)) x = o; }); return x; };
   const pele = acha(/Body_00_SKIN/), blusa = acha(/Tops/), calca = acha(/Bottoms/);
   const pos = {}; for (const k in osso) pos[k] = osso[k].getWorldPosition(new V);
   const poe = (m) => { if (m) { corpo.add(m); novos.push(m); } return m; };
+  const prende = (b, m, x, y, z) => { const o = osso[b]; m.position.set(x, y, z).sub(pos[b]); m.castShadow = true; o.add(m); return m; };
+  if (ex) ex.prepara({ acha, poe, prende, pos, osso, corpo });
   const br = (d) => /_(UpperArm|LowerArm)$/.test(d);
-  poe(placa(pele, (d) => br(d) || /Hand|Index|Middle|Ring|Little|Thumb/.test(d), .004, M.couro));
   const peitoY = pos.C_UpperChest.y, cinY = pos.C_Spine.y;
-  poe(placa(blusa, (d, p) => p.y > cinY + .035 && p.y < peitoY + .16 && Math.abs(p.x) < .175 && !br(d), (p) => .014 + .012 * Math.max(0, 1 - Math.abs(p.y - peitoY - .02) / .16), M.aco));
+  if (!ex) {
+  poe(placa(pele, (d) => br(d) || /Hand|Index|Middle|Ring|Little|Thumb/.test(d), .004, M.couro));
+    poe(placa(blusa, (d, p) => p.y > cinY + .035 && p.y < peitoY + .16 && Math.abs(p.x) < .175 && !br(d), (p) => .014 + .012 * Math.max(0, 1 - Math.abs(p.y - peitoY - .02) / .16), M.aco));
   poe(placa(blusa, (d, p) => p.y > cinY - .02 && p.y < cinY + .045 && !br(d), .02, M.ouro));
   for (const s of ['L', 'R']) {
     const a = pos[s + '_LowerArm'], h = pos[s + '_Hand'], c = Math.abs(h.x - a.x);
@@ -70,7 +76,6 @@ export function criarHeroi(gltf, estilo, env) {
     poe(placa(calca, (d, p) => { const t = (pos[s + '_UpperLeg'].y - p.y) / (pos[s + '_UpperLeg'].y - k.y); return d === `J_Bip_${s}_UpperLeg` && t > .42 && t < .86 && p.z < k.z + .02; }, .013, M.aco));
   }
   // peças rígidas presas nos ossos (coordenadas do modelo)
-  const prende = (b, m, x, y, z) => { const o = osso[b]; m.position.set(x, y, z).sub(pos[b]); m.castShadow = true; o.add(m); return m; };
   const mk = (g, m) => { const o = new T.Mesh(g, m); o.castShadow = true; return o; };
   for (const [s, l] of [['L', -1], ['R', 1]]) {
     const u = pos[s + '_UpperArm'], G = new T.Group;
@@ -88,34 +93,37 @@ export function criarHeroi(gltf, estilo, env) {
     const el = pos[s + '_LowerArm'], h = pos[s + '_Hand']; for (const [bx, r] of [[el.x + l * .03, .066], [h.x - l * .022, .046]]) { const a = mk(new T.TorusGeometry(r, .009, 8, 24), M.ouro); a.rotation.y = Math.PI / 2; prende(s + '_LowerArm', a, bx, el.y - .002, el.z + .004); }
     const asa = mk(new T.ConeGeometry(.03, .17, 4), M.ouro); asa.scale.z = .35; asa.rotation.z = l * Math.PI / 2 * -1; prende(s + '_LowerArm', asa, el.x + l * .05, el.y + .062, el.z);
   }
-  const uc = pos.C_UpperChest; const joia = mk(new T.OctahedronGeometry(.036), M.luz); joia.scale.set(1, 1.35, .5); prende('C_UpperChest', joia, 0, uc.y + .04, uc.z - .148);
+  const uc = pos.C_UpperChest, hd = pos.C_Head; const joia = mk(new T.OctahedronGeometry(.036), M.luz); joia.scale.set(1, 1.35, .5); prende('C_UpperChest', joia, 0, uc.y + .04, uc.z - .148);
   const moldura = mk(new T.TorusGeometry(.053, .01, 8, 6), M.ouro); moldura.scale.y = 1.25; prende('C_UpperChest', moldura, 0, uc.y + .04, uc.z - .14);
   for (const l of [-1, 1]) for (let i = 0; i < 3; i++) { const a = mk(new T.ConeGeometry(.013, .13 - i * .02, 4), M.ouro); a.scale.z = .5; a.rotation.z = -l * (1.15 + i * .35); prende('C_UpperChest', a, l * (.094 + i * .002), uc.y + .07 - i * .03, uc.z - .132); }
   const gola = mk(new T.CylinderGeometry(.128, .098, .1, 26, 1, true, Math.PI * -.62, Math.PI * 1.24), M.aco); prende('C_UpperChest', gola, 0, pos.C_Neck.y + .035, pos.C_Neck.z + .018);
   const fiv = mk(new T.OctahedronGeometry(.045), M.ouro); fiv.scale.set(1.2, 1, .45); prende('C_Hips', fiv, 0, cinY + .005, pos.C_Spine.z - .15);
   // tiara
-  const hd = pos.C_Head; const ti = mk(new T.TorusGeometry(.106, .0075, 8, 40, Math.PI * 1.25), M.ouro); ti.rotation.set(Math.PI / 2, 0, -Math.PI * .125 + Math.PI); ti.scale.set(.98, 1.12, 1); prende('C_Head', ti, 0, hd.y + .152, hd.z - .012);
+  const ti = mk(new T.TorusGeometry(.106, .0075, 8, 40, Math.PI * 1.25), M.ouro); ti.rotation.set(Math.PI / 2, 0, -Math.PI * .125 + Math.PI); ti.scale.set(.98, 1.12, 1); prende('C_Head', ti, 0, hd.y + .152, hd.z - .012);
   const tj = mk(new T.OctahedronGeometry(.021), M.luz); tj.scale.y = 1.5; prende('C_Head', tj, 0, hd.y + .163, hd.z - .134);
   // espada nas costas
-  const esp = new T.Group; const lam = mk(new T.CylinderGeometry(.036, .036, .92, 4), M.lamina); lam.scale.set(1, 1, .24); lam.rotation.y = 0; const pt = mk(new T.ConeGeometry(.036, .12, 4), M.lamina); pt.scale.z = .24; pt.position.y = -.52; pt.rotation.x = Math.PI; const fio = mk(new T.BoxGeometry(.012, .84, .021), M.luz); const gd = mk(new T.BoxGeometry(.24, .04, .05), M.ouro); gd.position.y = .47; const cb = mk(new T.CylinderGeometry(.017, .017, .22, 10), M.couro); cb.position.y = .59; const pm = mk(new T.OctahedronGeometry(.036), M.luz); pm.position.y = .72; esp.add(lam, pt, fio, gd, cb, pm); esp.rotation.set(.06, 0, -.62); prende('C_UpperChest', esp, .02, uc.y + .02, uc.z + .2);
+  const esp = new T.Group; const lam = mk(new T.CylinderGeometry(.036, .036, .92, 4), M.lamina); lam.scale.set(1, 1, .24); lam.rotation.y = 0; const pt = mk(new T.ConeGeometry(.036, .12, 4), M.lamina); pt.scale.z = .24; pt.position.y = -.52; pt.rotation.x = Math.PI; const fio = mk(new T.BoxGeometry(.012, .84, .021), M.luz); const gd = mk(new T.BoxGeometry(.24, .04, .05), M.ouro); gd.position.y = .47; const cb = mk(new T.CylinderGeometry(.017, .017, .22, 10), M.couro); cb.position.y = .59; const pm = mk(new T.OctahedronGeometry(.036), M.luz); pm.position.y = .72; esp.add(lam, pt, fio, gd, cb, pm); esp.rotation.set(.06, 0, -.62); if (!e.semEspada) prende('C_UpperChest', esp, .02, uc.y + .02, uc.z + .2);
+  }
 
   // ───── panos e cabelo (pontos ligados por fios, com vento) ─────
-  const panoMat = new T.MeshStandardMaterial({ map: telaPano(e), side: T.DoubleSide, roughness: .7, metalness: .05, envMapIntensity: .6 });
+  const uc = pos.C_UpperChest, hd = pos.C_Head;
+  const panoMat = ex ? null : new T.MeshStandardMaterial({ map: telaPano(e), side: T.DoubleSide, roughness: .7, metalness: .05, envMapIntensity: .6 });
   const panos = [];
   function pano(b, ancs, nl, comp, abre, mat, opt = {}) {
     const nc = ancs.length, P = [], O = [], ini = ancs.map((a) => a.clone().sub(pos[b])), seg = comp / (nl - 1);
     for (let j = 0; j < nl; j++) for (let i = 0; i < nc; i++) { const u = i / (nc - 1) - .5, a = ancs[i]; const p = new V(a.x * (1 + abre * j / (nl - 1)), a.y - seg * j, a.z + (opt.tras || .03) * j / (nl - 1)); P.push(p); O.push(p.clone()); }
     const g = new T.PlaneGeometry(1, 1, nc - 1, nl - 1); const m = new T.Mesh(g, mat); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
     const L = []; const d = (a, c) => L.push([a, c, P[a].distanceTo(P[c])]); for (let j = 0; j < nl; j++) for (let i = 0; i < nc; i++) { const k = j * nc + i; if (i < nc - 1) d(k, k + 1); if (j < nl - 1) d(k, k + nc); if (i < nc - 1 && j < nl - 1 && !opt.fio) { d(k, k + nc + 1); d(k + 1, k + nc); } if (j < nl - 2) d(k, k + nc * 2); }
+    if (opt.fina) { for (let j = 1; j < nl; j++) { const f = Math.max(.12, 1 - Math.pow(j / (nl - 1), 1.7)) * (j < 3 ? 1.15 : 1); const l = P[j * 2], q = P[j * 2 + 1], md = l.clone().add(q).multiplyScalar(.5); l.lerpVectors(md, l, f); q.lerpVectors(md, q, f); O[j * 2].copy(l); O[j * 2 + 1].copy(q); } L.forEach((q) => { q[2] = P[q[0]].distanceTo(P[q[1]]); }); }
     const o = { b: osso[b], ini, P, O, L, nc, nl, m, opt, w: P.map((_, k) => k < nc ? 0 : 1), seg }; panos.push(o); return o;
   }
   const lin = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1) * 2 - 1));
+  if (ex) ex.panos({ pano, lin, pos, acha }); else {
   pano('C_UpperChest', lin(9, (u) => new V(u * .155, uc.y + .125 - .012 * u * u, uc.z + .115 - .06 * u * u)), 12, 1.08, .75, panoMat, { peso: 1 });
   const pq = panoMat.clone(); for (const [cx, cz, w, c] of [[0, -.135, .075, .42], [-.135, -.02, .07, .5], [.135, -.02, .07, .5]]) pano('C_Hips', lin(4, (u) => cx ? new V(cx * 1.12, cinY - .03, cz + .05 + u * w * Math.sign(-cx)) : new V(u * w, cinY - .03, cz)), 7, c, .3, pq, { lado: Math.sign(cx), frente: !cx });
   const cabTx = acha(/Hair_00_HAIR/).material.map; const cabM = [e.cabelo, e.cabelo2].map((c) => new T.MeshStandardMaterial({ map: cabTx, color: c, side: T.DoubleSide, roughness: .4, envMapIntensity: .9, metalness: .05 }));
-  for (let i = 0; i < 17; i++) { const a = (i / 16 - .5) * 2.5, y = .13 - .05 * Math.abs(a) + (i % 3) * .022, w = .024 + (i % 2) * .008; const c = new V(Math.sin(a) * .098, hd.y + y, hd.z + .028 + Math.cos(a) * .085); const dx = Math.cos(a) * w, dz = -Math.sin(a) * w; const s = pano('C_Head', [new V(c.x - dx, c.y, c.z - dz), new V(c.x + dx, c.y, c.z + dz)], 9, .5 + (i * 7 % 5) * .055, .1, cabM[i % 5 === 2 ? 1 : 0], { fio: 1, tras: .1 });
-    // mecha afina até a ponta
-    s.fina = 1; for (let j = 1; j < s.nl; j++) { const f = Math.max(.12, 1 - Math.pow(j / (s.nl - 1), 1.7)) * (j < 3 ? 1.15 : 1); const l = s.P[j * 2], r = s.P[j * 2 + 1], md = l.clone().add(r).multiplyScalar(.5); l.lerpVectors(md, l, f); r.lerpVectors(md, r, f); s.O[j * 2].copy(l); s.O[j * 2 + 1].copy(r); } s.L.forEach((q) => { q[2] = s.P[q[0]].distanceTo(s.P[q[1]]); }); }
+  for (let i = 0; i < 17; i++) { const a = (i / 16 - .5) * 2.5, y = .13 - .05 * Math.abs(a) + (i % 3) * .022, w = .024 + (i % 2) * .008; const c = new V(Math.sin(a) * .098, hd.y + y, hd.z + .028 + Math.cos(a) * .085); const dx = Math.cos(a) * w, dz = -Math.sin(a) * w; pano('C_Head', [new V(c.x - dx, c.y, c.z - dz), new V(c.x + dx, c.y, c.z + dz)], 9, .5 + (i * 7 % 5) * .055, .1, cabM[i % 5 === 2 ? 1 : 0], { fio: 1, tras: .1, fina: 1 }); }
+  }
   const cenaPanos = new T.Group; panos.forEach((p) => cenaPanos.add(p.m));
 
   // ───── movimento ─────
@@ -128,6 +136,10 @@ export function criarHeroi(gltf, estilo, env) {
     queda: { C_Spine: [-.2, 0, 0], C_Chest: [-.12, 0, 0], C_Head: [.25, 0, 0], L_UpperLeg: [.75, 0, 0], L_LowerLeg: [-.95, 0, 0], R_UpperLeg: [.1, 0, 0], R_LowerLeg: [-.75, 0, 0], L_UpperArm: [0, .35, .1], L_LowerArm: [0, .5, 0], R_UpperArm: [0, -.35, -.1], R_LowerArm: [0, -.5, 0] },
     bola: { C_Spine: [-.75, 0, 0], C_Chest: [-.55, 0, 0], C_UpperChest: [-.3, 0, 0], C_Neck: [-.4, 0, 0], C_Head: [-.3, 0, 0], L_UpperLeg: [2.15, 0, .1], L_LowerLeg: [-2.35, 0, 0], R_UpperLeg: [2.05, 0, -.1], R_LowerLeg: [-2.35, 0, 0], L_UpperArm: [0, -1.0, 1.0], L_LowerArm: [0, -1.5, 0], R_UpperArm: [0, 1.0, -1.0], R_LowerArm: [0, 1.5, 0] },
     morto: { C_Spine: [.35, .2, 0], C_Head: [.4, .3, 0], L_UpperLeg: [.5, 0, .3], L_LowerLeg: [-.9, 0, 0], R_UpperLeg: [.1, 0, -.35], R_LowerLeg: [-.3, 0, 0], L_UpperArm: [0, .4, -.35], L_LowerArm: [0, .7, 0], R_UpperArm: [0, -.5, .3], R_LowerArm: [0, -.6, 0] },
+    cabo_L: { C_Spine: [-.1, 0, .12], C_Chest: [-.05, 0, .1], C_Head: [.2, 0, 0], L_UpperArm: [0, .15, -1.3], L_LowerArm: [0, .12, -.1], R_UpperArm: [.3, -.5, -.75], R_LowerArm: [0, -.8, 0], L_UpperLeg: [1.0, 0, .05], L_LowerLeg: [-1.35, 0, 0], R_UpperLeg: [.15, 0, -.05], R_LowerLeg: [-.75, 0, 0], L_Foot: [-.4, 0, 0], R_Foot: [-.6, 0, 0] },
+    cabo_R: { C_Spine: [-.1, 0, -.12], C_Chest: [-.05, 0, -.1], C_Head: [.2, 0, 0], R_UpperArm: [0, -.15, 1.3], R_LowerArm: [0, -.12, .1], L_UpperArm: [.3, .5, .75], L_LowerArm: [0, .8, 0], R_UpperLeg: [1.0, 0, -.05], R_LowerLeg: [-1.35, 0, 0], L_UpperLeg: [.15, 0, .05], L_LowerLeg: [-.75, 0, 0], L_Foot: [-.6, 0, 0], R_Foot: [-.4, 0, 0] },
+    voa: { C_Spine: [.12, 0, 0], C_Chest: [.1, 0, 0], C_Head: [.5, 0, 0], L_UpperArm: [.2, .55, .35], L_LowerArm: [0, .25, 0], R_UpperArm: [.2, -.55, -.35], R_LowerArm: [0, -.25, 0], L_UpperLeg: [-.1, 0, .06], L_LowerLeg: [-.35, 0, 0], R_UpperLeg: [.35, 0, -.06], R_LowerLeg: [-.9, 0, 0], L_Foot: [-.8, 0, 0], R_Foot: [-.7, 0, 0] },
+    chute: { C_Spine: [.35, 0, 0], C_Chest: [.2, 0, 0], C_Head: [-.35, 0, 0], L_UpperArm: [0, .7, .2], L_LowerArm: [0, .4, 0], R_UpperArm: [0, -.7, -.2], R_LowerArm: [0, -.4, 0], L_UpperLeg: [1.5, 0, .05], L_LowerLeg: [-.05, 0, 0], R_UpperLeg: [1.42, 0, -.05], R_LowerLeg: [-.12, 0, 0], L_Foot: [.25, 0, 0], R_Foot: [.25, 0, 0] },
     garra: { L_Hand: [0, 0, .1] },
   };
   const dedos = Object.keys(osso).filter((k) => /_(Index|Middle|Ring|Little)[123]$/.test(k));
@@ -135,6 +147,7 @@ export function criarHeroi(gltf, estilo, env) {
   const est = { modo: 'idle', t: 0, mix: 1, sub: 0 }; const wind = new V(0, 0, 0); let tt = 0; const vA = new V, vB = new V, mm = new T.Matrix4;
   function anima(modo, d, vel = 1, prog = 0) {
     tt += d; est.t += d * vel; let h = 1; if (MOVS[modo]) h = amostra(modo, est.t, pq1); else { const p = POSES[modo]; for (const n of nomes) { const r = p[n]; r ? pq1[n].setFromEuler(eu.set(r[0], r[1], r[2])) : pq1[n].identity(); } }
+    if (modo === 'run' && ex) { tmp.setFromEuler(eu.set(-.2, 0, 0)); pq1.C_Spine.multiply(tmp); tmp.setFromEuler(eu.set(.24, 0, 0)); pq1.C_Neck.multiply(tmp); }
     const k = 1 - Math.exp(-d * (modo === 'bola' ? 26 : modo === 'run' ? 17 : 15)); for (const n of nomes) { at[n].slerp(pq1[n], k); osso[n].quaternion.copy(at[n]); } alt += (h - alt) * k; osso.C_Hips.position.y = hipY * alt;
   }
   // passo da física: P no espaço do mundo

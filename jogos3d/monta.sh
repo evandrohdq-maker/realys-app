@@ -1,4 +1,8 @@
 cd "$(dirname "$0")"
-npx esbuild src/jogo.js --bundle --minify --format=iife --loader:.glb=binary --loader:.json=json --charset=utf8 --log-level=error --outfile=jogo.js && python3 - <<'P'
-s=open('base.html').read();j=open('jogo.js').read().replace('</script','<\\/script');s=s.replace('/*FONTES*/',open('fontes.css').read(),1).replace('/*JOGO*/',j,1);open('corrida.html','w').write(s);print(len(s)//1024,'KB')
+# bash monta.sh  → gera corrida.html e guardiao.html
+um() { npx esbuild src/$1.js --bundle --minify --format=iife --loader:.glb=binary --loader:.json=json --charset=utf8 --log-level=error --outfile=/tmp/$1.js && python3 - "$1" "$2" "$3" <<'P'
+import sys
+n,b,o=sys.argv[1:];s=open(b).read();j=open(f'/tmp/{n}.js').read().replace('</script','<\\/script');s=s.replace('/*FONTES*/',open('fontes.css').read(),1).replace('/*JOGO*/',j,1);open(o,'w').write(s);print(o,len(s)//1024,'KB')
 P
+}
+um jogo base.html corrida.html; um predios base-predios.html guardiao.html
