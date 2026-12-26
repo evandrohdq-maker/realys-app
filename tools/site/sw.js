@@ -7,13 +7,14 @@
 const CACHE = 'realyz-app-v1';
 // /lm/vetores-<versão>.json: vetores da Lotus (o nome muda quando eles mudam).
 const FIXO = /^\/(_expo\/static|assets|lm)\/|\.(woff2?|ttf|otf)$/;
+const JOGO = /^\/(lendas|ascensao|forte|corrida|guardiao|jogos)\.html$/;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== 'realyz-jogos').map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -38,6 +39,24 @@ self.addEventListener('fetch', (e) => {
             })
         )
       )
+    );
+    return;
+  }
+
+  // Páginas dos jogos (pequenas): pega a mais nova; se a internet demorar ou faltar, abre a guardada.
+  // O jogo em si (/jogos/<nome>-<versão>.js) a própria página guarda no aparelho.
+  if (JOGO.test(url.pathname)) {
+    e.respondWith(
+      caches.open(CACHE).then(async (c) => {
+        const chave = url.pathname;
+        const rede = fetch(req).then((res) => {
+          if (res.ok) c.put(chave, res.clone());
+          return res;
+        });
+        const guardada = await c.match(chave);
+        if (!guardada) return rede;
+        return Promise.race([rede, new Promise((ok) => setTimeout(() => ok(guardada), 3000))]).catch(() => guardada);
+      })
     );
     return;
   }

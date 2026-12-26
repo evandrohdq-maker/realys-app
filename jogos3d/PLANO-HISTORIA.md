@@ -25,3 +25,29 @@ Pedidos do Evandro que ficaram para depois:
 - Povos dos heróis: druidas (círculo de pedras na selva) e necromantes (cidadela nas terras de cinza), nos dois jogos.
 - Jogo de corrida de carros no estilo dos clássicos de pista e outro de kart com itens. Pistas, carros e personagens nossos.
 - Corrida e Guardião ficam como estão por enquanto.
+# Lendas: personagem (26/12/2026, pedidos do Evandro)
+- Raça e profissão são escolhas separadas (`RACAS` e `CLASSES` em `src/classes.js`). Raça com jeito: 10% mais forte. Raça sem jeito: começa 15% mais fraca e empata no nível 40.
+- Profissões: Guerreiro, Arqueiro, Mago, Necromante, Druida, Paladino (espada ou arco, cura, oração que protege) e Ladrão (sombras, veneno, fechaduras).
+- Atributos: 3 pontos por nível, dons com 10, 25 e 50 pontos. Roda de habilidades (`src/roda.js`): 1 ponto por nível, 3 caminhos por profissão. Zerar só na cidade (zona protegida), de graça.
+- Peso: sobe com nível e Força. Depósito na cidade (100 itens). Trocar equipamento na caçada pelo botão da mochila.
+- Morte: volta no Templo. Na masmorra só levanta com Pena da Fênix, Druida ou Paladino.
+- Fechaduras: habilidade acima da dificuldade abre sozinha; senão, desafio dos pinos. O Ladrão pode abrir a sala do chefe sem a chave.
+- O jogo fica guardado no aparelho (`publica.mjs`); no servidor ficam só os dados do personagem.
+
+## Próximos passos pedidos pelo Evandro (26/12/2026)
+- Montarias: cavalo comum para alugar ou comprar com ouro do jogo; águia gigante e outras aves como montaria premium.
+- Personagens novos (base MakeHuman, CC0, em `jogos3d/gente`): realistas, adultos, homem e mulher em cada raça, roupa própria por raça; a profissão muda arma, cor e detalhes. Só clima das referências, sempre desenho original.
+  Elfo: cabelo preso, couro e capa verde. Elfa: arqueira, flecha de luz. Orc: atlético, tatuado, pele de lobo, machado. Anão: ruivo, barba trançada, pele e placas; mago com livro; druida de barba branca. Humano: magro, casaco longo; necromante sombrio; arqueira de colete de couro. Pequenino: leve, túnica bordada. Mago: chapéu largo, vermelho (fogo), azul (gelo), roxo com caveiras e chama azul (morte).
+- Guerreiro: "Tormenta de Aço", giro de 4 s andando, com tornado em volta; no Orc dura mais e bate mais forte com pouca vida.
+- Criação de personagem: raça já vem pronta; a pessoa só escolhe homem/mulher, altura e cores (capa, olhos, cabelo, pele). Sair com as opções de armadura. Depois: loja de capas especiais e acessórios.
+- Arma na mão muda conforme o item (simples, dourada, flamejante, de gelo...).
+- Classe nova: Assassino (capa escura, duas lâminas curvas, rastro de luz no olho ao sair das sombras, veneno, marca da morte). Ladrão fica com fechaduras, tesouro, fumaça e armadilhas; capuz e capa curta.
+- Voz da equipe dentro do jogo (usar src/vozGrupo.js, que já liga até 5 celulares) e convidados de fora (sala da Arena): ouvir, falar e ver o jogo. Botão "Transmitir na live" dentro do jogo (a live de tela já existe: LiveVideo.js / screenShare.js).
+- 26/12: o Evandro mandou a pintura das 5 raças e 7 classes (feita no ChatGPT). Já são os cartões da criação (src/arte.js, mod/arte_*.webp). O 3D de cada herói deve seguir essa pintura (Elfo: armadura prateada, capa azul-marinho). Faltam pinturas: Arqueiro, Sombrio e as mulheres. Não usar o símbolo do Assassino da pintura (parece marca de outro jogo).
+
+## 26/12/2026: armas, mana, Necromante e caminhos do Guerreiro (publicado)
+- Armas pintadas (`src/armas.js` = nomes, raridade e efeito; `corta_armas.py` recorta a folha; `src/arma3.js` põe na mão e na mochila).
+- Mana: poderes gastam; volta 3% por segundo; Druida drena com as Raízes e divide com a equipe; Necromante drena vida.
+- Necromante: Livro das almas (`S.livro`), chama de volta a criatura que caiu; 1 no começo e mais 1 a cada 5 níveis, até 6.
+- Guerreiro: Guardião (escudo), Berserker (abre a defesa) e Mestre de Armas (equilíbrio, tornado).
+- Elfo novo (`gente/elfo.py`) seguindo a pintura. Faltam: as outras raças em 3D, mulheres, classe Assassino, montarias, loja de capas, voz e live dentro do jogo.

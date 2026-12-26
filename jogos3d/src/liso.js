@@ -4,7 +4,7 @@ const toque = matchMedia('(pointer:coarse)').matches;
 export const nivelInicial = (salvo) => salvo == null ? (toque ? 1 : 2) : salvo;
 export const NITIDEZ = [.85, 1.2, 1.6];
 export function aplicaNivel(q, { rend, comp, bloom, sol }) {
-  bloom.enabled = q > 0; const t = q ? 1024 : 512; if (sol.shadow.mapSize.x !== t) { sol.shadow.mapSize.set(t, t); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } } sol.shadow.needsUpdate = true;
+  bloom.enabled = q > 0; const t = q > 1 ? 2048 : 1024; if (sol.shadow.mapSize.x !== t) { sol.shadow.mapSize.set(t, t); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } } sol.shadow.needsUpdate = true;
   const s = [0, 2, 4][q]; for (const a of [comp.renderTarget1, comp.renderTarget2]) if (a.samples !== s) { a.samples = s; a.dispose(); }
 }
 export function prepara({ rend, bloom, sol }) { rend.shadowMap.autoUpdate = false; const f = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => f(Math.ceil(w / 2), Math.ceil(h / 2)); }

@@ -55,7 +55,7 @@ export function criarBase(gltf, estilo, ex) {
     const std = new T.MeshStandardMaterial({ map: m.map, normalMap: m.normalMap || null, transparent: m.transparent, alphaTest: m.alphaTest || (/HAIR|CLOTH|SKIN/.test(n) ? .4 : 0), side: T.DoubleSide, roughness: .72, metalness: 0, envMapIntensity: .55, name: n });
     if (/SKIN|EYE|FACE/.test(n)) { std.emissive.set(0xffffff); std.emissiveMap = m.map; std.emissiveIntensity = .16; if (/EYE|FACE/.test(n)) { std.depthWrite = !m.transparent; o.castShadow = false; } }
     if (/EyeIris/.test(n)) { std.color.set(e.olho); std.emissive.set(e.olho); std.emissiveIntensity = .8; }
-    if (e.pele && /SKIN|FACE/.test(n) && !/Brow|Eye/i.test(n)) std.color.set(e.pele);
+    if (e.pele && /SKIN|FACE/.test(n) && !/Brow|Eye/i.test(n)) { std.color.set(e.pele); std.emissive.set(e.pele); }
     if (/HAIR/.test(n)) { std.color.set(e.cabelo); std.roughness = .42; std.envMapIntensity = .8; std.transparent = false; std.alphaTest = .35; }
     if (!ex && /Tops|Bottoms/.test(n)) { std.map = null; std.color.set(e.base); std.metalness = .25; std.roughness = .55; }
     if (!ex && /Shoes/.test(n)) { std.map = null; std.color.set(e.aco2); std.metalness = 1; std.roughness = .3; }

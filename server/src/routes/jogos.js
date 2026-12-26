@@ -7,7 +7,7 @@
 import { fail, now } from '../http.js';
 
 const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte']);
-const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida']);
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao']);
 const LETRAS = 6;
 const MOEDAS_MAX = 3000;
 const FASE_MAX = 500;

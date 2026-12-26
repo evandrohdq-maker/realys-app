@@ -1,0 +1,27 @@
+// Pinturas dos heróis (feitas para o Realyz), recortadas para os cartões de raça e profissão.
+import r_anao from '../mod/arte_r_anao.webp';
+import r_orc from '../mod/arte_r_orc.webp';
+import r_humano from '../mod/arte_r_humano.webp';
+import r_elfo from '../mod/arte_r_elfo.webp';
+import r_pequenino from '../mod/arte_r_pequenino.webp';
+import c_mago from '../mod/arte_c_mago.webp';
+import c_necro from '../mod/arte_c_necro.webp';
+import c_druida from '../mod/arte_c_druida.webp';
+import c_ladrao from '../mod/arte_c_ladrao.webp';
+import c_guerreiro from '../mod/arte_c_guerreiro.webp';
+import c_paladino from '../mod/arte_c_paladino.webp';
+import par_r_anao from '../mod/par_r_anao.webp';
+import par_r_orc from '../mod/par_r_orc.webp';
+import par_r_humano from '../mod/par_r_humano.webp';
+import par_r_elfo from '../mod/par_r_elfo.webp';
+import par_r_pequenino from '../mod/par_r_pequenino.webp';
+import par_c_mago from '../mod/par_c_mago.webp';
+import par_c_necro from '../mod/par_c_necro.webp';
+import par_c_druida from '../mod/par_c_druida.webp';
+import par_c_ladrao from '../mod/par_c_ladrao.webp';
+import par_c_guerreiro from '../mod/par_c_guerreiro.webp';
+import par_c_paladino from '../mod/par_c_paladino.webp';
+const B = { r_anao, r_orc, r_humano, r_elfo, r_pequenino, c_mago, c_necro, c_druida, c_ladrao, c_guerreiro, c_paladino, par_r_anao, par_r_orc, par_r_humano, par_r_elfo, par_r_pequenino, par_c_mago, par_c_necro, par_c_druida, par_c_ladrao, par_c_guerreiro, par_c_paladino }, U = {};
+export const arte = (k) => B[k] && (U[k] || (U[k] = URL.createObjectURL(new Blob([B[k]], { type: 'image/webp' }))));
+export const cartao = (k, nome, ic) => { const u = arte(k); return `<i class="art"${u ? ` style="background-image:url(${u})"` : ''}>${u ? '' : ic || nome[0]}</i><b>${nome}</b>`; };
+export const par = (k) => { const u = arte('par_' + k); return u ? `<img class="par" src="${u}" alt="">` : ''; };
