@@ -3,7 +3,7 @@
 // botão de jogar. Assim o aplicativo fica leve e um jogo pode mudar sem precisar de aplicativo novo.
 // O Realyz Ascensão (public/ascensao.html) é online: o mundo roda no servidor (server/src/rpg).
 import React, { useEffect, useRef, useState } from 'react';
-import { View, ScrollView, ActivityIndicator, StyleSheet, TouchableOpacity, Image, Modal, Platform } from 'react-native';
+import { View, ScrollView, ActivityIndicator, StyleSheet, TouchableOpacity, Image, Modal, Platform, StatusBar } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -137,6 +137,21 @@ function Ranking({ jogo, onClose }) {
   );
 }
 
+// No navegador do celular o jogo abre em tela cheia junto com o toque em Jogar (o navegador só deixa assim).
+// No computador quem cuida é o botão do próprio jogo e a tecla V.
+function telaCheia(on) {
+  if (Platform.OS !== 'web') return;
+  try {
+    const d = document;
+    const el = d.documentElement;
+    const cheia = d.fullscreenElement || d.webkitFullscreenElement;
+    const r = on
+      ? !cheia && window.matchMedia('(pointer:coarse)').matches && el.requestFullscreen && el.requestFullscreen({ navigationUI: 'hide' })
+      : cheia && (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    if (r && r.catch) r.catch(() => {});
+  } catch (e) {}
+}
+
 function JogoAberto({ jogo, onClose }) {
   const insets = useSafeAreaInsets();
   const frame = useRef(null);
@@ -219,6 +234,7 @@ function JogoAberto({ jogo, onClose }) {
   }, []);
   return (
     <View style={[styles.tela, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      {Platform.OS !== 'web' ? <StatusBar hidden /> : null}
       {Platform.OS === 'web' ? (
         React.createElement('iframe', { ref: frame, src: enderecoDe(jogo), title: jogo.nome, allow: 'autoplay; fullscreen', allowFullScreen: true, style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
       ) : WebView ? (
@@ -258,7 +274,11 @@ function JogoAberto({ jogo, onClose }) {
     </View>
   );
 }
-function JanelaJogo({ jogo, onClose }) {
+function JanelaJogo({ jogo, onClose: fechar }) {
+  const onClose = () => {
+    telaCheia(false);
+    fechar();
+  };
   return (
     <Modal visible={!!jogo} animationType="fade" onRequestClose={onClose}>
       {jogo ? <JogoAberto jogo={jogo} onClose={onClose} /> : null}
@@ -293,7 +313,7 @@ export function JogosTab() {
     <View>
       <View style={styles.lista}>
         {[dia, ...JOGOS.filter((j) => j.k !== dia.k)].map((j) => (
-          <TouchableOpacity key={j.k} style={styles.card} activeOpacity={0.9} onPress={() => setAberto(j)} accessibilityLabel={`Abrir ${j.nome}`}>
+          <TouchableOpacity key={j.k} style={styles.card} activeOpacity={0.9} onPress={() => { telaCheia(true); setAberto(j); }} accessibilityLabel={`Abrir ${j.nome}`}>
             <View style={styles.capa}><Image source={j.img} style={styles.img} resizeMode="cover" /></View>
             {em3d(j) ? <View style={styles.selo3d}><Text style={styles.seloTxt}>3D</Text></View> : null}
             {j.k === dia.k ? <View style={styles.selo}><Text style={styles.seloTxt}>Jogo do dia</Text></View> : null}
@@ -308,7 +328,7 @@ export function JogosTab() {
                     <Text numberOfLines={1} style={styles.btnRkTxt}>Ranking</Text>
                   </TouchableOpacity>
                 ) : null}
-                <Jogar nome={j.nome} onPress={() => setAberto(j)} />
+                <Jogar nome={j.nome} onPress={() => { telaCheia(true); setAberto(j); }} />
               </View>
             </View>
           </TouchableOpacity>
@@ -327,7 +347,7 @@ export function JogoDoDia({ onTodos }) {
   const j = jogoDoDia();
   return (
     <View style={styles.dia}>
-      <TouchableOpacity onPress={() => setAberto(j)} activeOpacity={0.9} accessibilityLabel={`Jogo do dia: ${j.nome}`}>
+      <TouchableOpacity onPress={() => { telaCheia(true); setAberto(j); }} activeOpacity={0.9} accessibilityLabel={`Jogo do dia: ${j.nome}`}>
         <Image source={j.img} style={styles.diaImg} resizeMode="cover" />
       </TouchableOpacity>
       <View style={{ flex: 1, minWidth: 0, marginHorizontal: 10 }}>
@@ -337,7 +357,7 @@ export function JogoDoDia({ onTodos }) {
           <Text numberOfLines={1} style={styles.diaTodos}>{progresso(j) ? `${progresso(j)} · ` : ''}Ver todos</Text>
         </TouchableOpacity>
       </View>
-      <Jogar nome={j.nome} onPress={() => setAberto(j)} />
+      <Jogar nome={j.nome} onPress={() => { telaCheia(true); setAberto(j); }} />
       <JanelaJogo jogo={aberto} onClose={() => setAberto(null)} />
     </View>
   );

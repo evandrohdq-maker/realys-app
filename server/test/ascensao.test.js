@@ -140,3 +140,26 @@ test('andar: o aparelho manda onde está, sem atravessar parede nem correr demai
   p.diz({ t: 'mv', x: 1, z: 0, px: 900, pz: 8, n }); assert.ok(w.x < 24 && w.pulo === n + 1, 'longe demais volta'); const x = w.x; p.diz({ t: 'mv', x: 1, z: 0, px: 0, pz: 8, n }); assert.equal(w.x, x, 'recado velho não vale');
   p.diz({ t: 'mv', x: 0, z: 0, px: 'a', pz: null, n: w.pulo }); w.livre = false; p.diz({ t: 'mv', x: -1, z: 0 }); _.passo(s, 0.08); assert.ok(w.x < x, 'página antiga continua andando');
 });
+test('brado: puxa todos, quem ataca de longe vem bater de perto e depois volta ao normal', () => {
+  Date.now = () => real() + avanco + 9e5; const _ = app.hub.jogo._, w = viva('davi'); zeraLimite(); _.ouro(w.uid, 9000); w.c.nivel = 9; w.c.campeoes = []; _.refaz(w, true); P.davi.diz({ t: 'campeao', k: 'guerreiro', nv: 9 }); P.davi.diz({ t: 'aventura', onde: 'ninho' });
+  const s = w.sala; assert.equal(s.tipo, 'masmorra'); const g = [...s.mon.values()].find((m) => m.camp), todos = [...s.mon.values()].filter((m) => !m.dono); s.mon.clear(); s.mon.set(g.id, g); const sp = todos.find((m) => m.tipo === 'serpente'); assert.ok(sp); s.mon.set(sp.id, sp);
+  sp.sala = 0; sp.hp = sp.hpm = 1e6; g.hp = g.hpm = 1000; g.dano = 0; w.x = 0; w.z = 6; g.x = 0; g.z = 2; sp.x = 3; sp.z = -5; g.esp = 0; s.proj.length = 0;
+  _.passo(s, 0.08); assert.equal(sp.isca && sp.isca.id, g.id, 'puxou'); g.esp = 99; const n0 = s.t; let tiros = 0, perto = 0, golpes = 0; while (s.t < n0 + 4.8) { w.inv = 1; const h = g.hp; _.passo(s, 0.08); if (g.hp < h) golpes++; tiros += s.proj.filter((p) => p.m === sp).length; if (Math.hypot(sp.x - g.x, sp.z - g.z) < 3) perto++; }
+  assert.equal(tiros, 0, 'puxada não atira'); assert.ok(perto > 15, 'chegou perto'); assert.ok(golpes > 0, 'bate de perto');
+  g.x = w.x = 0; g.z = -40; w.z = 6; sp.x = 0; sp.z = -1; g.volta = 99; g.hp = 0; sp.isca = null; tiros = 0; for (let i = 0; i < 60; i++) { w.inv = 1; g.volta = 99; _.passo(s, 0.08); tiros += s.proj.filter((p) => p.m === sp).length; } assert.ok(tiros > 0, 'voltou a atirar de longe');
+  zeraLimite(); P.davi.diz({ t: 'volta' }); Date.now = real;
+});
+test('maga contratada: magias em área pegam vários e nunca ferem o dono', () => {
+  Date.now = () => real() + avanco + 18e5; const _ = app.hub.jogo._, w = viva('davi'); zeraLimite(); _.ouro(w.uid, 9000); w.c.nivel = 9; w.c.campeoes = []; _.refaz(w, true); P.davi.diz({ t: 'campeao', k: 'mago', nv: 9 }); P.davi.diz({ t: 'aventura', onde: 'covil' });
+  const s = w.sala, m = [...s.mon.values()].find((q) => q.camp), ini = [...s.mon.values()].filter((q) => !q.dono).slice(0, 4); s.mon.clear(); s.mon.set(m.id, m); ini.forEach((q, i) => { s.mon.set(q.id, q); q.sala = 0; q.hp = q.hpm = 1e6; q.dano = 0; q.x = -1.5 + i; q.z = -4; }); w.x = 0; w.z = -3; m.x = 0; m.z = 4; m.esp = 0; w.hp = w.f.hp;
+  const usou = new Set(); let menor = w.hp; for (let i = 0; i < 260; i++) { for (const q of ini) { q.x = -1.5 + ini.indexOf(q); q.z = -4; } w.x = 0; w.z = -3; _.passo(s, 0.08); s.zonas.forEach((z) => usou.add(z.k)); s.proj.forEach((p) => usou.add(p.k)); menor = Math.min(menor, w.hp); }
+  assert.ok(usou.has('meteoro') && usou.has('nevasca') && usou.has('fogo')); assert.ok(ini.every((q) => q.hp < 1e6), 'pega todos'); assert.ok(menor >= w.f.hp - 40, 'magia da maga não fere o dono'); zeraLimite(); P.davi.diz({ t: 'volta' }); Date.now = real;
+});
+test('mira: a magia vai para onde a pessoa apontou; as que saem em volta do herói não mudam', () => {
+  Date.now = () => real() + avanco + 27e5; const _ = app.hub.jogo._, w = viva('davi'), p = P.davi; zeraLimite(); w.c.classe = 'mago'; w.c.nivel = 9; w.c.campeoes = []; _.refaz(w, true); p.diz({ t: 'aventura', onde: 'covil' });
+  const s = w.sala, [a, b] = [...s.mon.values()].filter((q) => !q.dono); s.mon.clear(); for (const [q, x] of [[a, -5], [b, 5]]) { s.mon.set(q.id, q); q.sala = 0; q.hp = q.hpm = 1e6; q.dano = 0; q.b = { ...q.b, vel: 0 }; q.x = x; q.z = 0; } w.x = -1; w.z = 0;
+  const pronto = () => { w.hcd = [0, 0, 0]; w.mp = w.f.mp; a.hp = b.hp = 1e6; zeraLimite(); }, roda = (n) => { for (let i = 0; i < n; i++) { w.inv = 1; _.passo(s, 0.08); } };
+  pronto(); p.diz({ t: 'h', i: 0, x: 5, z: 0 }); roda(14); assert.ok(b.hp < 1e6 && a.hp === 1e6, 'bola de fogo no da direita, mesmo com o outro mais perto'); pronto(); p.diz({ t: 'h', i: 0 }); roda(14); assert.ok(a.hp < 1e6 && b.hp === 1e6, 'toque simples: o mais perto');
+  pronto(); p.diz({ t: 'h', i: 2, x: 500, z: 0 }); assert.ok(Math.abs(s.zonas.at(-1).x - 11) < 0.01, 'alcance máximo'); s.zonas.length = 0; pronto(); p.diz({ t: 'h', i: 1, x: 9, z: 9 }); assert.equal(s.zonas.at(-1).x, -1, 'nevasca sai em volta do herói'); s.zonas.length = 0;
+  pronto(); p.diz({ t: 'h', i: 2, x: NaN, z: 'a' }); p.diz({ t: 'a', v: true, x: 5, z: 0 }); w.cd = 0; s.zonas.length = 0; roda(14); assert.ok(b.hp < 1e6 && a.hp === 1e6, 'ataque vai no inimigo que o mouse aponta'); p.diz({ t: 'a', v: false }); zeraLimite(); p.diz({ t: 'volta' }); w.c.classe = 'druida'; _.refaz(w, true); Date.now = real;
+});
