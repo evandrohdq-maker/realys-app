@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-for (const [de, para] of [['jogos', 'pagina'], ['corrida', 'corrida'], ['guardiao', 'guardiao']]) test(`Jogos do app iguais aos do site: ${de}`, () => {
+for (const [de, para] of [['jogos', 'pagina'], ['corrida', 'corrida'], ['guardiao', 'guardiao'], ['lendas', 'lendas']]) test(`Jogos do app iguais aos do site: ${de}`, () => {
   const f = new URL(`../../src/jogos/${para}.native.js`, import.meta.url);
   if (!existsSync(f)) return;
   const s = readFileSync(f, 'utf8');

@@ -14,6 +14,7 @@ import Brilho from './Brilho';
 import PAGINA from '../jogos/pagina';
 import CORRIDA from '../jogos/corrida';
 import GUARDIAO from '../jogos/guardiao';
+import LENDAS from '../jogos/lendas';
 
 let WebView = null;
 if (Platform.OS !== 'web') {
@@ -23,6 +24,7 @@ if (Platform.OS !== 'web') {
 }
 
 export const JOGOS = [
+  { k: 'lendas', nome: 'Realyz Lendas', d3: LENDAS, masmorra: true, txt: 'Crie seu herói no nível 0, vença as masmorras da Torre, junte itens e enfrente o dragão em 3D.', img: require('../../assets/jogos/lendas.jpg') },
   { k: 'guardiao', nome: 'Realyz Guardião', d3: GUARDIAO, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
   { k: 'corrida', nome: 'Realyz Corrida', d3: CORRIDA, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
@@ -64,6 +66,7 @@ const progresso = (j) => {
   if (!em3d(j)) return recordes[j.k] ? `Seu recorde: ${recordes[j.k]}` : null;
   const f = Object.values(fasesDe(j.k));
   const n = f.filter((x) => x[0] === 6).length;
+  if (j.masmorra) return f.length ? `${n} ${n === 1 ? 'masmorra vencida' : 'masmorras vencidas'}` : null;
   return f.length ? `${n} ${n === 1 ? 'fase completa' : 'fases completas'}` : null;
 };
 function useRecordes() {
@@ -97,10 +100,10 @@ function Ranking({ jogo, onClose }) {
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={styles.rkNome}>{x.eu ? 'Você' : x.nome}</Text>
         <Text numberOfLines={1} style={[styles.rkInfo, d.fase && x.completa && { color: '#0B7A4B', fontWeight: '700' }]}>
-          {d.fase ? (x.completa ? 'REALYZ completo' : `Incompleta · ${x.letras} de 6 letras`) : `${x.completas} de ${x.fases} ${x.fases === 1 ? 'fase completa' : 'fases completas'}`}
+          {d.fase ? (jogo.masmorra ? 'Masmorra vencida' : x.completa ? 'REALYZ completo' : `Incompleta · ${x.letras} de 6 letras`) : jogo.masmorra ? `${x.completas} ${x.completas === 1 ? 'masmorra vencida' : 'masmorras vencidas'}` : `${x.completas} de ${x.fases} ${x.fases === 1 ? 'fase completa' : 'fases completas'}`}
         </Text>
       </View>
-      <Text style={styles.rkMoedas}>{x.moedas} <Text style={styles.rkInfo}>{x.moedas === 1 ? 'moeda' : 'moedas'}</Text></Text>
+      <Text style={styles.rkMoedas}>{x.moedas} <Text style={styles.rkInfo}>{jogo.masmorra ? 'de ouro' : x.moedas === 1 ? 'moeda' : 'moedas'}</Text></Text>
     </View>
   );
   const fora = d && d.eu && !d.itens.some((x) => x.eu);
@@ -118,14 +121,14 @@ function Ranking({ jogo, onClose }) {
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 10 }}>
           {Array.from({ length: Math.min(200, (d && d.ultimaFase) || 1) + 1 }, (_, i) => (
-            <TouchableOpacity key={i} onPress={() => setFase(i)} style={[styles.rkAba, fase === i && styles.rkAbaOn]} accessibilityLabel={i ? `Fase ${i}` : 'Geral'}>
-              <Text style={[styles.rkAbaTxt, fase === i && { color: '#FFFFFF' }]}>{i ? `Fase ${i}` : 'Geral'}</Text>
+            <TouchableOpacity key={i} onPress={() => setFase(i)} style={[styles.rkAba, fase === i && styles.rkAbaOn]} accessibilityLabel={i ? `${jogo.masmorra ? 'Masmorra' : 'Fase'} ${i}` : 'Geral'}>
+              <Text style={[styles.rkAbaTxt, fase === i && { color: '#FFFFFF' }]}>{i ? `${jogo.masmorra ? 'Masmorra' : 'Fase'} ${i}` : 'Geral'}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
         {erro ? <Text style={styles.rkAviso}>{erro}</Text> : !d || d.fase !== fase ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : (
           <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-            {d.itens.length ? d.itens.map(linha) : <Text style={styles.rkAviso}>Ninguém passou esta fase ainda. Seja o primeiro!</Text>}
+            {d.itens.length ? d.itens.map(linha) : <Text style={styles.rkAviso}>Ninguém passou por aqui ainda. Seja o primeiro!</Text>}
             {fora ? linha(d.eu, 'eu') : null}
           </ScrollView>
         )}
@@ -146,7 +149,33 @@ function JogoAberto({ jogo, onClose }) {
     const t = setTimeout(() => !pronto.current && setDoSite(true), 20000);
     return () => clearTimeout(t);
   }, []);
+  // Realyz Lendas: o personagem fica na conta. A página pede ao abrir e avisa quando ele muda.
+  const web = useRef(null);
+  const lenda = useRef({ t: null, dados: null });
+  const guardaLenda = () => {
+    const l = lenda.current;
+    clearTimeout(l.t);
+    if (!l.dados) return;
+    const dados = l.dados;
+    l.dados = null;
+    api('POST', '/jogos/lendas', { dados }).catch(() => {}); // sem internet fica no aparelho e vai na próxima vez
+  };
+  useEffect(() => guardaLenda, []);
+  const pedeLenda = () => api('GET', '/jogos/lendas').then((r) => {
+    const m = 'rzlendas:' + JSON.stringify(r);
+    if (Platform.OS === 'web') frame.current && frame.current.contentWindow.postMessage(m, window.location.origin);
+    else web.current && web.current.injectJavaScript(`window.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(m)}}));true;`);
+  }).catch(() => {});
   const recebe = (m) => {
+    if (jogo.k === 'lendas' && String(m).startsWith('rzjogo:lendas:')) {
+      try {
+        lenda.current.dados = JSON.parse(String(m).slice(14));
+        clearTimeout(lenda.current.t);
+        lenda.current.t = setTimeout(guardaLenda, 1500);
+      } catch (e) {}
+      return;
+    }
+    if (jogo.k === 'lendas' && m === 'rzjogo:lendas-pede') return void pedeLenda();
     const p = String(m || '').split(':');
     if (p[0] !== 'rzjogo') return;
     if (p[1] === 'pronto') pronto.current = true;
@@ -167,6 +196,7 @@ function JogoAberto({ jogo, onClose }) {
         React.createElement('iframe', { ref: frame, src: `/${em3d(jogo) ? jogo.k : 'jogos'}.html#app-${jogo.k}`, title: jogo.nome, allow: 'autoplay', style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
       ) : WebView && PAGINA ? (
         <WebView
+          ref={web}
           source={doSite ? { uri: `https://realyz.com.br/${jogo.k}.html#app-${jogo.k}` } : { html: (jogo.d3 || PAGINA).replace('<head>', `<head><script>window.JOGO='${jogo.k}'</script>`), baseUrl: 'https://realyz.com.br/' }}
           originWhitelist={['https://realyz.com.br', 'about:blank']}
           style={{ flex: 1, backgroundColor: '#0A2036' }}
