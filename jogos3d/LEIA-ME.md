@@ -30,3 +30,4 @@
 - `esculpe_racas.py` → `mod/r_*.bin`: Orc herói, orc e goblin de caçada, cabeça do Anão, barba do Humano e cachos do Pequenino (`src/racas.js`).
 - `esculpe_feras.py` → `mod/f_*.bin` e `mod/feras.json`: Urso, Leão e Águia, com ossos próprios (`src/feras.js`).
 - Bônus de equipe e formas: `AURAS` e `FORMAS` em `src/classes.js`. Passagem secreta: `this.secretas` em `src/masmorra.js` e `segPerto` em `src/lendas.js`.
+- Lendas, entrada: o jogo abre na escolha de herói (`entrada` em `src/lendas.js`). Dia e noite: `hora` (16 minutos por volta, `VOLTA`), igual para todos. Tocha e Luz Mágica: `luzHeroi`. Gráficos automático, leve e bonito: `poeGraf`; preparo escondido do mapa: `aqueceMundo`.
