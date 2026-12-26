@@ -15,7 +15,7 @@ const PERTO = 65; // metros: até onde um vê o outro
 const VISTOS = 16; // quantos jogadores cada um vê ao mesmo tempo
 const FRASES = 10;
 // O que dá para escolher no visual do herói (quantas opções tem cada coisa; igual a CORES e ESTILO em classes.js).
-export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8 };
+export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8, sexo: 2 };
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
 

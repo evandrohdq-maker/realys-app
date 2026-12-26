@@ -2,7 +2,7 @@
 import struct,cv2,numpy as np
 from scipy.spatial import cKDTree
 import base; from base import *
-rgb=lambda h:A([((h>>s&255)/255)**2.2 for s in(16,8,0)]);mix=lambda a,b,k:a+(b-a)*np.asarray(k)[...,None]
+rgb=lambda h:A(h,float) if np.ndim(h) else A([((h>>s&255)/255)**2.2 for s in(16,8,0)]);mix=lambda a,b,k:a+(b-a)*np.asarray(k)[...,None]
 tri=lambda F:np.concatenate([F[:,[0,1,2]],F[:,[0,2,3]]]);T3=tri(F4);NB=13380
 GR=['rosto','pele','couro','metal','ouro','pano','cabelo','olho'];ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def normais(v,t):
@@ -167,4 +167,4 @@ class Gente:
             v,n,c,W,t,uv=[np.concatenate(x) for x in G[:6]];i=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,i,1);w/=w.sum(1,keepdims=True)+1e-9;r=np.arange(len(v));assert len(v)<65536
             o+=struct.pack('<II',len(v),len(t)*3)+(v*12000).round().astype('<i2').tobytes()+(b'\0\0' if len(v)*3%2 else b'')+t.astype('<u2').tobytes()+(b'\0\0' if len(t)*3%2 else b'')+(n*127).round().astype('i1').tobytes()+(np.clip(c,0,1)**(1/2.2)*255).round().astype('u1').tobytes()+i.astype('u1').tobytes()+(w*255).round().astype('u1').tobytes()+b'\0'*((-len(v)*14)%4 if 0 else (-(len(v)*3+len(v)*3+len(v)*8))%4)
             if q in('rosto','cabelo'): o+=(uv*65535).round().astype('<u2').tobytes()
-        open(f'../mod/g_{s.nome}.bin','wb').write(o);print(s.nome,len(o)//1024,'KB',{q:s.g[q][6] for q in GR},'ombro',round(s.om,4),'quadril',round(s.qu,4),'olho',s.e[1].round(3))
+        open(f'../mod/g_{s.nome}.bin','wb').write(o);open(f'../mod/g_{s.nome}.json','w').write('{"om":%.4f,"qu":%.4f}'%(s.om,s.qu));print(s.nome,len(o)//1024,'KB',{q:s.g[q][6] for q in GR},'ombro',round(s.om,4),'quadril',round(s.qu,4),'olho',s.e[1].round(3))
