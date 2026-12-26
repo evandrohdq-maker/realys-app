@@ -13,3 +13,7 @@
 - Mudou `comum.js`? Rode `monta.sh` de novo e publique os dois juntos.
 - Movimentos de luta (`movs2.json`): Universal Animation Library, de Quaternius (CC0). Criaturas, armas e vila (`mod/b_*.glb`, `armas.glb`, `vila.glb`): pacotes de Quaternius (CC0).
 - `node srv2.mjs` + `python3 t23.py`: servidor de teste e fotos com 4 jogadores.
+## Realyz Fortaleza (defesa do castelo)
+- `src/forte-regras.js`: caminhos, defensores, inimigos, ondas e contas. `src/forte-cena.js`: campo, castelo e defensores. `src/forte.js` + `base-forte.html`: a tela. Gera `forte.html` → copiar para `public/`. Não entra no aplicativo: abre pelo site (`site: true` em `Jogos.js`).
+- `src/compacta.js` junta cada personagem em duas malhas (muito mais leve no celular). `mod/corpo_min.glb` é o corpo com menos pontos (`prep7.mjs`).
+- `node fortaleza-dificuldade.mjs`: um robô joga as fases e mostra se estão fáceis ou difíceis.

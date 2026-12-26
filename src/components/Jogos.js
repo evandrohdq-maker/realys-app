@@ -31,7 +31,7 @@ export const JOGOS = [
   { k: 'guardiao', nome: 'Realyz Guardião', d3: GUARDIAO, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
   { k: 'corrida', nome: 'Realyz Corrida', d3: CORRIDA, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
-  { k: 'forte', nome: 'Realyz Fortaleza', txt: 'Monte torres no caminho e não deixe o inimigo chegar ao castelo.', img: require('../../assets/jogos/forte.jpg') },
+  { k: 'forte', nome: 'Realyz Fortaleza', d3: null, site: true, defesa: true, txt: 'Os orcs estão chegando! Chame elfos, magos, Zeus e Iara para defender o castelo em 3D e escolha seu herói.', img: require('../../assets/jogos/forte.jpg') },
 ];
 // Jogos em 3D têm página própria (no site, d3 vem vazio: a página abre pelo endereço).
 const em3d = (j) => 'd3' in j;
@@ -71,6 +71,7 @@ const progresso = (j) => {
   const f = Object.values(fasesDe(j.k));
   const n = f.filter((x) => x[0] === 6).length;
   if (j.masmorra) return f.length ? `${n} ${n === 1 ? 'masmorra vencida' : 'masmorras vencidas'}` : null;
+  if (j.defesa) return f.length ? `${n} ${n === 1 ? 'fase defendida' : 'fases defendidas'}` : null;
   return f.length ? `${n} ${n === 1 ? 'fase completa' : 'fases completas'}` : null;
 };
 function useRecordes() {
@@ -104,10 +105,10 @@ function Ranking({ jogo, onClose }) {
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={styles.rkNome}>{x.eu ? 'Você' : x.nome}</Text>
         <Text numberOfLines={1} style={[styles.rkInfo, d.fase && x.completa && { color: '#0B7A4B', fontWeight: '700' }]}>
-          {d.fase ? (jogo.masmorra ? 'Masmorra vencida' : x.completa ? 'REALYZ completo' : `Incompleta · ${x.letras} de 6 letras`) : jogo.masmorra ? `${x.completas} ${x.completas === 1 ? 'masmorra vencida' : 'masmorras vencidas'}` : `${x.completas} de ${x.fases} ${x.fases === 1 ? 'fase completa' : 'fases completas'}`}
+          {jogo.defesa ? (d.fase ? 'Fortaleza defendida' : `${x.completas} ${x.completas === 1 ? 'fase defendida' : 'fases defendidas'}`) : d.fase ? (jogo.masmorra ? 'Masmorra vencida' : x.completa ? 'REALYZ completo' : `Incompleta · ${x.letras} de 6 letras`) : jogo.masmorra ? `${x.completas} ${x.completas === 1 ? 'masmorra vencida' : 'masmorras vencidas'}` : `${x.completas} de ${x.fases} ${x.fases === 1 ? 'fase completa' : 'fases completas'}`}
         </Text>
       </View>
-      <Text style={styles.rkMoedas}>{x.moedas} <Text style={styles.rkInfo}>{jogo.masmorra ? 'de ouro' : x.moedas === 1 ? 'moeda' : 'moedas'}</Text></Text>
+      <Text style={styles.rkMoedas}>{x.moedas} <Text style={styles.rkInfo}>{jogo.masmorra ? 'de ouro' : jogo.defesa ? (x.moedas === 1 ? 'ponto' : 'pontos') : x.moedas === 1 ? 'moeda' : 'moedas'}</Text></Text>
     </View>
   );
   const fora = d && d.eu && !d.itens.some((x) => x.eu);
@@ -147,8 +148,8 @@ function JogoAberto({ jogo, onClose }) {
   const web = useRef(null);
   const [ranking, setRanking] = useState(false);
   // Jogo em 3D no celular: se a página guardada não abrir em 20 s, usa a do site.
-  // O jogo online abre sempre pela página do site (precisa de internet mesmo).
-  const [doSite, setDoSite] = useState(!!jogo.online);
+  // O jogo online e os marcados com site abrem sempre pela página do site (o app fica menor).
+  const [doSite, setDoSite] = useState(!!(jogo.online || jogo.site));
   const [erro, setErro] = useState('');
   // Jogo online: a página pede um bilhete de entrada e o app busca com a conta da pessoa.
   const darBilhete = () => {
@@ -228,6 +229,7 @@ function JogoAberto({ jogo, onClose }) {
           scrollEnabled={false}
           textZoom={100}
           setSupportMultipleWindows={false}
+          onError={() => setErro('Este jogo precisa de internet. Confira a conexão e abra de novo.')}
           onMessage={(e) => recebe(e.nativeEvent.data)}
           onRenderProcessGone={onClose}
         />

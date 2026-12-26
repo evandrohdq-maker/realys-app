@@ -6,7 +6,7 @@
 // entre iguais, quem juntou mais moedas. A pontuação vem do aparelho, então aqui só entra o que é possível.
 import { fail, now } from '../http.js';
 
-const JOGOS = new Set(['guardiao', 'corrida', 'lendas']);
+const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte']);
 const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida']);
 const LETRAS = 6;
 const MOEDAS_MAX = 3000;

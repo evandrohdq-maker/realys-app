@@ -1,0 +1,2 @@
+import {robo,campo,HEROIS} from './src/forte-regras.js';for(let f=1;f<=8;f++)console.log('fase',f,'lugares',campo(f).pads.length);
+for(const f of [1,2,3,4,5,7,10,14])for(const e of [1,.12]){const r=[];const H=Object.keys(HEROIS);for(let i=0;i<15;i++)r.push(robo(f,H[i%5],e));console.log('fase',f,e===1?'bom  ':'devagar','vence',r.filter(q=>q.ok).length+'/15','vida',Math.round(r.reduce((a,q)=>a+q.vida,0)/15),'onda',(r.reduce((a,q)=>a+q.w,0)/15).toFixed(1),'tempo',Math.round(r.reduce((a,q)=>a+q.t,0)/15)+'s')}

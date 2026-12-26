@@ -71,6 +71,12 @@ test('ranking dos jogos', async () => {
   assert.equal((await api('GET', '/jogos/ranking?jogo=guardiao')).status, 401);
 });
 
+test('Realyz Fortaleza no ranking', async () => {
+  await ok('fase defendida', 'POST', '/jogos/fase', { who: 'bia', body: { jogo: 'forte', fase: 1, letras: 6, moedas: 2583 } });
+  const k = await ok('ranking da Fortaleza', 'GET', '/jogos/ranking?jogo=forte', { who: 'bia' });
+  assert.deepEqual([k.itens[0].completas, k.itens[0].moedas], [1, 2583]);
+});
+
 test('Realyz Lendas: personagem guardado na conta', async () => {
   const p = (x) => ({ v: 1, criado: 1000, nome: 'Zeca', classe: 'necro', nivel: 3, xpT: 500, fase: 2, itens: [], ...x });
   assert.equal((await ok('abrir sem personagem', 'GET', '/jogos/lendas', { who: 'ana' })).dados, null);
