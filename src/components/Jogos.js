@@ -15,6 +15,7 @@ import Brilho from './Brilho';
 import PAGINA from '../jogos/pagina';
 import CORRIDA from '../jogos/corrida';
 import GUARDIAO from '../jogos/guardiao';
+import LENDAS from '../jogos/lendas';
 
 let WebView = null;
 if (Platform.OS !== 'web') {
@@ -23,10 +24,10 @@ if (Platform.OS !== 'web') {
   } catch (e) {}
 }
 
-// O Realyz Lendas (public/lendas.html) saiu da lista a pedido do Evandro: o jogo de história é o Ascensão.
-// Os arquivos dele e os personagens guardados continuam. Para voltar: importar ../jogos/lendas e pôr de novo aqui.
+// Dois jogos de história: o Ascensão (online, com outras pessoas) e o Lendas (sozinho).
 export const JOGOS = [
   { k: 'ascensao', nome: 'Realyz Ascensão', d3: null, online: true, txt: 'Crie seu herói, suba do nível 0 em masmorras e na Torre e jogue junto com outras pessoas. Dragão, equipe, troca e mercado.', img: require('../../assets/jogos/ascensao.jpg') },
+  { k: 'lendas', nome: 'Realyz Lendas', d3: LENDAS, masmorra: true, txt: 'Crie seu herói no nível 0, vença as masmorras da Torre, junte itens e enfrente o dragão em 3D.', img: require('../../assets/jogos/lendas.jpg') },
   { k: 'guardiao', nome: 'Realyz Guardião', d3: GUARDIAO, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
   { k: 'corrida', nome: 'Realyz Corrida', d3: CORRIDA, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
