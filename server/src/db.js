@@ -2758,6 +2758,9 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS rpg_itens_dono ON rpg_itens(dono, a_venda);
   CREATE INDEX IF NOT EXISTS rpg_itens_venda ON rpg_itens(a_venda, criado DESC);`,
+
+  // Campeões contratados (com ouro do jogo) para a próxima aventura: [{ classe, nv }].
+  `ALTER TABLE rpg_personagens ADD COLUMN campeoes TEXT NOT NULL DEFAULT '[]';`,
 ];
 
 export function openDb(file) {

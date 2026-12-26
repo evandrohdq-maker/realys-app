@@ -36,6 +36,17 @@ export const CLASSES = {
       { id: 'nova', nome: 'Nova Sombria', txt: 'Uma onda de sombra em volta de você.', nv: 6, cd: 12, mp: 28 },
     ] },
 };
+// Campeões: heróis do jogo que aceitam ouro para lutar junto numa aventura. Quem não tem equipe monta a sua.
+export const CAMPEOES = {
+  guerreiro: { nome: 'Sir Aldren', papel: 'Cavaleiro de escudo', txt: 'Fica na frente, chama os inimigos para ele e defende você.', visual: { pele: 1, cabelo: 3, corte: 1, pano: 1, metal: 1, olho: 1 }, hp: 190, dano: 9, vel: 6, alc: 2.4, cd: 0.9, r: 0.5, esp: 7 },
+  arqueiro: { nome: 'Nael', papel: 'Arqueiro da mata', txt: 'Atira rápido e de longe. A flecha de gelo atravessa e deixa os inimigos lentos.', visual: { pele: 2, cabelo: 5, corte: 0, pano: 3, metal: 0, olho: 3 }, hp: 95, dano: 9, vel: 6.2, alc: 10.5, cd: 0.8, r: 0.45, proj: 22, esp: 6 },
+  mago: { nome: 'Isolda', papel: 'Maga do fogo', txt: 'Bolas de fogo que acertam vários inimigos juntos.', visual: { pele: 0, cabelo: 6, corte: 0, pano: 2, metal: 2, olho: 2 }, hp: 90, dano: 11, vel: 5.8, alc: 10, cd: 1, r: 0.45, proj: 16, esp: 5.5 },
+  druida: { nome: 'Tomé', papel: 'Curandeiro', txt: 'Recupera a vida de quem está perto quando alguém se machuca.', visual: { pele: 3, cabelo: 2, corte: 2, pano: 3, metal: 3, olho: 3 }, hp: 110, dano: 7, vel: 5.8, alc: 9.5, cd: 1, r: 0.45, proj: 15, esp: 7 },
+  necromante: { nome: 'Morwen', papel: 'Dama das sombras', txt: 'Solta uma onda escura que fere todos em volta dela.', visual: { pele: 0, cabelo: 0, corte: 0, pano: 5, metal: 4, olho: 4 }, hp: 110, dano: 9, vel: 5.8, alc: 8, cd: 0.95, r: 0.45, proj: 15, esp: 6 },
+};
+// O contrato custa conforme o nível do campeão. Dá para chamar alguém até 3 níveis acima do seu.
+export const precoCampeao = (nv) => Math.round((40 + nv * 25 + nv * nv * 1.5) / 5) * 5;
+export const nivelMaxCampeao = (nv) => nv + 3;
 export const servosMax = (nv) => Math.min(4, 1 + Math.floor(nv / 5));
 
 // esp = inimigo especial (o Necromante pode levantar). proj = ataca de longe.
@@ -107,7 +118,7 @@ const rect = (x, z, w, h, s) => ({ x0: x - w, x1: x + w, z0: z - h, z1: z + h, s
 export function mapaCidade() {
   return { tipo: 'cidade', rects: [rect(0, 0, 24, 20, 0)], entrada: { x: 0, z: 8 },
     pil: [{ x: 0, z: 0, r: 3.1 }, { x: -13.5, z: -6.5, r: 1.6 }, { x: -13.5, z: 6, r: 1.6 }, { x: 13.5, z: 6, r: 1.6 }, { x: -20, z: 16, r: 2 }, { x: 20, z: 16, r: 2 }],
-    npcs: [{ id: 'ferreiro', nome: 'Bruno, o ferreiro', x: -11, z: -5 }, { id: 'pocoes', nome: 'Lia, das poções', x: -11, z: 6 }, { id: 'mercado', nome: 'Mercado dos jogadores', x: 11, z: 6 }, { id: 'missoes', nome: 'Anciã Mirela', x: 11, z: -5 }],
+    npcs: [{ id: 'ferreiro', nome: 'Bruno, o ferreiro', x: -11, z: -5 }, { id: 'pocoes', nome: 'Lia, das poções', x: -11, z: 6 }, { id: 'mercado', nome: 'Mercado dos jogadores', x: 11, z: 6 }, { id: 'missoes', nome: 'Anciã Mirela', x: 11, z: -5 }, { id: 'campeoes', nome: 'Dario, dos campeões', x: 6.5, z: 11.5 }],
     portais: [{ id: 'masmorra', nome: 'Portal das masmorras', x: -5, z: -16.5 }, { id: 'torre', nome: 'Torre', x: 6, z: -16.5 }] };
 }
 export function mapaMasmorra(semente, n) {

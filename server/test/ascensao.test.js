@@ -12,7 +12,7 @@ import { loadConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 import { TERMO_ADESAO_VERSAO } from '../src/termos.js';
 
-import { CLASSES, parteXp, mapaMasmorra, MASMORRAS, xpPara } from '../src/rpg/comum.js';
+import { CLASSES, precoCampeao, parteXp, mapaMasmorra, MASMORRAS, xpPara } from '../src/rpg/comum.js';
 
 let app, base, dir;
 const S = {};
@@ -121,4 +121,22 @@ test('torre e volta do personagem', () => {
   const a = viva('ana'); P.ana.diz({ t: 'equipe', op: 'sai' }); a.c.nivel = 12; app.hub.jogo._.refaz(a, true); P.ana.diz({ t: 'aventura', onde: 'torre', andar: 40 }); assert.equal(a.sala.andar, 1, 'a torre começa no 1');
   for (let k = 0; k < 6 && a.sala.tipo === 'torre'; k++) { zeraLimite(); joga(['ana'], 5000); } assert.ok(a.c.torre >= 3, `andar ${a.c.torre}`); console.log('torre: andar', a.c.torre);
   const nv = a.c.nivel; app.hub.jogo.desliga(S.ana.id, P.ana.con); assert.equal(viva('ana'), undefined); liga('ana'); assert.equal(P.ana.ult('ola').nome, 'Luna'); assert.equal(viva('ana').c.nivel, nv); Date.now = real;
+});
+test('campeões: contrato pelo nível, luta junto, defende e some no fim', () => {
+  Date.now = () => real() + avanco; const _ = app.hub.jogo._; zeraLimite(); const d = liga('davi', 'druida'), v = viva('davi'); assert.equal(v.sala.tipo, 'cidade'); _.ouro(v.uid, -v.c.ouro);
+  d.diz({ t: 'campeao', k: 'guerreiro', nv: 0 }); assert.equal(v.c.campeoes.length, 0, 'sem ouro não contrata'); _.ouro(v.uid, 5000 - v.c.ouro);
+  d.diz({ t: 'campeao', k: 'nada', nv: 0 }); d.diz({ t: 'campeao', k: 'guerreiro', nv: 99 }); assert.equal(v.c.campeoes[0].nv, v.c.nivel + 3, 'no máximo 3 acima'); assert.equal(v.c.ouro, 5000 - precoCampeao(v.c.nivel + 3)); d.diz({ t: 'campeao', k: 'guerreiro', nv: 0 }); assert.equal(v.c.campeoes.length, 1);
+  assert.ok(precoCampeao(10) > precoCampeao(5)); d.diz({ t: 'campeao', k: 'mago', nv: 1 }); d.diz({ t: 'campeao', k: 'druida', nv: 0 }); d.diz({ t: 'campeao', k: 'arqueiro', nv: 0 }); assert.equal(v.c.campeoes.length, 3);
+  zeraLimite(); app.hub.jogo.desliga(S.davi.id, d.con); liga('davi'); const w = viva('davi'); assert.equal(w.c.campeoes.length, 3, 'contrato fica guardado'); P.davi.diz({ t: 'aventura', onde: 'covil' }); const s = w.sala, cs = () => [...s.mon.values()].filter((m) => m.camp); assert.equal(cs().length, 3); assert.equal(P.davi.ult('mapa').ents.length + P.davi.de('ent').length > 3, true);
+  // parado sem fazer nada: os campeões vencem a primeira sala sozinhos e o cavaleiro segura os inimigos
+  s.ab = 1; const r = s.mapa.salas[1]; w.x = r.x; w.z = r.z + r.h - 1.5; for (const m of cs()) { m.x = w.x; m.z = w.z; } let k = 0; for (; k < 1500 && [...s.mon.values()].some((m) => !m.dono && m.hp > 0 && m.sala === 1); k++) { w.inv = 1; _.passo(s, 0.08); } assert.ok(k < 1500, 'limparam a sala'); assert.ok(w.c.xp > 0 || w.c.nivel > 0, 'o dono ganha XP'); console.log('campeões limparam a sala em', (k * 0.08).toFixed(1), 's');
+  const g = cs().find((m) => m.camp === 'guerreiro'); g.hp = 0; g.volta = 1; for (let i = 0; i < 20; i++) _.passo(s, 0.08); assert.ok(g.hp > 0, 'levanta de novo');
+  zeraLimite(); P.davi.diz({ t: 'volta' }); assert.equal(w.c.campeoes.length, 0, 'contrato cumprido'); assert.equal(cs().length, 0); Date.now = real;
+});
+test('andar: o aparelho manda onde está, sem atravessar parede nem correr demais', () => {
+  const _ = app.hub.jogo._, w = viva('davi'), p = P.davi, s = w.sala; _.passo(s, 0.08); const n = w.pulo; w.x = 0; w.z = 8; w.folego = 14;
+  p.diz({ t: 'mv', x: 1, z: 0, px: 0.4, pz: 8, n }); assert.ok(Math.abs(w.x - 0.4) < 0.01); for (let i = 0; i < 12; i++) _.passo(s, 0.08); assert.ok(Math.abs(w.x - 0.4) < 0.01, 'internet parada: o servidor não anda sozinho');
+  p.diz({ t: 'mv', x: 1, z: 0, px: 5.4, pz: 8, n }); assert.ok(Math.abs(w.x - 5.4) < 0.01, 'voltou: aceita onde o herói está'); assert.equal(w.pulo, n);
+  p.diz({ t: 'mv', x: 1, z: 0, px: 900, pz: 8, n }); assert.ok(w.x < 24 && w.pulo === n + 1, 'longe demais volta'); const x = w.x; p.diz({ t: 'mv', x: 1, z: 0, px: 0, pz: 8, n }); assert.equal(w.x, x, 'recado velho não vale');
+  p.diz({ t: 'mv', x: 0, z: 0, px: 'a', pz: null, n: w.pulo }); w.livre = false; p.diz({ t: 'mv', x: -1, z: 0 }); _.passo(s, 0.08); assert.ok(w.x < x, 'página antiga continua andando');
 });
