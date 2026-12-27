@@ -6,6 +6,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { moderateText } from './moderacaoTexto.js';
 import { filtroJogo } from './amigosJogo.js';
+import { makeTroca } from './lendasTroca.js';
 
 export const EQUIPE_MAX = 4;
 const RACAS = new Set(['humano', 'elfo', 'anao', 'orc', 'pequenino', 'sombrio']);
@@ -47,6 +48,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   const ficha = (j) => ({ id: j.id, ...j.p, ...(j.ausente ? { aus: 1 } : {}), ...(j.sala ? { sv: 1 } : {}) });
   const manda = (j, m) => j.envia(JSON.stringify(m));
   const doGrupo = (g, m, menos) => g.membros.forEach((id) => id !== menos && gente.has(id) && manda(gente.get(id), m));
+  const troca = makeTroca({ agora, gente, grupos, manda }); // passar itens, largar no chão e mesa de troca
   const contaGrupo = (g) => doGrupo(g, { t: 'grupo', g: { id: g.id, lider: g.lider, anf: g.anf, chave: g.chave, fase: g.fase || 0, sem: g.sem || 0, dentro: [...g.dentro], membros: g.membros.map((id) => ficha(gente.get(id))) } });
   const novoMapa = () => {
     const n = new Map();
@@ -87,12 +89,14 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     j.dentro = false;
     if (!g || !g.dentro.delete(j.id)) return;
     if (g.anf === j.id) g.anf = [...g.dentro][0] || 0; // o próximo passa a cuidar dos inimigos
+    if (!g.dentro.size) troca.devolve(g, (q) => q.l === 'm'); // a equipe saiu: o que ficou no chão volta para quem largou
   }
   function saiDoGrupo(j) {
     const g = grupos.get(j.grupo);
     calaVoz(j);
     saiDaMasmorra(j);
     j.grupo = 0;
+    troca.mexeu(j);
     if (!g) return;
     g.membros = g.membros.filter((id) => id !== j.id);
     manda(j, { t: 'grupo', g: null });
@@ -105,6 +109,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
         o.dentro = false;
         manda(o, { t: 'grupo', g: null });
       });
+      troca.devolve(g);
       grupos.delete(g.id);
       return;
     }
@@ -125,11 +130,13 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     saiDaMasmorra(j);
     j.campo = null;
     j.sala = false;
+    troca.mexeu(j);
     contaGrupo(grupos.get(j.grupo));
     contaCampo(grupos.get(j.grupo));
   }
   function limpa() {
     const t = agora();
+    troca.limpa();
     for (const j of [...gente.values()]) if (j.ausente && j.ausente < t) j.sair();
     for (const g of [...grupos.values()]) if (g.membros.length < 2 && t > g.espera) g.membros.forEach((id) => gente.has(id) && saiDoGrupo(gente.get(id)));
   }
@@ -154,6 +161,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   }
 
   const acoes = {
+    ...troca.acoes,
     // Saiu do jogo, mas continua na sala de voz da equipe (public/voz.html): guarda o lugar na equipe e não aparece no mapa.
     sala(j, m) {
       if (j.pronto) return;
@@ -179,6 +187,8 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       retoma(j, m.gr);
       gente.forEach((o) => o.conhece.delete(j.id)); // mudou de roupa ou de nível: manda a ficha nova
       if (grupos.has(j.grupo)) contaGrupo(grupos.get(j.grupo));
+      troca.suprimentos(j);
+      troca.chegou(j);
     },
     p(j, m) {
       const v = Array.isArray(m.v) ? m.v : [];
@@ -291,6 +301,8 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       j.mapa = o.mapa;
       contaGrupo(g);
       contaCampo(g);
+      troca.suprimentos(j);
+      troca.mostra(j);
     },
     // Entrar ou sair da conversa por voz da equipe. Quem chega (novo) liga para quem já está.
     voz(j, m) {
@@ -335,12 +347,15 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       j.campo = null;
       g.dentro.add(j.id);
       if (!g.anf) g.anf = j.id;
+      troca.mexeu(j);
       contaGrupo(g);
       contaCampo(g);
+      troca.mostra(j);
     },
     fora(j) {
       const g = grupos.get(j.grupo);
       saiDaMasmorra(j);
+      troca.mexeu(j);
       if (g) contaGrupo(g);
     },
     // O anfitrião minimizou o jogo: outro da equipe assume os inimigos.
@@ -362,7 +377,9 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       j.campo = i;
       j.longe = i === null; // entrou sozinho numa cripta: some do mapa (cada equipe e cada pessoa tem a própria cópia da cripta)
       j.campoN = ++seqCampo;
+      troca.mexeu(j);
       contaCampo(grupos.get(j.grupo));
+      troca.mostra(j);
     },
     // No mapa aberto: repassa para quem é da equipe e está na mesma ilha.
     dc(j, m) {
@@ -415,7 +432,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     };
     gente.set(j.id, j);
     porConta.set(conta, j);
-    manda(j, { t: 'voce', id: j.id });
+    manda(j, { t: 'voce', id: j.id, tr: 1 }); // tr: este servidor sabe passar itens entre amigos
     mandaHerois(j);
     return {
       saiu() {

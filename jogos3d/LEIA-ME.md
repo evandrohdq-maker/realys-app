@@ -67,3 +67,9 @@
 ## Lendas: colares e botões da mochila (27/12/2026)
 - Colares (`COLARES` em `classes.js`): 7 características, 13% dos itens que caem, servem para qualquer profissão e têm lugar próprio (`eq.colar`), separado do Amuleto da Guarda.
 - Mochila: "Equipar melhores" (`melhores9`) e "Vender tudo" (`soltos9`, só na cidade, confirma no segundo toque). Vender tudo NUNCA vende o que está equipado, nem comida, poções, runas ou o depósito.
+
+## Lendas: passar, largar e trocar na equipe (27/12/2026)
+- Regras: `server/src/lendasTroca.js` (quem está junto, chão da equipe, mesa de troca, entregas). Jogo: `src/troca.js`; telas `PAG.passa`, `PAG.divide` e `PAG.troca` e botões em `ligaT9` (`lendas.js`).
+- Nada some nem dobra: o que sai fica em `S.env9` até o servidor responder `foi` ou `nao`; quem recebe guarda o número da entrega em `S.rec9` e responde `peguei`.
+- Passar sozinho: `S.dv9` (`dvDe`, `pacote` em `troca.js`). Suprimentos de cada um chegam no recado `su`.
+- Item com campo ou atributo novo em `classes.js`: ponha também em `CAMPOS`/`ATR` de `lendasTroca.js` (o teste acusa).
