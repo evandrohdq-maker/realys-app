@@ -53,6 +53,27 @@ test('ao conectar, os heróis da conta chegam direto no jogo, só os da própria
   assert.equal(h().length, 2);
 });
 
+test('voz da equipe: só quem é da equipe e está na conversa troca recados de ligação', () => {
+  const { nova } = mesa();
+  const [a, b, c] = ['Ana', 'Beto', 'Caio'].map((n, i) => nova('u' + i, n));
+  a.diz({ t: 'voz', on: true });
+  assert.deepEqual(a.ult('voz').l, [], 'sem equipe não tem conversa');
+  junta(a, b);
+  a.diz({ t: 'voz', on: true });
+  a.diz({ t: 'vz', pa: b.id, d: { s: 1 } });
+  assert.ok(!b.ult('vz'), 'quem não entrou na conversa não recebe');
+  b.diz({ t: 'voz', on: true });
+  assert.deepEqual([b.ult('voz').novo, b.ult('voz').l], [true, [a.id, b.id]]);
+  assert.ok(!a.ult('voz').ice || a.ult('voz').l.length === 2);
+  b.diz({ t: 'vz', pa: a.id, d: { s: 'oi' } });
+  assert.deepEqual(a.ult('vz'), { t: 'vz', de: b.id, d: { s: 'oi' } });
+  c.diz({ t: 'vz', pa: a.id, d: { s: 'x' } });
+  assert.equal(a.ult('vz').de, b.id, 'de fora não entra');
+  junta(a, c);
+  b.diz({ t: 'sai' });
+  assert.deepEqual(a.ult('voz').l, [a.id], 'saiu da equipe, saiu da conversa');
+});
+
 test('nome ofensivo ou com link vira Aventureiro e a ficha é conferida', () => {
   const { v, nova } = mesa();
   const a = nova('u1', 'Ana');

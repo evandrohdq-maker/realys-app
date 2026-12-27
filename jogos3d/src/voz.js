@@ -1,0 +1,64 @@
+// Voz da equipe e live, de dentro do próprio jogo.
+// Voz: vai direto de um aparelho para o outro. O servidor só diz quem está na conversa e passa os recados
+//   de ligação pela conexão ao vivo ({ t: 'voz' } e { t: 'vz' }), só entre pessoas da mesma equipe.
+// Live: sai só a imagem e o som do jogo (nunca a tela do celular) e, se a pessoa quiser, o microfone dela.
+//   A voz dos amigos não entra na live. Quem abre e encerra a live na conta é o Realyz (Jogos.js).
+import { avisa } from './motor.js'; import { saidaSom, contextoSom } from './som.js'; import { manda, N } from './rede.js';
+const micro = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+export const podeVoz = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const semMic = (e) => new Error(e && /NotFound/.test(e.name) ? 'Não encontrei um microfone neste aparelho.' : 'O microfone não foi liberado. Permita o microfone para o Realyz e tente de novo.');
+// ───── voz ─────
+export const V = { on: false, mudo: false, gente: new Set, falando: new Set, mudou: () => {} };
+let mic = null, ice = [], pcs = new Map, medidor = 0;
+const escuta = (st) => { const ac = contextoSom(); if (!ac) return null; try { const a = ac.createAnalyser(); a.fftSize = 2048; ac.createMediaStreamSource(st).connect(a); const b = new Uint8Array(2048); let ate = 0; return () => { a.getByteTimeDomainData(b); let m = 0; for (const x of b) m = Math.max(m, Math.abs(x - 128)); if (m > 9) ate = performance.now() + 450; return performance.now() < ate; }; } catch (e) { return null; } };
+function medir() { let mu = false; const v = (id, on) => { if (V.falando.has(id) !== on) { on ? V.falando.add(id) : V.falando.delete(id); mu = true; } }; if (mic) v(N.eu, !V.mudo && !!(mic.ouve && mic.ouve())); for (const [id, p] of pcs) v(id, !!(p.ouve && p.ouve())); if (mu) V.mudou(); }
+function fechaPc(id) { const p = pcs.get(id); if (!p) return; pcs.delete(id); V.falando.delete(id); try { p.pc.close(); } catch (e) {} if (p.som) { p.som.srcObject = null; p.som.remove(); } }
+function novoPc(id) {
+  fechaPc(id); const pc = new RTCPeerConnection({ iceServers: ice }), p = { pc, fila: [], pronto: false }; pcs.set(id, p); mic.getTracks().forEach((t) => pc.addTrack(t, mic));
+  pc.onicecandidate = (e) => { if (e.candidate) manda({ t: 'vz', pa: id, d: { c: e.candidate.toJSON() } }); };
+  pc.ontrack = (e) => { const st = e.streams[0] || new MediaStream([e.track]); if (!p.som) { p.som = document.createElement('audio'); p.som.autoplay = true; p.som.setAttribute('playsinline', ''); document.body.append(p.som); } p.som.srcObject = st; p.som.play().catch(() => {}); p.ouve = escuta(st); };
+  pc.onconnectionstatechange = () => { p.ok = pc.connectionState === 'connected'; if (pc.connectionState === 'failed' && pcs.get(id) === p) { if (N.eu > id) liga1(id); } V.mudou(); };
+  return p;
+}
+async function liga1(id) { const p = novoPc(id); try { const o = await p.pc.createOffer(); await p.pc.setLocalDescription(o); manda({ t: 'vz', pa: id, d: { s: { type: o.type, sdp: o.sdp } } }); } catch (e) { fechaPc(id); } }
+export async function entraVoz() { if (V.on || V.indo) return; if (!podeVoz()) throw new Error('Este aparelho não tem conversa por voz.'); V.indo = true; try { mic = await micro(); } catch (e) { throw semMic(e); } finally { V.indo = false; } if (!N.g) { mic.getTracks().forEach((t) => t.stop()); mic = null; throw new Error('Monte uma equipe para conversar por voz.'); } mic.ouve = escuta(mic); V.on = N.naVoz = true; V.mudo = false; manda({ t: 'voz', on: true }); medidor = setInterval(medir, 180); V.mudou(); }
+export function saiVoz(calado) { if (!V.on) return; V.on = N.naVoz = false; if (!calado) manda({ t: 'voz', on: false }); clearInterval(medidor); [...pcs.keys()].forEach(fechaPc); if (mic) mic.getTracks().forEach((t) => t.stop()); mic = null; V.gente.clear(); V.falando.clear(); V.mudou(); }
+export function mudaMic() { V.mudo = !V.mudo; if (mic) mic.getAudioTracks().forEach((t) => { t.enabled = !V.mudo; }); V.mudou(); }
+// a conexão com o servidor voltou: entra de novo na conversa
+export function refazVoz() { if (!V.on) return; [...pcs.keys()].forEach(fechaPc); manda({ t: 'voz', on: true }); }
+export async function recadoVoz(m) {
+  if (m.t === 'voz') { V.gente = new Set(m.l); if (m.ice) ice = m.ice; for (const id of [...pcs.keys()]) if (!V.gente.has(id)) fechaPc(id); if (m.novo && V.on) for (const id of m.l) if (id !== N.eu) liga1(id); V.mudou(); return; }
+  if (!V.on || !mic) return; const d = m.d || {};
+  try {
+    if (d.s) { let p = pcs.get(m.de); if (d.s.type === 'offer') p = novoPc(m.de); if (!p) return; await p.pc.setRemoteDescription(d.s); p.pronto = true; for (const c of p.fila.splice(0)) p.pc.addIceCandidate(c).catch(() => {}); if (d.s.type === 'offer') { const a = await p.pc.createAnswer(); await p.pc.setLocalDescription(a); manda({ t: 'vz', pa: m.de, d: { s: { type: a.type, sdp: a.sdp } } }); } }
+    else if (d.c) { const p = pcs.get(m.de); if (!p) return; p.pronto ? p.pc.addIceCandidate(d.c).catch(() => {}) : p.fila.push(d.c); }
+  } catch (e) { console.error('voz', e); }
+}
+// ───── live ─────
+export const L = { on: false, indo: false, vendo: 0, com: [], mic: false, mudou: () => {}, erro: () => {} };
+let lp = null, limite = 0;
+export const podeLive = () => podeVoz() && !!HTMLCanvasElement.prototype.captureStream;
+export async function abreLive(titulo, comMic) {
+  if (L.on || L.indo) return; if (!podeLive()) throw new Error('Este aparelho não consegue transmitir o jogo.');
+  L.indo = true; L.mudou(); let m = null; if (comMic) try { m = await micro(); } catch (e) { L.indo = false; L.mudou(); throw semMic(e); }
+  lp = { mic: m }; L.mic = !!m; limite = setTimeout(() => { if (L.indo) falha('O Realyz não respondeu. Atualize o aplicativo e tente de novo.'); }, 20000); avisa('live-abre:' + JSON.stringify({ titulo }));
+}
+function falha(txt) { const era = L.on || L.indo; larga(); if (era) { avisa('live-fim'); L.erro(txt); } }
+function larga() { clearTimeout(limite); const p = lp; lp = null; L.on = L.indo = false; L.vendo = 0; L.com = []; if (p) { if (p.recurso) fetch(p.recurso, { method: 'DELETE', headers: { Authorization: 'Bearer ' + p.token } }).catch(() => {}); try { p.pc && p.pc.close(); } catch (e) {} (p.trilhas || []).forEach((t) => t.stop()); if (p.mic) p.mic.getTracks().forEach((t) => t.stop()); try { p.nos && p.nos.forEach(([a, b]) => a.disconnect(b)); } catch (e) {} } L.mudou(); }
+export function fechaLive() { if (!L.on && !L.indo) return; larga(); avisa('live-fim'); }
+export function micLive() { if (!lp || !lp.mic) return; L.mic = !L.mic; lp.mic.getAudioTracks().forEach((t) => { t.enabled = L.mic; }); L.mudou(); }
+// o Realyz abriu a live na conta e mandou o endereço para enviar
+async function transmite(r, tela) {
+  if (!lp || !L.indo) return avisa('live-fim'); const p = lp;
+  try {
+    const v = tela.captureStream(30).getVideoTracks()[0], ac = contextoSom(true), trilhas = [v], nos = [];
+    if (ac) { const d = ac.createMediaStreamDestination(), s = saidaSom(); if (s) { s.connect(d); nos.push([s, d]); } if (p.mic) { const x = ac.createMediaStreamSource(p.mic); x.connect(d); nos.push([x, d]); } trilhas.push(d.stream.getAudioTracks()[0]); } else if (p.mic) trilhas.push(p.mic.getAudioTracks()[0]);
+    Object.assign(p, { trilhas, nos, token: r.token }); const pc = p.pc = new RTCPeerConnection({ iceServers: r.iceServers || [] }), st = new MediaStream(trilhas); v.contentHint = 'motion';
+    for (const t of trilhas) { const s = pc.addTrack(t, st); if (t === v) { const q = s.getParameters(); if (!q.encodings || !q.encodings.length) q.encodings = [{}]; q.encodings[0].maxBitrate = 2500000; q.encodings[0].maxFramerate = 30; q.encodings[0].scaleResolutionDownBy = Math.max(1, Math.max(tela.width, tela.height) / 1280); await s.setParameters(q).catch(() => {}); } }
+    pc.onconnectionstatechange = () => { if (lp === p && pc.connectionState === 'failed') falha('A transmissão caiu. Confira a internet e abra a live de novo.'); };
+    await pc.setLocalDescription(await pc.createOffer()); await new Promise((ok) => { if (pc.iceGatheringState === 'complete') return ok(); setTimeout(ok, 2500); pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && ok()); });
+    const ab = new AbortController, tm = setTimeout(() => ab.abort(), 15000), rs = await fetch(`${r.whip}?token=${encodeURIComponent(r.token)}`, { method: 'POST', signal: ab.signal, headers: { 'Content-Type': 'application/sdp', Authorization: 'Bearer ' + r.token }, body: pc.localDescription.sdp }); clearTimeout(tm);
+    if (!rs.ok) throw new Error('video'); const lo = rs.headers.get('location'); if (lo) p.recurso = new URL(lo, r.whip).toString(); await pc.setRemoteDescription({ type: 'answer', sdp: await rs.text() }); if (lp !== p) return; clearTimeout(limite); L.indo = false; L.on = true; L.mudou();
+  } catch (e) { console.error('live', e); if (lp === p) falha('Não consegui enviar a imagem da live. Tente de novo.'); }
+}
+export function recadoLive(m, tela) { if (m.whip) return void transmite(m, tela); if (m.erro) return falha(m.erro); if (m.fim) { if (L.on || L.indo) { larga(); L.erro('Sua live terminou.'); } return; } if (m.vendo != null) { L.vendo = m.vendo; if (m.com && m.com.length) L.com = [...L.com, ...m.com.map((c) => ({ ...c, em: performance.now() }))].slice(-4); L.mudou(); } }

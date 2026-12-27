@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive';
 import { colors } from '../theme';
+import { openRealLive, endRealLive } from './LiveVideo';
 import { api, apiOuFila, mediaUrl, serverOn, API_URL } from '../api';
 import Brilho from './Brilho';
 
@@ -223,6 +224,51 @@ function JogoAberto({ jogo, onClose }) {
       })
       .finally(() => (l.pedindo = false));
   };
+  // Live de dentro do jogo: a página envia só a imagem do jogo; aqui a live é aberta na conta da pessoa, com
+  // o sinal de vida e os comentários repassados para aparecerem por cima do jogo.
+  const live = useRef(null);
+  const paraLive = (x) => paraJogo('rzlive:' + JSON.stringify(x));
+  const fechaLive = () => {
+    const l = live.current;
+    live.current = null;
+    if (!l) return;
+    clearInterval(l.t);
+    if (l.id) endRealLive(l.id);
+  };
+  const abreLive = async (titulo) => {
+    fechaLive();
+    const l = (live.current = { id: null, t: null, desde: 0, n: 0 });
+    try {
+      const { id } = await openRealLive({ title: String(titulo || jogo.nome).slice(0, 100), cat: 'gamers', hostType: 'usuario', source: 'tela', segmento: jogo.nome });
+      if (!id) throw new Error('As transmissões estão desligadas agora. Tente mais tarde.');
+      if (live.current !== l) return void endRealLive(id);
+      l.id = id;
+      const s = await api('POST', `/lives/${id}/stream`);
+      if (live.current !== l) return;
+      paraLive({ whip: s.whip, token: s.token, iceServers: s.iceServers });
+      l.t = setInterval(async () => {
+        try {
+          if (l.n++ % 5 === 0) api('POST', `/lives/${id}/ping`).catch(() => {});
+          const f = await api('GET', `/lives/${id}/feed?since=${l.desde}`, undefined, {});
+          if (live.current !== l) return;
+          if (f.status && f.status !== 'ao_vivo') return fechaLive(), paraLive({ fim: true });
+          l.desde = f.seq || l.desde;
+          const com = (f.items || []).filter((i) => i.kind === 'comment' || i.kind === 'gift').map((i) => ({ who: String(i.who || ''), what: i.kind === 'gift' ? 'enviou um presente' : String(i.text || '') }));
+          paraLive({ vendo: Math.max(0, f.viewers || 0), com: com.slice(-4) });
+        } catch (e) {}
+      }, 4000);
+    } catch (e) {
+      if (live.current === l) fechaLive();
+      paraLive({ erro: (e && e.message) || 'Não deu para abrir a live agora.' });
+    }
+  };
+  useEffect(() => {
+    if (Platform.OS === 'web') window.addEventListener('pagehide', fechaLive);
+    return () => {
+      if (Platform.OS === 'web') window.removeEventListener('pagehide', fechaLive);
+      fechaLive();
+    };
+  }, []);
   // Jogar com outras pessoas: a página recebe só um bilhete que vale uma vez, nunca o acesso da conta.
   const entraRede = () => api('POST', '/jogos/lendas/entrar', {}).then((r) => paraJogo('rzrede:' + JSON.stringify({ url: `${API_URL.replace(/^http/, 'ws')}${r.caminho}?bilhete=${encodeURIComponent(r.bilhete)}` }))).catch(() => {});
   const recebe = (m) => {
@@ -243,6 +289,13 @@ function JogoAberto({ jogo, onClose }) {
     }
     if (jogo.k === 'lendas' && m === 'rzjogo:lendas-pede') return void pedeLenda();
     if (jogo.k === 'lendas' && m === 'rzjogo:lendas-rede') return void entraRede();
+    if (jogo.k === 'lendas' && String(m).startsWith('rzjogo:live-abre:')) {
+      try {
+        abreLive(JSON.parse(String(m).slice(17)).titulo);
+      } catch (e) {}
+      return;
+    }
+    if (jogo.k === 'lendas' && m === 'rzjogo:live-fim') return void fechaLive();
     const p = String(m || '').split(':');
     if (p[0] !== 'rzjogo') return;
     if (p[1] === 'pronto') setAbrindo(false);
@@ -262,7 +315,7 @@ function JogoAberto({ jogo, onClose }) {
     <View style={[styles.tela, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {Platform.OS !== 'web' ? <StatusBar hidden /> : null}
       {Platform.OS === 'web' ? (
-        React.createElement('iframe', { ref: frame, src: enderecoDe(jogo), title: jogo.nome, allow: 'autoplay; fullscreen', allowFullScreen: true, style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
+        React.createElement('iframe', { ref: frame, src: enderecoDe(jogo), title: jogo.nome, allow: 'autoplay; fullscreen; microphone', allowFullScreen: true, style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
       ) : WebView ? (
         <WebView
           ref={web}

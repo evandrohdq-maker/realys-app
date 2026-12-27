@@ -15,6 +15,7 @@ import { verifyToken, hashPassword } from './auth.js';
 import { makeWallet } from './wallet.js';
 import { Hub } from './ws.js';
 import { makeLendasVivo } from './lendasVivo.js';
+import { iceDe } from './ice.js';
 import { makeRpg } from './rpg/jogo.js';
 import { makeAmigosJogo } from './amigosJogo.js';
 import { newId, now } from './http.js';
@@ -130,6 +131,7 @@ export function createApp(cfg) {
   const hub = new Hub();
   const amigosJogo = makeAmigosJogo({ db, hub });
   hub.lendas = makeLendasVivo({
+    ice: (id) => iceDe(cfg, id),
     herois: (id) => {
       const l = db.prepare('SELECT dados FROM jogos_lendas WHERE user_id = ?').get(id), u = db.prepare('SELECT username FROM users WHERE id = ?').get(id);
       return { dono: id, conta: (u && u.username) || '', dados: l ? JSON.parse(l.dados) : null };

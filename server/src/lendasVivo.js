@@ -21,7 +21,7 @@ export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, meta
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
 
-export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null } = {}) {
+export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null, ice = null } = {}) {
   const bilhetes = new Map();
   const gente = new Map(); // id curto -> jogador
   const porConta = new Map(); // conta -> jogador (uma conexão por conta)
@@ -52,6 +52,14 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     gente.forEach((j) => n.set(j.mapa, (n.get(j.mapa) || 0) + 1));
     for (let i = 1; ; i++) if ((n.get(i) || 0) < POR_MAPA) return i;
   };
+  // Conversa por voz da equipe: aqui só fica quem está nela; a voz vai direto entre os aparelhos.
+  const naVoz = (g) => g.membros.filter((id) => gente.has(id) && gente.get(id).voz);
+  function calaVoz(j) {
+    if (!j.voz) return;
+    j.voz = false;
+    const g = grupos.get(j.grupo);
+    if (g) doGrupo(g, { t: 'voz', l: naVoz(g) });
+  }
   function saiDaMasmorra(j) {
     const g = grupos.get(j.grupo);
     j.dentro = false;
@@ -60,6 +68,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   }
   function saiDoGrupo(j) {
     const g = grupos.get(j.grupo);
+    calaVoz(j);
     saiDaMasmorra(j);
     j.grupo = 0;
     if (!g) return;
@@ -70,6 +79,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
         const o = gente.get(id);
         if (!o) return;
         o.grupo = 0;
+        o.voz = false;
         o.dentro = false;
         manda(o, { t: 'grupo', g: null });
       });
@@ -88,6 +98,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     j.envia = () => {};
     j.fecha = () => {};
     j.ausente = agora() + GUARDA;
+    calaVoz(j);
     saiDaMasmorra(j);
     contaGrupo(grupos.get(j.grupo));
   }
@@ -235,6 +246,25 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       j.grupo = g.id;
       j.mapa = o.mapa;
       contaGrupo(g);
+    },
+    // Entrar ou sair da conversa por voz da equipe. Quem chega (novo) liga para quem já está.
+    voz(j, m) {
+      const g = grupos.get(j.grupo);
+      if (!g) return manda(j, { t: 'voz', l: [] });
+      if (m.on !== true) {
+        calaVoz(j);
+        return;
+      }
+      j.voz = true;
+      const l = naVoz(g);
+      doGrupo(g, { t: 'voz', l }, j.id);
+      manda(j, { t: 'voz', l, novo: true, ice: ice ? ice(j.conta) : [] });
+    },
+    // Recado de ligação entre duas pessoas da mesma equipe que estão na conversa.
+    vz(j, m) {
+      const o = gente.get(m.pa);
+      if (!j.voz || !j.grupo || !o || o === j || !o.voz || o.grupo !== j.grupo || !m.d || typeof m.d !== 'object') return;
+      manda(o, { t: 'vz', de: j.id, d: m.d });
     },
     sai: (j) => saiDoGrupo(j),
     tira(j, m) {
