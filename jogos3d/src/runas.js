@@ -34,13 +34,15 @@ export const forcaRuna = (S, k) => (RUNAS[k].f || 0) * (.5 + habNv(S, 'magia') *
 const SACO = { guerreiro: 160, paladino: 130, elfo: 110, ladrao: 110, assassino: 110, druida: 100, necro: 100, mago: 100 };
 export const ocupa = (k) => Math.round(COMIDAS[k][3] * 10), sacolaMax = (S) => SACO[S.classe] + Math.floor((S.atr.forca || 0) / 5), sacola = (S) => Object.entries(S.com || {}).reduce((a, [k, n]) => a + (COMIDAS[k] ? ocupa(k) * n : 0), 0), cabeCom = (S, k, n = 1) => sacola(S) + ocupa(k) * n <= sacolaMax(S);
 // ───── RTC: o jogador programa e o herói cura e ataca sozinho (ele não anda sozinho) ─────
-export const rtcNovo = () => ({ on: false, vida: [[60, 'auto'], [30, 'auto']], mana: [[40, 'auto']], ataque: [[1, 'm0'], [3, 'm1']], bate: true, come: true, eq: { on: true, p: 70, fora: [] } });
+export const rtcNovo = () => ({ on: false, vida: [[60, 'auto'], [30, 'auto']], mana: [[40, 'auto']], ataque: [[3, 'm1'], [1, 'm0']], ord: true, bate: true, come: true, eq: { on: true, p: 70, fora: [] } });
 const pct = (v, d) => Number.isFinite(+v) ? Math.max(5, Math.min(95, Math.round(+v))) : d;
 // arruma o que veio guardado: nada estranho passa daqui
-export function rtcDe(S) { const r = S.rtc && typeof S.rtc === 'object' ? S.rtc : rtcNovo(), l = (v, n, f) => (Array.isArray(v) ? v : []).filter(Array.isArray).slice(0, n).map(f); return (S.rtc = { on: !!r.on, vida: l(r.vida, 4, ([p, q]) => [pct(p, 50), String(q)]), mana: l(r.mana, 3, ([p, q]) => [pct(p, 40), String(q)]), ataque: l(r.ataque, 6, ([n, q]) => [Math.max(1, Math.min(12, Math.round(+n) || 1)), String(q)]), bate: r.bate !== false, come: r.come !== false, eq: { on: !r.eq || r.eq.on !== false, p: pct((r.eq || {}).p, 70), fora: Array.isArray((r.eq || {}).fora) ? r.eq.fora.slice(0, 20).map(String) : [] } }); }
+// A ordem da lista é a prioridade. Quem salvou antes disso continua com a ordem que o jogo usava (mais criaturas primeiro).
+const emOrdem = (l, ord) => ord ? l : l.sort((a, b) => b[0] - a[0]);
+export function rtcDe(S) { const r = S.rtc && typeof S.rtc === 'object' ? S.rtc : rtcNovo(), l = (v, n, f) => (Array.isArray(v) ? v : []).filter(Array.isArray).slice(0, n).map(f); return (S.rtc = { on: !!r.on, vida: l(r.vida, 4, ([p, q]) => [pct(p, 50), String(q)]), mana: l(r.mana, 3, ([p, q]) => [pct(p, 40), String(q)]), ataque: emOrdem(l(r.ataque, 8, ([n, q]) => [Math.max(1, Math.min(12, Math.round(+n) || 1)), String(q)]), r.ord), ord: true, bate: r.bate !== false, come: r.come !== false, eq: { on: !r.eq || r.eq.on !== false, p: pct((r.eq || {}).p, 70), fora: Array.isArray((r.eq || {}).fora) ? r.eq.fora.slice(0, 20).map(String) : [] } }); }
 // curar um amigo (Druida e Paladino): parte da vida dele, maior com o nível mágico
 export const CURA_AMIGO = { druida: [.14, .003, .13], paladino: [.1, .003, .1] }, forcaCura = (S) => { const c = CURA_AMIGO[S.classe]; return c ? Math.min(.6, c[0] + habNv(S, 'magia') * c[1]) : 0; };
 /** cura que vale agora: a regra de menor porcentagem entre as que já bateram (a mais urgente) */
 export const regraCura = (l, p) => l.filter(([v]) => p <= v).sort((a, b) => a[0] - b[0]);
 /** ataques que valem com n criaturas em volta: quem pede mais criaturas vem primeiro */
-export const regraAtaque = (l, n) => l.filter(([m]) => n >= m).sort((a, b) => b[0] - a[0]);
+export const regraAtaque = (l, n) => l.filter(([m]) => n >= m);

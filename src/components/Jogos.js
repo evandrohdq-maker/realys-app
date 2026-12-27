@@ -325,7 +325,7 @@ function JogoAberto({ jogo, onClose }) {
     <View style={[styles.tela, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {Platform.OS !== 'web' ? <StatusBar hidden /> : null}
       {Platform.OS === 'web' ? (
-        React.createElement('iframe', { ref: frame, src: enderecoDe(jogo), title: jogo.nome, allow: 'autoplay; fullscreen; microphone', allowFullScreen: true, style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
+        React.createElement('iframe', { ref: frame, src: enderecoDe(jogo).replace('#', `?t=${abriu}#`), title: jogo.nome, allow: 'autoplay; fullscreen; microphone', allowFullScreen: true, style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
       ) : WebView ? (
         <WebView
           ref={web}

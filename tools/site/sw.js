@@ -43,19 +43,20 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Páginas dos jogos (pequenas): pega a mais nova; se a internet demorar ou faltar, abre a guardada.
+  // Páginas dos jogos (pequenas): pega a mais nova; se a internet demorar mais de 10 s ou faltar, abre a guardada.
   // O jogo em si (/jogos/<nome>-<versão>.js) a própria página guarda no aparelho.
   if (JOGO.test(url.pathname)) {
     e.respondWith(
       caches.open(CACHE).then(async (c) => {
         const chave = url.pathname;
-        const rede = fetch(req).then((res) => {
+        // no-store: nunca aproveita a página velha que o navegador guardou por conta própria.
+        const rede = fetch(req.url, { cache: 'no-store' }).then((res) => {
           if (res.ok) c.put(chave, res.clone());
           return res;
         });
         const guardada = await c.match(chave);
         if (!guardada) return rede;
-        return Promise.race([rede, new Promise((ok) => setTimeout(() => ok(guardada), 3000))]).catch(() => guardada);
+        return Promise.race([rede, new Promise((ok) => setTimeout(() => ok(guardada), 10000))]).catch(() => guardada);
       })
     );
     return;
@@ -63,7 +64,7 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-store' })
         .then((res) => {
           if (res.ok) {
             const copia = res.clone();
