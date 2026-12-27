@@ -35,3 +35,4 @@
 - Lendas, peso: `PESOS` e `CAPAC` em `classes.js`. Computador: classe `pc` no `body`, teclas no `keydown` de `lendas.js`. Troll: `mod/r_troll.bin` (`esculpe_racas.py`).
 - Lendas, heróis na conta: `server/src/lendasJunta.js` (servidor e jogo) junta os de todos os aparelhos; `chegouConta` em `lendas.js`.
 - Lendas, mapa: trilhas e fortalezas cercadas em `fazTrilhas` e `FORTES` (`mundo3.js`); nível de cada fortaleza em `nivelForte`, e a mata aberta fica até 1 nível acima do herói (`mundoAnda`); tela do mapa em `pintaMapa`; cartão de ganhos em `cartaoG`.
+- Corrente de Almas (magia 2 do Necromante, Lendas e Ascensão): desenho em `src/elo.js`; regra em `corrente` (`src/lendas.js`) e `elosDe` (`server/src/rpg/jogo.js`). Sem mouse mexendo, as magias vão sozinhas no inimigo mais perto: `comMouse` (Lendas) e `comMouse9` (Ascensão).

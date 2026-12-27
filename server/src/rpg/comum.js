@@ -5,47 +5,47 @@ export const EQUIPE_MAX = 4;
 export const BOLSA_MAX = 40;
 
 export const CLASSES = {
-  guerreiro: { nome: 'Guerreiro', frase: 'Espada na mão, sempre na frente.', hp: 130, hpn: 19, mp: 40, mpn: 4, dano: 11, danon: 2.2, def: 6, alc: 2.5, cd: 0.62, vel: 5.6, arma: 'Espada',
+  guerreiro: { nome: 'Guerreiro', frase: 'Espada na mão, sempre na frente.', hp: 130, hpn: 19, mp: 40, mpn: 4, dano: 11, danon: 2.2, def: 6, alc: 2.5, cd: 0.62, vel: 6.9, arma: 'Espada',
     hab: [
       { id: 'giro', nome: 'Corte Giratório', txt: 'Acerta todos em volta.', nv: 1, cd: 5, mp: 10 },
       { id: 'investida', nome: 'Investida', txt: 'Avança e atordoa quem estiver no caminho.', nv: 3, cd: 8, mp: 12 },
       { id: 'brado', nome: 'Brado do Leão', txt: 'Puxa os inimigos para bater em você, até os que atacam de longe, e protege a equipe.', nv: 6, cd: 16, mp: 18 },
     ] },
-  arqueiro: { nome: 'Elfo Arqueiro', frase: 'Rápido, preciso e de longe.', hp: 96, hpn: 13, mp: 60, mpn: 6, dano: 10, danon: 2.1, def: 2, alc: 13, cd: 0.55, vel: 6.1, arma: 'Arco', proj: 24,
+  arqueiro: { nome: 'Elfo Arqueiro', frase: 'Rápido, preciso e de longe.', hp: 96, hpn: 13, mp: 60, mpn: 6, dano: 10, danon: 2.1, def: 2, alc: 13, cd: 0.55, vel: 7.6, arma: 'Arco', proj: 24,
     hab: [
       { id: 'gelo', nome: 'Flecha de Gelo', txt: 'Atravessa os inimigos e deixa lentos.', nv: 1, cd: 5, mp: 12 },
       { id: 'chuva', nome: 'Chuva de Flechas', txt: 'Flechas caem numa área por 3 segundos.', nv: 3, cd: 10, mp: 18 },
       { id: 'vento', nome: 'Passo do Vento', txt: 'Corre e atira mais rápido por 5 segundos.', nv: 6, cd: 14, mp: 15 },
     ] },
-  mago: { nome: 'Mago', frase: 'Fogo, gelo e céu a favor.', hp: 98, hpn: 12, mp: 95, mpn: 10, dano: 12, danon: 2.5, def: 1, alc: 11, cd: 0.78, vel: 5.4, arma: 'Cajado', proj: 17,
+  mago: { nome: 'Mago', frase: 'Fogo, gelo e céu a favor.', hp: 98, hpn: 12, mp: 95, mpn: 10, dano: 12, danon: 2.5, def: 1, alc: 11, cd: 0.78, vel: 6.7, arma: 'Cajado', proj: 17,
     hab: [
       { id: 'fogo', nome: 'Bola de Fogo', txt: 'Uma grande explosão que queima todos em volta.', nv: 1, cd: 4.5, mp: 14 },
       { id: 'nevasca', nome: 'Nevasca', txt: 'Gelo numa área grande em volta de você: fere sem parar e deixa lento.', nv: 3, cd: 11, mp: 22 },
       { id: 'meteoro', nome: 'Meteoro', txt: 'Uma pedra em chamas cai do céu, fere muito e derruba todos na área.', nv: 6, cd: 13, mp: 34 },
     ] },
-  druida: { nome: 'Druida', frase: 'Cura a equipe e prende o inimigo.', hp: 100, hpn: 15, mp: 90, mpn: 9, dano: 9, danon: 1.9, def: 3, alc: 10, cd: 0.7, vel: 5.5, arma: 'Bastão', proj: 16,
+  druida: { nome: 'Druida', frase: 'Cura a equipe e prende o inimigo.', hp: 100, hpn: 15, mp: 90, mpn: 9, dano: 9, danon: 1.9, def: 3, alc: 10, cd: 0.7, vel: 6.8, arma: 'Bastão', proj: 16,
     hab: [
       { id: 'cura', nome: 'Cura da Floresta', txt: 'Recupera a vida de todos por perto.', nv: 1, cd: 7, mp: 18 },
       { id: 'raizes', nome: 'Raízes', txt: 'Prende os inimigos no chão.', nv: 3, cd: 10, mp: 20 },
       { id: 'espinhos', nome: 'Espinhos Vivos', txt: 'Espinhos giram em volta de você por 6 segundos.', nv: 6, cd: 15, mp: 26 },
     ] },
-  necromante: { nome: 'Necromante', frase: 'Os inimigos especiais lutam por você.', hp: 102, hpn: 13, mp: 95, mpn: 10, dano: 10, danon: 2.2, def: 2, alc: 10, cd: 0.75, vel: 5.4, arma: 'Foice', proj: 15,
+  necromante: { nome: 'Necromante', frase: 'Os inimigos especiais lutam por você.', hp: 102, hpn: 13, mp: 95, mpn: 10, dano: 10, danon: 2.2, def: 2, alc: 10, cd: 0.75, vel: 6.8, arma: 'Foice', proj: 15,
     hab: [
       { id: 'erguer', nome: 'Erguer', txt: 'Levanta um inimigo especial caído para lutar por você.', nv: 1, cd: 3, mp: 20 },
-      { id: 'dreno', nome: 'Dreno de Alma', txt: 'Fere e recupera a sua vida.', nv: 3, cd: 6, mp: 16 },
+      { id: 'dreno', nome: 'Corrente de Almas', txt: 'Prende até 4 inimigos próximos numa corrente e suga a vida deles para você.', nv: 3, cd: 6, mp: 16 },
       { id: 'nova', nome: 'Nova Sombria', txt: 'Uma onda de sombra em volta de você.', nv: 6, cd: 12, mp: 28 },
     ] },
 };
 // Magias que a pessoa mira: l = em linha (até onde vai), p = num ponto do chão (tamanho da área). As outras saem em volta do herói.
-export const MIRA = { investida: ['l', 7.7], gelo: ['l', 14], dreno: ['l', 12], fogo: ['p', 4.2], chuva: ['p', 3.6], meteoro: ['p', 6], raizes: ['p', 4] };
+export const MIRA = { investida: ['l', 7.7], gelo: ['l', 14], fogo: ['p', 4.2], chuva: ['p', 3.6], meteoro: ['p', 6], raizes: ['p', 4] };
 export const MIRA_MAX = 12;
 // Campeões: heróis do jogo que aceitam ouro para lutar junto numa aventura. Quem não tem equipe monta a sua.
 export const CAMPEOES = {
-  guerreiro: { nome: 'Sir Aldren', papel: 'Cavaleiro de escudo', txt: 'Grita e puxa os inimigos para ele, até os que atacam de longe.', visual: { pele: 1, cabelo: 3, corte: 1, pano: 1, metal: 1, olho: 1 }, hp: 190, dano: 9, vel: 6, alc: 2.4, cd: 0.9, r: 0.5, esp: 7 },
-  arqueiro: { nome: 'Nael', papel: 'Arqueiro da mata', txt: 'Atira rápido e de longe. A flecha de gelo atravessa e deixa os inimigos lentos.', visual: { pele: 2, cabelo: 5, corte: 0, pano: 3, metal: 0, olho: 3 }, hp: 95, dano: 9, vel: 6.2, alc: 10.5, cd: 0.8, r: 0.45, proj: 22, esp: 6 },
-  mago: { nome: 'Isolda', papel: 'Maga do fogo', txt: 'Meteoro, nevasca e fogo: magias fortes que pegam vários inimigos juntos.', visual: { pele: 0, cabelo: 6, corte: 0, pano: 2, metal: 2, olho: 2 }, hp: 90, dano: 11, vel: 5.8, alc: 10, cd: 1, r: 0.45, proj: 16, esp: 5.5 },
-  druida: { nome: 'Tomé', papel: 'Curandeiro', txt: 'Recupera a vida de quem está perto quando alguém se machuca.', visual: { pele: 3, cabelo: 2, corte: 2, pano: 3, metal: 3, olho: 3 }, hp: 110, dano: 7, vel: 5.8, alc: 9.5, cd: 1, r: 0.45, proj: 15, esp: 7 },
-  necromante: { nome: 'Morwen', papel: 'Dama das sombras', txt: 'Solta uma onda escura que fere todos em volta dela.', visual: { pele: 0, cabelo: 0, corte: 0, pano: 5, metal: 4, olho: 4 }, hp: 110, dano: 9, vel: 5.8, alc: 8, cd: 0.95, r: 0.45, proj: 15, esp: 6 },
+  guerreiro: { nome: 'Sir Aldren', papel: 'Cavaleiro de escudo', txt: 'Grita e puxa os inimigos para ele, até os que atacam de longe.', visual: { pele: 1, cabelo: 3, corte: 1, pano: 1, metal: 1, olho: 1 }, hp: 190, dano: 9, vel: 7.4, alc: 2.4, cd: 0.9, r: 0.5, esp: 7 },
+  arqueiro: { nome: 'Nael', papel: 'Arqueiro da mata', txt: 'Atira rápido e de longe. A flecha de gelo atravessa e deixa os inimigos lentos.', visual: { pele: 2, cabelo: 5, corte: 0, pano: 3, metal: 0, olho: 3 }, hp: 95, dano: 9, vel: 7.7, alc: 10.5, cd: 0.8, r: 0.45, proj: 22, esp: 6 },
+  mago: { nome: 'Isolda', papel: 'Maga do fogo', txt: 'Meteoro, nevasca e fogo: magias fortes que pegam vários inimigos juntos.', visual: { pele: 0, cabelo: 6, corte: 0, pano: 2, metal: 2, olho: 2 }, hp: 90, dano: 11, vel: 7.2, alc: 10, cd: 1, r: 0.45, proj: 16, esp: 5.5 },
+  druida: { nome: 'Tomé', papel: 'Curandeiro', txt: 'Recupera a vida de quem está perto quando alguém se machuca.', visual: { pele: 3, cabelo: 2, corte: 2, pano: 3, metal: 3, olho: 3 }, hp: 110, dano: 7, vel: 7.2, alc: 9.5, cd: 1, r: 0.45, proj: 15, esp: 7 },
+  necromante: { nome: 'Morwen', papel: 'Dama das sombras', txt: 'Solta uma onda escura que fere todos em volta dela.', visual: { pele: 0, cabelo: 0, corte: 0, pano: 5, metal: 4, olho: 4 }, hp: 110, dano: 9, vel: 7.2, alc: 8, cd: 0.95, r: 0.45, proj: 15, esp: 6 },
 };
 // O contrato custa conforme o nível do campeão. Dá para chamar alguém até 3 níveis acima do seu.
 export const precoCampeao = (nv) => Math.round((40 + nv * 25 + nv * nv * 1.5) / 5) * 5;
