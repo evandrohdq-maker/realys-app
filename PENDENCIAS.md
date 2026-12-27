@@ -2,6 +2,17 @@
 
 Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro de 2026.
 
+## Realyz Lendas e Estúdio Vitrine (27/12/2026)
+
+- [x] Modo AUTO, cura de um amigo, runas em área, treino, teclas à escolha, magias novas, nível até 1000, roda até o 500 e segunda até o 1000.
+- [ ] Preços dos Cristais e do Premium (server/src/lendasPremium.js): o Evandro aprova e então `LENDAS_VENDA=true` no `.env`. Até lá, todos têm o Premium de graça.
+- [ ] Conferir jogando: tempo para subir de nível, força dos bichos, cura do Druida em equipe.
+- [ ] Cidades maiores divididas em quadras: casas de luxo, baratas, grandes, pequenas, com sacada, fonte, flores, quintal e árvores. Casa só para Premium quando sair da fase de testes.
+- [ ] Luta entre jogadores com o dano contado no servidor; o corpo do outro jogador e itens largados trancam o caminho.
+- [ ] Guildas com casa e território. Guerra: vence quem tiver a maioria no território inimigo por 30 minutos; quem morre renasce na própria guilda; as duas podem invadir ao mesmo tempo; a guilda escolhe quem defende e quem ataca.
+- [ ] Botões das propagandas (Comprar agora, Saiba mais, Fale conosco): servidor pronto; falta testar e publicar as telas.
+- [ ] Estúdio Vitrine profissional: desenho e som escritos (public/vitrine-cena.js e vitrine-som.js); faltam a tela, o vídeo e o comercial de rádio.
+
 ## Visual "Luz" e Loja com catálogo grande (25/12/2026)
 
 - [x] Visual novo (src/luz.js, src/theme.js, src/components/Aurora.js, IconeLuz.js). Versão anterior: ramo `backup-antes-do-visual-luz`.
