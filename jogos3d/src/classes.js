@@ -226,11 +226,14 @@ export const INICIO = 20, POR_ILHA = 10, ANTIGAS = 55, N_ILHAS = 7, ilhaDe = (n)
 // para sair da primeira ilha basta o nível 50 (regra do Evandro em 27/12/2026). Quem parte (S.saiu) não volta mais, e as três rodas ficam completas e gravadas.
 export const NV_MAR = 50, paraSair = (S) => [['Nível', Math.min(NV_MAR, S.nivel), NV_MAR]], abriuMar = (S) => !!S.saiu || paraSair(S).every(([, a, b]) => a >= b);
 export const TOTAL = FASES.length;
+// de cada masmorra: sub = fica no submundo (demônios), teia = quanta teia tem (1 = ninho de aranha), mus = a música (TEMAS em som.js)
+const MUS1 = 'necro teia necro gelo orc teia necro elfo orc dragao teia necro bruxa gelo elfo bruxa elfo dragao elfo dragao'.split(' '), MUSI = ['', 'orc', 'orc', 'elfo', 'bruxa', 'dragao', 'necro', 'submundo'];
+FASES.forEach((q, i) => { const n = i + 1, il = ilhaDe(n), ar = /aranha|tecela/.test(q.chefe[1]); if (il === 7) q.sub = 1; if (q.m.includes('aranha')) q.teia = ar ? 1 : .35; if (ar) q.teia = 1; q.mus = il ? ar ? 'teia' : /trollgelo|dragaogelo/.test(q.chefe[1]) && il < 5 ? 'gelo' : MUSI[il] : MUS1[i]; });
 // nível de cada ilha de covil e de cada campo aberto (as quatro primeiras ilhas acompanham o herói a partir do 50)
 const NV_ILHAS = { 5: 150, 6: 200, 7: 500 }, nvCovil = (n) => { const i = n <= TOTAL ? ilhaDe(n) : 0, b = NV_ILHAS[i]; return b ? [b, grauDe(n)] : null; };
 // lugares fora da lista das 20: o esgoto da cidade e os buracos do mapa (só sobe com corda)
 export const EXTRAS = [
-  f('Esgoto da Cidade', ['', 'aranha', 1], 'Embaixo da tampa do bueiro a cidade tem outra cidade. O cheiro avisa antes dos bichos.', { tipo: 'esgoto', andares: 1, semChefe: true, lv: 1, chao: 0xb8c0a0, luz: 0xffa04a, nev: 0x2f4a30, m: ['aranha', 'osso', 'aranha', 'goblin'] }),
+  f('Esgoto da Cidade', ['', 'aranha', 1], 'Embaixo da tampa do bueiro a cidade tem outra cidade. O cheiro avisa antes dos bichos.', { tipo: 'esgoto', andares: 1, semChefe: true, lv: 1, chao: 0xb8c0a0, luz: 0xffa04a, nev: 0x2f4a30, m: ['aranha', 'osso', 'aranha', 'goblin'], teia: .5, mus: 'teia' }),
   f('Toca Funda', ['', 'aranha', 1], 'Um buraco no chão, sem escada.', { tipo: 'caverna', andares: 1, semChefe: true, corda: true, lv: 3, chao: 0xc0b8b0, luz: 0xffa04a, nev: 0x3a3a52, m: ['lobo', 'aranha', 'lobo'] }),
   f('Mina Abandonada', ['', 'aranha', 1], 'Os trilhos ainda estão aqui. Os mineiros também.', { tipo: 'mina', andares: 2, semChefe: true, corda: true, lv: 9, chao: 0xc8b8a8, luz: 0xffb050, nev: 0x4a3c34, m: ['goblin', 'osso', 'golem'] }),
   f('Garganta do Norte', ['', 'aranha', 1], 'O vento entra e não sai.', { tipo: 'caverna', andares: 2, semChefe: true, corda: true, lv: 6, chao: 0xb8c8d8, luz: 0x9fd0ff, nev: 0x3c5068, m: ['lobo', 'caido', 'osso'] }),

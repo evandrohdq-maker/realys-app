@@ -56,3 +56,9 @@
 - Entradas: `src/portais.js` (20 tipos; a lista `QUAL` diz qual entrada cada masmorra usa, com a cor depois dos dois-pontos).
 - No servidor cada ilha fica a 2000 da outra (`CANTO` em `lendas.js`; limite em `lendasVivo.js`).
 - Câmera: na luta ela vira para onde o herói bate (`viraCam`).
+
+## Lendas: submundo, teias, música e voz (27/12/2026)
+- Submundo: `sub` nas masmorras da ilha 7 (tipo `submundo` em `masmorra.js`, `lavas`) e nas terras dos demônios (`l.sub` em `mundo3.js`, `subG`). A lava é um material só (`lavaMat`, `tLava`).
+- Teias: `teia` em `FASES` (1 = ninho de aranha) e `teias` em `masmorra.js`.
+- Música: `TEMAS` em `som.js`; cada masmorra diz a sua em `mus` (`classes.js`) e o mapa aberto em `mus9` (`lendas.js`).
+- Voz: `trataVoz` em `voz.js` (limpa, iguala e aumenta); três volumes no painel da conversa; o jogo abaixa enquanto alguém fala (`abafa` em `som.js`).

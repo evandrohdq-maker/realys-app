@@ -163,7 +163,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       const i = int(m.i, 0, FRASES - 1);
       if (agora() - (j.falou || 0) < 1500) return;
       j.falou = agora();
-      gente.forEach((o) => o !== j && ((j.dentro && o.grupo === j.grupo && j.grupo) || (!j.dentro && !o.dentro && o.mapa === j.mapa && Math.hypot(o.x - j.x, o.z - j.z) < PERTO)) && manda(o, { t: 'fala', id: j.id, i }));
+      gente.forEach((o) => o !== j && ((j.dentro && o.grupo === j.grupo && j.grupo) || (!j.dentro && !o.dentro && !j.longe && !o.longe && o.mapa === j.mapa && Math.hypot(o.x - j.x, o.z - j.z) < PERTO)) && manda(o, { t: 'fala', id: j.id, i }));
     },
     // Conversa: com quem está perto no mapa ou só com a equipe. Passa pelo filtro de ofensa, golpe e contato.
     chat(j, m) {
@@ -181,7 +181,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       if (eq && !j.grupo) return nao('Você ainda não tem uma equipe.');
       gente.forEach((o) => {
         if (o === j || o.mudos.has(j.conta)) return;
-        const ouve = eq ? o.grupo === j.grupo : !o.dentro && !j.dentro && o.mapa === j.mapa && Math.hypot(o.x - j.x, o.z - j.z) < PERTO;
+        const ouve = eq ? o.grupo === j.grupo : !o.dentro && !j.dentro && !j.longe && !o.longe && o.mapa === j.mapa && Math.hypot(o.x - j.x, o.z - j.z) < PERTO;
         if (ouve) manda(o, { t: 'chat', id: j.id, nome: j.p.nome, c: eq ? 'equipe' : 'perto', txt });
       });
       manda(j, { t: 'chat', id: j.id, nome: j.p.nome, c: eq ? 'equipe' : 'perto', txt });
@@ -330,6 +330,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     campo(j, m) {
       const i = Number.isInteger(m.i) && m.i >= 0 && m.i < 100 ? m.i : null;
       j.campo = i;
+      j.longe = i === null; // entrou sozinho numa cripta: some do mapa (cada equipe e cada pessoa tem a própria cópia da cripta)
       j.campoN = ++seqCampo;
       contaCampo(grupos.get(j.grupo));
     },
@@ -417,7 +418,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   // Várias vezes por segundo: cada um recebe quem está perto (a ficha vai só na primeira vez).
   function tique() {
     limpa();
-    const fora = [...gente.values()].filter((j) => j.pronto && !j.dentro);
+    const fora = [...gente.values()].filter((j) => j.pronto && !j.dentro && !j.longe);
     for (const j of fora) {
       const l = [];
       for (const o of fora) {

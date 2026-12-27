@@ -3,26 +3,35 @@
 //   de ligação pela conexão ao vivo ({ t: 'voz' } e { t: 'vz' }), só entre pessoas da mesma equipe.
 // Live: sai só a imagem e o som do jogo (nunca a tela do celular) e, se a pessoa quiser, o microfone dela.
 //   A voz dos amigos não entra na live. Quem abre e encerra a live na conta é o Realyz (Jogos.js).
-import { avisa } from './motor.js'; import { saidaSom, contextoSom } from './som.js'; import { manda, N } from './rede.js';
-const micro = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+import { avisa, guarda } from './motor.js'; import { saidaSom, contextoSom, abafa } from './som.js'; import { manda, N } from './rede.js';
+const micro = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 }, video: false });
 export const podeVoz = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const semMic = (e) => new Error(e && /NotFound/.test(e.name) ? 'Não encontrei um microfone neste aparelho.' : 'O microfone não foi liberado. Permita o microfone para o Realyz e tente de novo.');
 // ───── voz ─────
 export const V = { on: false, mudo: false, gente: new Set, falando: new Set, mudou: () => {} };
 let mic = null, ice = [], pcs = new Map, medidor = 0;
 const escuta = (st) => { const ac = contextoSom(); if (!ac) return null; try { const a = ac.createAnalyser(); a.fftSize = 2048; ac.createMediaStreamSource(st).connect(a); const b = new Uint8Array(2048); let ate = 0; return () => { a.getByteTimeDomainData(b); let m = 0; for (const x of b) m = Math.max(m, Math.abs(x - 128)); if (m > 9) ate = performance.now() + 450; return performance.now() < ate; }; } catch (e) { return null; } };
-function medir() { let mu = false; const v = (id, on) => { if (V.falando.has(id) !== on) { on ? V.falando.add(id) : V.falando.delete(id); mu = true; } }; if (mic) v(N.eu, !V.mudo && !!(mic.ouve && mic.ouve())); for (const [id, p] of pcs) v(id, !!(p.ouve && p.ouve())); if (mu) V.mudou(); }
-function fechaPc(id) { const p = pcs.get(id); if (!p) return; pcs.delete(id); V.falando.delete(id); try { p.pc.close(); } catch (e) {} if (p.som) { p.som.srcObject = null; p.som.remove(); } }
+// ───── voz tratada: tira o ronco, deixa a fala clara, iguala quem fala baixo com quem fala alto e aumenta o volume ─────
+export const VOLS = [['normal', 1.1], ['alto', 1.9], ['muito alto', 3]]; let vol = guarda.ler('voz_vol', 1); if (!VOLS[vol]) vol = 1;
+export const volVoz = () => VOLS[vol][0]; export function mudaVol() { vol = (vol + 1) % VOLS.length; guarda.por('voz_vol', vol); for (const p of pcs.values()) if (p.trata) p.trata.volume(); }
+export function trataVoz(ac, st, sai = ac.destination) { const f = (type, freq, gain = 0, Q = .8) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = freq; n.gain.value = gain; n.Q.value = Q; return n; }, comp = (t, r, a, s, k) => { const n = ac.createDynamicsCompressor(); n.threshold.value = t; n.ratio.value = r; n.attack.value = a; n.release.value = s; n.knee.value = k; return n; };
+  const ini = ac.createMediaStreamSource(st), nivel = ac.createGain(), fim = ac.createGain(), an = ac.createAnalyser(), b = new Float32Array(2048); an.fftSize = 2048; fim.gain.value = VOLS[vol][1];
+  const l = [ini, f('highpass', 95), f('peaking', 320, -3, 1), nivel, f('peaking', 2900, 4.5, .8), f('highshelf', 7000, 3), comp(-26, 4, .004, .18, 10), fim, comp(-3, 20, .001, .08, 0), sai]; for (let i = 1; i < l.length; i++) l[i - 1].connect(l[i]); l[2].connect(an);
+  let g = 1.5, calado = 0; return { volume() { fim.gain.setTargetAtTime(VOLS[vol][1], ac.currentTime, .05); }, anda(d = .18) { an.getFloatTimeDomainData(b); let s = 0; for (const x of b) s += x * x; const r = Math.sqrt(s / b.length); if (r > .0035) { calado = 0; g += (Math.max(.6, Math.min(7, .11 / r)) - g) * .22; } else calado += d; nivel.gain.setTargetAtTime(calado > .6 ? g * .3 : g, ac.currentTime, .06); return r > .0035; }, solta() { l.slice(0, -1).forEach((n) => { try { n.disconnect(); } catch (e) {} }); } }; }
+// com o som do jogo ligado a voz sai tratada; se o motor de som estiver parado, sai direto pelo tocador comum
+function saida(p) { if (!p.som) return; const ac = contextoSom(), viva = !!ac && ac.state === 'running' && !!p.trata; if (p.som.muted !== viva) p.som.muted = viva; }
+function medir() { for (const p of pcs.values()) { if (p.trata) p.trata.anda(); saida(p); } abafa([...V.falando].some((id) => id !== N.eu)); let mu = false; const v = (id, on) => { if (V.falando.has(id) !== on) { on ? V.falando.add(id) : V.falando.delete(id); mu = true; } }; if (mic) v(N.eu, !V.mudo && !!(mic.ouve && mic.ouve())); for (const [id, p] of pcs) v(id, !!(p.ouve && p.ouve())); if (mu) V.mudou(); }
+function fechaPc(id) { const p = pcs.get(id); if (!p) return; pcs.delete(id); V.falando.delete(id); try { p.pc.close(); } catch (e) {} if (p.trata) p.trata.solta(); if (p.som) { p.som.srcObject = null; p.som.remove(); } }
 function novoPc(id) {
-  fechaPc(id); const pc = new RTCPeerConnection({ iceServers: ice }), p = { pc, fila: [], pronto: false }; pcs.set(id, p); mic.getTracks().forEach((t) => pc.addTrack(t, mic));
+  fechaPc(id); const pc = new RTCPeerConnection({ iceServers: ice }), p = { pc, fila: [], pronto: false }; pcs.set(id, p); mic.getTracks().forEach((t) => { const s = pc.addTrack(t, mic); try { t.contentHint = 'speech'; const q = s.getParameters(); if (!q.encodings || !q.encodings.length) q.encodings = [{}]; q.encodings[0].maxBitrate = 64000; s.setParameters(q).catch(() => {}); } catch (e) {} });
   pc.onicecandidate = (e) => { if (e.candidate) manda({ t: 'vz', pa: id, d: { c: e.candidate.toJSON() } }); };
-  pc.ontrack = (e) => { const st = e.streams[0] || new MediaStream([e.track]); if (!p.som) { p.som = document.createElement('audio'); p.som.autoplay = true; p.som.setAttribute('playsinline', ''); document.body.append(p.som); } p.som.srcObject = st; p.som.play().catch(() => {}); p.ouve = escuta(st); };
+  pc.ontrack = (e) => { const st = e.streams[0] || new MediaStream([e.track]); if (!p.som) { p.som = document.createElement('audio'); p.som.autoplay = true; p.som.setAttribute('playsinline', ''); document.body.append(p.som); } p.som.srcObject = st; p.som.play().catch(() => {}); p.ouve = escuta(st); try { const ac = contextoSom(true); if (ac) { if (p.trata) p.trata.solta(); p.trata = trataVoz(ac, st); } } catch (x) { p.trata = null; } saida(p); };
   pc.onconnectionstatechange = () => { p.ok = pc.connectionState === 'connected'; if (pc.connectionState === 'failed' && pcs.get(id) === p) { if (N.eu > id) liga1(id); } V.mudou(); };
   return p;
 }
 async function liga1(id) { const p = novoPc(id); try { const o = await p.pc.createOffer(); await p.pc.setLocalDescription(o); manda({ t: 'vz', pa: id, d: { s: { type: o.type, sdp: o.sdp } } }); } catch (e) { fechaPc(id); } }
 export async function entraVoz() { if (V.on || V.indo) return; if (!podeVoz()) throw new Error('Este aparelho não tem conversa por voz.'); V.indo = true; try { mic = await micro(); } catch (e) { throw semMic(e); } finally { V.indo = false; } if (!N.g) { mic.getTracks().forEach((t) => t.stop()); mic = null; throw new Error('Monte uma equipe para conversar por voz.'); } mic.ouve = escuta(mic); V.on = N.naVoz = true; V.mudo = false; manda({ t: 'voz', on: true }); medidor = setInterval(medir, 180); V.mudou(); }
-export function saiVoz(calado) { if (!V.on) return; V.on = N.naVoz = false; if (!calado) manda({ t: 'voz', on: false }); clearInterval(medidor); [...pcs.keys()].forEach(fechaPc); if (mic) mic.getTracks().forEach((t) => t.stop()); mic = null; V.gente.clear(); V.falando.clear(); V.mudou(); }
+export function saiVoz(calado) { if (!V.on) return; V.on = N.naVoz = false; if (!calado) manda({ t: 'voz', on: false }); clearInterval(medidor); abafa(false); [...pcs.keys()].forEach(fechaPc); if (mic) mic.getTracks().forEach((t) => t.stop()); mic = null; V.gente.clear(); V.falando.clear(); V.mudou(); }
 export function mudaMic() { V.mudo = !V.mudo; if (mic) mic.getAudioTracks().forEach((t) => { t.enabled = !V.mudo; }); V.mudou(); }
 // a conexão com o servidor voltou: entra de novo na conversa
 export function refazVoz() { if (!V.on) return; [...pcs.keys()].forEach(fechaPc); manda({ t: 'voz', on: true }); }

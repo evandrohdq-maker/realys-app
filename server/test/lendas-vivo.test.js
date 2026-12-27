@@ -39,6 +39,36 @@ test('no mapa, quem está perto se vê; quem está longe, não', () => {
   assert.deepEqual(a.ult('m').l, []);
 });
 
+test('a mesma cripta abre uma cópia para cada equipe: uma não vê a outra, nem quem ficou no mapa', () => {
+  const { v, nova, passa } = mesa();
+  const [a, b, c, d, e] = ['Ana', 'Beto', 'Caio', 'Duda', 'Eva'].map((n, i) => nova('u' + i, n, 'mago', i));
+  junta(a, b);
+  junta(c, d);
+  passa(5000);
+  a.diz({ t: 'vai', fase: 41 });
+  c.diz({ t: 'vai', fase: 41 });
+  const s1 = a.ult('vai'), s2 = c.ult('vai');
+  assert.equal(s1.fase, s2.fase);
+  assert.notEqual(s1.sem, s2.sem, 'cada equipe tem a sua cópia');
+  for (const x of [a, b]) x.diz({ t: 'dentro', sem: s1.sem });
+  for (const x of [c, d]) x.diz({ t: 'dentro', sem: s2.sem });
+  a.diz({ t: 'd', k: 'j', x: 1, z: 2 });
+  assert.equal(b.ult('d').de, a.id, 'a própria equipe recebe');
+  assert.ok(!c.ult('d') && !d.ult('d') && !e.ult('d'), 'a outra equipe não recebe nada');
+  v.tique();
+  assert.deepEqual(e.ult('m') ? e.ult('m').l : [], [], 'quem está no mapa não vê quem está na cripta');
+  // sozinho numa cripta também some do mapa, e volta quando sai
+  const f = nova('u9', 'Fabi', 'mago', 5);
+  v.tique();
+  assert.deepEqual(e.ult('m').l.map((x) => x[0]), [f.id]);
+  f.diz({ t: 'campo', i: -1 });
+  v.tique();
+  assert.deepEqual(e.ult('m').l, []);
+  f.diz({ t: 'campo', i: 0 });
+  v.tique();
+  assert.deepEqual(e.ult('m').l.map((x) => x[0]), [f.id]);
+});
+
 test('ao conectar, os heróis da conta chegam direto no jogo, só os da própria conta', () => {
   let t = 1e6;
   const v = makeLendasVivo({ passo: 0, agora: () => t, herois: (id) => ({ dono: id, dados: { nome: 'Herói de ' + id } }) });
