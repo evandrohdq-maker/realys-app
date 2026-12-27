@@ -723,6 +723,7 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - [ ] Repositório público: qualquer um baixa o código do jogo. Voltar para privado (precisa resolver as montagens do GitHub).
 - [x] Voz da equipe e live do jogo (src/voz.js), com botões na tela e no menu.
 - [x] Status de combate (1 minuto), F5 volta ao mesmo lugar, proteção quando a internet cai, nível máximo 100 na Ilha do Amanhecer.
-- [ ] Estúdio Leão (só músicos, artistas, streamers, criadores e influenciadores; nunca no perfil de prestador).
-- [ ] Bolso Cheio (controle dos gastos da casa).
-- [ ] Estúdio de propaganda para as lojas.
+- [x] Estúdio Leão, public/estudio-leao.* (só músicos, artistas, streamers, criadores e influenciadores; nunca no perfil de prestador).
+- [x] Bolso Cheio, public/bolso-cheio.* e server/src/routes/bolso.js (dinheiro da casa).
+- [x] Estúdio Vitrine, public/estudio-vitrine.* (propaganda das lojas; abre no Painel da empresa).
+- [ ] Testar no celular de verdade: gravar no Estúdio Leão, gerar vídeo no Estúdio Vitrine, voz e live do jogo.

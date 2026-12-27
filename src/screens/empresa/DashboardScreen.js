@@ -1,3 +1,4 @@
+import { abrirFerramenta } from '../../ferramentas';
 import React, { useState } from 'react';
 import { UnmetProducts, IntelPanel } from '../../components/Engage';
 import { View, TouchableOpacity, Alert, StyleSheet } from 'react-native';
@@ -73,6 +74,7 @@ export default function DashboardScreen({ goTo, navigate }) {
           { icon: 'eye-outline', label: 'Ver página', go: () => dispatch({ type: 'OPEN_COMPANY', id: MY_COMPANY_ID }) },
           { icon: 'headset-outline', label: 'Hub', go: () => (navigate ? navigate({ tab: 'salas' }) : goTo && goTo('salas')) },
           { icon: 'megaphone-outline', label: 'Anúncios', go: () => (navigate ? navigate({ tab: 'anuncie' }) : goTo && goTo('anuncie')) },
+          { icon: 'color-palette-outline', label: 'Vitrine', go: () => abrirFerramenta('vitrine') },
           { icon: 'film-outline', label: 'Reel', go: () => setReeling(true) },
           { icon: 'gift-outline', label: 'Presentear', go: () => dispatch({ type: 'OPEN_GIFT', asCompany: true }) },
           { icon: 'bus-outline', label: 'Ônibus', go: () => (navigate ? navigate({ tab: 'onibus' }) : goTo && goTo('onibus')) },

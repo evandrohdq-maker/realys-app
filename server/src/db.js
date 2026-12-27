@@ -2774,6 +2774,17 @@ const MIGRATIONS = [
     em INTEGER NOT NULL,
     PRIMARY KEY (user_id, criado, dia)
   );`,
+  // Bolso Cheio: o dinheiro da casa, uma linha por anotação (server/src/routes/bolso.js).
+  `CREATE TABLE IF NOT EXISTS bolso_itens (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    em INTEGER NOT NULL,
+    apagado INTEGER NOT NULL DEFAULT 0,
+    dados TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_bolso_seq ON bolso_itens (user_id, seq);`,
 ];
 
 export function openDb(file) {

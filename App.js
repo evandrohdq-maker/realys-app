@@ -59,6 +59,7 @@ import { PublicOrgModal } from './src/components/PublicOrg';
 import UserPageModal from './src/components/UserPageModal';
 import ServerPageModal from './src/components/ServerPageModal';
 import VideoEditor from './src/components/VideoEditor';
+import Ferramentas from './src/components/Ferramentas';
 import PagesScreen from './src/screens/cliente/PagesScreen';
 import { VideoCallHost } from './src/components/LiveVideo';
 import TermoReaceite from './src/components/TermoReaceite';
@@ -1092,6 +1093,7 @@ function Shell({ inviteTick }) {
       <UserPageModal />
       <ServerPageModal />
       <VideoEditor />
+      <Ferramentas />
       <VideoCallHost />
       <TermoReaceite />
       <LotusSOS />

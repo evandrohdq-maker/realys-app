@@ -8,6 +8,7 @@ import { colors, soft } from '../theme';
 import { Screen, Title } from '../components/ui';
 import { BoostOffers, MyBoosts } from '../components/Boost';
 import { TAXAS, mercadoPublico } from '../taxas';
+import { abrirFerramenta } from '../ferramentas';
 
 const PONTOS = [
   ['people-outline', 'Só gente de verdade vê', 'Todo mundo no Realyz passou pela biometria: sem perfil falso, sem robô.'],

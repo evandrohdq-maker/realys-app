@@ -1,4 +1,5 @@
 import { abrirEditor } from '../edicao';
+import { abrirFerramenta } from '../ferramentas';
 import React, { useState, useEffect } from 'react';
 import { GuaranteeInfo } from '../components/Guarantee';
 import { ScoreCard } from '../components/Engage';
@@ -407,6 +408,7 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
             go: () => nav(myPages(state).length ? { tab: 'paginas', seg: 'minhas' } : { tab: 'paginas', seg: 'minhas', criar: true }),
           },
           { k: 'enderecos', icon: 'location-outline', t: 'Endereços de entrega', extra: (state.enderecos || []).length ? String(state.enderecos.length) : null, go: () => setEnderecosOpen(true) },
+          !work && conectado(state) ? { k: 'bolso', icon: 'cash-outline', t: 'Bolso Cheio · o dinheiro da casa', go: () => abrirFerramenta('bolso') } : null,
           { k: 'wallet', icon: 'wallet-outline', t: 'Carteira', extra: 'R$ ••••', cor: '#1E9E5A', go: () => setWalletOpen(true) }, // verde: cor de dinheiro
           // Operador da central 24 h (designado pelo administrador).
           state.user && state.user.central ? { k: 'central', icon: 'shield-outline', t: 'Central 24 h', go: () => nav({ tab: 'central' }) } : null,
@@ -474,6 +476,11 @@ export default function ProfileScreen({ navigate, explore, soMenu = false }) {
           <Item open={open} onToggle={toggle} k="estudio" icon="rocket-outline" title="Estúdio Realyz" sub="Para artistas, músicos e criadores de conteúdo">
             <StudioPanel />
           </Item>
+        ) : null}
+        {/* Estúdio Leão (gravar música): músicos, artistas, quem faz lives, criadores e influenciadores.
+            Nunca no perfil de prestador de serviço (só se o serviço dele for de artista), empresa ou fornecedor. */}
+        {conectado(state) && (work ? state.activeRole === 'prestador' && !!state.myProvider && segOfService(state.myProvider.service) === 'artistas' : ESTUDIO_CLASSES.includes(socialCls && socialCls.cls) || ehArtista || ehGamer) ? (
+          <Item open={open} onToggle={toggle} k="estudioLeao" icon="mic-outline" title="Estúdio Leão" sub="Grave, mixe e publique a sua música" onPress={() => abrirFerramenta('estudio')} />
         ) : null}
         {/* Editor de vídeo: para todo mundo da rede (criadores, streamers, artistas). 1º mês grátis. */}
         {conectado(state) ? (

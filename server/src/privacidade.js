@@ -245,6 +245,7 @@ export function makePrivacidade({ db, cfg, biometria, hub, push }) {
       tentar('DELETE FROM sessions WHERE user_id = ?', userId);
       tentar('DELETE FROM user_backup WHERE user_id = ?', userId); // backup do que fica no aparelho
       tentar('DELETE FROM user_dados WHERE user_id = ?', userId);
+      tentar('DELETE FROM bolso_itens WHERE user_id = ?', userId);
       tentar('DELETE FROM jogos_fases WHERE user_id = ?', userId);
       tentar('DELETE FROM jogos_lendas WHERE user_id = ?', userId);
       tentar('DELETE FROM jogos_lendas_copias WHERE user_id = ?', userId);

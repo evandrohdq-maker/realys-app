@@ -73,6 +73,12 @@ export function makeMaintenance({ db, cfg, cipher, biometria, matcher }) {
         db.prepare('UPDATE biometria SET template = ?, template_kid = ? WHERE id = ?').run(novo, cipher.currentKid, r.id);
         regravados++;
       }
+      const bolso = db.prepare('UPDATE bolso_itens SET dados = ? WHERE user_id = ? AND id = ?');
+      for (const r of db.prepare("SELECT user_id, id, dados FROM bolso_itens WHERE dados LIKE 'v1.%'").all()) {
+        if (!cipher.needsRewrap(r.dados)) continue;
+        bolso.run(cipher.seal(cipher.open(r.dados)), r.user_id, r.id);
+        regravados++;
+      }
       return { regravados, chaveAtual: cipher.currentKid };
     },
 
