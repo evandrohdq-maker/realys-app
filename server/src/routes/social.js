@@ -1,6 +1,6 @@
 // Parte social: perfis, amizades, posts, stories, depoimentos (como no Orkut), mensagens e denúncias.
 import { previaDoLink, limparUrl } from '../linkPrevia.js';
-import { moderateText, antiDesvio } from '../moderacaoTexto.js';
+import { moderateText, antiDesvio, desvioAosPedacos } from '../moderacaoTexto.js';
 import { fail, newId, now, str, oneOf } from '../http.js';
 import { makePaginas } from '../paginas.js';
 import { rmSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { mediaIdOf } from './media.js';
 
 const pair = (a, b) => (a < b ? [a, b] : [b, a]);
 
-export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, atendente, protecao, crm, push, privacidade }) {
+export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, atendente, protecao, crm, push, privacidade, botao, equipe }) {
   const PG = makePaginas(db);
   const friendship = (a, b) => {
     const [x, y] = pair(a, b);
@@ -60,6 +60,7 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     id: p.id, kind: p.kind, text: p.text, media: p.media, mediaType: tipoMidia(p.media), bg: p.bg || null, visibility: p.visibility, flagged: !!p.flagged, createdAt: p.created_at, expiresAt: p.expires_at,
     musica: musicaDe(p.musica),
     link: linkDe(p.link),
+    cta: p.cta && botao ? botao.mostrar(p.cta, p.author_id) : null,
     author: p.pagina_id ? { id: p.pagina_id, name: p.pg_name, username: p.pg_handle, photo: p.pg_photo || p.pg_cover || null, pagina: true } : { id: p.author_id, name: p.author_name, username: p.author_username, photo: p.author_photo },
     pagina: p.pagina_id ? { id: p.pagina_id, name: p.pg_name, handle: p.pg_handle, anon: !!p.pg_anon } : null,
   });
@@ -280,6 +281,13 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     const conteudo = [text, link && `${link.url} ${link.title} ${link.desc}`].filter(Boolean).join(' ');
     const barra = protecao && conteudo ? protecao.barrarPost(conteudo) : null;
     if (barra) fail(422, barra, 'golpe');
+    // Propaganda de empresa: sem telefone nem link de fora, e com o botão (comprar, saiba mais, fale conosco).
+    if (user.kind === 'empresa' && text) {
+      const ad = antiDesvio(text);
+      if (!ad.ok) fail(422, ad.why, 'desvio');
+    }
+    const cta = user.kind === 'empresa' && botao ? botao.guardar(body.cta, user) : null;
+    if (cta && cta.erro) fail(400, cta.erro, 'botao');
     const id = newId('ps');
     const t = now();
     const bg = typeof body.bg === 'string' && /^#[0-9a-f]{6}$/i.test(body.bg) ? body.bg : null;
@@ -287,6 +295,7 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     db.prepare('INSERT INTO posts (id, author_id, kind, text, media, visibility, created_at, expires_at, bg, musica, link) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(
       id, user.id, kind, text, media, body.visibility === 'amigos' ? 'amigos' : 'todos', t, kind === 'story' ? t + 86400000 : null, bg, musica, link ? JSON.stringify(link) : null
     );
+    if (cta) db.prepare('UPDATE posts SET cta = ? WHERE id = ?').run(cta, id);
     if (protecao && conteudo) protecao.post(id, conteudo);
     return postView(db.prepare(`${POST_SQL} WHERE p.id = ?`).get(id));
   }, { status: 201 });
@@ -574,8 +583,11 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     // Arquivo (PDF, Word...): vai com o nome e sem visualização limitada.
     const fileName = mediaType === 'arquivo' ? String(body.fileName || 'Arquivo').replace(/[\\/\u0000-\u001f]/g, '').trim().slice(0, 120) || 'Arquivo' : null;
     const vistasMax = media && mediaType !== 'arquivo' ? VISTAS[body.visualizacao] || null : null;
-    const text = media ? String(body.text || '').trim().slice(0, 2000) : str(body.text, 'a mensagem', { max: 2000 });
-    const msg = { id, from: user.id, to: to.id, text, media, mediaType, fileName: fileName || undefined, at: now() };
+    // Loja manda a ficha de um produto dela na conversa (foto, preço e informações, sem link nenhum).
+    const cartao = body.produtoId && botao ? botao.cartaoProduto(user, body.produtoId) : null;
+    if (body.produtoId && !cartao) fail(404, 'Escolha um produto da sua loja que esteja à venda.');
+    const text = media ? String(body.text || '').trim().slice(0, 2000) : cartao ? String(body.text || `Produto: ${cartao.nome}`).trim().slice(0, 2000) : str(body.text, 'a mensagem', { max: 2000 });
+    const msg = { id, from: user.id, to: to.id, text, cartao: cartao || undefined, media, mediaType, fileName: fileName || undefined, at: now() };
     // Conversa privada: o conteúdo é das duas pessoas, mas racismo, ódio e sexual com menores nunca passam.
     const mm = moderateText(msg.text, 'privado');
     if (!mm.ok) fail(422, mm.why, mm.kind);
@@ -587,6 +599,12 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
     if (!amigos || vende || negocio(to)) {
       const ad = antiDesvio(msg.text);
       if (!ad.ok) fail(422, ad.why, 'desvio');
+      // Número mandado aos pedaços, em várias mensagens seguidas.
+      if (/\d|zero|um|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove/i.test(msg.text)) {
+        const ult = db.prepare('SELECT text FROM messages WHERE from_id = ? AND to_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT 8').all(user.id, to.id, now() - 15 * 60000).reverse().map((x) => x.text || '');
+        const pd = desvioAosPedacos(ult, msg.text);
+        if (!pd.ok) fail(422, pd.why, 'desvio');
+      }
     }
     // Quem vende (empresa ou prestador) só manda UMA mensagem para quem ainda não aceitou o contato:
     // é o pedido de contato. A conversa abre quando a pessoa responde ou aceita a amizade.
@@ -613,10 +631,13 @@ export default function socialRoutes(r, { db, cfg, hub, userById, publicUser, at
       db.prepare('UPDATE media SET efemera = 1 WHERE id = ?').run(mid);
     }
     // App de quem recebe aberto agora: já chega no aparelho dele (entregue).
+    // Veio do "Fale conosco" de uma propaganda: a conversa vai para um vendedor da loja.
+    if (body.origem === 'Anúncio' && to.kind === 'empresa' && equipe) equipe.paraVendedor(to.id, user.id);
     msg.clientId = clientId || undefined;
     msg.deliveredAt = hub.online(to.id) ? msg.at : null;
     msg.readAt = null;
     db.prepare('INSERT INTO messages (id, from_id, to_id, text, created_at, media, media_type, client_id, delivered_at, vistas_max, apagar_em, file_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(id, user.id, to.id, msg.text, msg.at, media, mediaType, clientId, msg.deliveredAt, vistasMax, vistasMax ? msg.at + PRAZO_SEM_ABRIR : null, fileName);
+    if (cartao) db.prepare('UPDATE messages SET cartao = ? WHERE id = ?').run(JSON.stringify(cartao), id);
     // Com limite: nem quem manda nem quem recebe recebem o endereço do arquivo.
     if (vistasMax) Object.assign(msg, comLimite(msg, vistasMax, 0));
     hub.send(to.id, 'message', { ...msg, fromName: user.name });

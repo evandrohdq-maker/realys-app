@@ -3,6 +3,7 @@
 // quanto cobra, escolhe, chama ou agenda e acompanha o prestador chegando.
 import { exigirParceiroDeTeste } from '../teste.js';
 import { exigirTrabalho, exigirSemServicoAberto, recuperarPrestador } from '../trabalho.js';
+import { semContato } from '../moderacaoTexto.js';
 import { fail, newId, now, str, money, int, coord, toReais } from '../http.js';
 import { tx } from '../db.js';
 import { verifyToken } from '../auth.js';
@@ -281,6 +282,7 @@ export default function servicesRoutes(r, deps) {
     const id = newId('ch');
     const t = now();
     const problem = str(body.problem, 'o que você precisa', { optional: true, max: 500 }) || '';
+    semContato(problem); // telefone e link ficam fora do chamado: a conversa é pelo Realyz
     // Serviço com visita (não é transporte): o cliente paga a taxa de visita agora e ela fica retida.
     // Cliente fiel (já fez serviço com ele pelo Realyz): paga o preço de fiel que o prestador escolheu.
     const pv = precoVisita(p, user.id);
@@ -501,6 +503,7 @@ export default function servicesRoutes(r, deps) {
     if (c.provider_id !== user.id) fail(403, 'Só o prestador envia o relatório.');
     if (TRANSPORT.includes(c.service)) fail(409, 'Corridas e entregas não têm relatório: o cliente avalia no fim.');
     if (!['Aceito', 'A caminho', 'Chegou'].includes(c.status)) fail(409, c.status === 'Concluído' ? 'Esse serviço já foi concluído.' : 'Aceite o chamado antes de enviar o relatório.');
+    semContato([body.feito, body.materiais, body.observacoes, body.garantia].filter((x) => typeof x === 'string').join('\n'));
     const rel = relatorio.enviar(c, {
       feito: str(body.feito, 'o que foi feito', { min: 10, max: 2000 }),
       materiais: str(body.materiais, 'os materiais', { optional: true, max: 1000 }) || null,

@@ -2785,6 +2785,47 @@ const MIGRATIONS = [
     PRIMARY KEY (user_id, id)
   );
   CREATE INDEX IF NOT EXISTS idx_bolso_seq ON bolso_itens (user_id, seq);`,
+  // Botão da propaganda (server/src/botaoAnuncio.js): nos posts, os toques e o pedido que veio dela.
+  `ALTER TABLE posts ADD COLUMN cta TEXT;
+  ALTER TABLE orders ADD COLUMN anuncio TEXT;
+  ALTER TABLE staff_atribuicoes ADD COLUMN fixo INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE IF NOT EXISTS anuncio_toques (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    company_id TEXT NOT NULL,
+    tipo TEXT NOT NULL,
+    alvo TEXT NOT NULL,
+    acao TEXT NOT NULL,
+    em INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_toques_pessoa ON anuncio_toques (user_id, company_id, em);
+  CREATE INDEX IF NOT EXISTS idx_toques_alvo ON anuncio_toques (tipo, alvo);
+  CREATE INDEX IF NOT EXISTS idx_orders_anuncio ON orders (anuncio);`,
+  // Realyz Lendas: Cristais, Premium e itens de treino (server/src/lendasPremium.js).
+  `CREATE TABLE IF NOT EXISTS lendas_conta (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    cristais INTEGER NOT NULL DEFAULT 0 CHECK (cristais >= 0),
+    premium_ate INTEGER NOT NULL DEFAULT 0,
+    treino_em INTEGER NOT NULL DEFAULT 0,
+    teste_dia INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS lendas_itens (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item TEXT NOT NULL,
+    usos INTEGER NOT NULL CHECK (usos >= 0),
+    teste INTEGER NOT NULL DEFAULT 0,
+    em INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_lendas_itens ON lendas_itens (user_id, item);
+  CREATE TABLE IF NOT EXISTS lendas_extrato (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    cristais INTEGER NOT NULL,
+    oque TEXT NOT NULL,
+    chave TEXT NOT NULL,
+    em INTEGER NOT NULL,
+    UNIQUE (user_id, chave)
+  );`,
 ];
 
 export function openDb(file) {

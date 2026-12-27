@@ -232,6 +232,7 @@ export function makePrivacidade({ db, cfg, biometria, hub, push }) {
         if (biometria && biometria.purgeImages) biometria.purgeImages(bio);
         if (!tentar('DELETE FROM biometria WHERE user_id = ?', userId)) tentar('UPDATE biometria SET template = NULL WHERE user_id = ?', userId);
       }
+      tentar('DELETE FROM anuncio_toques WHERE user_id = ?', userId);
       // Posts e stories: fotos e vídeos apagados, o post sai de vez.
       for (const p of db.prepare('SELECT id, media FROM posts WHERE author_id = ?').all(userId)) apagarArquivo(p.media);
       db.prepare(`UPDATE posts SET removed = 1, text = '', media = NULL WHERE author_id = ?`).run(userId);

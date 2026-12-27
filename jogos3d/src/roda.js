@@ -1,4 +1,4 @@
-// Roda de habilidades do Realyz Lendas: 3 caminhos por classe, 5 dons em cada um. Ganha-se 1 ponto por nível.
+// Roda de habilidades do Realyz Lendas: 3 caminhos por classe, 5 dons em cada um. A primeira roda termina no nível 500 e a segunda vai do 500 ao 1000.
 // e = efeito, somado em st.r (classes.js → conta) e usado nos golpes, poderes e aliados (lendas.js).
 export const CUSTO = [1, 2, 3, 4, 5];
 const c = (id, nome, txt, cor, ico, l) => ({ id, nome, txt, cor, ico, l: l.map(([n, t, e]) => ({ n, t, e })) });
@@ -48,7 +48,7 @@ export const RODA = {
 // ───── segunda roda: abre quando o herói parte da Ilha do Amanhecer. A primeira fica gravada para sempre (S.roda cheia) e continua valendo.
 // Ganha-se 1 ponto por nível acima do 50 e cada dom custa bem mais: um caminho inteiro (50 pontos) fecha exatamente no nível 100.
 // Até lá o herói segue um caminho só (S.cam2); depois do nível 100, com o caminho completo, os outros abrem.
-export const NV2 = 50, NV_LIVRE = 100, CUSTO2 = [6, 8, 10, 12, 14];
+export const NV2 = 500, CUSTO2 = [6, 8, 10, 12, 14];
 export const RODA2 = {
   guerreiro: [
     c('baluarte', 'Baluarte', 'Uma muralha que anda. Ninguém passa por você.', '#7fb0e8', ESCUDO, [['Pele de Ferro', 'Leva 12% menos dano', { corta: .12 }], ['Coração de Montanha', '20% mais vida', { vida: .2 }], ['Parede Viva', 'Bloqueia mais 1 em cada 10 golpes', { bloq: .1 }], ['Fôlego de Guerra', 'Sua vida volta sozinha bem mais depressa', { regen: .012 }], ['Juramento', 'Cada poder ergue um escudo de 15% da sua vida', { escudo: .15 }]]),
@@ -93,14 +93,19 @@ export const RODA2 = {
 };
 const soma = (l, cs) => l.reduce((a, n) => a + cs.slice(0, n).reduce((x, y) => x + y, 0), 0);
 // a roda que está em uso agora: a primeira, ou a segunda para quem já partiu. ver1 = olhar a primeira, já gravada
-export const rodaDe = (S, ver1) => S.saiu && !ver1 ? { L: RODA2[S.classe], v: S.roda2 || [0, 0, 0], cs: CUSTO2 } : { L: RODA[S.classe], v: S.roda || [0, 0, 0], cs: CUSTO };
-export const dons9 = (S) => (S.roda || []).reduce((a, n) => a + n, 0), livres = (S) => S.saiu ? Math.max(0, S.nivel - NV2) - soma(S.roda2 || [0, 0, 0], CUSTO2) : S.nivel - soma(S.roda || [0, 0, 0], CUSTO);
-// caminho fechado na segunda roda: já escolheu outro e ainda não terminou (ou não chegou ao nível 100)
-export const presoEm = (S, i) => { if (!S.saiu || S.cam2 == null || S.cam2 === i) return false; return S.nivel < NV_LIVRE || (S.roda2 || [])[S.cam2] < 5; };
+const inteira = (v, n) => (v || []).reduce((a, q) => a + q, 0) >= n;
+// a segunda roda abre no nível 500, com a primeira completa. Quem já tinha pontos nela antes desta regra continua com o que aprendeu
+export const segunda = (S) => inteira(S.roda, 15) && (S.nivel >= NV2 || inteira(S.roda2, 1));
+export const rodaDe = (S, ver1) => segunda(S) && !ver1 ? { L: RODA2[S.classe], v: S.roda2 || [0, 0, 0], cs: CUSTO2 } : { L: RODA[S.classe], v: S.roda || [0, 0, 0], cs: CUSTO };
+// pontos ganhos até o nível: 45 na primeira roda (mais rápido no começo) e 150 na segunda
+export const pontosRoda = (n) => Math.floor(45 * Math.min(1, n / NV2) ** .8 + 1e-6), pontosRoda2 = (n) => Math.max(0, Math.floor(Math.min(500, n - NV2) * .3));
+export const nivelDoPonto = (S, falta) => { const d = segunda(S), g = d ? soma(S.roda2 || [0, 0, 0], CUSTO2) : soma(S.roda || [0, 0, 0], CUSTO), f = d ? pontosRoda2 : pontosRoda; for (let n = S.nivel; n <= 1000; n++) if (f(n) >= g + falta) return n; return 0; };
+export const dons9 = (S) => (S.roda || []).reduce((a, n) => a + n, 0), livres = (S) => Math.max(0, segunda(S) ? pontosRoda2(S.nivel) - soma(S.roda2 || [0, 0, 0], CUSTO2) : pontosRoda(S.nivel) - soma(S.roda || [0, 0, 0], CUSTO));
+export const presoEm = (S, i) => segunda(S) && S.cam2 != null && S.cam2 !== i && ((S.roda2 || [])[S.cam2] || 0) < 5;
 export const podeDom = (S, i) => { const { v, cs } = rodaDe(S); return v[i] < 5 && !presoEm(S, i) && livres(S) >= cs[v[i]]; };
 // caminho principal do herói (muda a cor da magia do Mago)
-export const caminho9 = (S) => S.saiu && S.cam2 != null ? S.cam2 : (S.roda || [0]).indexOf(Math.max(...(S.roda || [0])));
-export const efeitos = (S) => { const o = {}, junta = (R, v) => (R[S.classe] || []).forEach((p, i) => { for (let k = 0; k < ((v || [])[i] || 0); k++) for (const n in p.l[k].e) o[n] = (o[n] || 0) + p.l[k].e[n]; }); junta(RODA, S.roda); if (S.saiu) junta(RODA2, S.roda2); return o; };
+export const caminho9 = (S) => segunda(S) && S.cam2 != null ? S.cam2 : (S.roda || [0]).indexOf(Math.max(...(S.roda || [0])));
+export const efeitos = (S) => { const o = {}, junta = (R, v) => (R[S.classe] || []).forEach((p, i) => { for (let k = 0; k < ((v || [])[i] || 0); k++) for (const n in p.l[k].e) o[n] = (o[n] || 0) + p.l[k].e[n]; }); junta(RODA, S.roda); junta(RODA2, S.roda2); return o; };
 // desenho: três gomos com cinco anéis; o que já foi aprendido brilha, o próximo pulsa, e energia corre pelo caminho
 export function desenha(S, sel, novo = null, ver1 = false) { const W9 = rodaDe(S, ver1); const G = [], D = [], pt = (r, a) => `${(200 + Math.sin(a) * r).toFixed(1)} ${(200 - Math.cos(a) * r).toFixed(1)}`, lv = ver1 ? 0 : livres(S);
   W9.L.forEach((p, i) => { const fch = !ver1 && presoEm(S, i); const a0 = (i / 3) * 6.2832 - 1.0472 + .045, a1 = a0 + 2.0944 - .09, m = (a0 + a1) / 2, n = W9.v[i], q = pt(120, m).split(' ');

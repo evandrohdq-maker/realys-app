@@ -73,6 +73,7 @@ import pioneirosRoutes from './routes/pioneiros.js';
 import veiculosRoutes from './routes/veiculos.js';
 import reelsRoutes from './routes/reels.js';
 import jogosRoutes from './routes/jogos.js';
+import { makeBotaoAnuncio } from './botaoAnuncio.js';
 import bolsoRoutes from './routes/bolso.js';
 import acervoRoutes from './routes/acervo.js';
 import musicaExternaRoutes from './routes/musicaExterna.js';
@@ -169,7 +170,9 @@ export function createApp(cfg) {
   protegerDinheiroDeTeste(db, wallet, fiscal);
   // Funcionários da empresa: mensagem de cliente e venda nova também avisam quem está trabalhando
   // pela empresa agora (routes/equipe.js).
-  const equipe = makeEquipe({ db, hub, cfg });
+  const promocoes = makePromocoes(db, { hub });
+  const botao = makeBotaoAnuncio({ db, promocoes }); // botão das propagandas
+  const equipe = makeEquipe({ db, hub, cfg, botao });
   const enviar = hub.send.bind(hub);
   hub.send = (userId, type, data) => {
     enviar(userId, type, data);
@@ -177,10 +180,10 @@ export function createApp(cfg) {
       equipe.espelhar(userId, type, data);
     } catch (e) {}
   };
-  const deps = { db, cfg, wallet, hub, equipe, userById, publicUser, cipher, matcher, biometria, fiscal, pix, getnet, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
+  const deps = { db, cfg, wallet, hub, equipe, botao, userById, publicUser, cipher, matcher, biometria, fiscal, pix, getnet, push, teleGratis: makeTeleGratis(db, cfg), lojaPlano: makeLojaPlano(db, wallet), crm: makeCrm({ db, hub }), negocios: makeNegocios({ db, wallet, hub }) };
   // Promoções da semana das lojas: o preço da promoção entra e sai da vitrine sozinho, no dia e no horário.
   deps.rpg = hub.jogo = makeRpg({ db, amigos: amigosJogo }); // jogo de história com várias pessoas
-  deps.promocoes = makePromocoes(db, { hub });
+  deps.promocoes = promocoes;
   deps.saqueLive = makeSaqueLive({ db, cfg, wallet, hub });
   // Guarda e limpeza de dados conforme a lei (LGPD e Marco Civil): src/privacidade.js.
   deps.privacidade = makePrivacidade({ db, cfg, biometria, hub, push });

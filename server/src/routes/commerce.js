@@ -101,6 +101,12 @@ export default function commerceRoutes(r, deps) {
   }, { auth: false });
   // A própria loja (vem antes de /companies/:id): mostra, entre outras coisas, se o bônus de indicação está ligado.
   r.get('/companies/me', ({ user }) => companyView(myCompany(user)));
+  // Botão das propagandas: o que a loja pode usar, os toques e o resultado de cada uma.
+  r.get('/companies/me/anuncios', ({ user }) => {
+    const c = myCompany(user);
+    return { faleConosco: deps.botao.temVendedor(c.id), vendedores: deps.botao.vendedores(c.id).map((s) => ({ nome: s.nome, setor: s.setor })), comissaoPct: cfg.orderFeePct, anuncios: deps.botao.resultados(c) };
+  });
+  r.post('/anuncios/toque', ({ user, body }) => ({ ok: deps.botao.toque(user, body || {}) }));
   r.get('/companies/:id', ({ params }) => {
     const c = db.prepare('SELECT * FROM companies WHERE id = ?').get(params.id);
     if (!c) fail(404, 'Empresa não encontrada.');
@@ -406,6 +412,7 @@ export default function commerceRoutes(r, deps) {
         if (frete) wallet.move('realys', 'saldo', frete, 'Frete', `Frete ${fr.nome} do pedido ${id}`, id);
         const t = now();
         db.prepare('INSERT INTO orders (id, buyer_id, company_id, total, from_gift, from_wallet, fee, protection, address, status, created_at, updated_at, dest_lat, dest_lng) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, user.id, companyId, total, fromGift, fromWallet, fee, prot, address, 'Recebido', t, t, destino ? destino.lat : null, destino ? destino.lng : null);
+        if (deps.botao) deps.botao.creditar(id, user.id, companyId); // venda que veio de uma propaganda
         if (desc) db.prepare('UPDATE orders SET desconto_prestador = ? WHERE id = ?').run(desc, id);
         if (dr.cents) rede.registrar(dr.m, id, 'pedido', dr.cents, t);
         if (fr) db.prepare('UPDATE orders SET frete = ?, frete_servico = ?, frete_nome = ?, frete_prazo = ?, cep_destino = ?, destino = ?, frete_pacotes = ? WHERE id = ?').run(frete, fr.id, fr.nome, fr.prazoDias, cepDestino, destinoEnd, JSON.stringify(fr.pacotes || []), id);

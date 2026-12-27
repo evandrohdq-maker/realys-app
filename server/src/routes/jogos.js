@@ -5,6 +5,7 @@
 // Fase completa = pegou a palavra inteira (6 letras). Completa fica sempre na frente de incompleta;
 // entre iguais, quem juntou mais moedas. A pontuação vem do aparelho, então aqui só entra o que é possível.
 import { fail, now } from '../http.js';
+import { makeLendasPremium } from '../lendasPremium.js';
 import { chaveL, herois, juntaLendas, marcaL } from '../lendasJunta.js';
 
 const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte']);
@@ -14,7 +15,14 @@ const MOEDAS_MAX = 3000;
 const FASE_MAX = 500;
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 
-export default function jogosRoutes(r, { db, hub, rpg }) {
+export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
+  // Realyz Lendas: Free, Premium, Cristais e itens de treino.
+  const premium = makeLendasPremium({ db, cfg, wallet });
+  r.get('/jogos/lendas/premium', ({ user }) => premium.estado(user.id));
+  r.post('/jogos/lendas/cristais', ({ user, body }) => premium.compraCristais(user, body || {}));
+  r.post('/jogos/lendas/loja', ({ user, body }) => premium.compra(user, body || {}));
+  r.post('/jogos/lendas/treino', ({ user, body }) => premium.treina(user, body || {}));
+
   // Realyz Ascensão: bilhete para a página do jogo se ligar (vale 1 minuto, uma vez só).
   r.post('/jogos/ascensao/bilhete', ({ user }) => ({ bilhete: rpg.bilhete(user.id) }));
 
@@ -50,12 +58,12 @@ export default function jogosRoutes(r, { db, hub, rpg }) {
   };
   r.get('/jogos/lendas', ({ user }) => {
     const l = lerLenda(user.id);
-    return { dono: user.id, conta: user.username || '', dados: l ? JSON.parse(l.dados) : null };
+    return { dono: user.id, conta: user.username || '', dados: l ? JSON.parse(l.dados) : null, premium: premium.estado(user.id) };
   });
   r.post('/jogos/lendas', ({ body, user }) => {
     const d = body && body.dados;
     const txt = d && typeof d === 'object' && !Array.isArray(d) ? JSON.stringify(d) : '';
-    if (!txt || txt.length > 900000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 200) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5) || (d.troca !== undefined && !inteiro(d.troca, 1, now() + 864e5))) fail(400, 'Personagem inválido.');
+    if (!txt || txt.length > 900000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 1000) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5) || (d.troca !== undefined && !inteiro(d.troca, 1, now() + 864e5))) fail(400, 'Personagem inválido.');
     // a conta pode ter vários heróis (d.reserva): os dos dois aparelhos ficam, e nenhum apaga o outro
     const a = lerLenda(user.id), antes = a ? JSON.parse(a.dados) : null, j = juntaLendas(antes, d);
     if (antes && marcaL(j) === marcaL(antes) && (chaveL(antes) > chaveL(d) || antes.xpT > d.xpT)) return { ok: true, guardado: false };

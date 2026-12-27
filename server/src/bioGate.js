@@ -20,6 +20,7 @@ export const ROTAS_COM_BIOMETRIA = [
   ['POST', '/gifts'], // presentes
   ['POST', '/lives/:id/gifts'], // presentes em live
   ['POST', '/turbinar'], // turbinar (impulsionar) é pagamento
+  ['POST', '/jogos/lendas/cristais'], // Cristais do Realyz Lendas são pagos com dinheiro
   ['POST', '/shows/pedidos/:id/pagar'], // fechar show de artista (a contratação direta é travada dentro da rota)
   ['POST', '/date/assinatura'], // assinar o Date+
   ['POST', '/negocios/anuncios'], // anunciar imóvel, veículo ou máquina

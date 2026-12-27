@@ -8,34 +8,13 @@ import { moderateText } from '../moderacaoTexto.js';
 const AREAS = ['comunidade', 'shop', 'food', 'mercado', 'servicos', 'negocios', 'musica'];
 const MIDIA = /^\/media\/[\w.-]+$/;
 
-// Botão do Reel escolhido por quem publica: comprar um produto, ver a loja ou ver a página.
-// musica: botões "Comprar a música" e "Ver o artista" (Reel de artista).
-const CTA_TIPOS = ['comprar', 'loja', 'pagina', 'musica'];
-function ctaDe(c) {
-  if (!c || typeof c !== 'object' || !CTA_TIPOS.includes(c.tipo)) return null;
-  const t = (v, n) => (v == null ? null : String(v).slice(0, n));
-  const o = { tipo: c.tipo, nome: t(c.nome, 120) };
-  if (c.tipo === 'comprar') Object.assign(o, { produtoId: t(c.produtoId, 80), lojaId: t(c.lojaId, 80), preco: Number(c.preco) >= 0 ? Math.round(Number(c.preco) * 100) / 100 : null, foto: t(c.foto, 300) });
-  if (c.tipo === 'loja') o.lojaId = t(c.lojaId, 80);
-  if (c.tipo === 'pagina') Object.assign(o, { paginaId: t(c.paginaId, 80), srv: !!c.srv });
-  if (c.tipo === 'musica') Object.assign(o, { trackId: t(c.trackId, 80), artistaId: t(c.artistaId, 80), artista: t(c.artista, 120), preco: Number(c.preco) >= 0 ? Math.round(Number(c.preco) * 100) / 100 : null });
-  if (!o.produtoId && !o.lojaId && !o.paginaId && !o.trackId) return null;
-  return JSON.stringify(o);
-}
-const lerCta = (s) => {
-  try {
-    return s ? JSON.parse(s) : null;
-  } catch (e) {
-    return null;
-  }
-};
-
+import { antiDesvio } from '../moderacaoTexto.js';
 import { makeAnuncios } from '../anuncios.js';
-export default function reelsRoutes(r, { db, userById, protecao, edicao }) {
+export default function reelsRoutes(r, { db, userById, protecao, edicao, botao }) {
   const anuncios = makeAnuncios(db);
   const view = (x) => {
     const a = userById(x.author_id) || {};
-    return { id: x.id, area: x.area, titulo: x.titulo, video: x.video, poster: x.poster, anuncio: !!x.anuncio, views: x.views, criadoEm: x.created_at, cta: lerCta(x.cta), autor: { id: a.id, nome: a.name, foto: a.photo || null, empresa: a.kind === 'empresa' } };
+    return { id: x.id, area: x.area, titulo: x.titulo, video: x.video, poster: x.poster, anuncio: !!x.anuncio, views: x.views, criadoEm: x.created_at, cta: botao.mostrar(x.cta, x.author_id), autor: { id: a.id, nome: a.name, foto: a.photo || null, empresa: a.kind === 'empresa' } };
   };
 
   r.post('/reels', ({ body, user }) => {
@@ -60,8 +39,14 @@ export default function reelsRoutes(r, { db, userById, protecao, edicao }) {
       if (c && !t) fail(404, 'Escolha uma música sua para o Reel.');
       if (t) b.cta = { ...c, trackId: t.id, artistaId: user.id };
     }
+    if (u && u.kind === 'empresa' && titulo) {
+      const ad = antiDesvio(titulo);
+      if (!ad.ok) fail(422, ad.why, 'desvio');
+    }
+    const cta = botao.guardar(b.cta, u);
+    if (cta && cta.erro) fail(400, cta.erro, 'botao');
     const id = newId('rl');
-    db.prepare('INSERT INTO reels (id, author_id, area, titulo, video, poster, anuncio, created_at, cta) VALUES (?,?,?,?,?,?,?,?,?)').run(id, user.id, area, titulo, video, poster, u && u.kind === 'empresa' ? 1 : 0, now(), ctaDe(b.cta));
+    db.prepare('INSERT INTO reels (id, author_id, area, titulo, video, poster, anuncio, created_at, cta) VALUES (?,?,?,?,?,?,?,?,?)').run(id, user.id, area, titulo, video, poster, u && u.kind === 'empresa' ? 1 : 0, now(), cta);
     return view(db.prepare('SELECT * FROM reels WHERE id = ?').get(id));
   }, { status: 201 });
 

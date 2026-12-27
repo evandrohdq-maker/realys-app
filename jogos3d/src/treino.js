@@ -10,14 +10,20 @@ export const treinoDe = (S) => S.classe === 'paladino' && S.arco ? 'dist' : S.eq
 const JEITO = { guerreiro: { espada: 1.1, machado: 1.1, clava: 1.1, escudo: 1.1, dist: 1.4, magia: 2.4 }, paladino: { espada: 1.14, machado: 1.14, clava: 1.14, escudo: 1.1, dist: 1.12, magia: 1.4 }, elfo: { dist: 1.1, escudo: 1.2, magia: 1.4 }, ladrao: { espada: 1.1, escudo: 1.3, magia: 1.5 }, assassino: { espada: 1.1, escudo: 1.35, magia: 1.5 }, mago: { magia: 1.1 }, necro: { magia: 1.1 }, druida: { magia: 1.1 } };
 const BASE = { espada: 40, machado: 40, clava: 40, dist: 35, escudo: 30, magia: 130 };
 export const habsDe = (c) => Object.keys(JEITO[c] || {}), minHab = (k) => k === 'magia' ? 0 : 10;
-export const habNv = (S, k) => (S.sk && S.sk[k] ? S.sk[k][0] : minHab(k)), pedeHab = (S, k) => Math.round(BASE[k] * ((JEITO[S.classe] || {})[k] || 1.6) ** (habNv(S, k) - minHab(k)));
+export const habNv = (S, k) => (S.sk && S.sk[k] ? S.sk[k][0] : minHab(k)), pedeHab = (S, k) => k === 'magia' && PURO.test(S.classe) ? Math.round(pedeMagia(S.nivel || 0, habNv(S, k))) : Math.round(BASE[k] * ((JEITO[S.classe] || {})[k] || 1.6) ** (habNv(S, k) - minHab(k)));
+// Nível mágico (Mago, Necromante e Druida): caçando no nível dele, a pessoa chega perto de nível mágico 90 no nível 100.
+// Quem ficou para trás do ritmo sobe mais fácil, quem passou à frente sobe mais difícil, e depois do 100 a dificuldade cresce bastante.
+const PURO = /^(mago|necro|druida)$/, ritmoM = (L) => L < 100 ? 1600 * (1 - Math.exp(-L / 16)) : 2300 + (L - 100) * 70;
+export const pedeMagia = (nivel, ml) => { const x = ml - nivel * .9; return Math.max(60, ritmoM(ml / .9) / .9) * (x < 0 ? Math.max(.35, 1 + x * .04) : 1.07 ** x) * (ml > 100 ? 1.05 ** (ml - 100) : 1); };
+// Free e Premium: quem diz é o servidor (lendasPremium.js). Sem resposta dele, vale o Free de recuperação e o jogo segue igual.
+export const plano = { premium: true, teste: true }, VEL_PREM = 10, XP_PREM = 1.1, REC_FREE = .7;
 export const parteHab = (S, k) => S.sk && S.sk[k] ? Math.min(1, S.sk[k][1] / pedeHab(S, k)) : 0;
 /** treina n vezes; devolve quantos níveis subiu */
 export function treina(S, k, n = 1) { S.sk = S.sk || {}; const h = S.sk[k] = S.sk[k] || [minHab(k), 0]; h[1] += n; let sb = 0; while (h[1] >= pedeHab(S, k) && h[0] < 150) { h[1] -= pedeHab(S, k); h[0]++; sb++; } h[1] = Math.round(h[1] * 10) / 10; return sb; }
 // quem já jogava começa com as habilidades no ponto do nível dele
-export function comecaHab(S) { if (S.sk && typeof S.sk === 'object') return; S.sk = {}; const n = S.nivel || 0, p = treinoDe({ ...S, arco: false }); const poe = (k, v) => { if (v > minHab(k)) S.sk[k] = [Math.round(v), 0]; }; if (p === 'magia') poe('magia', n * .5); else { poe(p, 10 + n * .6); poe('magia', n * .08); if (/guerreiro|paladino/.test(S.classe)) poe('escudo', 10 + n * .5); if (S.classe === 'paladino') poe('dist', 10 + n * .5); } }
+export function comecaHab(S) { if (S.sk && typeof S.sk === 'object') return; S.sk = {}; const n = S.nivel || 0, p = treinoDe({ ...S, arco: false }); const poe = (k, v) => { if (v > minHab(k)) S.sk[k] = [Math.round(v), 0]; }; if (p === 'magia') poe('magia', n * .9); else { poe(p, 10 + n * .6); poe('magia', n * .08); if (/guerreiro|paladino/.test(S.classe)) poe('escudo', 10 + n * .5); if (S.classe === 'paladino') poe('dist', 10 + n * .5); } }
 // ganhos: arma aumenta o dano, escudo diminui o que você leva, nível mágico deixa as magias e curas mais fortes
-export const ganhoArma = (S) => { const k = treinoDe(S); return k === 'magia' ? 1 + habNv(S, k) * .009 : 1 + Math.max(0, habNv(S, k) - 10) * .011; }, ganhoMagia = (S) => 1 + habNv(S, 'magia') * .01, ganhoEscudo = (S) => S.eq && S.eq.escudo ? 1 - Math.min(.3, Math.max(0, habNv(S, 'escudo') - 10) * .005) : 1;
+export const ganhoArma = (S) => { const k = treinoDe(S); return k === 'magia' ? 1 + habNv(S, k) * .0055 : 1 + Math.max(0, habNv(S, k) - 10) * .011; }, ganhoMagia = (S) => 1 + habNv(S, 'magia') * .006, ganhoEscudo = (S) => S.eq && S.eq.escudo ? 1 - Math.min(.3, Math.max(0, habNv(S, 'escudo') - 10) * .005) : 1;
 
 // vida e mana: [vida por nível, mana no começo, mana por nível, quanto as magias custam para ele]
 // CORPO: [vida por nível, mana no nível 0, mana por nível, quanto a magia pesa]. Mago, Paladino e Guerreiro: valores do Evandro (27/12/2026); os outros seguem o mesmo equilíbrio
@@ -27,7 +33,7 @@ export const GASTO = [.11, .16, .22, .32, .45], manaNv = (S) => CORPO[S.classe][
 // comida: pontos que voltam por segundo, alimentado, no nível 0: [mana, vida]. Mago e Guerreiro: valores do Evandro (27/12/2026). Cresce 1% por nível (o dobro no 100)
 export const COMENDO = { mago: [5.5, 1], necro: [5.5, 1], druida: [5, 1.5], elfo: [3, 2], paladino: [3, 2.5], ladrao: [2, 2.5], assassino: [2, 2.5], guerreiro: [1, 3.5] }, comendo = (S, i) => COMENDO[S.classe][i] * (1 + S.nivel / 100);
 // potes: [nome, nível para usar, vida, mana, peso, preço da vida, preço da mana]. O de vida rende mais no Guerreiro, o de mana rende mais em quem é de magia
-export const POTES = [['Normal', 0, 250, 170, .2, 25, 22], ['Média', 50, 1000, 600, .3, 220, 200], ['Ultra', 100, 2200, 1300, .4, 600, 550], ['Especial', 150, 4000, 2400, .5, 1300, 1200]];
+export const POTES = [['Normal', 0, 250, 170, .2, 15, 13], ['Média', 50, 1000, 600, .3, 90, 80], ['Ultra', 100, 2200, 1300, .4, 240, 220], ['Especial', 150, 4000, 2400, .5, 520, 480]], VENDE = .3;
 const RENDE = { mago: [.8, 1], necro: [.8, 1], druida: [.85, 1], elfo: [.95, .6], paladino: [1.1, .6], ladrao: [1, .5], assassino: [1, .5], guerreiro: [1.3, .35] };
 export const potes = (S, t) => [(t === 'v' ? S.poc : S.pocm) || 0, ...((S.pot || {})[t] || [0, 0, 0])], quantos = (S, t) => potes(S, t).reduce((a, b) => a + b, 0), rende = (S, t, i) => Math.round(POTES[i][t === 'v' ? 2 : 3] * RENDE[S.classe][t === 'v' ? 0 : 1]);
 export const poePote = (S, t, i, n) => { if (!i) S[t === 'v' ? 'poc' : 'pocm'] = Math.max(0, ((t === 'v' ? S.poc : S.pocm) || 0) + n); else { S.pot = S.pot || {}; S.pot[t] = S.pot[t] || [0, 0, 0]; S.pot[t][i - 1] = Math.max(0, S.pot[t][i - 1] + n); } };

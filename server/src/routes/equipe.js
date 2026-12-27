@@ -57,7 +57,7 @@ const LIBERADAS = [
 ];
 export const rotaLiberada = (method, path) => LIBERADAS.some(([m, p]) => m.test(method) && p.test(path));
 
-export function makeEquipe({ db, hub, cfg }) {
+export function makeEquipe({ db, hub, cfg, botao }) {
   const view = (s) => ({
     id: s.id, companyId: s.company_id, company: s.company_name, userId: s.user_id, name: s.user_name, username: s.username,
     setor: s.setor, vinculo: s.vinculo || null, vinculoCnpj: s.vinculo_cnpj || null, perms: JSON.parse(s.perms || '{}'), biometria: s.bio_status === 'aprovado', fechar: s.fechar, status: s.status, invitedAt: s.invited_at, acceptedAt: s.accepted_at,
@@ -74,6 +74,11 @@ export function makeEquipe({ db, hub, cfg }) {
   function espelhar(ownerId, type, data) {
     if (type !== 'message' && type !== 'order' && type !== 'internet') return;
     const ativos = ativosDe(ownerId).filter((s) => s.p.atender);
+    // Cliente que veio do "Fale conosco": fica com o vendedor dele por 30 min, mesmo com o app dele fechado (vai notificação).
+    if (type === 'message' && data && data.from) {
+      const f = db.prepare(`SELECT s.user_id, c.id AS cid, c.name AS cname FROM staff_atribuicoes a JOIN companies c ON c.id = a.company_id JOIN company_staff s ON s.company_id = c.id AND s.user_id = a.staff_user_id AND s.status = 'ativo' WHERE c.owner_id = ? AND a.client_id = ? AND a.fixo = 1 AND a.at > ?`).get(ownerId, data.from, now() - 30 * 60000);
+      if (f) return void hub.send(f.user_id, 'equipe-cliente', { ...data, companyId: f.cid, empresa: f.cname });
+    }
     if (!ativos.length) return;
     const empresa = { companyId: ativos[0].company_id, empresa: ativos[0].company_name };
     if (type === 'internet') {
@@ -92,7 +97,7 @@ export function makeEquipe({ db, hub, cfg }) {
     if (!quem) {
       const carga = (uid) => db.prepare('SELECT COUNT(*) AS n FROM staff_atribuicoes WHERE company_id = ? AND staff_user_id = ? AND at >= ?').get(empresa.companyId, uid, now() - 86400000).n;
       quem = [...ativos].sort((a, b) => carga(a.user_id) - carga(b.user_id))[0];
-      db.prepare('INSERT INTO staff_atribuicoes (company_id, client_id, staff_user_id, at) VALUES (?,?,?,?) ON CONFLICT(company_id, client_id) DO UPDATE SET staff_user_id = excluded.staff_user_id, at = excluded.at').run(empresa.companyId, cliente, quem.user_id, now());
+      db.prepare('INSERT INTO staff_atribuicoes (company_id, client_id, staff_user_id, at) VALUES (?,?,?,?) ON CONFLICT(company_id, client_id) DO UPDATE SET staff_user_id = excluded.staff_user_id, at = excluded.at, fixo = 0').run(empresa.companyId, cliente, quem.user_id, now());
     }
     hub.send(quem.user_id, 'equipe-cliente', { ...data, ...empresa });
   }
@@ -110,7 +115,23 @@ export function makeEquipe({ db, hub, cfg }) {
     return { dono, staff: { ...s, p: JSON.parse(s.perms || '{}') } };
   }
 
-  return { view, SQL, vinculo, espelhar, agirComo, log, exigirBio: (user) => exigirBioFuncionario(db, cfg, user) };
+  // "Fale conosco" da propaganda: escolhe um vendedor (o que já atende este cliente; senão o que está com o app
+  // aberto e tem menos clientes; senão o que apareceu por último).
+  function paraVendedor(ownerId, clientId) {
+    const c = db.prepare('SELECT id FROM companies WHERE owner_id = ?').get(ownerId);
+    if (!c || !botao) return null;
+    const l = botao.vendedores(c.id).filter((s) => s.user_id !== clientId);
+    if (!l.length) return null;
+    const atual = db.prepare('SELECT * FROM staff_atribuicoes WHERE company_id = ? AND client_id = ?').get(c.id, clientId);
+    const carga = (uid) => db.prepare('SELECT COUNT(*) AS n FROM staff_atribuicoes WHERE company_id = ? AND staff_user_id = ? AND at >= ?').get(c.id, uid, now() - 86400000).n;
+    const vivo = (s) => !!(s.last_seen && now() - s.last_seen < ATIVO_MS);
+    const ord = [...l].sort((a, b) => vivo(b) - vivo(a) || (vivo(a) ? carga(a.user_id) - carga(b.user_id) : (b.last_seen || 0) - (a.last_seen || 0)));
+    const q = (atual && l.find((s) => s.user_id === atual.staff_user_id && (vivo(s) || !vivo(ord[0])))) || ord[0];
+    db.prepare('INSERT INTO staff_atribuicoes (company_id, client_id, staff_user_id, at, fixo) VALUES (?,?,?,?,1) ON CONFLICT(company_id, client_id) DO UPDATE SET staff_user_id = excluded.staff_user_id, at = excluded.at, fixo = 1').run(c.id, clientId, q.user_id, now());
+    return q.user_id;
+  }
+
+  return { view, SQL, vinculo, espelhar, paraVendedor, agirComo, log, exigirBio: (user) => exigirBioFuncionario(db, cfg, user) };
 }
 
 export default function equipeRoutes(r, { db, hub, equipe, crm }) {

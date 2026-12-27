@@ -46,6 +46,7 @@ export function loadConfig(overrides = {}) {
     // Desligado, o depósito fica pendente até o administrador confirmar.
     // Em produção vem desligado (dinheiro de verdade); nos testes locais, ligado.
     testDeposits: bool(env.TEST_DEPOSITS, !production),
+    lendasVenda: bool(env.LENDAS_VENDA, false), // venda de Cristais e Premium do Realyz Lendas (lendasPremium.js)
     // Acervo livre: o servidor guarda uma cópia das músicas livres (e capas) no próprio disco.
     // Em produção liga sozinho; nos testes fica desligado (sem internet).
     acervoBaixar: bool(env.ACERVO_BAIXAR, production),

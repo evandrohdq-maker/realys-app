@@ -20,7 +20,7 @@
 //   - POST   /grupos/:id/moderadores {userId, moderador}  → dono põe/tira moderador
 //   - POST   /grupos/:id/silenciar {userId, horas}        → moderador silencia (0 = libera)
 import { fail, newId, now, str } from '../http.js';
-import { moderateText } from '../moderacaoTexto.js';
+import { moderateText, semContato, vendeNoRealyz } from '../moderacaoTexto.js';
 import { makePaginas } from '../paginas.js';
 
 const MAX = 256;
@@ -114,6 +114,7 @@ export default function gruposRoutes(r, { db, hub, publicUser, userById, proteca
     const text = str(body.text, 'a mensagem', { max: 2000 });
     const mm = moderateText(text, g.pagina_id ? 'publico' : 'privado');
     if (!mm.ok) fail(422, mm.why, mm.kind);
+    if (vendeNoRealyz(db, user)) semContato(text); // empresa, prestador e motorista também nos grupos
     if (protecao) {
       const pr = protecao.mensagem({ fromId: user.id, toId: g.id, texto: text, amigos: true });
       if (pr && pr.barrar) fail(422, pr.barrar, 'golpe');

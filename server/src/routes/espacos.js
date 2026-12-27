@@ -10,7 +10,7 @@
 // Planos: grátis (senha só até 5 pessoas, sempre visível), Premium R$ 19,90 (moderação, escondido,
 // até 100) e Empresarial R$ 79,90 (painel personalizado, até 500), cobrados por mês do saldo.
 import { createHmac, randomBytes } from 'node:crypto';
-import { moderateText } from '../moderacaoTexto.js';
+import { moderateText, semContato, vendeNoRealyz } from '../moderacaoTexto.js';
 import { fail, newId, now, str } from '../http.js';
 import { tx } from '../db.js';
 
@@ -365,6 +365,7 @@ export default function espacosRoutes(r, { db, cfg, hub, wallet, userById, priva
     const text = str(body.text, 'a mensagem', { max: 2000 });
     const m = moderateText(text, 'publico');
     if (!m.ok) fail(422, m.why, m.kind);
+    if (vendeNoRealyz(db, user)) semContato(text); // empresa, prestador e motorista também nos grupos
     const id = newId('cm');
     db.prepare('INSERT INTO canal_msgs (id, canal_id, user_id, text, created_at) VALUES (?,?,?,?,?)').run(id, k.id, user.id, text, now());
     if (privacidade) privacidade.cortarCanal(k.id); // no máximo 2.000 mensagens por canal
@@ -448,6 +449,7 @@ export default function espacosRoutes(r, { db, cfg, hub, wallet, userById, priva
     const text = str(body.text, 'a mensagem', { max: 2000 });
     const m = moderateText(text, 'privado');
     if (!m.ok) fail(422, m.why, m.kind);
+    semContato(text); // sala de atendimento: contato e link ficam dentro do Realyz
     const id = newId('sc');
     const valor = kind === 'proposta' && Number(body.value) > 0 ? Math.round(Number(body.value) * 100) : null;
     db.prepare('INSERT INTO sala_chat (id, sala_id, user_id, kind, text, valor, created_at) VALUES (?,?,?,?,?,?,?)').run(id, s.id, user.id, kind, text, valor, now());

@@ -289,6 +289,16 @@ function JogoAberto({ jogo, onClose }) {
     }
     if (jogo.k === 'lendas' && m === 'rzjogo:lendas-pede') return void pedeLenda();
     if (jogo.k === 'lendas' && m === 'rzjogo:lendas-rede') return void entraRede();
+    // Cristais, Premium e itens de treino: o jogo pede, o servidor confere e responde.
+    if (jogo.k === 'lendas' && String(m).startsWith('rzjogo:lendas-api:')) {
+      try {
+        const q = JSON.parse(String(m).slice(18));
+        const rota = { estado: ['GET', '/jogos/lendas/premium'], cristais: ['POST', '/jogos/lendas/cristais'], loja: ['POST', '/jogos/lendas/loja'], treino: ['POST', '/jogos/lendas/treino'] }[q.a];
+        const diz = (x) => paraJogo('rzlapi:' + JSON.stringify({ n: q.n, ...x }));
+        if (rota) api(rota[0], rota[1], rota[0] === 'GET' ? undefined : q.b || {}, {}).then((d) => diz({ d }), (e) => diz({ erro: e.message || 'Não deu certo.', cod: e.code }));
+      } catch (e) {}
+      return;
+    }
     if (jogo.k === 'lendas' && String(m).startsWith('rzjogo:live-abre:')) {
       try {
         abreLive(JSON.parse(String(m).slice(17)).titulo);
