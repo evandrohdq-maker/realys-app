@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { ajustaLendas as ajusta, AJUSTES } from '../src/lendasAjustes.js';
 import { juntaLendas } from '../src/lendasJunta.js';
 
-const ajustaLendas = (db, o) => ajusta(db, { lista: AJUSTES.slice(0, 1), ...o });
+const ajustaLendas = (db, o) => ajusta(db, { lista: [{ ...AJUSTES[0], ate: undefined }], ...o });
 const nova = () => {
   const db = new DatabaseSync(':memory:');
   db.exec('CREATE TABLE jogos_lendas (user_id TEXT PRIMARY KEY, criado INTEGER, xp_total INTEGER, nivel INTEGER, dados TEXT, updated_at INTEGER); CREATE TABLE jogos_ajustes (id TEXT PRIMARY KEY, user_id TEXT, antes TEXT, em INTEGER)');
@@ -51,16 +51,28 @@ test('mesmo nome em contas diferentes, ou herói que ainda não chegou: não mex
   assert.equal(le('u3').nivel, 40);
 });
 
-test('leva o herói para a cidade de outra ilha, sem mexer em mais nada', () => {
+test('ajuste solto: sem o herói modelo, sobe o nível, dá as masmorras e leva para a ilha; a cópia do celular não desfaz', () => {
   const { db, poe, le } = nova();
-  const lista = [{ id: 'x', heroi: 'birinha', ilha: 5, nivelMin: 120 }];
-  poe('u1', h('Birinha', 10, { nivel: 100, saiu: 5, ilha: 2, onde: { x: 1 } }));
-  assert.deepEqual(ajustaLendas(db, { lista }), [], 'sem nível para a ilha, espera');
-  db.prepare('DELETE FROM jogos_lendas').run();
-  const antes = h('Birinha', 10, { nivel: 200, saiu: 5, ilha: 2, onde: { x: 1 } });
+  const lista = [{ ...AJUSTES[1], ate: undefined }];
+  const antes = h('Birinha BR', 10, { nivel: 129, saiu: 5, ilha: 2, onde: { x: 1 }, xpT: 9e6 });
   poe('u1', antes);
-  assert.deepEqual(ajustaLendas(db, { lista, agora: () => 1000 }), ['x']);
-  assert.deepEqual(le('u1'), { ...antes, ilha: 5, onde: null, loja: null, xpT: antes.xpT + 1, mexeu: 1000 });
-  assert.equal(juntaLendas(le('u1'), antes).ilha, 5, 'a cópia do celular não desfaz');
-  assert.deepEqual(ajustaLendas(db, { lista }), []);
+  assert.deepEqual(ajusta(db, { lista, agora: () => 1000 }), ['2026-12-27-birinha-3']);
+  const d = le('u1');
+  assert.deepEqual([d.nivel, d.ilha, d.onde, d.venc.length], [200, 5, null, 37]);
+  assert.equal(juntaLendas(d, { ...antes, xpT: 9.5e6, mexeu: 2000 }).nivel, 200);
+  assert.deepEqual(ajusta(db, { lista }), [], 'uma vez só');
+});
+
+test('ajuste solto: nome repetido vale a conta que está jogando agora; as duas jogando, não mexe', () => {
+  const lista = [{ ...AJUSTES[1], ate: undefined }];
+  const a = nova();
+  a.poe('u1', h('Birinha', 10));
+  a.poe('u2', h('Birinha', 50));
+  a.db.prepare('UPDATE jogos_lendas SET updated_at = ? WHERE user_id = ?').run(9e7, 'u2');
+  assert.equal(ajusta(a.db, { lista, agora: () => 9e7 + 1000 }).length, 1);
+  assert.deepEqual([a.le('u1').nivel, a.le('u2').nivel], [40, 200]);
+  const b = nova();
+  b.poe('u1', h('Birinha', 10));
+  b.poe('u2', h('Birinha', 50));
+  assert.deepEqual(ajusta(b.db, { lista, agora: () => 1000 }), []);
 });
