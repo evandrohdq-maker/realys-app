@@ -14,6 +14,8 @@ const POR_MAPA = 60; // pessoas em cada cópia do mapa
 const PERTO = 65; // metros: até onde um vê o outro
 const VISTOS = 16; // quantos jogadores cada um vê ao mesmo tempo
 const FRASES = 10;
+export const GUARDA = 300000; // caiu a conexão: a vaga na equipe fica guardada por 5 minutos
+const RETOMA = 600000; // servidor recém-ligado: por 10 minutos as equipes podem se juntar de novo pela chave
 // O que dá para escolher no visual do herói (quantas opções tem cada coisa; igual a CORES e ESTILO em classes.js).
 export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8, sexo: 2 };
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
@@ -25,6 +27,8 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   const porConta = new Map(); // conta -> jogador (uma conexão por conta)
   const grupos = new Map();
   let seq = 0;
+  const nasceu = agora();
+  const novaChave = () => randomBytes(18).toString('base64url');
 
   const bilhete = (userId) => {
     const t = agora();
@@ -39,10 +43,10 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     return b && b.ate >= agora() ? b.userId : null;
   };
 
-  const ficha = (j) => ({ id: j.id, ...j.p });
+  const ficha = (j) => ({ id: j.id, ...j.p, ...(j.ausente ? { aus: 1 } : {}) });
   const manda = (j, m) => j.envia(JSON.stringify(m));
   const doGrupo = (g, m, menos) => g.membros.forEach((id) => id !== menos && gente.has(id) && manda(gente.get(id), m));
-  const contaGrupo = (g) => doGrupo(g, { t: 'grupo', g: { id: g.id, lider: g.lider, anf: g.anf, dentro: [...g.dentro], membros: g.membros.map((id) => ficha(gente.get(id))) } });
+  const contaGrupo = (g) => doGrupo(g, { t: 'grupo', g: { id: g.id, lider: g.lider, anf: g.anf, chave: g.chave, fase: g.fase || 0, sem: g.sem || 0, dentro: [...g.dentro], membros: g.membros.map((id) => ficha(gente.get(id))) } });
   const novoMapa = () => {
     const n = new Map();
     gente.forEach((j) => n.set(j.mapa, (n.get(j.mapa) || 0) + 1));
@@ -72,8 +76,37 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       grupos.delete(g.id);
       return;
     }
-    if (g.lider === j.id) g.lider = g.membros[0];
+    if (g.lider === j.id) g.lider = g.membros.find((id) => !gente.get(id).ausente) || g.membros[0];
+    g.chave = novaChave(); // quem saiu não volta sozinho
     contaGrupo(g);
+  }
+  // Caiu a conexão (internet, celular minimizado): a equipe continua, com a vaga guardada até a pessoa voltar.
+  function caiu(j) {
+    if (amigos && j.am) amigos.desliga(j.conta, j.am);
+    j.am = null;
+    j.pronto = false;
+    j.envia = () => {};
+    j.fecha = () => {};
+    j.ausente = agora() + GUARDA;
+    saiDaMasmorra(j);
+    contaGrupo(grupos.get(j.grupo));
+  }
+  function limpa() {
+    const t = agora();
+    for (const j of [...gente.values()]) if (j.ausente && j.ausente < t) j.sair();
+    for (const g of [...grupos.values()]) if (g.membros.length < 2 && t > g.espera) g.membros.forEach((id) => gente.has(id) && saiDoGrupo(gente.get(id)));
+  }
+  // O servidor foi atualizado e esqueceu as equipes: quem estava junto traz a mesma chave e a equipe se monta de novo.
+  function retoma(j, r) {
+    if (j.grupo || !r || typeof r !== 'object' || !/^[\w-]{24}$/.test(r.k)) return;
+    let g = [...grupos.values()].find((x) => x.chave === r.k);
+    if (g ? g.membros.length >= EQUIPE_MAX : agora() - nasceu > RETOMA) return manda(j, { t: 'grupo', g: null });
+    if (!g) {
+      g = { id: ++seq, lider: j.id, anf: 0, membros: [], dentro: new Set(), chave: r.k, fase: int(r.fase, 0, 999), sem: int(r.sem, 0, 2 ** 31 - 1), espera: agora() + GUARDA };
+      grupos.set(g.id, g);
+    } else j.mapa = gente.get(g.lider).mapa;
+    g.membros.push(j.id);
+    j.grupo = g.id;
   }
   function lerFicha(p) {
     p = p && typeof p === 'object' ? p : {};
@@ -91,6 +124,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
         j.am = (o) => manda(j, o);
         amigos.liga(j.conta, { jogo: 'Realyz Lendas', heroi: () => `${j.p.nome}, nível ${j.p.nivel}`, envia: j.am });
       }
+      retoma(j, m.gr);
       gente.forEach((o) => o.conhece.delete(j.id)); // mudou de roupa ou de nível: manda a ficha nova
       if (grupos.has(j.grupo)) contaGrupo(grupos.get(j.grupo));
     },
@@ -193,7 +227,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       let g = grupos.get(o.grupo);
       if (g && g.membros.length >= EQUIPE_MAX) return diz('A equipe já está cheia.');
       if (!g) {
-        g = { id: ++seq, lider: o.id, anf: 0, membros: [o.id], dentro: new Set() };
+        g = { id: ++seq, lider: o.id, anf: 0, membros: [o.id], dentro: new Set(), chave: novaChave(), espera: 0 };
         grupos.set(g.id, g);
         o.grupo = g.id;
       }
@@ -255,16 +289,21 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   // conexao = { envia(texto), fecha() }. Devolve { recebe(texto), saiu() }.
   function entra(conta, conexao) {
     const velho = porConta.get(conta);
+    const volta = velho && grupos.has(velho.grupo) ? velho : null; // estava numa equipe: volta para o mesmo lugar
     if (velho) {
-      manda(velho, { t: 'outro' }); // abriu em outro aparelho
-      velho.sair();
-      velho.fecha();
+      const fecha = velho.fecha;
+      if (!velho.ausente) manda(velho, { t: 'outro' }); // abriu em outro aparelho
+      if (volta) {
+        if (!velho.ausente) caiu(velho);
+        Object.assign(velho, { envia: conexao.envia, fecha: conexao.fecha, ausente: 0, conhece: new Set(), balde: 120, em: agora() });
+      } else velho.sair();
+      fecha();
     }
-    const j = { id: ++seq, conta, envia: conexao.envia, fecha: conexao.fecha, p: lerFicha(null), pronto: false, x: 0, z: 0, v: [0, 0, 0, 0], mapa: novoMapa(), grupo: 0, dentro: false, conhece: new Set(), convites: new Map(), convidou: new Map(), recusou: new Map(), falas: [], disse: [], mudos: new Set(), denunciou: new Set(), balde: 120, em: agora() };
-    let fora = false;
+    const j = volta || { id: ++seq, conta, envia: conexao.envia, fecha: conexao.fecha, p: lerFicha(null), pronto: false, x: 0, z: 0, v: [0, 0, 0, 0], mapa: novoMapa(), grupo: 0, dentro: false, conhece: new Set(), convites: new Map(), convidou: new Map(), recusou: new Map(), falas: [], disse: [], mudos: new Set(), denunciou: new Set(), balde: 120, em: agora() };
+    const vez = (j.vez = {}); // qual conexão está valendo
     j.sair = () => {
-      if (fora) return;
-      fora = true;
+      if (gente.get(j.id) !== j) return;
+      j.vez = null;
       if (amigos && j.am) amigos.desliga(j.conta, j.am);
       saiDoGrupo(j);
       gente.delete(j.id);
@@ -274,9 +313,14 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     porConta.set(conta, j);
     manda(j, { t: 'voce', id: j.id });
     return {
-      saiu: j.sair,
+      saiu() {
+        if (j.vez !== vez) return; // já voltou por outra conexão
+        j.vez = null;
+        if (grupos.has(j.grupo)) caiu(j);
+        else j.sair();
+      },
       recebe(txt) {
-        if (fora || txt.length > 16000) return;
+        if (j.vez !== vez || txt.length > 16000) return;
         // Limite de mensagens por pessoa (60 por segundo, com folga para rajadas).
         const t = agora();
         j.balde = Math.min(120, j.balde + ((t - j.em) / 1000) * 60);
@@ -297,6 +341,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
 
   // Várias vezes por segundo: cada um recebe quem está perto (a ficha vai só na primeira vez).
   function tique() {
+    limpa();
     const fora = [...gente.values()].filter((j) => j.pronto && !j.dentro);
     for (const j of fora) {
       const l = [];

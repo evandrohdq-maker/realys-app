@@ -12,7 +12,7 @@ const VOLTA_S = 6, CIDADE_MAX = 40, NIVEL_MAX = 60;
 
 export function makeRpg({ db, log = console.error, amigos: rede = null }) {
   const podeFalar = ritmo();
-  const online = new Map(), salas = new Map(), equipes = new Map(), trocas = new Map(); // userId → P
+  const nasceu = Date.now(); const online = new Map(), salas = new Map(), equipes = new Map(), trocas = new Map(); // userId → P
   let ids = 1, relogio = null;
   // ───── banco ─────
   const itemDe = (r) => ({ id: r.id, espaco: r.espaco, nome: r.nome, nv: r.nv, rar: r.rar, classe: r.classe, at: JSON.parse(r.at), usando: !!r.usando });
@@ -202,8 +202,18 @@ export function makeRpg({ db, log = console.error, amigos: rede = null }) {
     l.forEach((Q) => entra(Q, S));
   }
   const vistaE = (E) => ({ id: E.id, lider: E.lider, aberta: E.aberta, gente: E.gente.map((u) => { const P = online.get(u); return P && { id: P.id, nome: P.c.nome, classe: P.c.classe, nv: P.c.nivel, lider: u === E.lider }; }).filter(Boolean) });
-  function contaE(E) { const v = vistaE(E); v.xp = parteXp(v.gente.map((g) => g.classe)); for (const u of E.gente) { const P = online.get(u); if (P) manda(P, { t: 'equipe', e: v }); } }
-  function saiE(P) { const E = equipes.get(P.eq); P.eq = null; if (!E) return; E.gente = E.gente.filter((u) => u !== P.uid); if (!E.gente.length) equipes.delete(E.id); else { if (E.lider === P.uid) E.lider = E.gente[0]; contaE(E); } manda(P, { t: 'equipe', e: null }); }
+  function contaE(E) { const v = vistaE(E); v.k = E.k = E.k || randomBytes(18).toString('base64url'); v.xp = parteXp(v.gente.map((g) => g.classe)); for (const u of E.gente) { const P = online.get(u); if (P) manda(P, { t: 'equipe', e: v }); } }
+  function saiE(P) { const E = equipes.get(P.eq); P.eq = null; if (!E) return; E.gente = E.gente.filter((u) => u !== P.uid); if (!E.gente.length) equipes.delete(E.id); else { E.k = null; if (E.lider === P.uid) E.lider = E.gente.find((u) => online.has(u)) || E.gente[0]; contaE(E); } manda(P, { t: 'equipe', e: null }); }
+  // Caiu a conexão: a vaga na equipe fica guardada por 5 minutos. Se era o líder, outro abre os portais enquanto isso.
+  function guardaE(P) {
+    const E = equipes.get(P.eq); if (!E) return; const u0 = P.uid; for (const u of E.gente) { const Q = online.get(u); if (Q && Q !== P) diz(Q, `A conexão de ${P.c.nome} caiu. A vaga na equipe está guardada.`); }
+    if (E.lider === u0) E.lider = E.gente.find((u) => u !== u0 && online.has(u)) || u0; E.fora = E.fora || new Map(); const vez = {}; E.fora.set(u0, vez);
+    const t = setTimeout(() => { if (E.fora.get(u0) !== vez) return; E.fora.delete(u0); E.gente = E.gente.filter((u) => u !== u0); E.k = null; if (!E.gente.length) return equipes.delete(E.id); if (E.lider === u0) E.lider = E.gente.find((u) => online.has(u)) || E.gente[0]; contaE(E); }, 300000); if (t.unref) t.unref();
+  }
+  // Voltou: mesma equipe e, se ela ainda está na masmorra, volta para perto dos amigos.
+  function voltaE(P) { const E = [...equipes.values()].find((q) => q.fora && q.fora.has(P.uid)); if (!E) return; E.fora.delete(P.uid); P.eq = E.id; if (!online.has(E.lider)) E.lider = P.uid; contaE(E); const Q = E.gente.map((u) => online.get(u)).find((q) => q && q !== P && q.sala && q.sala.tipo !== 'cidade' && q.sala.eq === E.id && !q.sala.ok); if (Q) entra(P, Q.sala, Q.x, Q.z); }
+  // O servidor foi atualizado: quem estava junto traz a mesma chave e a equipe se monta de novo (só nos primeiros 10 minutos).
+  function retomaE(P, k) { if (P.eq || typeof k !== 'string' || !/^[\w-]{24}$/.test(k)) return; let E = [...equipes.values()].find((q) => q.k === k); if (!E) { if (Date.now() - nasceu > 600000) return manda(P, { t: 'equipe', e: null }); E = criaE(P); E.k = k; return contaE(E); } if (E.gente.length < EQUIPE_MAX) { E.gente.push(P.uid); P.eq = E.id; contaE(E); } }
   function entraE(P, E) { if (P.eq === E.id) return; if (E.gente.length >= EQUIPE_MAX) return diz(P, 'Essa equipe já está cheia.'); saiE(P); E.gente.push(P.uid); P.eq = E.id; contaE(E); }
   function criaE(P) { if (P.eq) return equipes.get(P.eq); const E = { id: 'e' + ids++, lider: P.uid, aberta: true, gente: [P.uid] }; equipes.set(E.id, E); P.eq = E.id; contaE(E); return E; }
   const porId = (P, id) => P.sala && [...P.sala.jog.values()].find((Q) => Q.id === id && Q !== P);
@@ -255,7 +265,7 @@ export function makeRpg({ db, log = console.error, amigos: rede = null }) {
       if (m.op === 'ok') { eu.ok = true; if (ele.ok) fechaTroca(T); else mostraT(T); }
     },
     equipe(P, m) {
-      if (m.op === 'cria') criaE(P); if (m.op === 'sai') saiE(P);
+      if (m.op === 'cria') criaE(P); if (m.op === 'retoma') retomaE(P, m.k); if (m.op === 'sai') saiE(P);
       if (m.op === 'lista') manda(P, { t: 'equipes', l: [...equipes.values()].filter((E) => E.aberta && E.gente.length < EQUIPE_MAX && E.id !== P.eq).slice(0, 30).map(vistaE) });
       if (m.op === 'entra') { const E = equipes.get(String(m.id)); if (E && E.aberta) entraE(P, E); else diz(P, 'Essa equipe fechou.'); }
       if (m.op === 'convida') { const Q = porId(P, m.id); if (!Q) return; const E = criaE(P); if (E.gente.length >= EQUIPE_MAX) return diz(P, 'Sua equipe já está cheia.'); Q.pedE = { id: E.id, ate: Date.now() + 30000 }; manda(Q, { t: 'convite', k: 'equipe', nome: P.c.nome, id: P.id }); diz(P, `Convite enviado para ${Q.c.nome}.`); }
@@ -285,12 +295,12 @@ export function makeRpg({ db, log = console.error, amigos: rede = null }) {
   // con = { manda(texto), fecha() }
   function conecta(uid, con) {
     const velho = online.get(uid); if (velho) { velho.con.manda(JSON.stringify({ t: 'outro' })); velho.con.fecha(); desliga(uid, velho.con); }
-    const comeca = () => { const c = carrega(uid); if (!c) return con.manda(JSON.stringify({ t: 'criar' })); const P = { uid, id: 'p' + ids++, con, c, hcd: [0, 0, 0], cd: 0, pcd: 0, a: 0, salvo: 0, buff: {}, x: 0, z: 0, g: 0 }; online.set(uid, P); if (rede) { P.am = (o) => manda(P, o); rede.liga(uid, { jogo: 'Realyz Ascensão', heroi: () => `${P.c.nome}, nível ${P.c.nivel}`, envia: P.am }); } refaz(P, true); manda(P, { t: 'ola', nome: c.nome, classe: c.classe, visual: c.visual, brilho: P.brilho }); entra(P, cidade()); };
+    const comeca = () => { const c = carrega(uid); if (!c) return con.manda(JSON.stringify({ t: 'criar' })); const P = { uid, id: 'p' + ids++, con, c, hcd: [0, 0, 0], cd: 0, pcd: 0, a: 0, salvo: 0, buff: {}, x: 0, z: 0, g: 0 }; online.set(uid, P); if (rede) { P.am = (o) => manda(P, o); rede.liga(uid, { jogo: 'Realyz Ascensão', heroi: () => `${P.c.nome}, nível ${P.c.nivel}`, envia: P.am }); } refaz(P, true); manda(P, { t: 'ola', nome: c.nome, classe: c.classe, visual: c.visual, brilho: P.brilho }); entra(P, cidade()); voltaE(P); };
     comeca(); let jan = Date.now(), n = 0;
     return (txt) => { const t = Date.now(); if (t - jan > 1000) { jan = t; n = 0; } if (++n > 60 || txt.length > 2000) return; let m; try { m = JSON.parse(txt); } catch (e) { return; } if (!m || typeof m !== 'object') return; const P = online.get(uid);
       try { if (!P) { if (m.t === 'criar' && !carrega(uid)) { const e = criar(uid, m); if (e) con.manda(JSON.stringify({ t: 'criar', erro: e })); else comeca(); } return; } if (P.con === con && Object.hasOwn(PEDIDOS, m.t)) PEDIDOS[m.t](P, m); } catch (e) { log('[ascensao]', e); } };
   }
-  function desliga(uid, con) { const P = online.get(uid); if (!P || P.con !== con) return; if (rede) rede.desliga(uid, P.am); salva(P); saiE(P); sai(P); online.delete(uid); }
+  function desliga(uid, con) { const P = online.get(uid); if (!P || P.con !== con) return; if (rede) rede.desliga(uid, P.am); salva(P); sai(P); online.delete(uid); if (P.eq) { guardaE(P); const E = equipes.get(P.eq); if (E) contaE(E); } }
   // entrada: o app pede um bilhete (vale 1 minuto e uma vez) e a página do jogo usa para conectar
   const bilhetes = new Map();
   const bilhete = (uid) => { const t = Date.now(); for (const [k, b] of bilhetes) if (b.ate < t) bilhetes.delete(k); const k = randomBytes(24).toString('base64url'); bilhetes.set(k, { uid, ate: t + 60000 }); return k; };

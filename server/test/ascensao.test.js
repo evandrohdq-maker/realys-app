@@ -122,6 +122,15 @@ test('torre e volta do personagem', () => {
   for (let k = 0; k < 6 && a.sala.tipo === 'torre'; k++) { zeraLimite(); joga(['ana'], 5000); } assert.ok(a.c.torre >= 3, `andar ${a.c.torre}`); console.log('torre: andar', a.c.torre);
   const nv = a.c.nivel; app.hub.jogo.desliga(S.ana.id, P.ana.con); assert.equal(viva('ana'), undefined); liga('ana'); assert.equal(P.ana.ult('ola').nome, 'Luna'); assert.equal(viva('ana').c.nivel, nv); Date.now = real;
 });
+test('equipe não se desfaz quando a conexão cai: guarda a vaga e volta para a masmorra', () => {
+  for (const q of ['bia', 'caio']) { app.hub.jogo.desliga(S[q].id, P[q].con); liga(q); P[q].diz({ t: 'equipe', op: 'sai' }); if (viva(q).sala.tipo !== 'cidade') P[q].diz({ t: 'volta' }); }
+  P.bia.diz({ t: 'equipe', op: 'cria' }); const E = viva('bia').eq; P.caio.diz({ t: 'equipe', op: 'entra', id: E }); assert.equal(viva('caio').eq, E);
+  P.bia.diz({ t: 'aventura', onde: 'covil', junto: true }); const s = viva('caio').sala; assert.equal(s.tipo, 'masmorra');
+  app.hub.jogo.desliga(S.bia.id, P.bia.con); assert.equal(app.hub.jogo._.equipes.get(E).lider, viva('caio').uid); assert.equal(app.hub.jogo._.equipes.get(E).gente.length, 2);
+  liga('bia'); assert.equal(viva('bia').eq, E); assert.equal(viva('bia').sala, s, 'voltou para a luta'); assert.equal(P.bia.ult('equipe').e.gente.length, 2);
+  for (const q of ['bia', 'caio']) { P[q].diz({ t: 'volta' }); P[q].diz({ t: 'equipe', op: 'sai' }); }
+});
+
 test('campeões: contrato pelo nível, luta junto, defende e some no fim', () => {
   Date.now = () => real() + avanco; const _ = app.hub.jogo._; zeraLimite(); const d = liga('davi', 'druida'), v = viva('davi'); assert.equal(v.sala.tipo, 'cidade'); _.ouro(v.uid, -v.c.ouro);
   d.diz({ t: 'campeao', k: 'guerreiro', nv: 0 }); assert.equal(v.c.campeoes.length, 0, 'sem ouro não contrata'); _.ouro(v.uid, 5000 - v.c.ouro);

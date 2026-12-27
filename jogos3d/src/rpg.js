@@ -32,7 +32,7 @@ const nomeE = (e) => (gente(e) ? e.nome : MONSTROS[e.tipo].nome);
 
 const REC = {
   criar(o) { G.tela = 'criar'; $('carga').hidden = true; if (o.erro) { $('erro').textContent = o.erro; $('cria').disabled = false; return; } criacao(); },
-  ola(o) { G.c = o; G.tela = 'jogo'; $('criar').hidden = true; if (G.mod) { solte(G.mod); G.mod = null; } $('hud').hidden = false; poderes(); trilha(!guarda.ler('semmusica', false)); },
+  ola(o) { if (G.eqK) manda({ t: 'equipe', op: 'retoma', k: G.eqK }); G.c = o; G.tela = 'jogo'; $('criar').hidden = true; if (G.mod) { solte(G.mod); G.mod = null; } $('hud').hidden = false; poderes(); trilha(!guarda.ler('semmusica', false)); },
   outro() { querer = false; ws = null; aviso('Sua conta abriu o jogo em outro aparelho.', true); },
   mapa(o) {
     for (const id of [...G.ents.keys()]) tira(id); fila.length = 0; for (const z of G.zonas) z.o.removeFromParent(); G.zonas = []; if (fogo) fogo.visible = false; for (const p of G.tiros.values()) p.o.visible = false; G.tiros.clear(); G.nums = []; G.id = o.eu; G.tipo = o.tipo; G.ab = o.ab; G.x = o.x; G.z = o.z; G.morto = 0; G.mx = G.mz = 0; G.enviado = ''; G.pulo = o.pulo; G.foco = null; fecha(); $('fim').hidden = true; $('carga').hidden = false; $('volta').hidden = o.tipo === 'cidade'; $('volta').classList.remove('ok'); $('cnome').textContent = o.nome || 'Cidade de Auren'; $('lugar').textContent = o.nome || 'Cidade de Auren';
@@ -56,7 +56,7 @@ const REC = {
   fim(o) { if (o.ok) { som.vai(); letreiro(G.tipo === 'torre' ? `Andar ${o.andar} limpo!` : 'Masmorra vencida!', G.tipo === 'torre' ? 'Subindo...' : 'Toque em Voltar quando quiser'); if (G.tipo !== 'torre') $('volta').classList.add('ok'); } else { som.bate(); letreiro('A equipe caiu', 'Voltando para a cidade...'); } },
   diz(o) { aviso(o.txt, false, o.tom); }, fala(o) { G.falas.set(o.id, { txt: o.txt, t: 4 }); },
   convite(o) { $('conv').innerHTML = `<p><b>${esc(o.nome)}</b> ${o.k === 'troca' ? 'quer trocar itens com você.' : 'chamou você para a equipe.'}</p><div class="ln"><button class="b" id="cs">Aceitar</button><button class="b az" id="cn">Agora não</button></div>`; $('conv').hidden = false; som.poder(); const s = () => { $('conv').hidden = true; }; $('cs').onclick = () => { manda({ t: o.k, op: 'aceita' }); s(); }; $('cn').onclick = s; clearTimeout(G.tc); G.tc = setTimeout(s, 25000); },
-  equipe(o) { G.equipe = o.e; mostraEq(); if (G.painel === 'equipe') pinta(); }, equipes(o) { G.equipes = o.l; if (G.painel === 'equipe') pinta(); },
+  equipe(o) { G.equipe = o.e; G.eqK = o.e ? o.e.k : null; mostraEq(); if (G.painel === 'equipe') pinta(); }, equipes(o) { G.equipes = o.l; if (G.painel === 'equipe') pinta(); },
   loja(o) { G.loja = o.itens; if (G.painel === 'ferreiro') pinta(); }, mercado(o) { G.merc = o.itens; if (G.painel === 'mercado') pinta(); },
   troca(o) { if (o.fim) { G.troca = null; if (G.painel === 'troca') fecha(); return; } const nova = !G.troca; G.troca = o; if (nova) abrePainel('troca'); else if (G.painel === 'troca') pinta(); },
 };

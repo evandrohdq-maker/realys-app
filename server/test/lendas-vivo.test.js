@@ -74,10 +74,14 @@ test('equipe de até 4, masmorra com a mesma semente e recados só para a equipe
   assert.equal(b.ult('grupo').g.anf, b.id);
   b.saiu();
   assert.equal(c.ult('grupo').g.anf, a.id, 'o anfitrião caiu: outro assume');
+  assert.equal(c.ult('grupo').g.membros.length, 4, 'quem caiu continua na equipe');
   passa(5000);
   a.diz({ t: 'vai', fase: 8 });
   assert.match(a.ult('aviso').txt, /já está em uma masmorra/);
-  a.saiu();
+  b.diz({ t: 'sai' });
+  assert.equal(c.ult('grupo').g.membros.length, 4, 'conexão antiga não manda mais nada');
+  a.diz({ t: 'tira', id: b.id });
+  a.diz({ t: 'sai' });
   assert.equal(c.ult('grupo').g.lider, c.id);
   c.diz({ t: 'sai' });
   assert.equal(d.ult('grupo').g, null, 'equipe de um só acaba');
@@ -158,4 +162,52 @@ test('conversa: perto e equipe, com filtro, silenciar e denunciar', () => {
   assert.equal(a.chat().length, 2, 'denunciou: não vê mais');
   for (let i = 0; i < 9; i++) c.diz({ t: 'chat', c: 'equipe', txt: 'oi ' + i });
   assert.ok(c.nao() >= 4, 'mensagens demais são seguradas');
+});
+
+test('equipe não se desfaz: queda guarda a vaga, volta para a mesma equipe e só acaba depois de 5 minutos', () => {
+  const { v, nova, passa } = mesa();
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto');
+  junta(a, b);
+  a.diz({ t: 'vai', fase: 12 });
+  const sem = a.ult('vai').sem;
+  [a, b].forEach((x) => x.diz({ t: 'dentro', sem }));
+  b.saiu();
+  assert.equal(a.ult('grupo').g.membros.find((p) => p.id === b.id).aus, 1);
+  passa(200000);
+  v.tique();
+  const b2 = nova('u2', 'Beto');
+  assert.equal(b2.id, b.id, 'volta como a mesma pessoa');
+  b.saiu(); // a conexão velha termina de fechar depois
+  const g = b2.ult('grupo').g;
+  assert.deepEqual([g.membros.length, g.sem, g.fase, g.membros.some((p) => p.aus)], [2, sem, 12, false]);
+  b2.diz({ t: 'dentro', sem });
+  assert.deepEqual(a.ult('grupo').g.dentro, [a.id, b.id]);
+  const b3 = nova('u2', 'Beto'); // abriu de novo sem fechar
+  assert.ok(b2.ult('outro') && b2.ult('fechou') && b3.ult('grupo').g.membros.length === 2);
+  b3.saiu();
+  passa(301000);
+  v.tique();
+  assert.equal(a.ult('grupo').g, null, 'passou o tempo: a vaga acaba');
+  assert.equal(v.total(), 1);
+});
+
+test('servidor atualizado: a equipe se monta de novo pela chave; quem saiu não volta', () => {
+  const um = mesa();
+  const a = um.nova('u1', 'Ana'), b = um.nova('u2', 'Beto');
+  junta(a, b);
+  const { chave } = a.ult('grupo').g, gr = { k: chave, sem: 77, fase: 12 };
+  const { v, nova, passa } = mesa();
+  const a2 = nova('u1', 'Ana'), b2 = nova('u2', 'Beto'), c = nova('u3', 'Caio');
+  a2.diz({ t: 'oi', p: { nome: 'Ana' }, gr });
+  b2.diz({ t: 'oi', p: { nome: 'Beto' }, gr });
+  assert.deepEqual([a2.ult('grupo').g.membros.length, b2.ult('grupo').g.sem], [2, 77]);
+  c.diz({ t: 'oi', p: { nome: 'Caio' }, gr: { k: 'x' } });
+  assert.ok(!c.ult('grupo'));
+  a2.diz({ t: 'convida', id: c.id });
+  c.diz({ t: 'responde', de: a2.id, sim: true });
+  b2.diz({ t: 'sai' });
+  passa(700000);
+  b2.diz({ t: 'oi', p: { nome: 'Beto' }, gr });
+  assert.equal(b2.ult('grupo').g, null);
+  assert.equal(v.grupos.size, 1);
 });

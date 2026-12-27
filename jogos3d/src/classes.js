@@ -155,6 +155,8 @@ export const PRECO_CORDA = 60;
 // Nível mínimo para entrar: as três primeiras são livres.
 export const lvMin = (n) => n < 4 || n >= 900 ? 0 : n > TOTAL ? 30 : Math.round((n - 1) * 1.5);
 export const faseDe = (n) => { if (n >= 900) return EXTRAS[n - 900] || EXTRAS[0]; const b = FASES[n > TOTAL ? (n * 7) % TOTAL : n - 1]; return n > TOTAL ? { ...b, nome: `Torre sem Fim, andar ${n - TOTAL}`, txt: 'A Torre se refez, mais alta e mais forte. Ela gostou de você.' } : b; };
+// chefes: da 10ª masmorra em diante aguentam e batem bem mais, para acompanhar os heróis. Devolve [vida, ataque]
+export const forcaChefe = (n) => { const f = n >= 900 ? 0 : n > TOTAL ? n - TOTAL + INICIO : n; return f < 10 ? [1, 1] : [2.4 + (f - 10) * .42, 1.6 + Math.min(40, f - 10) * .045]; };
 export const nivelFase = (n) => n >= 900 ? (EXTRAS[n - 900] || EXTRAS[0]).lv : Math.round(((n > TOTAL ? n - TOTAL + INICIO : n) - 1) * 2.4);
 export const MISSOES = [['mortos', 15, 'Vença 15 inimigos', 60], ['chefes', 1, 'Vença um chefe', 80], ['nivel', 3, 'Chegue ao nível 3', 100], ['mortos', 60, 'Vença 60 inimigos', 150], ['chefes', 3, 'Vença 3 chefes', 220], ['bau', 5, 'Abra 5 baús', 240], ['nivel', 10, 'Chegue ao nível 10', 350], ['mortos', 200, 'Vença 200 inimigos', 420], ['chefes', 8, 'Vença 8 chefes', 600], ['nivel', 20, 'Chegue ao nível 20', 900], ['chefes', 10, 'Vença 10 chefes', 1200], ['mortos', 800, 'Vença 800 inimigos', 1500], ['chefes', 20, 'Vença 20 chefes', 2200], ['nivel', 35, 'Chegue ao nível 35', 2500], ['mortos', 2500, 'Vença 2.500 inimigos', 4000]];
 
