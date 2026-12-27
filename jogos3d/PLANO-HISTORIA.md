@@ -56,3 +56,22 @@ Pedidos do Evandro que ficaram para depois:
 - Câmera baixa: as paredes não abaixam mais (`camBaixa`); a parede de trás some porque só tem frente, e a câmera para antes de entrar em outro corredor (`folga9` em lendas.js). Corredores cerca de 50% mais largos e salas 25 a 40% maiores, para jogar em equipe.
 - Heróis novos: Elfo, Orc e Anão homens (`gente/elfo.py`, `gente/homens.py`) e as seis mulheres (`gente/mulheres.py`), com peças em `gente/armadura.py`. `S.cor.sexo` = 1 é mulher. Cada herói é um arquivo à parte (`public/jogos/p-<nome>-<versão>.gz`, feito por `gente/lista.mjs`), baixado só quando aparece. Faltam homens novos: Humano, Pequenino e Sombrio. Fotos do Sombrio, da Sombria e do Arqueiro são do próprio boneco, até vir a pintura.
 - Humano, Pequenino e Sombrio homens novos (`gente/homens2.py`), classe Assassino (Dança das Lâminas, Marca da Morte, Véu da Noite) e capuz com lenço para Assassino e Ladrão (`capuz` em gente.js). A capa nunca passa para a frente do corpo (`heroi.js`). As 12 raças/sexos estão prontas. Faltam: roupa própria das outras profissões, montarias, loja de capas.
+
+# Lendas: casas de verdade, leilão e guilds (pedido do Evandro em 27/12/2026, guardado para fazer)
+Pedido dele:
+- O dono abre a porta da casa e entra. Dentro tem uma cama.
+- O dono põe itens e conquistas em exposição. A casa tem janelas para quem passa na rua ver.
+- O dono convida amigos para entrar.
+- Nas ilhas do mar (fora da ilha de iniciante), as casas são estilizadas e melhores, com tamanhos e valores diferentes.
+- As casas têm aluguel e vão a leilão. O nome do dono aparece na casa.
+- Depois: sistema de guild e casas de guild.
+
+Como está hoje: cada jogador compra a "Casa 1" só para ele (`S.casas`, `PAG.casa` em `lendas.js`), então a mesma casa pode ter vários donos. Não há lado de dentro. Ouro e itens ficam no aparelho.
+
+Ordem proposta:
+1. Servidor: uma casa = um dono (casa, dono, herói, aluguel pago até, itens expostos). Nome do dono na porta para todos. Ouro e itens das casas contados no servidor, para ninguém copiar nem inventar.
+2. Lado de dentro: porta, cama (descansar), suportes de exposição, quadro de conquistas, janelas com os itens à vista na rua, lista de convidados.
+3. Casas próprias em cada ilha (Trolls, Orcs, Elfos Negros, Bruxas), em pequeno, médio e grande.
+4. Aluguel e leilão, com devolução do lance de quem perde e dos itens expostos de quem perde a casa (vão para o depósito).
+5. Guild: criar, convidar, cargos, conversa e cofre. Depois, casa de guild (também em leilão).
+A decidir com o Evandro: valor e prazo do aluguel; o que acontece com quem já comprou casa.
