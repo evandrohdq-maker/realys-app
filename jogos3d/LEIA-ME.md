@@ -46,3 +46,4 @@
 - Roda: a primeira fica gravada (`S.roda` = 5,5,5). A segunda é `RODA2`, `S.roda2` e `S.cam2` em `roda.js`: um caminho só até o nível 100.
 - Magias grandes (nível 50 e nível 100): nome e texto em `classes.js` (`gr: 1`), efeito em `grandes.js`, mira em `mira.js`. Dependem só do nível, então valem para heróis antigos. Teclas 6 e 7.
 - Criaturas das ilhas: `forcaMar` em `lendas.js`. Acompanham o nível do herói ou a média da equipe (`nvMar`) e a força dos itens dele (`itens9`, medidos contra `refItem`).
+- Vida, mana e gastos (`treino.js`): `CORPO` (por nível), `GASTO` (a magia gasta uma parte da mana do nível), `COMENDO` (o que a comida devolve), `POTES` (quatro tamanhos). XP por nível: `precisa` em `classes.js` (mais pesada a partir do 100).

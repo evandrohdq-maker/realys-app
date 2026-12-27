@@ -20,15 +20,28 @@ export function comecaHab(S) { if (S.sk && typeof S.sk === 'object') return; S.s
 export const ganhoArma = (S) => { const k = treinoDe(S); return k === 'magia' ? 1 + habNv(S, k) * .009 : 1 + Math.max(0, habNv(S, k) - 10) * .011; }, ganhoMagia = (S) => 1 + habNv(S, 'magia') * .01, ganhoEscudo = (S) => S.eq && S.eq.escudo ? 1 - Math.min(.3, Math.max(0, habNv(S, 'escudo') - 10) * .005) : 1;
 
 // vida e mana: [vida por nível, mana no começo, mana por nível, quanto as magias custam para ele]
-export const CORPO = { guerreiro: [15, 60, 2, .7], paladino: [13, 80, 4, .85], ladrao: [11, 70, 3.5, .8], assassino: [10, 70, 3.8, .8], elfo: [10.5, 90, 5, .9], druida: [9.5, 125, 8, 1], necro: [9, 130, 8.5, 1], mago: [8.5, 140, 9.5, 1] };
+// CORPO: [vida por nível, mana no nível 0, mana por nível, quanto a magia pesa]. Mago, Paladino e Guerreiro: valores do Evandro (27/12/2026); os outros seguem o mesmo equilíbrio
+export const CORPO = { guerreiro: [35, 60, 10, 1.3], ladrao: [26, 70, 15, 1.15], paladino: [25, 80, 20, 1.1], assassino: [24, 70, 16, 1.15], elfo: [20, 90, 22, 1.1], druida: [18, 125, 28, 1], necro: [17, 130, 29, 1], mago: [15, 140, 30, 1] };
+// a magia gasta sempre uma parte da mana do nível: subir de nível não deixa ela de graça. Mente dá mana a mais, e aí cabem mais magias
+export const GASTO = [.11, .16, .22, .32, .45], manaNv = (S) => CORPO[S.classe][1] + S.nivel * CORPO[S.classe][2], custoMagia = (S, i) => Math.round(GASTO[i] * manaNv(S) * CORPO[S.classe][3]);
+// comida: quanto volta por segundo, alimentado. Quem é de magia enche mais mana; quem é de luta recupera mais vida. [mana, vida]
+export const COMENDO = { mago: [.012, .003], necro: [.012, .003], druida: [.012, .004], elfo: [.008, .005], paladino: [.008, .007], ladrao: [.006, .006], assassino: [.006, .006], guerreiro: [.0035, .01] };
+// potes: [nome, nível para usar, vida, mana, peso, preço da vida, preço da mana]. O de vida rende mais no Guerreiro, o de mana rende mais em quem é de magia
+export const POTES = [['Pequena', 0, 150, 100, .2, 25, 22], ['Grande', 20, 450, 280, .3, 80, 75], ['Suprema', 50, 1000, 600, .4, 220, 200], ['Ancestral', 100, 2200, 1300, .5, 600, 550]];
+const RENDE = { mago: [.8, 1], necro: [.8, 1], druida: [.85, 1], elfo: [.95, .6], paladino: [1.1, .6], ladrao: [1, .5], assassino: [1, .5], guerreiro: [1.3, .35] };
+export const potes = (S, t) => [(t === 'v' ? S.poc : S.pocm) || 0, ...((S.pot || {})[t] || [0, 0, 0])], quantos = (S, t) => potes(S, t).reduce((a, b) => a + b, 0), rende = (S, t, i) => Math.round(POTES[i][t === 'v' ? 2 : 3] * RENDE[S.classe][t === 'v' ? 0 : 1]);
+export const poePote = (S, t, i, n) => { if (!i) S[t === 'v' ? 'poc' : 'pocm'] = Math.max(0, ((t === 'v' ? S.poc : S.pocm) || 0) + n); else { S.pot = S.pot || {}; S.pot[t] = S.pot[t] || [0, 0, 0]; S.pot[t][i - 1] = Math.max(0, S.pot[t][i - 1] + n); } };
+export const pesoPotes = (S) => ['v', 'm'].reduce((a, t) => a + potes(S, t).reduce((x, n, i) => x + n * POTES[i][4], 0), 0), poteDoNivel = (nv) => POTES.findLastIndex((p) => nv >= p[1]);
+// qual tomar: o menor que cobre o que falta; se nenhum cobre, o maior que tiver e puder usar
+export const escolhePote = (S, t, falta) => { const l = potes(S, t).map((n, i) => n > 0 && S.nivel >= POTES[i][1] ? i : -1).filter((i) => i >= 0); const c = l.find((i) => rende(S, t, i) >= falta); return c === undefined ? l.length ? l.at(-1) : -1 : c; };
 
 // velocidade: quantos % a mais por nível. O Assassino e o Ladrão ganham mais, e o Pequenino soma um pouco em qualquer profissão
 const PASSO = { ladrao: .35, assassino: .38, elfo: .27, druida: .2, paladino: .18, guerreiro: .18, mago: .18, necro: .18 }, PASSO_RACA = { pequenino: .12 };
 export const velNivel = (S) => Math.min(S.nivel, 200) * ((PASSO[S.classe] || .18) + (PASSO_RACA[S.raca] || 0));
 
 // comida: [nome, segundos que alimenta, preço, peso, cor]. Alimentado, a mana (e um pouco da vida) enche sozinha
-export const COMIDAS = { maca: ['Maçã', 60, 3, .1, 0xd8342a], cogu: ['Cogumelo', 100, 5, .1, 0xd8b48a], pao: ['Pão', 150, 7, .2, 0xd89a4a], queijo: ['Queijo', 200, 10, .3, 0xf0c040], peixe: ['Peixe assado', 260, 13, .3, 0x9ab0c0], carne: ['Carne assada', 360, 18, .5, 0x9a4a2a] };
-export const FOME_MAX = 1200, temComida = (S) => Object.values(S.com || {}).reduce((a, b) => a + b, 0), pesoComida = (S) => Object.entries(S.com || {}).reduce((a, [k, n]) => a + (COMIDAS[k] ? COMIDAS[k][3] * n : 0), 0);
+export const COMIDAS = { maca: ['Maçã', 30, 3, .1, 0xd8342a], cogu: ['Cogumelo', 50, 5, .1, 0xd8b48a], pao: ['Pão', 75, 7, .2, 0xd89a4a], queijo: ['Queijo', 100, 10, .3, 0xf0c040], peixe: ['Peixe assado', 130, 13, .3, 0x9ab0c0], carne: ['Carne assada', 180, 18, .5, 0x9a4a2a] };
+export const FOME_MAX = 600, temComida = (S) => Object.values(S.com || {}).reduce((a, b) => a + b, 0), pesoComida = (S) => Object.entries(S.com || {}).reduce((a, [k, n]) => a + (COMIDAS[k] ? COMIDAS[k][3] * n : 0), 0);
 export const precoComida = (S, k) => Math.max(1, Math.round(COMIDAS[k][2] * (1 + S.nivel * .05)));
 /** escolhe o que comer: a que mais alimenta sem desperdiçar */
 export const melhorComida = (S) => { const l = Object.keys(COMIDAS).filter((k) => (S.com || {})[k] > 0), f = FOME_MAX - (S.fed || 0); return l.filter((k) => COMIDAS[k][1] <= f + 30).pop() || null; };
