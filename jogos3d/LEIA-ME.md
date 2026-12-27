@@ -41,7 +41,8 @@
 ## Lendas: segunda parte (26/12/2026)
 - Ilha do Amanhecer (masmorras 1 a 20) é a ilha de iniciante, sem volta. Para partir: nível 50 (`paraSair`, `abriuMar` em `classes.js`). Quem parte fica com `S.saiu`; as casas de lá são devolvidas em ouro (`viaja` em `lendas.js`).
 - Mar aberto no sudeste (`MAR`, `costa`, `CAIS` em `mundo3.js`), barco em `vikingG`, trapiche em `trapicheG`. A Torre sem Fim existe também nas ilhas do mar.
-- Itens: na primeira ilha (20 masmorras) caem com fartura, com Lendário (`farto` em `novoItem` e em `lendas.js`); nas ilhas do mar é mais difícil. Cada jogador tem o próprio drop. O Evandro vai mandar apertar a primeira ilha depois.
+- Itens: `DROP.farto` em `classes.js`. Hoje `false`: menos itens, primeira ilha só até Raro, Épico e Lendário só depois do barco.
+- Equipe: cada criatura e cada baú larga uma vez só. Quem cuida dos inimigos sorteia e `reparte` divide o ouro e dá cada item a quem recebeu menos (`rec9`); baú do chefe e porta secreta usam a semente (`minhaVez`).
 - Roda: a primeira fica gravada (`S.roda` = 5,5,5). A segunda é `RODA2`, `S.roda2` e `S.cam2` em `roda.js`: um caminho só até o nível 100.
 - Magias grandes (nível 50 e nível 100): nome e texto em `classes.js` (`gr: 1`), efeito em `grandes.js`, mira em `mira.js`. Dependem só do nível, então valem para heróis antigos. Teclas 6 e 7.
-- Criaturas das ilhas: `forcaMar` em `lendas.js`.
+- Criaturas das ilhas: `forcaMar` em `lendas.js`. Acompanham o nível do herói ou a média da equipe (`nvMar`) e a força dos itens dele (`itens9`, medidos contra `refItem`).
