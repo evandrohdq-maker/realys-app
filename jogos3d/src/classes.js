@@ -104,6 +104,10 @@ export const MONSTROS = {
   // criaturas das ilhas
   troll: { nome: 'Troll', mod: 'troll', vida: 165, atq: 20, vel: 2.3, alc: 2.5, xp: 36, esc: 1 }, trollgelo: { nome: 'Troll do Gelo', mod: 'trollgelo', vida: 200, atq: 22, vel: 2.1, alc: 2.6, xp: 42, esc: 1 }, orcfera: { nome: 'Orc Berserker', mod: 'orcg', vida: 130, atq: 20, vel: 3.1, alc: 2.1, xp: 32, esc: 1 }, minotauro: { nome: 'Minotauro', mod: 'minotauro', vida: 210, atq: 24, vel: 2.7, alc: 2.7, xp: 46, esc: 1 },
   elfonegro: { nome: 'Elfo Negro', mod: 'elfonegro', vida: 86, atq: 18, vel: 4, alc: 1.9, xp: 29, esc: 1 }, elfoarco: { nome: 'Arqueira Negra', mod: 'elfoarco', vida: 62, atq: 16, vel: 3.3, alc: 9, longe: 'seta', xp: 27, esc: 1 }, bruxa: { nome: 'Bruxa do Pântano', mod: 'bruxa', vida: 74, atq: 18, vel: 2.7, alc: 8.5, longe: 'orbe', xp: 30, esc: 1 }, alfa: { nome: 'Lobo Alfa', mod: 'alfa', vida: 84, atq: 17, vel: 5, alc: 1.8, xp: 26, esc: 1 }, harpia: { nome: 'Harpia', mod: 'harpia', vida: 70, atq: 16, vel: 4.4, alc: 1.8, xp: 26, esc: 1 }, ciclope: { nome: 'Ciclope', mod: 'ciclope', vida: 260, atq: 27, vel: 2, alc: 2.9, xp: 56, esc: 1 },
+  // covis e campos do 150 para cima
+  filhote: { nome: 'Dragão Jovem', mod: 'dragaoverde', vida: 170, atq: 23, vel: 3.2, alc: 2.4, xp: 40, esc: .48 }, dragaov: { nome: 'Dragão', mod: 'dragaoverde', vida: 300, atq: 28, vel: 2.8, alc: 7, longe: 'orbe', xp: 62, esc: .72 }, dragaoice: { nome: 'Dragão do Gelo', mod: 'dragaogelo', vida: 320, atq: 28, vel: 2.8, alc: 7, longe: 'orbe', xp: 64, esc: .72 }, dragaolorde: { nome: 'Senhor Dragão', mod: 'dragaorubro', vida: 420, atq: 32, vel: 3, alc: 7.5, longe: 'orbe', xp: 80, esc: .9 }, dragaosombra: { nome: 'Dragão das Sombras', mod: 'dragaonegro', vida: 460, atq: 34, vel: 3.1, alc: 7.5, longe: 'orbe', xp: 86, esc: .9 }, cultista: { nome: 'Servo do Dragão', mod: 'cultista', vida: 95, atq: 20, vel: 2.8, alc: 8.5, longe: 'orbe', xp: 32, esc: 1 },
+  zumbi: { nome: 'Zumbi', mod: 'zumbi', vida: 150, atq: 19, vel: 1.9, alc: 1.8, xp: 28, esc: 1 }, zumbigordo: { nome: 'Zumbi Brutal', mod: 'zumbigordo', vida: 280, atq: 26, vel: 2, alc: 2.4, xp: 52, esc: 1 }, necromante: { nome: 'Necromante', mod: 'necromante', vida: 105, atq: 23, vel: 2.6, alc: 8.8, longe: 'orbe', xp: 38, esc: 1 }, espectro: { nome: 'Espectro', mod: 'espectro', vida: 110, atq: 22, vel: 4, alc: 7, longe: 'orbe', xp: 36, esc: 1 },
+  diabrete: { nome: 'Diabrete', mod: 'diabrete', vida: 100, atq: 21, vel: 4.3, alc: 1.8, xp: 32, esc: 1 }, demonio: { nome: 'Demônio', mod: 'demonio', vida: 290, atq: 30, vel: 3, alc: 2.5, xp: 64, esc: 1 }, sucubo: { nome: 'Súcubo', mod: 'sucubo', vida: 130, atq: 25, vel: 3.2, alc: 8.8, longe: 'orbe', xp: 42, esc: 1 }, demonegro: { nome: 'Demônio Negro', mod: 'demonegro', vida: 420, atq: 34, vel: 2.8, alc: 2.9, xp: 84, esc: 1 }, caoinferno: { nome: 'Cão do Inferno', mod: 'caoinferno', vida: 150, atq: 25, vel: 5.2, alc: 1.9, xp: 40, esc: 1 },
   caido: { nome: 'Cavaleiro Morto', mod: 'caido', vida: 74, atq: 15, vel: 3, alc: 1.9, xp: 20, esc: 1.05 }, vulto: { nome: 'Vulto', mod: 'vulto', vida: 48, atq: 13, vel: 3.2, alc: 7, longe: 'orbe', xp: 19, esc: 1 }, serpente: { nome: 'Serpente', mod: 'serpente', vida: 52, atq: 14, vel: 3.1, alc: 2, xp: 17, esc: 1 }, guardiao: { nome: 'Guardião Maldito', mod: 'guardiao', vida: 150, atq: 19, vel: 2.4, alc: 2.3, xp: 34, esc: 1 },
 };
 const f = (nome, chefe, txt, c) => ({ nome, chefe, txt, ...c });
@@ -152,12 +156,32 @@ export const FASES = [
   f('Palácio de Circe', ['Circe, a Encantadora', 'medusa', 1.6], 'O banquete está servido, e os porcos no jardim sabem o seu nome. Não beba nada.', { tipo: 'cripta', chao: 0xd4bc98, luz: 0xffc05a, nev: 0x5c4428, m: ['bruxa', 'harpia', 'alfa'] }),
   f('Ninho das Harpias', ['Celeno, a Escura', 'harpia', 2.1], 'Elas roubam a comida dos reis e a coragem dos soldados. Do seu bolso, vão querer as duas coisas.', { tipo: 'caverna', chao: 0xc0a8b8, luz: 0xff8ac0, nev: 0x4c2c48, m: ['harpia', 'harpia', 'bruxa'] }),
   f('Encruzilhada de Hécate', ['Sombra de Hécate', 'bruxamor', 1.6], 'Três caminhos, três rostos, três chaves. A deusa das bruxas não está aqui, mas deixou a sombra tomando conta.', { tipo: 'cripta', chao: 0xb0a0c8, luz: 0xc07aff, nev: 0x3c2458, m: ['bruxa', 'vulto', 'harpia', 'guardiao'] }),
+  // Ilha dos Dragões (nível 150)
+  f('Covil dos Filhotes', ['Mãe Escamaverde', 'dragaoverde', 1.5], 'As cascas de ovo no chão ainda estão quentes. A mãe saiu para caçar e já está voltando.', { tipo: 'caverna', chao: 0xb0b894, luz: 0x9dff5a, nev: 0x2c4a24, m: ['filhote', 'filhote', 'cultista'] }),
+  f('Templo dos Servos', ['Alto Servo Kharzed', 'cultista', 1.9], 'Eles não alimentam o dragão com animais. Repare nas portas: só trancam por fora.', { tipo: 'cripta', chao: 0xd8b48c, luz: 0xff8a3a, nev: 0x6a3420, m: ['cultista', 'cultista', 'filhote', 'dragaov'] }),
+  f('Garganta Congelada', ['Vharon, Sopro Branco', 'dragaogelo', 1.6], 'O gelo daqui não derrete. Ele escuta.', { tipo: 'caverna', chao: 0xbcdcf0, luz: 0x8fe6ff, nev: 0x34648c, m: ['dragaoice', 'filhote', 'trollgelo'] }),
+  f('Poço das Sombras', ['Nyxara, a Noite com Asas', 'dragaonegro', 1.7], 'Dizem que ela engoliu a própria sombra. Por isso ninguém a vê chegar.', { tipo: 'caverna', chao: 0xa090c0, luz: 0xb46bff, nev: 0x2c1c50, m: ['dragaosombra', 'cultista', 'filhote'] }),
+  f('Trono do Senhor Dragão', ['Ignarok, Senhor dos Dragões', 'dragaorubro', 1.9], 'O ouro no chão é de quem veio antes de você. As armaduras também.', { tipo: 'mina', chao: 0xe0a07c, luz: 0xffa02a, nev: 0x70200c, m: ['dragaolorde', 'dragaov', 'cultista'] }),
+  // Ilha dos Necromantes (nível 300)
+  f('Vala Comum', ['Glutão da Vala', 'zumbigordo', 1.7], 'Cavaram fundo demais e pararam de contar.', { tipo: 'caverna', chao: 0xa8b08c, luz: 0xb8ff5a, nev: 0x34441c, m: ['zumbi', 'zumbi', 'zumbigordo'] }),
+  f('Escola da Morte', ['Mestre Osvalt', 'necromante', 1.8], 'A primeira aula é morrer. A segunda é voltar.', { tipo: 'cripta', chao: 0xa8c0a8, luz: 0x5dff7a, nev: 0x1c4428, m: ['necromante', 'esqforte', 'zumbi'].map((q) => q === 'esqforte' ? 'brutamonte' : q) }),
+  f('Mausoléu dos Espectros', ['Dama do Véu Frio', 'espectro', 2.1], 'O frio não vem das paredes. Vem de quem está atrás de você.', { tipo: 'cripta', chao: 0xa0c8cc, luz: 0x6affe8, nev: 0x1c4c54, m: ['espectro', 'espectro', 'caido'] }),
+  f('Catedral de Ossos', ['Bispo Descarnado', 'lich', 1.1], 'Cada coluna tem mil nomes. Tem um espaço em branco na altura dos seus olhos.', { tipo: 'cripta', chao: 0xd0c8b0, luz: 0xffd070, nev: 0x54482c, m: ['guardiao', 'necromante', 'caido', 'zumbigordo'] }),
+  f('Trono do Rei Lich', ['Malgor, o Rei Lich', 'lich', 1.45], 'Ele guardou a própria alma numa caixa e esqueceu onde. Desde então não consegue parar.', { tipo: 'cripta', chao: 0xb0a8d0, luz: 0x5dffb0, nev: 0x241c50, m: ['necromante', 'espectro', 'guardiao', 'zumbigordo'] }),
+  // Ilha dos Demônios (nível 500)
+  f('Boca do Inferno', ['Cérbaro', 'caoinferno', 2.4], 'O calor sobe em ondas, no mesmo ritmo de uma respiração.', { tipo: 'caverna', chao: 0xd08c70, luz: 0xff6a1a, nev: 0x6a1c0c, m: ['caoinferno', 'diabrete', 'diabrete'] }),
+  f('Jardim dos Desejos', ['Lilura, a Doce', 'sucubo', 1.9], 'Tudo o que você sempre quis está aqui. É assim que ela fecha a porta.', { tipo: 'cripta', chao: 0xd8a0b0, luz: 0xff5ab0, nev: 0x5c1c3c, m: ['sucubo', 'diabrete', 'sucubo'] }),
+  f('Fornalha das Correntes', ['Carrasco Brazul', 'demonio', 1.6], 'As correntes não prendem nada. São o que sobrou de quem estava preso.', { tipo: 'mina', chao: 0xc89078, luz: 0xff7a2a, nev: 0x5c2010, m: ['demonio', 'caoinferno', 'diabrete'] }),
+  f('Fosso dos Negros', ['Umbragor', 'demonegro', 1.35], 'A luz da tocha chega até a metade do salão e desiste.', { tipo: 'caverna', chao: 0x9c7c84, luz: 0xff3a1a, nev: 0x340c14, m: ['demonegro', 'demonio', 'sucubo'] }),
+  f('Trono do Senhor Demônio', ['Azmarot, Senhor dos Demônios', 'arquidemo', 1.25], 'Ele não levanta quando você entra. Ainda.', { tipo: 'cripta', chao: 0xd87c60, luz: 0xff8a1a, nev: 0x741408, m: ['demonegro', 'demonio', 'sucubo', 'caoinferno'] }),
 ];
 // as 20 primeiras são da Ilha do Amanhecer (parte de iniciante); depois, 5 em cada ilha do mar
 export const INICIO = 20, POR_ILHA = 5, ilhaDe = (n) => n > INICIO && n <= FASES.length ? 1 + Math.floor((n - INICIO - 1) / POR_ILHA) : 0, doInicio = (S) => S.venc.filter((n) => n <= INICIO).length, abriuTorre = (S) => !!S.saiu || doInicio(S) >= INICIO;
 // para sair da primeira ilha basta o nível 50 (regra do Evandro em 27/12/2026). Quem parte (S.saiu) não volta mais, e as três rodas ficam completas e gravadas.
 export const NV_MAR = 50, paraSair = (S) => [['Nível', Math.min(NV_MAR, S.nivel), NV_MAR]], abriuMar = (S) => !!S.saiu || paraSair(S).every(([, a, b]) => a >= b);
 export const TOTAL = FASES.length;
+// nível de cada ilha de covil e de cada campo aberto (as quatro primeiras ilhas acompanham o herói a partir do 50)
+const NV_ILHAS = { 5: 150, 6: 300, 7: 500 }, nvCovil = (n) => { const i = n <= TOTAL ? ilhaDe(n) : 0, b = NV_ILHAS[i]; return b ? [b, (n - INICIO - 1) % POR_ILHA] : null; };
 // lugares fora da lista das 20: o esgoto da cidade e os buracos do mapa (só sobe com corda)
 export const EXTRAS = [
   f('Esgoto da Cidade', ['', 'aranha', 1], 'Embaixo da tampa do bueiro a cidade tem outra cidade. O cheiro avisa antes dos bichos.', { tipo: 'esgoto', andares: 1, semChefe: true, lv: 1, chao: 0xb8c0a0, luz: 0xffa04a, nev: 0x2f4a30, m: ['aranha', 'osso', 'aranha', 'goblin'] }),
@@ -167,11 +191,11 @@ export const EXTRAS = [
 ];
 export const PRECO_CORDA = 60;
 // Nível mínimo para entrar: as três primeiras são livres.
-export const lvMin = (n) => n < 4 || n >= 900 ? 0 : n > TOTAL ? 30 : n > INICIO ? Math.round(NV_MAR + (n - INICIO - 1) * 1.6) : Math.round((n - 1) * 1.5);
+export const lvMin = (n) => n < 4 || n >= 900 ? 0 : n > TOTAL ? 30 : nvCovil(n) ? nvCovil(n)[0] - 30 + nvCovil(n)[1] * 6 : n > INICIO ? Math.round(NV_MAR + (n - INICIO - 1) * 1.6) : Math.round((n - 1) * 1.5);
 export const faseDe = (n) => { if (n >= 900) return EXTRAS[n - 900] || EXTRAS[0]; const b = FASES[n > TOTAL ? (n * 7) % TOTAL : n - 1]; return n > TOTAL ? { ...b, nome: `Torre sem Fim, andar ${n - TOTAL}`, txt: 'A Torre se refez, mais alta e mais forte. Ela gostou de você.' } : b; };
-// chefes: da 10ª masmorra em diante aguentam e batem bem mais, para acompanhar os heróis. Devolve [vida, ataque]
-export const forcaChefe = (n) => { const f = n >= 900 ? 0 : n > TOTAL ? n - TOTAL + INICIO : n; return f < 10 ? [1, 1] : [2.4 + (f - 10) * .42, 1.6 + Math.min(40, f - 10) * .045]; };
-export const nivelFase = (n) => n >= 900 ? (EXTRAS[n - 900] || EXTRAS[0]).lv : n > INICIO && n <= TOTAL ? Math.round(NV_MAR + (n - INICIO - 1) * 2.4) : Math.round(((n > TOTAL ? n - TOTAL + INICIO : n) - 1) * 2.4);
+// chefes: a força sobe em cada masmorra, desde a primeira, e acompanha o nível dela. Devolve [vida, ataque]
+export const forcaChefe = (n) => { const f = n >= 900 ? 0 : n > TOTAL ? n - TOTAL + INICIO : n; return f < 1 ? [1, 1] : f < 10 ? [1.3 + f * .16, 1.1 + f * .065] : [2.9 + (Math.min(f, 45) - 10) * .3, 1.75 + Math.min(40, f - 10) * .045]; };
+export const nivelFase = (n) => n >= 900 ? (EXTRAS[n - 900] || EXTRAS[0]).lv : nvCovil(n) ? nvCovil(n)[0] + nvCovil(n)[1] * 8 : n > INICIO && n <= TOTAL ? Math.round(NV_MAR + (n - INICIO - 1) * 2.4) : Math.round(((n > TOTAL ? n - TOTAL + INICIO : n) - 1) * 2.4);
 export const MISSOES = [['mortos', 15, 'Vença 15 inimigos', 60], ['chefes', 1, 'Vença um chefe', 80], ['nivel', 3, 'Chegue ao nível 3', 100], ['mortos', 60, 'Vença 60 inimigos', 150], ['chefes', 3, 'Vença 3 chefes', 220], ['bau', 5, 'Abra 5 baús', 240], ['nivel', 10, 'Chegue ao nível 10', 350], ['mortos', 200, 'Vença 200 inimigos', 420], ['chefes', 8, 'Vença 8 chefes', 600], ['nivel', 20, 'Chegue ao nível 20', 900], ['chefes', 10, 'Vença 10 chefes', 1200], ['mortos', 800, 'Vença 800 inimigos', 1500], ['chefes', 20, 'Vença 20 chefes', 2200], ['nivel', 35, 'Chegue ao nível 35', 2500], ['mortos', 2500, 'Vença 2.500 inimigos', 4000], ['nivel', 50, 'Chegue ao nível 50', 6000], ['chefes', 40, 'Vença 40 chefes', 8000], ['nivel', 75, 'Chegue ao nível 75', 15000]];
 
 // fechaduras: a habilidade do Ladrão sobe a cada uma que ele abre; acima da dificuldade, abre sozinha
@@ -191,6 +215,9 @@ export const AURAS = {
   ladrao: ['Faro da Equipe', (f) => `${Math.round(12 * f)}% mais ouro e itens`, (t, f) => { t.ouro *= 1 + .12 * f; t.item *= 1 + .12 * f; }], assassino: ['Sede de Sangue', (f) => `os golpes críticos de todos batem ${Math.round(12 * f)}% mais forte`, (t, f) => { t.critd += .12 * f; }],
 };
 export const forcaAu = (au) => 1 + Math.max(0, Math.min(15, au || 0)) / 15;
+// as magias rendem menos conforme o herói cresce: no começo não muda nada; do nível 130 em diante vale o número da profissão
+const MAGIA = { mago: .33, necro: .36, druida: .42, elfo: .7, paladino: .65, guerreiro: .62, ladrao: .85, assassino: 1 };
+export const forcaMagia = (S) => 1 - (1 - (MAGIA[S.classe] || 1)) * Math.min(1, Math.max(0, (S.nivel - 20) / 110));
 export function aura(t, l) { if (!l || l.length < 2) return t; const m = new Map; for (const p of l) m.set(p.classe, Math.max(m.get(p.classe) || 0, forcaAu(p.au))); for (const [c, f] of m) AURAS[c] && AURAS[c][2](t, f); if (m.size >= 4) { t.completa = 1; t.atq *= 1.1; t.vida *= 1.1; } t.povos = new Set(l.map((p) => p.raca)).size >= 4 ? 1 : 0; t.vida = Math.round(t.vida); return t; }
 
 export { cacas };

@@ -14,9 +14,10 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Equipamentos com proteção por elemento (morte, fogo, gelo...): cerca de 10% a menos de dano daquele elemento.
 - [ ] Guildas com casa e território. Guerra: vence quem tiver a maioria no território inimigo por 30 minutos; quem morre renasce na própria guilda; as duas podem invadir ao mesmo tempo; a guilda escolhe quem defende e quem ataca.
 - [ ] A guerra acontece num lugar só dela: dois castelos, um de cada lado de uma montanha. As guildas são teleportadas para lá.
-- [ ] Ilhas de hoje valem até perto do nível 500 (hoje as masmorras delas param bem antes: esticar os níveis). Algumas ilhas só abrem no 300, outras no 500.
-- [ ] Ilha dos Dragões e Ilha dos Demônios. Ilhas do 500 ao 1000 com versões maiores das criaturas (nomes próprios).
-- [ ] Cenários novos: masmorras e criptas diferentes, castelos e torres para invadir, campos abertos cheios de criaturas que voltam, criptas de caça para ficar horas subindo de nível.
+- [x] Ilhas dos Dragões (150), dos Necromantes (300) e dos Demônios (500), 10 campos abertos do 200 ao 500, barqueiro com abas, criptas que enchem de novo em 30 s, chefes com golpes próprios.
+- [ ] Caçar em equipe nos campos abertos vendo as MESMAS criaturas (hoje só nas masmorras; no campo cada um vê as suas).
+- [ ] Ilhas do 500 ao 1000 com versões maiores das criaturas.
+- [ ] Castelos e torres para invadir; masmorras com cenários novos.
 - [ ] Missões grandes (quests) em equipe, em que um depende do outro.
 - [ ] Botões das propagandas (Comprar agora, Saiba mais, Fale conosco): servidor pronto; falta testar e publicar as telas.
 - [ ] Estúdio Vitrine profissional: desenho e som escritos (public/vitrine-cena.js e vitrine-som.js); faltam a tela, o vídeo e o comercial de rádio.
