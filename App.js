@@ -1286,7 +1286,7 @@ function Root() {
           dispatch({ type: 'LOGIN', user });
         })
         .catch((e) => Alert.alert('Link do titular', (e && e.message) || 'Este link não vale mais. Peça um novo para quem fez o cadastro.'));
-    } else if ((p.vaga || p.empresa) && !state.user) setEntrada('cadastro');
+    } else if ((p.vaga || p.empresa || p.musicas) && !state.user) setEntrada('cadastro');
     // Link de Pioneiro: não pula a apresentação (a galáxia com som roda inteira). A vaga fica guardada e,
     // ao tocar em Criar conta, o cadastro de empresa abre com ela reservada.
   }, [state.ready]);
@@ -1298,7 +1298,7 @@ function Root() {
     lerIntencaoVaga().then((x) => {
       if (!x) return;
       limparIntencaoVaga();
-      t = setTimeout(() => dispatch({ type: 'NAV_REQUEST', go: x.vaga ? { tab: 'vagas', vaga: x.vaga } : { tab: 'vagas', seg: 'empresa' } }), 900);
+      t = setTimeout(() => dispatch({ type: 'NAV_REQUEST', go: x.musicas ? { tab: 'stories', top: 'stream', stream: 'musicas' } : x.vaga ? { tab: 'vagas', vaga: x.vaga } : { tab: 'vagas', seg: 'empresa' } }), 900);
     });
     return () => clearTimeout(t);
   }, [contaId]);

@@ -25,11 +25,15 @@ export function parametrosDoSite() {
     // Link das empresas: ?empresa=vagas → cadastro de empresa e, depois dele, Minhas vagas.
     const vaga = (q.get('vaga') || '').replace(/[^\w-]/g, '').slice(0, 60);
     const empresa = q.get('empresa');
+    // Convite para artista: ?convite=musicas → cadastro e, depois dele, a página de Músicas.
+    const musicas = q.get('convite') === 'musicas';
+    if (musicas) lidos.musicas = true;
     if (vaga) lidos.vaga = vaga;
     if (empresa) lidos.empresa = true;
-    if (vaga || empresa) guardarIntencaoVaga({ vaga: vaga || null, empresa: !!empresa });
-    if (area || titular || vaga || empresa) {
-      ['pioneiro', 'v', 'tw', 'titular', 'vaga', 'empresa'].forEach((k) => q.delete(k));
+    if (musicas) guardarIntencaoVaga({ musicas: true });
+    else if (vaga || empresa) guardarIntencaoVaga({ vaga: vaga || null, empresa: !!empresa });
+    if (area || titular || vaga || empresa || musicas) {
+      ['pioneiro', 'v', 'tw', 'titular', 'vaga', 'empresa', 'convite'].forEach((k) => q.delete(k));
       const resto = q.toString();
       window.history.replaceState(null, '', window.location.pathname + (resto ? '?' + resto : '') + window.location.hash);
     }
