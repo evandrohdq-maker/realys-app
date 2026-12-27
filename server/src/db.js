@@ -2833,6 +2833,14 @@ const MIGRATIONS = [
     em INTEGER NOT NULL,
     UNIQUE (user_id, chave)
   );`,
+  // De novo a jogos_ajustes: ela entrou acima no meio da lista, e o servidor no ar (que já tinha passado daquele ponto) pulou a criação.
+  // Mudança nova no banco entra SEMPRE no fim da lista.
+  `CREATE TABLE IF NOT EXISTS jogos_ajustes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    antes TEXT NOT NULL,
+    em INTEGER NOT NULL
+  );`,
 ];
 
 export function openDb(file) {

@@ -282,7 +282,15 @@ export function createApp(cfg) {
   [authRoutes, walletRoutes, commerceRoutes, promocoesRoutes, socialRoutes, servicesRoutes, livesRoutes, mediaRoutes, adminRoutes, crescimentoRoutes, biometriaRoutes, videoRoutes, credentialRoutes, segurancaRoutes, documentosRoutes, fiscalRoutes, conviteRoutes, eventosRoutes, musicasRoutes, cursosRoutes, iaRoutes, noticiasRoutes, showsRoutes, pushRoutes, empregosRoutes, logisticaRoutes, profissoesRoutes, turbinarRoutes, contasTesteRoutes, baixarRoutes, compartilharRoutes, privacidadeRoutes, cotacoesRoutes, trabalhoRoutes, trabalhoAdminRoutes, planosRoutes, suporteRoutes, dateRoutes, estacoesRoutes, negociosRoutes, gruposRoutes, paginasRoutes, edicaoRoutes, pioneirosRoutes, reelsRoutes, acervoRoutes, musicaExternaRoutes, viagensRoutes, symplaRoutes, eventosUsuarioRoutes, transporteRoutes, equipeRoutes, vitrineRoutes, veiculosRoutes, internetRoutes, licitacoesRoutes, jogosRoutes, bolsoRoutes].forEach((r) => r(router, deps));
   // Hospedagem (hotéis, pousadas, temporada) com envio direto à FNRH.
   deps.hospedagem = hospedagemRoutes(router, deps);
-  router.get('/health', () => ({ ok: true, name: 'Realyz', time: now(), ajustes: db.prepare('SELECT COUNT(*) AS n FROM jogos_ajustes').get().n }), { auth: false });
+  // `ajustes`: quantos ajustes de heróis já rodaram. Nunca pode derrubar a resposta: a atualização automática depende dela.
+  const ajustesFeitos = () => {
+    try {
+      return db.prepare('SELECT COUNT(*) AS n FROM jogos_ajustes').get().n;
+    } catch (e) {
+      return null;
+    }
+  };
+  router.get('/health', () => ({ ok: true, name: 'Realyz', time: now(), ajustes: ajustesFeitos() }), { auth: false });
   // O que está ligado agora (o app pergunta ao abrir e mostra o aviso de compras bloqueadas).
   router.get('/status', () => ({
     compras: cfg.comprasLiberadas ? 'liberadas' : 'bloqueadas',
