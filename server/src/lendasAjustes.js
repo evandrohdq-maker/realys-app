@@ -5,6 +5,7 @@ import { herois } from './lendasJunta.js';
 
 export const AJUSTES = [
   { id: '2026-12-27-birinha', heroi: 'birinha', nivel: 200, masmorrasDe: 'nsd angel', masmorras: 37 },
+  { id: '2026-12-27-birinha-dragoes', heroi: 'birinha', ilha: 5, nivelMin: 120, ate: Date.parse('2026-12-27T20:30:00-03:00') }, // leva para a cidade da Ilha dos Dragões; depois dessa hora não puxa mais ninguém
 ];
 // XP somada do nível 0 ao 200 (soma de `precisa` em jogos3d/src/classes.js). Entre dois aparelhos fica o herói com mais XP,
 // então sem ela a cópia antiga do celular voltaria por cima.
@@ -17,6 +18,17 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
   const feitos = [];
   const falta = lista.filter((a) => !db.prepare('SELECT 1 FROM jogos_ajustes WHERE id = ?').get(a.id));
   if (!falta.length) return feitos;
+  const guarda = (id, conta, d, antes, t) => {
+    db.exec('BEGIN');
+    try {
+      db.prepare('UPDATE jogos_lendas SET xp_total = ?, nivel = ?, dados = ?, updated_at = ? WHERE user_id = ?').run(d.xpT, d.nivel, JSON.stringify(d), t, conta);
+      db.prepare('INSERT INTO jogos_ajustes (id, user_id, antes, em) VALUES (?,?,?,?)').run(id, conta, JSON.stringify(antes), t);
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  };
   const todos = [];
   for (const l of db.prepare('SELECT user_id, dados FROM jogos_lendas').all()) {
     try {
@@ -26,6 +38,18 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
   }
   for (const a of falta) {
     const alvos = todos.filter((x) => x.nome === nome(a.heroi)).sort((x, y) => (y.h.xpT || 0) - (x.h.xpT || 0));
+    if (a.ilha) {
+      if (agora() > (a.ate || Infinity) || !alvos.length || new Set(alvos.map((x) => x.conta)).size > 1 || !alvos[0].h.saiu || (alvos[0].h.nivel || 0) < a.nivelMin) continue;
+      const { conta, d } = alvos[0];
+      const h = d.criado === alvos[0].h.criado ? d : d.reserva.find((r) => r.criado === alvos[0].h.criado);
+      const { reserva, apagados, troca, ...antes } = h;
+      const t = agora();
+      if (h.ilha !== a.ilha) Object.assign(h, { ilha: a.ilha, onde: null, loja: null, xpT: (h.xpT || 0) + 1, mexeu: t }); // onde vazio: acorda no meio da cidade
+      guarda(a.id, conta, d, antes, t);
+      console.log(`Lendas: ajuste ${a.id} feito (ilha ${a.ilha}).`);
+      feitos.push(a.id);
+      continue;
+    }
     const modelos = todos.filter((x) => x.nome === nome(a.masmorrasDe));
     const modelo = modelos.find((x) => vencidas(x.h).length === a.masmorras) || (new Set(modelos.map((x) => x.conta)).size === 1 ? modelos.sort((x, y) => vencidas(y.h).length - vencidas(x.h).length)[0] : null);
     if (!alvos.length || new Set(alvos.map((x) => x.conta)).size > 1 || !modelo || !vencidas(modelo.h).length) continue;
@@ -54,15 +78,7 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
     }
     h.loja = null;
     h.mexeu = t;
-    db.exec('BEGIN');
-    try {
-      db.prepare('UPDATE jogos_lendas SET xp_total = ?, nivel = ?, dados = ?, updated_at = ? WHERE user_id = ?').run(d.xpT, d.nivel, JSON.stringify(d), t, conta);
-      db.prepare('INSERT INTO jogos_ajustes (id, user_id, antes, em) VALUES (?,?,?,?)').run(a.id, conta, JSON.stringify(antes), t);
-      db.exec('COMMIT');
-    } catch (e) {
-      db.exec('ROLLBACK');
-      throw e;
-    }
+    guarda(a.id, conta, d, antes, t);
     console.log(`Lendas: ajuste ${a.id} feito (nível ${h.nivel}, ${h.venc.length} masmorras).`);
     feitos.push(a.id);
   }

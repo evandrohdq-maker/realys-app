@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { ajustaLendas } from '../src/lendasAjustes.js';
+import { ajustaLendas as ajusta, AJUSTES } from '../src/lendasAjustes.js';
 import { juntaLendas } from '../src/lendasJunta.js';
 
+const ajustaLendas = (db, o) => ajusta(db, { lista: AJUSTES.slice(0, 1), ...o });
 const nova = () => {
   const db = new DatabaseSync(':memory:');
   db.exec('CREATE TABLE jogos_lendas (user_id TEXT PRIMARY KEY, criado INTEGER, xp_total INTEGER, nivel INTEGER, dados TEXT, updated_at INTEGER); CREATE TABLE jogos_ajustes (id TEXT PRIMARY KEY, user_id TEXT, antes TEXT, em INTEGER)');
@@ -48,4 +49,18 @@ test('mesmo nome em contas diferentes, ou herói que ainda não chegou: não mex
   assert.deepEqual(ajustaLendas(db), []);
   assert.equal(le('u1').nivel, 40);
   assert.equal(le('u3').nivel, 40);
+});
+
+test('leva o herói para a cidade de outra ilha, sem mexer em mais nada', () => {
+  const { db, poe, le } = nova();
+  const lista = [{ id: 'x', heroi: 'birinha', ilha: 5, nivelMin: 120 }];
+  poe('u1', h('Birinha', 10, { nivel: 100, saiu: 5, ilha: 2, onde: { x: 1 } }));
+  assert.deepEqual(ajustaLendas(db, { lista }), [], 'sem nível para a ilha, espera');
+  db.prepare('DELETE FROM jogos_lendas').run();
+  const antes = h('Birinha', 10, { nivel: 200, saiu: 5, ilha: 2, onde: { x: 1 } });
+  poe('u1', antes);
+  assert.deepEqual(ajustaLendas(db, { lista, agora: () => 1000 }), ['x']);
+  assert.deepEqual(le('u1'), { ...antes, ilha: 5, onde: null, loja: null, xpT: antes.xpT + 1, mexeu: 1000 });
+  assert.equal(juntaLendas(le('u1'), antes).ilha, 5, 'a cópia do celular não desfaz');
+  assert.deepEqual(ajustaLendas(db, { lista }), []);
 });
