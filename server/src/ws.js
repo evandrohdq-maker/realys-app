@@ -225,6 +225,16 @@ export class Hub {
       } catch (e) {}
     }
   }
+  // Recado leve para todo mundo que está com o Realyz aberto (ex.: entrou live nova). Não vira notificação.
+  todos(type, data) {
+    const f = frame(JSON.stringify({ type, data, at: Date.now() }));
+    for (const set of this.clients.values())
+      for (const s of set) {
+        try {
+          s.write(f);
+        } catch (e) {}
+      }
+  }
   closeAll() {
     for (const set of this.clients.values()) for (const s of set) s.destroy();
     this.clients.clear();

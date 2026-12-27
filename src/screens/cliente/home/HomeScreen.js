@@ -72,6 +72,7 @@ import CompartilharSheet from '../../../components/CompartilharSheet';
 import { linkPost } from '../../../compartilhar';
 import { SalvarEmColecao, postParaSalvar } from '../../../components/Colecoes';
 import { TrendsNoFeed, DicaArrastar } from '../../../components/TrendsNoFeed';
+import AoVivoAgora from '../../../components/AoVivoAgora';
 import Brilho from '../../../components/Brilho';
 import LojaReal from '../../../components/LojaReal';
 import { isServerId } from '../../../serverShop';
@@ -1032,6 +1033,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
           <ServerPendingTestimonials pending={srvDeps.pending} />
           {/* Dica de uma vez só: arrastar para os lados abre Trends e Reels. */}
           <DicaArrastar />
+          <AoVivoAgora />
           <JogoDoDia onTodos={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'home', top: 'stream', stream: 'jogos' } })} />
           {/* Feed vazio (conta nova, sem amigos ainda): convite para publicar e achar pessoas. */}
           {!feed.length ? (

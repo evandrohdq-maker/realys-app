@@ -42,6 +42,10 @@ const tipoDe = (req) => {
 // Formatos de estúdio: pesados (WAV de 4 min ~ 40 MB); viram .m4a AAC 256 kbps (~8 MB).
 export const ESTUDIO = new Set(['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave', 'audio/flac', 'audio/x-flac', 'audio/aiff', 'audio/x-aiff']);
 
+// Áudio gravado na conversa pelo computador: webm/ogg não toca em todo celular (iPhone) e vem sem a duração.
+// Vira .m4a na hora, que toca em qualquer aparelho.
+const SO_NAVEGADOR = new Set(['audio/webm', 'audio/ogg']);
+
 const EXT = { 'audio/wav': '.wav', 'audio/flac': '.flac', 'audio/aiff': '.aiff', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'audio/mpeg': '.mp3', 'audio/mp4': '.m4a', 'audio/aac': '.aac', 'audio/webm': '.webm', 'audio/ogg': '.ogg', 'video/webm': '.webm' };
 // "/media/md_x.mp4" e "/media/md_x" são o mesmo arquivo.
 export const mediaIdOf = (v) => String(v || '').replace(/^.*\/media\//, '').replace(/\.[A-Za-z0-9]{2,4}$/, '');
@@ -64,6 +68,22 @@ export default function mediaRoutes(r, { db, cfg, hub, ff }) {
     return filaVideo;
   };
   mediaRoutes.esperarConversoes = () => filaVideo;
+  // Áudios de conversa antigos que ficaram em webm/ogg: converte por trás, um de cada vez, ao ligar o servidor.
+  const converterAudiosAntigos = async () => {
+    if (!(await fx.ok())) return;
+    const tentados = new Set();
+    for (const m of db.prepare("SELECT id, size FROM media WHERE mime IN ('audio/webm','audio/ogg') AND moderacao != 'removido' AND EXISTS (SELECT 1 FROM messages g WHERE g.media_type = 'audio' AND g.media LIKE '/media/' || media.id || '%') ORDER BY created_at DESC LIMIT 2000").all()) {
+      const f = join(dir, m.id);
+      if (tentados.has(m.id) || !existsSync(f)) continue;
+      tentados.add(m.id);
+      try {
+        db.prepare("UPDATE media SET mime = 'audio/mp4', size = ? WHERE id = ?").run(await fx.audioLeve(f), m.id);
+      } catch (e) {}
+    }
+  };
+  mediaRoutes.converterAudiosAntigos = converterAudiosAntigos;
+  const t9 = setTimeout(() => converterAudiosAntigos().catch(() => {}), 20000);
+  if (t9.unref) t9.unref();
   const dir = join(cfg.dataDir, 'media');
   mkdirSync(dir, { recursive: true });
 
@@ -113,7 +133,7 @@ export default function mediaRoutes(r, { db, cfg, hub, ff }) {
       writeFileSync(file, raw);
       // WAV/FLAC/AIFF: converte na hora (uns segundos) para AAC leve e apaga o original pesado.
       // Sem ffmpeg no servidor, guarda como veio (o celular toca WAV também).
-      if ((ESTUDIO.has(mime) || (musica && TYPES[mime] === 'audio' && !TOCA_EM_TUDO.has(mime))) && (await fx.ok())) {
+      if ((ESTUDIO.has(mime) || SO_NAVEGADOR.has(mime) || (musica && TYPES[mime] === 'audio' && !TOCA_EM_TUDO.has(mime))) && (await fx.ok())) {
         try {
           size = await fx.audioLeve(file);
           mimeFinal = 'audio/mp4';

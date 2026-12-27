@@ -48,6 +48,8 @@ const HOSTS = ['usuario', 'empresa', 'artista', 'prestador', 'fornecedor'];
 export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador }) {
   const paused = new Map(); // liveId -> motivo
   const view = (l) => ({ paused: paused.get(l.id) || null, id: l.id, hostId: l.host_id, hostType: l.host_type, host: l.host_name, cat: l.cat, segmento: l.segmento || null, title: l.title, source: l.source || 'camera', embed: l.embed ? JSON.parse(l.embed) : null, status: l.status, giftsTotal: toReais(l.gifts_total), startedAt: l.started_at, endedAt: l.ended_at, viewers: viewersOf(l.id) });
+  // Entrou ou saiu live do ar: quem está com o Realyz aberto atualiza a lista na hora.
+  const mudouLista = () => hub && hub.todos && hub.todos('lives', { at: now() });
   const watching = new Map(); // liveId -> Map<userId, lastSeen>
   // Feed ao vivo (comentários, presentes e curtidas) de cada live, na memória: o streamer lê pelo
   // GET /lives/:id/feed, inclusive com o Realyz minimizado e o jogo aberto (a telinha por cima do jogo).
@@ -111,6 +113,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
       watching.delete(id);
       paused.delete(id);
       feeds.delete(id);
+      mudouLista();
     }
   };
   const varredura = setInterval(encerrarParadas, 30000);
@@ -163,6 +166,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     // Relógio do sinal começa ao abrir (com folga para câmera/permissões); se nunca pingar, cai sozinha.
     pings.set(id, now() + FOLGA_INICIO_MS);
     const live = view(db.prepare('SELECT * FROM lives WHERE id = ?').get(id));
+    mudouLista();
     // Avisa na hora quem favoritou este streamer e ligou o sininho.
     for (const f of db.prepare('SELECT user_id FROM streamer_favs WHERE host_id = ? AND notify = 1 AND user_id != ?').all(user.id, user.id)) hub.send(f.user_id, 'live-favorito', { ...live, hostName: live.host });
     return live;
@@ -295,6 +299,7 @@ export default function livesRoutes(r, { db, cfg, wallet, hub, fiscal, gravador 
     paused.delete(l.id);
     feeds.delete(l.id);
     pings.delete(l.id);
+    mudouLista();
     return view(db.prepare('SELECT * FROM lives WHERE id = ?').get(l.id));
   });
 

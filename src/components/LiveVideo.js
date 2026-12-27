@@ -8,7 +8,7 @@ import { View, Modal, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Pl
 import { Text } from '../responsive';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api, serverOn, authToken, API_URL } from '../api';
+import { api, serverOn, authToken, API_URL, connectEvents } from '../api';
 import { useStore } from '../store';
 import { colors } from '../theme';
 import { isDateSubscriber } from '../datePlans';
@@ -386,14 +386,17 @@ export function useRealLives(active = true) {
     if (!active || !serverOn()) return;
     let alive = true;
     const load = () =>
-      api('GET', '/lives')
+      api('GET', '/lives', undefined, {}) // {}: sempre do servidor na hora, nunca a cópia guardada no aparelho (live nova não aparecia)
         .then((list) => alive && setLives((list || []).map((l) => ({ ...l, real: true, photo: null, tag: l.segmento || 'Ao vivo', viewers: l.viewers || 0 }))))
         .catch(() => {});
     load();
     const t = aCada(load, 20000, naFrente);
+    // Alguém entrou ou saiu do ar: o servidor avisa e a lista muda na hora.
+    const off = connectEvents((e) => e.type === 'lives' && load());
     return () => {
       alive = false;
       t.parar();
+      off();
     };
   }, [active]);
   return lives;
