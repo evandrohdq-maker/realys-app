@@ -70,6 +70,14 @@ ATUAL=$(git -C "$REPO" rev-parse HEAD)
 NOVA=$(git -C "$REPO" rev-parse origin/main)
 [ "$ATUAL" = "$NOVA" ] && exit 0
 
+# Só mudou o site, o app ou o jogo (nada em server/): guarda a versão nova e NÃO reinicia. Reiniciar derruba a conexão de quem está
+# jogando ou conversando, e o site e o APK já chegam pelo publicar-site.sh lá em cima.
+if git -C "$REPO" diff --quiet "$ATUAL" "$NOVA" -- server package.json package-lock.json 2>/dev/null; then
+  git -C "$REPO" merge -q --ff-only "$NOVA" && log "versão $(git -C "$REPO" log -1 --format='%h %s') sem mudança no servidor: não reiniciou" && exit 0
+  log "não deu para avançar para $NOVA (mudança local no servidor?)"
+  exit 1
+fi
+
 # Testa a versão nova numa cópia separada (não mexe no que está no ar).
 TESTE=$(mktemp -d /tmp/realys-teste-XXXX)
 trap 'git -C "$REPO" worktree remove --force "$TESTE" >/dev/null 2>&1; rm -rf "$TESTE"' EXIT

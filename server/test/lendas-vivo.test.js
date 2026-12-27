@@ -347,3 +347,48 @@ test('mapa aberto: a equipe na mesma ilha divide as criaturas; quem chega vai pa
   a.saiu();
   assert.deepEqual(b.ult('campo'), { t: 'campo', i: 8, l: [b.id], anf: b.id });
 });
+
+test('quem ficou sozinho numa equipe vazia (servidor atualizado ou amigos que caíram) pode ser chamado e chamar', () => {
+  const antes = mesa();
+  const a0 = antes.nova('u1', 'Ana'), b0 = antes.nova('u2', 'Beto');
+  junta(a0, b0);
+  const { v, nova } = mesa(); // servidor novo: só a Ana volta com a chave antiga
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto', 'elfo', 3), c = nova('u3', 'Caio', 'necro', 4);
+  a.diz({ t: 'oi', gr: { k: a0.ult('grupo').g.chave, sem: 0, fase: 0 }, p: { nome: 'Ana', classe: 'mago', nivel: 3 } });
+  assert.equal(a.ult('grupo').g.membros.length, 1);
+  b.diz({ t: 'lista' });
+  assert.equal(b.ult('lista').l.find((p) => p.id === a.id).equipe, 0, 'aparece livre para chamar');
+  junta(b, a);
+  assert.deepEqual(a.ult('grupo').g.membros.map((m) => m.nome), ['Beto', 'Ana']);
+  // o Beto cai: a Ana fica só com a vaga guardada dele e o Caio pode chamar
+  b.saiu();
+  junta(c, a);
+  assert.deepEqual(a.ult('grupo').g.membros.map((m) => m.nome), ['Caio', 'Ana']);
+  // numa equipe com gente de verdade, continua sem poder
+  const d = nova('u4', 'Duda');
+  d.diz({ t: 'convida', id: a.id });
+  assert.match(d.ult('aviso').txt, /já está em outra equipe/);
+  assert.equal(v.grupos.size, 1);
+});
+
+test('equipe cheia só de vagas guardadas: a de quem caiu é liberada para quem chega', () => {
+  const { nova } = mesa();
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto'), c = nova('u3', 'Caio'), d = nova('u4', 'Duda'), e = nova('u5', 'Eva');
+  [b, c, d].forEach((x) => junta(a, x));
+  a.diz({ t: 'convida', id: e.id });
+  assert.match(a.ult('aviso').txt, /já tem 4/);
+  b.saiu();
+  junta(a, e);
+  assert.deepEqual(a.ult('grupo').g.membros.map((m) => m.nome), ['Ana', 'Caio', 'Duda', 'Eva']);
+});
+
+test('a lista mostra todos que estão jogando, mesmo em outra cópia do mapa ou numa cripta, e dá para chamar', () => {
+  const { v, nova } = mesa();
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto', 'elfo', 9000), c = nova('u3', 'Caio');
+  v.gente.get(b.id).mapa = 2;
+  c.diz({ t: 'campo', i: -1 });
+  a.diz({ t: 'lista' });
+  assert.deepEqual(a.ult('lista').l.map((p) => p.nome).sort(), ['Beto', 'Caio']);
+  junta(a, b);
+  assert.equal(a.ult('grupo').g.membros.length, 2);
+});

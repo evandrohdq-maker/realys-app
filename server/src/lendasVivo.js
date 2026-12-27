@@ -71,6 +71,17 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       l.forEach((id) => manda(gente.get(id), { t: 'campo', i, l, anf: l[0] }));
     }
   }
+  // Quem está de verdade na equipe da pessoa (quem caiu só tem a vaga guardada). Sozinha numa equipe vazia, ela conta como livre:
+  // depois de uma atualização do servidor cada um voltava sozinho para a equipe antiga e ninguém conseguia chamar ninguém.
+  const presentes = (j) => (grupos.has(j.grupo) ? grupos.get(j.grupo).membros.map((id) => gente.get(id)).filter((o) => o && !o.ausente) : []);
+  const ocupado = (j) => presentes(j).some((o) => o !== j);
+  // Equipe cheia só de vagas guardadas: a vaga de quem caiu há mais tempo é liberada para quem está chegando.
+  function abreVaga(g) {
+    if (g.membros.length < EQUIPE_MAX) return true;
+    const fora = g.membros.map((id) => gente.get(id)).filter((o) => o && o.ausente).sort((a, b) => a.ausente - b.ausente)[0];
+    if (fora) fora.sair();
+    return !!fora;
+  }
   function saiDaMasmorra(j) {
     const g = grupos.get(j.grupo);
     j.dentro = false;
@@ -157,7 +168,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       else manda(j, { t: 'grupo', g: null });
     },
     oi(j, m) {
-      if (j.sala) j.longe = false;
+      j.longe = false; // o recado "campo", que vem logo depois, diz se está numa cripta
       j.sala = false;
       j.p = lerFicha(m.p);
       j.pronto = true;
@@ -234,16 +245,17 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       if (denunciar) denunciar(j.conta, o.conta, `Realyz Lendas (personagem ${o.p.nome}). Últimas mensagens: ${o.disse.join(' | ') || 'nenhuma'}`.slice(0, 900));
       manda(j, { t: 'aviso', txt: 'Denúncia enviada. Você não vai mais ver as mensagens dessa pessoa.' });
     },
+    // Todo mundo que está jogando agora, em qualquer ilha, cripta ou cópia do mapa: é daqui que se chama para a equipe.
     lista(j) {
-      manda(j, { t: 'lista', l: [...gente.values()].filter((o) => o !== j && o.pronto && o.mapa === j.mapa).sort((a, b) => Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(b.x - j.x, b.z - j.z)).slice(0, 40).map((o) => ({ ...ficha(o), dentro: o.dentro, equipe: grupos.has(o.grupo) ? grupos.get(o.grupo).membros.length : 0 })) });
+      manda(j, { t: 'lista', l: [...gente.values()].filter((o) => o !== j && o.pronto && !o.sala).sort((a, b) => (a.mapa !== j.mapa) - (b.mapa !== j.mapa) || Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(b.x - j.x, b.z - j.z)).slice(0, 40).map((o) => ({ ...ficha(o), dentro: o.dentro, equipe: ocupado(o) ? presentes(o).length : 0 })) });
     },
     convida(j, m) {
       const o = gente.get(m.id);
       const g = grupos.get(j.grupo);
       const diz = (txt) => manda(j, { t: 'aviso', txt });
       if (!o || o === j || !o.pronto) return diz('Essa pessoa saiu do jogo.');
-      if (g && g.membros.length >= EQUIPE_MAX) return diz('Sua equipe já tem 4 pessoas.');
-      if (o.grupo) return diz(o.grupo === j.grupo ? `${o.p.nome} já está na sua equipe.` : `${o.p.nome} já está em outra equipe.`);
+      if (g && presentes(j).length >= EQUIPE_MAX) return diz('Sua equipe já tem 4 pessoas.');
+      if (o.grupo && (o.grupo === j.grupo || ocupado(o))) return diz(o.grupo === j.grupo ? `${o.p.nome} já está na sua equipe.` : `${o.p.nome} já está em outra equipe.`);
       if ((o.recusou.get(j.conta) || 0) > agora()) return diz(`${o.p.nome} não quer formar equipe agora.`);
       if (agora() - (j.convidou.get(o.id) || 0) < 8000) return diz('Convite enviado. Espere a resposta.');
       j.convidou.set(o.id, agora());
@@ -264,9 +276,11 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       }
       const diz = (txt) => manda(j, { t: 'aviso', txt });
       if (!o || !vale) return diz('Esse convite não vale mais.');
-      if (j.grupo) return diz('Você já está em uma equipe.');
+      if (j.grupo && (j.grupo === o.grupo || ocupado(j))) return diz('Você já está em uma equipe.');
       let g = grupos.get(o.grupo);
-      if (g && g.membros.length >= EQUIPE_MAX) return diz('A equipe já está cheia.');
+      if (g && !abreVaga(g)) return diz('A equipe já está cheia.');
+      if (j.grupo) saiDoGrupo(j); // larga a equipe vazia que tinha ficado
+      g = grupos.get(o.grupo);
       if (!g) {
         g = { id: ++seq, lider: o.id, anf: 0, membros: [o.id], dentro: new Set(), chave: novaChave(), espera: 0 };
         grupos.set(g.id, g);
