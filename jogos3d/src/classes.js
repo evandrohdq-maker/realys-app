@@ -1,6 +1,6 @@
 // Realyz Lendas: profissões, poderes, itens, missões, masmorras e contas do jogo (sem desenho nenhum aqui).
 import { efeitos as efRoda, RODA } from './roda.js'; import { ARMAS, sorteiaArma, armaDe } from './armas.js';
-import { CORPO, ganhoArma, ganhoMagia, ganhoEscudo, pesoComida, comecaHab, maxInvoca, velNivel, pesoPotes, plano, VEL_PREM } from './treino.js';
+import { cacas, CORPO, ganhoArma, ganhoMagia, ganhoEscudo, pesoComida, comecaHab, maxInvoca, velNivel, pesoPotes, plano, VEL_PREM } from './treino.js';
 import { pesoRunas } from './runas.js';
 // roda de habilidades + efeito fixo da arma que está na mão
 const efeitos = (S) => { const o = efRoda(S), a = ARMAS[armaDe(S.eq.arma, S.classe)]; if (a) for (const k in a[5]) o[k] = (o[k] || 0) + a[5][k]; return o; };
@@ -67,7 +67,7 @@ export const forca = (i) => (i.b.atq || 0) * 5 + (i.b.vida || 0) + (i.b.def || 0
 export const NV_MAX = 1000, vidaNv = (lv) => (1.25 + lv * .3) * (1 + 1.7 * lv / (lv + 55)), atqNv = (lv) => 1.45 + lv * .22;
 export const perigo = (b) => Math.min(1.4, Math.max(.8, .7 + .3 * b.atq * (b.longe ? 1.15 : 1) / (6 + b.vida * .09))), xpDe = (b, lv) => b.vida * vidaNv(lv) * .17 * perigo(b);
 // Quantas criaturas do próprio nível para subir. A soma até o 1000 dá umas 270 horas de caça (3 horas por dia, 3 meses), a cerca de 500 criaturas por hora.
-export const cacas = (n) => n < 100 ? 3 + n * .7 : 73 + (n - 100) * .165, precisa = (n) => Math.round(cacas(n) * 92 * vidaNv(n) * .17);
+export const precisa = (n) => Math.round(cacas(n) * 92 * vidaNv(n) * .17);
 export function conta(S) { const ra = racaDe(S).atr, je = jeito(S), c = CLASSES[S.classe], a = Object.fromEntries(ATR.map(([k]) => [k, (S.atr[k] || 0) + (ra[k] || 0)])), t = { atq: c.atq + S.nivel * 1.5 + a.forca * 1.7 * 60 / (60 + S.nivel) /* Força e Mente rendem conforme o nível: juntar tudo num lugar só ajuda, mas não passa da conta */, vida: c.vida + S.nivel * CORPO[S.classe][0] + a.vigor * 13, def: a.vigor * .6 + S.nivel * .4, crit: 5 + a.agil * .9, vel: a.agil * .35 + (racaDe(S).vel || 0) + velNivel(S), poder: 1 + 1.3 * a.mente / (a.mente + 45 + S.nivel * 1.5), rec: Math.max(.55, 1 - a.mente * .011), mana: Math.round(CORPO[S.classe][1] + S.nivel * CORPO[S.classe][2] + a.mente * 4) }; for (const k in S.eq) { const i = S.eq[k]; if (i) for (const q in i.b) t[q] += i.b[q] * (S.raca === 'anao' ? 1.15 : 1); } { const d = (k) => dom(S, k); t.def += (a.guarda || 0) * 1.5; t.atq *= [1, 1.1, 1.25, 1.45][d('forca')]; t.vida *= [1, 1.1, 1.1, 1.3][d('vigor')]; t.regen = [0, 0, .008, .016][d('vigor')]; t.corta = [1, .92, .82, .7][d('guarda')]; t.crit += d('agil') ? 6 : 0; t.ritmo = [1, 1, .85, .7][d('agil')]; t.poder *= [1, 1.12, 1.12, 1.35][d('mente')]; if (d('mente') > 1) t.rec *= .85; t.ouro = (1 + (a.sorte || 0) * .01) * (d('sorte') ? 1.3 : 1); t.item = d('sorte') > 1 ? 2 : 1; t.sorte = Math.min(.12, (a.sorte || 0) * .003) + (d('sorte') > 2 ? .14 : 0); } { const r = t.r = efeitos(S); t.critd = 1.8 + (r.critd || 0); t.atq *= 1 + (r.atq || 0); t.vida *= 1 + (r.vida || 0); t.corta *= 1 - (r.corta || 0); t.crit += (r.crit || 0) + (S.classe === 'ladrao' ? 6 : S.classe === 'assassino' ? 10 : 0); t.vel += r.vel || 0; t.poder *= 1 + (r.pod || 0); t.rec *= 1 - (r.rec || 0); t.ritmo *= 1 - (r.ritmo || 0); t.regen += r.regen || 0; t.ouro *= 1 + (r.ouro || 0); t.item *= 1 + (r.item || 0); } t.atq *= ganhoArma(S); t.poder *= ganhoMagia(S); t.corta *= ganhoEscudo(S); t.atq *= je; if (je < 1) t.poder *= je; t.vida = Math.round(t.vida); t.crit = Math.min(65, t.crit); t.vel = Math.min(75, t.vel) + (plano.premium ? VEL_PREM : 0); return t; }
 export const ATR = [['forca', 'Força', 'mais dano nos golpes e carrega mais peso'], ['vigor', 'Vigor', 'mais vida'], ['guarda', 'Defesa', 'leva menos dano'], ['agil', 'Agilidade', 'mais golpes críticos e velocidade'], ['mente', 'Mente', 'poderes mais fortes e que voltam antes'], ['sorte', 'Sorte', 'mais ouro e itens melhores']];
 // linhas de evolução: quem junta pontos num atributo só ganha dons que os outros não têm
@@ -190,3 +190,5 @@ export const AURAS = {
 };
 export const forcaAu = (au) => 1 + Math.max(0, Math.min(15, au || 0)) / 15;
 export function aura(t, l) { if (!l || l.length < 2) return t; const m = new Map; for (const p of l) m.set(p.classe, Math.max(m.get(p.classe) || 0, forcaAu(p.au))); for (const [c, f] of m) AURAS[c] && AURAS[c][2](t, f); if (m.size >= 4) { t.completa = 1; t.atq *= 1.1; t.vida *= 1.1; } t.povos = new Set(l.map((p) => p.raca)).size >= 4 ? 1 : 0; t.vida = Math.round(t.vida); return t; }
+
+export { cacas };
