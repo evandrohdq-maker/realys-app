@@ -1,6 +1,7 @@
 // Realyz Lendas: profissões, poderes, itens, missões, masmorras e contas do jogo (sem desenho nenhum aqui).
 import { efeitos as efRoda, RODA } from './roda.js'; import { ARMAS, sorteiaArma, armaDe } from './armas.js';
 import { CORPO, ganhoArma, ganhoMagia, ganhoEscudo, pesoComida, comecaHab, maxInvoca, velNivel, pesoPotes } from './treino.js';
+import { pesoRunas } from './runas.js';
 // roda de habilidades + efeito fixo da arma que está na mão
 const efeitos = (S) => { const o = efRoda(S), a = ARMAS[armaDe(S.eq.arma, S.classe)]; if (a) for (const k in a[5]) o[k] = (o[k] || 0) + a[5][k]; return o; };
 const R = Math.random;
@@ -83,7 +84,7 @@ export const migra = (S) => { if (!S) return S; if (!Array.isArray(S.venc)) { S.
 // CAPAC: [quanto carrega no nível 0, quanto ganha por nível]; cada ponto de Força dá mais 2
 const PESOS = { arma: [8, 1.75], arm: [30, 5], calca: [28, 4], elmo: [10, 2], escudo: [15, 4], bota: [1, .25], anel: [.1, 0] }, LEVES = { mago: .6, necro: .6, druida: .8, ladrao: .7, assassino: .7, elfo: .7 }; const u1 = (n) => Math.round(n * 10) / 10;
 export const PESO_POC = .2, CAPAC = { guerreiro: [250, 30], paladino: [230, 26], ladrao: [200, 20], assassino: [190, 18], elfo: [200, 20], druida: [180, 16], mago: [160, 13], necro: [160, 13] }, peso = (i) => { const p = PESOS[i.s] || [5, 0]; return u1((p[0] + p[1] * i.r) * (i.s === 'arma' ? LEVES[i.c] || 1 : 1)); };
-export const DEPO_MAX = 100, MOCHILA_MAX = 120, carga = (S) => u1([...S.itens, ...Object.values(S.eq)].reduce((a, i) => a + (i ? peso(i) : 0), 0) + pesoPotes(S) + pesoComida(S)), cargaMax = (S) => { const [a, b] = CAPAC[S.classe]; return a + S.nivel * b + S.atr.forca * 2; }, cabe = (S, i) => S.itens.length < MOCHILA_MAX && carga(S) + peso(i) <= cargaMax(S), cabemPoc = (S, p = PESO_POC) => Math.max(0, Math.floor((cargaMax(S) - carga(S)) / p + .001));
+export const DEPO_MAX = 100, MOCHILA_MAX = 120, carga = (S) => u1([...S.itens, ...Object.values(S.eq)].reduce((a, i) => a + (i ? peso(i) : 0), 0) + pesoPotes(S) + pesoComida(S) + pesoRunas(S)), cargaMax = (S) => { const [a, b] = CAPAC[S.classe]; return a + S.nivel * b + S.atr.forca * 2; }, cabe = (S, i) => S.itens.length < MOCHILA_MAX && carga(S) + peso(i) <= cargaMax(S), cabemPoc = (S, p = PESO_POC) => Math.max(0, Math.floor((cargaMax(S) - carga(S)) / p + .001));
 // XP em equipe: 4 profissões diferentes ganham como se estivessem sozinhas; com menos variedade, menos XP.
 export const partilha = (classes) => classes.length < 2 ? 1 : [0, .5, .7, .85, 1][new Set(classes).size];
 // Monstros: vida e ataque no nível 0

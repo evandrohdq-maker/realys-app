@@ -48,3 +48,4 @@
 - Criaturas das ilhas: `forcaMar` em `lendas.js`. Acompanham o nível do herói ou a média da equipe (`nvMar`) e a força dos itens dele (`itens9`, medidos contra `refItem`).
 - Conta: o herói inteiro (itens, depósito, casas, ouro) vai para `/jogos/lendas`. `mexeu` = última mudança de verdade; entre iguais em XP vale o mais novo. `rzconta:` avisa o jogo se salvou ou não. O servidor guarda uma cópia por dia de cada herói (`jogos_lendas_copias`, 14 dias).
 - Vida, mana e gastos (`treino.js`): `CORPO` (por nível), `GASTO` (a magia gasta uma parte da mana do nível), `COMENDO` (o que a comida devolve), `POTES` (quatro tamanhos). XP por nível: `precisa` em `classes.js` (mais pesada a partir do 100).
+- Runas, fraquezas, sacola de comida e RTC: regras em `runas.js` (`RUNAS`, `FRACO`, `rtcDe`); efeito em `lendas.js` (`usaRuna`, `campoAnda`, `rtcAnda`). `S.onde` = último lugar do herói; `J.batAte` = fim do status de combate; `retoma9` devolve o herói ao mesmo lugar.

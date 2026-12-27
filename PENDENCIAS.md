@@ -709,15 +709,20 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - [x] Heróis, itens, depósito e casas iguais no site e no app; aviso quando não salva; cópia por dia no servidor.
 - [x] Poções: Normal, Média (nível 50), Ultra (nível 100) e Especial (nível 150).
 - [x] Comida: mana e vida por segundo conforme a profissão (mago 5 a 6 de mana e 1 de vida; guerreiro 3 a 4 de vida e 1 de mana).
-- [ ] NPC que vende comida. Peso conforme o tipo: a mais leve permite carregar cerca de 100; guerreiro carrega mais.
-- [ ] Runas, no estilo do Tibia: de dano; parede mágica (ocupa 1 quadrado; corredor de 3 precisa de 3 runas; bichos
+- [x] NPC que vende comida. Peso conforme o tipo: a mais leve permite carregar cerca de 100; guerreiro carrega mais.
+- [x] Runas, no estilo do Tibia: de dano; parede mágica (ocupa 1 quadrado; corredor de 3 precisa de 3 runas; bichos
       não passam); bombas de fogo, veneno e energia. Criatura com medo daquele elemento não atravessa a área,
       a não ser que seja atacada.
-- [ ] Afinidades: cada criatura mais fraca a uns elementos e mais resistente a outros (a de gelo sofre mais com fogo).
-- [ ] Treino do nível mágico (magos e também guerreiros), ligado ao uso das runas.
-- [ ] RTC (batalha automática, como no Rubinot): um botão pequeno abre a tela onde o jogador programa. Curar com tal
+- [x] Afinidades: cada criatura mais fraca a uns elementos e mais resistente a outros (a de gelo sofre mais com fogo).
+- [x] Treino do nível mágico (magos e também guerreiros), ligado ao uso das runas.
+- [x] RTC (batalha automática, como no Rubinot): um botão pequeno abre a tela onde o jogador programa. Curar com tal
       poção em X% de vida; repor mana com tal poção em X% de mana; usar tal magia/runa com 2 ou 3 criaturas; magia em
       área com mais de 6 (filtro por número de criaturas). Cada herói com a sua programação.
 - [ ] Proteção contra trapaça: o servidor conferir XP, ouro e itens (hoje vêm prontos do aparelho). Fazer ANTES de
       liberar troca, mercado ou venda de itens.
 - [ ] Repositório público: qualquer um baixa o código do jogo. Voltar para privado (precisa resolver as montagens do GitHub).
+- [x] Voz da equipe e live do jogo (src/voz.js), com botões na tela e no menu.
+- [x] Status de combate (1 minuto), F5 volta ao mesmo lugar, proteção quando a internet cai, nível máximo 100 na Ilha do Amanhecer.
+- [ ] Estúdio Leão (só músicos, artistas, streamers, criadores e influenciadores; nunca no perfil de prestador).
+- [ ] Bolso Cheio (controle dos gastos da casa).
+- [ ] Estúdio de propaganda para as lojas.
