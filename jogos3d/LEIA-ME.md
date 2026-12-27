@@ -39,7 +39,7 @@
 - Lendas, chefes: `forcaChefe` em `src/classes.js` (vida e ataque a mais da 10ª masmorra em diante). Equipe: quem perde a conexão tem a vaga guardada por 5 minutos (`caiu` e `retoma` em `server/src/lendasVivo.js`, `voltaJunto` em `src/lendas.js`; no Ascensão, `guardaE`, `voltaE` e `retomaE` em `server/src/rpg/jogo.js`).
 
 ## Lendas: segunda parte (26/12/2026)
-- Ilha do Amanhecer (masmorras 1 a 20) é a ilha de iniciante, sem volta. Para partir: 20 masmorras, nível 50 e as três rodas cheias (`paraSair`, `abriuMar` em `classes.js`). Quem parte fica com `S.saiu`; as casas de lá são devolvidas em ouro (`viaja` em `lendas.js`).
+- Ilha do Amanhecer (masmorras 1 a 20) é a ilha de iniciante, sem volta. Para partir: nível 50 (`paraSair`, `abriuMar` em `classes.js`). Quem parte fica com `S.saiu`; as casas de lá são devolvidas em ouro (`viaja` em `lendas.js`).
 - Mar aberto no sudeste (`MAR`, `costa`, `CAIS` em `mundo3.js`), barco em `vikingG`, trapiche em `trapicheG`. A Torre sem Fim existe também nas ilhas do mar.
 - Itens: na primeira ilha (20 masmorras) caem com fartura, com Lendário (`farto` em `novoItem` e em `lendas.js`); nas ilhas do mar é mais difícil. Cada jogador tem o próprio drop. O Evandro vai mandar apertar a primeira ilha depois.
 - Roda: a primeira fica gravada (`S.roda` = 5,5,5). A segunda é `RODA2`, `S.roda2` e `S.cam2` em `roda.js`: um caminho só até o nível 100.

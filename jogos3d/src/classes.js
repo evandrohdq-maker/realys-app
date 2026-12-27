@@ -144,8 +144,8 @@ export const FASES = [
 ];
 // as 20 primeiras são da Ilha do Amanhecer (parte de iniciante); depois, 5 em cada ilha do mar
 export const INICIO = 20, POR_ILHA = 5, ilhaDe = (n) => n > INICIO && n <= FASES.length ? 1 + Math.floor((n - INICIO - 1) / POR_ILHA) : 0, doInicio = (S) => S.venc.filter((n) => n <= INICIO).length, abriuTorre = (S) => !!S.saiu || doInicio(S) >= INICIO;
-// para sair da primeira ilha: as 20 masmorras, nível 50 e as três rodas completas. Quem parte (S.saiu) não volta mais.
-export const NV_MAR = 50, paraSair = (S) => [['Masmorras vencidas', doInicio(S), INICIO], ['Nível', Math.min(NV_MAR, S.nivel), NV_MAR], ...RODA[S.classe].map((p, i) => [`Roda: ${p.nome}`, (S.roda || [])[i] || 0, p.l.length])], abriuMar = (S) => !!S.saiu || paraSair(S).every(([, a, b]) => a >= b);
+// para sair da primeira ilha basta o nível 50 (regra do Evandro em 27/12/2026). Quem parte (S.saiu) não volta mais, e as três rodas ficam completas e gravadas.
+export const NV_MAR = 50, paraSair = (S) => [['Nível', Math.min(NV_MAR, S.nivel), NV_MAR]], abriuMar = (S) => !!S.saiu || paraSair(S).every(([, a, b]) => a >= b);
 export const TOTAL = FASES.length;
 // lugares fora da lista das 20: o esgoto da cidade e os buracos do mapa (só sobe com corda)
 export const EXTRAS = [
