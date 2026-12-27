@@ -246,3 +246,30 @@ test('servidor atualizado: a equipe se monta de novo pela chave; quem saiu não 
   assert.equal(b2.ult('grupo').g, null);
   assert.equal(v.grupos.size, 1);
 });
+
+test('mapa aberto: a equipe na mesma ilha divide as criaturas; quem chega vai para o fim e quem sai passa a vez', () => {
+  const { nova } = mesa();
+  const [a, b, c] = ['Ana', 'Beto', 'Caio'].map((n, i) => nova('u' + i, n));
+  a.diz({ t: 'campo', i: 8 });
+  assert.ok(!a.ult('campo'), 'sozinho não recebe nada');
+  b.diz({ t: 'campo', i: 8 });
+  c.diz({ t: 'campo', i: 8 });
+  junta(a, b);
+  assert.deepEqual(a.ult('campo'), { t: 'campo', i: 8, l: [a.id, b.id], anf: a.id });
+  assert.deepEqual(b.ult('campo'), a.ult('campo'));
+  assert.ok(!c.ult('campo'), 'quem não é da equipe fica de fora');
+  a.diz({ t: 'dc', l: [{ k: 'n', id: 1 }] });
+  assert.deepEqual(b.ult('d'), { t: 'd', c: 1, de: a.id, l: [{ k: 'n', id: 1 }] });
+  assert.ok(!c.ult('d') && !a.ult('d'));
+  a.diz({ t: 'cede' });
+  assert.equal(b.ult('campo').anf, b.id, 'minimizou: outro assume');
+  b.diz({ t: 'campo', i: 9 });
+  assert.deepEqual(a.ult('campo').l, [a.id]);
+  const n = b.cx.length;
+  a.diz({ t: 'dc', l: [{ k: 'n', id: 2 }] });
+  assert.equal(b.cx.length, n, 'em outra ilha não recebe');
+  b.diz({ t: 'campo', i: 8 });
+  assert.deepEqual(b.ult('campo').l, [a.id, b.id]);
+  a.saiu();
+  assert.deepEqual(b.ult('campo'), { t: 'campo', i: 8, l: [b.id], anf: b.id });
+});

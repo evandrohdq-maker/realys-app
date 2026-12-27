@@ -28,6 +28,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   const grupos = new Map();
   let seq = 0;
   const nasceu = agora();
+  let seqCampo = 0;
   const novaChave = () => randomBytes(18).toString('base64url');
 
   const bilhete = (userId) => {
@@ -60,6 +61,16 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     const g = grupos.get(j.grupo);
     if (g) doGrupo(g, { t: 'voz', l: naVoz(g) });
   }
+  // Caçar juntos no mapa aberto: quem é da mesma equipe e está na mesma ilha divide as criaturas.
+  // O primeiro da fila cuida delas; quem acabou de chegar (ou caiu e voltou ao templo) vai para o fim.
+  const noCampo = (g, i) => g.membros.map((id) => gente.get(id)).filter((o) => o && !o.ausente && !o.dentro && o.campo === i).sort((a, b) => a.campoN - b.campoN);
+  function contaCampo(g) {
+    if (!g || !grupos.has(g.id)) return;
+    for (const i of new Set(g.membros.map((id) => gente.get(id)).filter((o) => o && o.campo != null && !o.dentro).map((o) => o.campo))) {
+      const l = noCampo(g, i).map((o) => o.id);
+      l.forEach((id) => manda(gente.get(id), { t: 'campo', i, l, anf: l[0] }));
+    }
+  }
   function saiDaMasmorra(j) {
     const g = grupos.get(j.grupo);
     j.dentro = false;
@@ -89,6 +100,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     if (g.lider === j.id) g.lider = g.membros.find((id) => !gente.get(id).ausente) || g.membros[0];
     g.chave = novaChave(); // quem saiu não volta sozinho
     contaGrupo(g);
+    contaCampo(g);
   }
   // Caiu a conexão (internet, celular minimizado): a equipe continua, com a vaga guardada até a pessoa voltar.
   function caiu(j) {
@@ -100,7 +112,9 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     j.ausente = agora() + GUARDA;
     calaVoz(j);
     saiDaMasmorra(j);
+    j.campo = null;
     contaGrupo(grupos.get(j.grupo));
+    contaCampo(grupos.get(j.grupo));
   }
   function limpa() {
     const t = agora();
@@ -246,6 +260,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       j.grupo = g.id;
       j.mapa = o.mapa;
       contaGrupo(g);
+      contaCampo(g);
     },
     // Entrar ou sair da conversa por voz da equipe. Quem chega (novo) liga para quem já está.
     voz(j, m) {
@@ -287,9 +302,11 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       const g = grupos.get(j.grupo);
       if (!g || m.sem !== g.sem) return manda(j, { t: 'grupo', g: null, tarde: true });
       j.dentro = true;
+      j.campo = null;
       g.dentro.add(j.id);
       if (!g.anf) g.anf = j.id;
       contaGrupo(g);
+      contaCampo(g);
     },
     fora(j) {
       const g = grupos.get(j.grupo);
@@ -299,11 +316,29 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     // O anfitrião minimizou o jogo: outro da equipe assume os inimigos.
     cede(j) {
       const g = grupos.get(j.grupo);
+      if (g && !j.dentro && j.campo != null) {
+        j.campoN = ++seqCampo;
+        return contaCampo(g);
+      }
       if (!g || g.anf !== j.id) return;
       const o = [...g.dentro].find((id) => id !== j.id);
       if (!o) return;
       g.anf = o;
       contaGrupo(g);
+    },
+    // Chegou numa ilha (i = número dela) ou saiu do mapa aberto (i = -1).
+    campo(j, m) {
+      const i = Number.isInteger(m.i) && m.i >= 0 && m.i < 100 ? m.i : null;
+      j.campo = i;
+      j.campoN = ++seqCampo;
+      contaCampo(grupos.get(j.grupo));
+    },
+    // No mapa aberto: repassa para quem é da equipe e está na mesma ilha.
+    dc(j, m) {
+      const g = grupos.get(j.grupo);
+      if (!g || j.dentro || j.campo == null) return;
+      const txt = JSON.stringify({ l: m.l, t: 'd', c: 1, de: j.id });
+      for (const o of noCampo(g, j.campo)) if (o !== j) o.envia(txt);
     },
     // Dentro da masmorra: repassa para a equipe (ou só para "pa").
     d(j, m) {
@@ -337,7 +372,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       } else velho.sair();
       fecha();
     }
-    const j = volta || { id: ++seq, conta, envia: conexao.envia, fecha: conexao.fecha, p: lerFicha(null), pronto: false, x: 0, z: 0, v: [0, 0, 0, 0], mapa: novoMapa(), grupo: 0, dentro: false, conhece: new Set(), convites: new Map(), convidou: new Map(), recusou: new Map(), falas: [], disse: [], mudos: new Set(), denunciou: new Set(), balde: 120, em: agora() };
+    const j = volta || { id: ++seq, conta, envia: conexao.envia, fecha: conexao.fecha, p: lerFicha(null), pronto: false, x: 0, z: 0, v: [0, 0, 0, 0], mapa: novoMapa(), grupo: 0, dentro: false, campo: null, campoN: 0, conhece: new Set(), convites: new Map(), convidou: new Map(), recusou: new Map(), falas: [], disse: [], mudos: new Set(), denunciou: new Set(), balde: 120, em: agora() };
     const vez = (j.vez = {}); // qual conexão está valendo
     j.sair = () => {
       if (gente.get(j.id) !== j) return;

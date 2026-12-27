@@ -15,7 +15,7 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Guildas com casa e território. Guerra: vence quem tiver a maioria no território inimigo por 30 minutos; quem morre renasce na própria guilda; as duas podem invadir ao mesmo tempo; a guilda escolhe quem defende e quem ataca.
 - [ ] A guerra acontece num lugar só dela: dois castelos, um de cada lado de uma montanha. As guildas são teleportadas para lá.
 - [x] Ilhas dos Dragões (150), dos Necromantes (300) e dos Demônios (500), 10 campos abertos do 200 ao 500, barqueiro com abas, criptas que enchem de novo em 30 s, chefes com golpes próprios.
-- [ ] Caçar em equipe nos campos abertos vendo as MESMAS criaturas (hoje só nas masmorras; no campo cada um vê as suas).
+- [x] Caçar em equipe no mapa aberto (campos e ilhas) vendo as MESMAS criaturas.
 - [ ] Ilhas do 500 ao 1000 com versões maiores das criaturas.
 - [ ] Castelos e torres para invadir; masmorras com cenários novos.
 - [ ] Missões grandes (quests) em equipe, em que um depende do outro.
