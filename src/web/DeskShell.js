@@ -3,6 +3,7 @@
 // Stream, Lives), carrinho, pedidos e a Lotus. Tudo claro, sem fundo preto. A carteira fica discreta:
 // só um link, sem mostrar o saldo (quem estiver do lado não vê o seu dinheiro).
 // No celular e no APK não aparece (useDesktop() é falso).
+import QuantasLives from '../components/QuantasLives';
 import React, { useEffect, useState, useRef } from 'react';
 import { View, TouchableOpacity, Image, ScrollView, Platform, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -134,6 +135,7 @@ function Rail({ onOrders, onLotus, onGo, commTop, currentKey }) {
             <TouchableOpacity key={t.top || t.label} onPress={() => onGo && onGo(t.go || { tab: 'stories', top: t.top })} style={[st.short, on && st.itemOn]} accessibilityLabel={t.label} accessibilityState={{ selected: on }}>
               <IconeLuz solto nome={t.icon.replace('-outline', '')} area={t.top || 'viagens'} size={25} />
               <Text numberOfLines={1} style={[st.shortText, red && { color: red }, on && { fontWeight: '800', color: red || colors.text }]}>{t.label}</Text>
+              {t.top === 'lives' ? <QuantasLives style={{ marginLeft: 8 }} /> : null}
             </TouchableOpacity>
           );
         })}

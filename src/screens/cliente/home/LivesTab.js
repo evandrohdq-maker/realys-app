@@ -93,6 +93,8 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
   return (
     <Screen>
       {barra}
+      {/* Quem está ao vivo aparece logo no começo da página. */}
+      {hero && !cat ? <LiveCard l={hero} big onWatch={onWatch} openHost={openHost} /> : null}
       <TouchableOpacity style={[styles.goLiveCard, styles.goLiveSlim, LIVES_EM_BREVE && { opacity: 0.55 }]} onPress={onGoLive} activeOpacity={0.9}>
         <View style={[styles.goLiveIcon, styles.goLiveIconSlim]}>
           <Ionicons name="radio" size={17} color="#fff" />
@@ -229,7 +231,7 @@ export default function LivesTab({ filter, setFilter, onWatch, onGoLive, navigat
         </>
       ) : null}
 
-      {hero ? (
+      {hero ? !cat ? null : (
         <>
           <SectionHead title={cat ? 'Em destaque' : 'Em destaque agora'} />
           <LiveCard l={hero} big onWatch={onWatch} openHost={openHost} />

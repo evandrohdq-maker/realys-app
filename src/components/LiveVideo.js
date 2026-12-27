@@ -379,7 +379,7 @@ export function LiveStage({ liveId, mine, onAir, onError, screen, viewScreen, wi
 }
 
 // Lives no ar de verdade (servidor). Atualiza a cada 20 segundos enquanto a aba está aberta.
-export function useRealLives(active = true) {
+export function useRealLives(active = true, cada = 20000) {
   const [lives, setLives] = useState([]);
   const naFrente = useTelaNaFrente();
   useEffect(() => {
@@ -390,7 +390,7 @@ export function useRealLives(active = true) {
         .then((list) => alive && setLives((list || []).map((l) => ({ ...l, real: true, photo: null, tag: l.segmento || 'Ao vivo', viewers: l.viewers || 0 }))))
         .catch(() => {});
     load();
-    const t = aCada(load, 20000, naFrente);
+    const t = aCada(load, cada, naFrente);
     // Alguém entrou ou saiu do ar: o servidor avisa e a lista muda na hora.
     const off = connectEvents((e) => e.type === 'lives' && load());
     return () => {

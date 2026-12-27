@@ -72,7 +72,7 @@ import CompartilharSheet from '../../../components/CompartilharSheet';
 import { linkPost } from '../../../compartilhar';
 import { SalvarEmColecao, postParaSalvar } from '../../../components/Colecoes';
 import { TrendsNoFeed, DicaArrastar } from '../../../components/TrendsNoFeed';
-import AoVivoAgora from '../../../components/AoVivoAgora';
+import QuantasLives from '../../../components/QuantasLives';
 import Brilho from '../../../components/Brilho';
 import LojaReal from '../../../components/LojaReal';
 import { isServerId } from '../../../serverShop';
@@ -117,7 +117,7 @@ export function TopTabs({ items, value, onChange }) {
         return (
           <TouchableOpacity key={t.key} style={styles.topTab} onPress={() => onChange(t.key)} accessibilityLabel={t.label}>
             {/* Cada área com a sua cor, sem quadrado atrás; a aberta fica cheia e maior. */}
-            <View style={{ height: 34, justifyContent: 'center' }}><IconeLuz solto nome={on ? t.icon.replace('-outline', '') : t.icon} area={t.key} size={on ? 32 : 28} /></View>
+            <View style={{ height: 34, justifyContent: 'center' }}><IconeLuz solto nome={on ? t.icon.replace('-outline', '') : t.icon} area={t.key} size={on ? 32 : 28} />{t.key === 'lives' ? <QuantasLives style={{ position: 'absolute', top: -3, right: -9 }} /> : null}</View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.topTabText, red && { color: red }, on && { color: luzDe(t.key)[1], fontWeight: '800' }]}>
               {t.label}
             </Text>
@@ -1033,7 +1033,6 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
           <ServerPendingTestimonials pending={srvDeps.pending} />
           {/* Dica de uma vez só: arrastar para os lados abre Trends e Reels. */}
           <DicaArrastar />
-          <AoVivoAgora />
           <JogoDoDia onTodos={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'home', top: 'stream', stream: 'jogos' } })} />
           {/* Feed vazio (conta nova, sem amigos ainda): convite para publicar e achar pessoas. */}
           {!feed.length ? (
