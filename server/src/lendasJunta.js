@@ -1,13 +1,16 @@
 // Realyz Lendas: junta os heróis de dois aparelhos da mesma conta, sem um apagar o outro.
 // Usado pelo servidor (routes/jogos.js) e pelo próprio jogo (jogos3d/src/lendas.js).
-// Cada herói é reconhecido pelo momento em que foi criado. Do mesmo herói, fica o que tem mais XP.
+// Cada herói é reconhecido pelo momento em que foi criado. Do mesmo herói, fica o que tem mais XP;
+// com a mesma XP (só guardou itens, comprou casa...), fica o mexido por último (mexeu).
 // Quem está em jogo é o do conjunto mexido por último (troca). Herói apagado fica anotado em `apagados`.
 export const chaveL = (d) => (d ? d.troca || d.criado || 0 : 0);
-const herois = (d) => {
+export const herois = (d) => {
   if (!d) return [];
   const { reserva, apagados, troca, ...h } = d;
   return [h, ...(Array.isArray(reserva) ? reserva : []).filter((r) => r && typeof r === 'object' && r.criado).map(({ reserva: _r, apagados: _a, troca: _t, ...r }) => r)];
 };
+// h é mais novo que j? (os dois são o mesmo herói)
+export const maisNovo = (h, j) => (h.xpT || 0) > (j.xpT || 0) || ((h.xpT || 0) === (j.xpT || 0) && ((h.mexeu || 0) > (j.mexeu || 0) || ((h.mexeu || 0) === (j.mexeu || 0) && !!h.saiu && !j.saiu)));
 export function juntaLendas(a, b) {
   if (!a || !b) return a || b || null;
   const [novo, velho] = chaveL(b) > chaveL(a) || (chaveL(b) === chaveL(a) && b.xpT >= a.xpT) ? [b, a] : [a, b];
@@ -16,7 +19,7 @@ export function juntaLendas(a, b) {
   for (const h of [...herois(novo), ...herois(velho)]) {
     if (fora.includes(h.criado) && h.criado !== novo.criado) continue;
     const j = m.get(h.criado);
-    if (!j || (h.xpT || 0) > (j.xpT || 0) || ((h.xpT || 0) === (j.xpT || 0) && h.saiu && !j.saiu)) m.set(h.criado, h);
+    if (!j || maisNovo(h, j)) m.set(h.criado, h);
   }
   const ativo = m.get(novo.criado);
   m.delete(novo.criado);
@@ -26,4 +29,4 @@ export function juntaLendas(a, b) {
   return r;
 }
 // marca para saber se dois conjuntos são iguais
-export const marcaL = (d) => (d ? `${d.criado}|${herois(d).map((h) => `${h.criado}:${h.xpT}`).sort().join()}|${[...(d.apagados || [])].sort().join()}` : '');
+export const marcaL = (d) => (d ? `${d.criado}|${herois(d).map((h) => `${h.criado}:${h.xpT}:${h.mexeu || 0}`).sort().join()}|${[...(d.apagados || [])].sort().join()}` : '');

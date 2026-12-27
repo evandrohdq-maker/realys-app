@@ -2761,6 +2761,19 @@ const MIGRATIONS = [
 
   // Campeões contratados (com ouro do jogo) para a próxima aventura: [{ classe, nv }].
   `ALTER TABLE rpg_personagens ADD COLUMN campeoes TEXT NOT NULL DEFAULT '[]';`,
+
+  // Realyz Lendas: cópia de segurança por dia de cada herói (itens, depósito, casas), para nunca perder um personagem.
+  `CREATE TABLE IF NOT EXISTS jogos_lendas_copias (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    criado INTEGER NOT NULL,
+    dia INTEGER NOT NULL,
+    nome TEXT NOT NULL,
+    nivel INTEGER NOT NULL,
+    xp_total INTEGER NOT NULL,
+    dados TEXT NOT NULL,
+    em INTEGER NOT NULL,
+    PRIMARY KEY (user_id, criado, dia)
+  );`,
 ];
 
 export function openDb(file) {

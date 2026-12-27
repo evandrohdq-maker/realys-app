@@ -5,7 +5,7 @@
 // Fase completa = pegou a palavra inteira (6 letras). Completa fica sempre na frente de incompleta;
 // entre iguais, quem juntou mais moedas. A pontuação vem do aparelho, então aqui só entra o que é possível.
 import { fail, now } from '../http.js';
-import { chaveL, juntaLendas, marcaL } from '../lendasJunta.js';
+import { chaveL, herois, juntaLendas, marcaL } from '../lendasJunta.js';
 
 const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte']);
 const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino']);
@@ -33,14 +33,29 @@ export default function jogosRoutes(r, { db, hub, rpg }) {
   // (lendasJunta.js): do mesmo herói fica o que andou mais. Quando houver mercado e troca entre jogadores,
   // ouro e itens precisam ser contados aqui no servidor, e não vir prontos do aparelho.
   const lerLenda = (id) => db.prepare('SELECT criado, xp_total, dados FROM jogos_lendas WHERE user_id = ?').get(id);
+  // Cópia de segurança de cada herói (itens, depósito, casas, ouro), uma por dia, dos últimos 14 dias em que jogou.
+  // Herói apagado: a cópia de como ele estava também fica.
+  const DIA = 864e5;
+  const copiaHerois = (id, antes, j) => {
+    const t = now(), dia = Math.floor(t / DIA), vivos = new Set(herois(j).map((h) => h.criado));
+    const idade = db.prepare('SELECT em FROM jogos_lendas_copias WHERE user_id = ? AND criado = ? AND dia = ?');
+    const grava = db.prepare(`INSERT INTO jogos_lendas_copias (user_id, criado, dia, nome, nivel, xp_total, dados, em) VALUES (?,?,?,?,?,?,?,?)
+      ON CONFLICT (user_id, criado, dia) DO UPDATE SET nome = excluded.nome, nivel = excluded.nivel, xp_total = excluded.xp_total, dados = excluded.dados, em = excluded.em`);
+    for (const h of [...herois(j), ...herois(antes).filter((x) => !vivos.has(x.criado))]) {
+      const c = idade.get(id, h.criado, dia);
+      if (c && t - c.em < 6e5 && vivos.has(h.criado)) continue; // no máximo uma vez a cada 10 minutos
+      grava.run(id, h.criado, dia, String(h.nome || ''), Math.floor(h.nivel) || 0, Math.floor(h.xpT) || 0, JSON.stringify(h), t);
+      if (!c) db.prepare('DELETE FROM jogos_lendas_copias WHERE user_id = ? AND criado = ? AND dia NOT IN (SELECT dia FROM jogos_lendas_copias WHERE user_id = ? AND criado = ? ORDER BY dia DESC LIMIT 14)').run(id, h.criado, id, h.criado);
+    }
+  };
   r.get('/jogos/lendas', ({ user }) => {
     const l = lerLenda(user.id);
-    return { dono: user.id, dados: l ? JSON.parse(l.dados) : null };
+    return { dono: user.id, conta: user.username || '', dados: l ? JSON.parse(l.dados) : null };
   });
   r.post('/jogos/lendas', ({ body, user }) => {
     const d = body && body.dados;
     const txt = d && typeof d === 'object' && !Array.isArray(d) ? JSON.stringify(d) : '';
-    if (!txt || txt.length > 240000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 200) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5) || (d.troca !== undefined && !inteiro(d.troca, 1, now() + 864e5))) fail(400, 'Personagem inválido.');
+    if (!txt || txt.length > 900000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 200) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5) || (d.troca !== undefined && !inteiro(d.troca, 1, now() + 864e5))) fail(400, 'Personagem inválido.');
     // a conta pode ter vários heróis (d.reserva): os dos dois aparelhos ficam, e nenhum apaga o outro
     const a = lerLenda(user.id), antes = a ? JSON.parse(a.dados) : null, j = juntaLendas(antes, d);
     if (antes && marcaL(j) === marcaL(antes) && (chaveL(antes) > chaveL(d) || antes.xpT > d.xpT)) return { ok: true, guardado: false };
@@ -48,6 +63,7 @@ export default function jogosRoutes(r, { db, hub, rpg }) {
     if (junto.length > 900000) fail(400, 'Heróis demais nesta conta.');
     db.prepare(`INSERT INTO jogos_lendas (user_id, criado, xp_total, nivel, dados, updated_at) VALUES (?,?,?,?,?,?)
       ON CONFLICT (user_id) DO UPDATE SET criado = excluded.criado, xp_total = excluded.xp_total, nivel = excluded.nivel, dados = excluded.dados, updated_at = excluded.updated_at`).run(user.id, chaveL(j), j.xpT, j.nivel, junto, now());
+    copiaHerois(user.id, antes, j);
     return { ok: true, guardado: true };
   });
 

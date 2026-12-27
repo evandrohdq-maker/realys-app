@@ -104,7 +104,17 @@ test('Realyz Lendas: personagem guardado na conta', async () => {
   await ok('celular atrasado ainda com o apagado', 'POST', '/jogos/lendas', { who: 'ana', body: { dados: p({ troca: 3000, reserva: [p({ criado: 2000, nome: 'Lia', classe: 'elfo', xpT: 9000 })] }) } });
   g = await ok('abrir depois de apagar', 'GET', '/jogos/lendas', { who: 'ana' });
   assert.deepEqual([g.dados.nome, g.dados.reserva.map((h) => h.nome)], ['Bruno', ['Zeca']], 'apagado não volta');
-  for (const ruim of [p({ nivel: 999 }), p({ classe: 'x' }), p({ nome: '' }), p({ itens: ['x'.repeat(250000)] }), p({ troca: 'x' }), [], 'oi']) assert.equal((await api('POST', '/jogos/lendas', { who: 'ana', body: { dados: ruim } })).status, 400);
+  for (const ruim of [p({ nivel: 999 }), p({ classe: 'x' }), p({ nome: '' }), p({ itens: ['x'.repeat(950000)] }), p({ troca: 'x' }), [], 'oi']) assert.equal((await api('POST', '/jogos/lendas', { who: 'ana', body: { dados: ruim } })).status, 400);
+  // Mesma XP, mas guardou itens no depósito e comprou casa: vale o mexido por último, mesmo se o aparelho parado mandar depois.
+  const rico = p({ troca: 6000, mexeu: 9000, depo: [{ id: 'i1', n: 'Espada' }], casas: ['0:1'] });
+  await ok('guardar no depósito', 'POST', '/jogos/lendas', { who: 'bia', body: { dados: rico } });
+  await ok('aparelho parado manda o antigo', 'POST', '/jogos/lendas', { who: 'bia', body: { dados: p({ troca: 7000, mexeu: 8000, depo: [], casas: [] }) } });
+  g = await ok('depósito e casa continuam', 'GET', '/jogos/lendas', { who: 'bia' });
+  assert.deepEqual([g.dados.depo.length, g.dados.casas, g.conta], [1, ['0:1'], 'biateste']);
+  // Cópia de segurança: cada conta com as suas, e o herói apagado também fica guardado.
+  const c = (who) => app.db.prepare('SELECT criado, dados FROM jogos_lendas_copias WHERE user_id = ? ORDER BY criado').all(S[who].id);
+  assert.equal(JSON.parse(c('bia')[0].dados).depo.length, 1);
+  assert.ok(c('ana').some((x) => x.criado === 2000));
   await ok('masmorra vencida no ranking', 'POST', '/jogos/fase', { who: 'ana', body: { jogo: 'lendas', fase: 1, letras: 6, moedas: 200 } });
   assert.equal((await ok('ranking do Lendas', 'GET', '/jogos/ranking?jogo=lendas', { who: 'ana' })).itens[0].completas, 1);
 });

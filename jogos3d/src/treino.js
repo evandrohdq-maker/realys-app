@@ -24,10 +24,10 @@ export const ganhoArma = (S) => { const k = treinoDe(S); return k === 'magia' ? 
 export const CORPO = { guerreiro: [35, 60, 10, 1.3], ladrao: [26, 70, 15, 1.15], paladino: [25, 80, 20, 1.1], assassino: [24, 70, 16, 1.15], elfo: [20, 90, 22, 1.1], druida: [18, 125, 28, 1], necro: [17, 130, 29, 1], mago: [15, 140, 30, 1] };
 // a magia gasta sempre uma parte da mana do nível: subir de nível não deixa ela de graça. Mente dá mana a mais, e aí cabem mais magias
 export const GASTO = [.11, .16, .22, .32, .45], manaNv = (S) => CORPO[S.classe][1] + S.nivel * CORPO[S.classe][2], custoMagia = (S, i) => Math.round(GASTO[i] * manaNv(S) * CORPO[S.classe][3]);
-// comida: quanto volta por segundo, alimentado. Quem é de magia enche mais mana; quem é de luta recupera mais vida. [mana, vida]
-export const COMENDO = { mago: [.012, .003], necro: [.012, .003], druida: [.012, .004], elfo: [.008, .005], paladino: [.008, .007], ladrao: [.006, .006], assassino: [.006, .006], guerreiro: [.0035, .01] };
+// comida: pontos que voltam por segundo, alimentado, no nível 0: [mana, vida]. Mago e Guerreiro: valores do Evandro (27/12/2026). Cresce 1% por nível (o dobro no 100)
+export const COMENDO = { mago: [5.5, 1], necro: [5.5, 1], druida: [5, 1.5], elfo: [3, 2], paladino: [3, 2.5], ladrao: [2, 2.5], assassino: [2, 2.5], guerreiro: [1, 3.5] }, comendo = (S, i) => COMENDO[S.classe][i] * (1 + S.nivel / 100);
 // potes: [nome, nível para usar, vida, mana, peso, preço da vida, preço da mana]. O de vida rende mais no Guerreiro, o de mana rende mais em quem é de magia
-export const POTES = [['Pequena', 0, 150, 100, .2, 25, 22], ['Grande', 20, 450, 280, .3, 80, 75], ['Suprema', 50, 1000, 600, .4, 220, 200], ['Ancestral', 100, 2200, 1300, .5, 600, 550]];
+export const POTES = [['Normal', 0, 250, 170, .2, 25, 22], ['Média', 50, 1000, 600, .3, 220, 200], ['Ultra', 100, 2200, 1300, .4, 600, 550], ['Especial', 150, 4000, 2400, .5, 1300, 1200]];
 const RENDE = { mago: [.8, 1], necro: [.8, 1], druida: [.85, 1], elfo: [.95, .6], paladino: [1.1, .6], ladrao: [1, .5], assassino: [1, .5], guerreiro: [1.3, .35] };
 export const potes = (S, t) => [(t === 'v' ? S.poc : S.pocm) || 0, ...((S.pot || {})[t] || [0, 0, 0])], quantos = (S, t) => potes(S, t).reduce((a, b) => a + b, 0), rende = (S, t, i) => Math.round(POTES[i][t === 'v' ? 2 : 3] * RENDE[S.classe][t === 'v' ? 0 : 1]);
 export const poePote = (S, t, i, n) => { if (!i) S[t === 'v' ? 'poc' : 'pocm'] = Math.max(0, ((t === 'v' ? S.poc : S.pocm) || 0) + n); else { S.pot = S.pot || {}; S.pot[t] = S.pot[t] || [0, 0, 0]; S.pot[t][i - 1] = Math.max(0, S.pot[t][i - 1] + n); } };

@@ -156,6 +156,7 @@ function JogoAberto({ jogo, onClose }) {
   const insets = useSafeAreaInsets();
   const frame = useRef(null);
   const web = useRef(null);
+  const [abriu] = useState(() => Math.floor(Date.now() / 3e5)); // o celular pega sempre a página mais nova do jogo
   const [ranking, setRanking] = useState(false);
   const [erro, setErro] = useState('');
   // Jogo online: a página pede um bilhete de entrada e o app busca com a conta da pessoa.
@@ -174,17 +175,23 @@ function JogoAberto({ jogo, onClose }) {
   const [abrindo, setAbrindo] = useState(Platform.OS !== 'web');
   // Realyz Lendas: o personagem fica na conta. A página pede ao abrir e avisa quando ele muda.
   const lenda = useRef({ t: null, dados: null });
+  const motivo = (e) => (e && e.status === 401 ? 'Entre na sua conta do Realyz de novo.' : (e && e.message) || 'Sem conexão com o Realyz.');
   const guardaLenda = () => {
     const l = lenda.current;
     clearTimeout(l.t);
     if (!l.dados) return;
     const dados = l.dados;
     l.dados = null;
-    api('POST', '/jogos/lendas', { dados }).catch((e) => {
-      if (l.dados || l.fim || (e && e.status === 400)) return;
-      l.dados = dados; // sem internet: tenta de novo daqui a pouco (e também fica no aparelho)
-      l.t = setTimeout(guardaLenda, 8000);
-    });
+    l.desde = 0;
+    api('POST', '/jogos/lendas', { dados })
+      .then(() => paraJogo('rzconta:' + JSON.stringify({ ok: true })))
+      .catch((e) => {
+        // nunca falha calado: o jogo mostra o aviso e tenta de novo (o herói também fica no aparelho)
+        paraJogo('rzconta:' + JSON.stringify({ ok: false, txt: motivo(e) }));
+        if (l.dados || l.fim) return;
+        l.dados = dados;
+        l.t = setTimeout(guardaLenda, e && e.status === 400 ? 60000 : 8000);
+      });
   };
   useEffect(() => {
     // fechou a aba ou saiu do app: manda na hora, sem esperar
@@ -195,13 +202,27 @@ function JogoAberto({ jogo, onClose }) {
       if (web9) for (const n of ['pagehide', 'blur']) window.removeEventListener(n, sai);
       guardaLenda();
       lenda.current.fim = true;
+      clearTimeout(lenda.current.tp);
     };
   }, []);
   const paraJogo = (m) => {
     if (Platform.OS === 'web') frame.current && frame.current.contentWindow.postMessage(m, window.location.origin);
     else web.current && web.current.injectJavaScript(`window.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(m)}}));true;`);
   };
-  const pedeLenda = () => api('GET', '/jogos/lendas').then((r) => paraJogo('rzlendas:' + JSON.stringify(r))).catch(() => {});
+  // {} no fim: sempre a resposta do servidor na hora, nunca a cópia guardada no aparelho (que pode ser antiga).
+  const pedeLenda = () => {
+    const l = lenda.current;
+    if (l.pedindo || l.fim) return;
+    l.pedindo = true;
+    clearTimeout(l.tp);
+    api('GET', '/jogos/lendas', undefined, {})
+      .then((r) => paraJogo('rzlendas:' + JSON.stringify(r)))
+      .catch((e) => {
+        paraJogo('rzconta:' + JSON.stringify({ ok: false, busca: true, txt: motivo(e) }));
+        if (!l.fim) l.tp = setTimeout(pedeLenda, 5000);
+      })
+      .finally(() => (l.pedindo = false));
+  };
   // Jogar com outras pessoas: a página recebe só um bilhete que vale uma vez, nunca o acesso da conta.
   const entraRede = () => api('POST', '/jogos/lendas/entrar', {}).then((r) => paraJogo('rzrede:' + JSON.stringify({ url: `${API_URL.replace(/^http/, 'ws')}${r.caminho}?bilhete=${encodeURIComponent(r.bilhete)}` }))).catch(() => {});
   const recebe = (m) => {
@@ -211,7 +232,12 @@ function JogoAberto({ jogo, onClose }) {
         clearTimeout(lenda.current.t);
         const { troca, apagados } = lenda.current.dados, k = `${troca}|${(apagados || []).length}`;
         if (lenda.current.k !== k) { lenda.current.k = k; guardaLenda(); } // criou, trocou ou apagou herói: vai na hora
-        else lenda.current.t = setTimeout(guardaLenda, 1500);
+        else {
+          // espera a pessoa parar de mexer, mas nunca mais de 8 segundos: lutando sem parar também salva
+          const l = lenda.current, agora = Date.now();
+          l.desde = l.desde || agora;
+          l.t = setTimeout(guardaLenda, Math.max(0, Math.min(1500, l.desde + 8000 - agora)));
+        }
       } catch (e) {}
       return;
     }
@@ -240,7 +266,7 @@ function JogoAberto({ jogo, onClose }) {
       ) : WebView ? (
         <WebView
           ref={web}
-          source={{ uri: `https://realyz.com.br${enderecoDe(jogo)}` }}
+          source={{ uri: `https://realyz.com.br${enderecoDe(jogo).replace('#', `?t=${abriu}#`)}` }}
           cacheEnabled
           keyboardDisplayRequiresUserAction={false}
           onLoadEnd={() => setTimeout(() => setAbrindo(false), 1500)}
