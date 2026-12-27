@@ -54,9 +54,14 @@ export const ARMAS = {
   corrente: ['Foice de Corrente', 'ladrao', 3, .95, .3, {}, ['tonto', .22, .9], '1 em cada 5 golpes prende o inimigo na corrente', 0xff5a4a],
   ferrao: ['Ferrão Duplo', 'ladrao', 3, 1.2, .42, { ritmo: .12 }, null, 'Ataca 12% mais rápido', 0xff5a4a],
   sangue: ['Estrela de Sangue', 'ladrao', 4, .5, .5, { critd: .3 }, ['raio', .4, .7, 3], 'O corte salta para mais três inimigos', 0xff2a3a],
+  gemeas: ['Adagas Gêmeas', 'assassino', 0, .66, .15, { ritmo: .05 }, null, 'Leves: atacam 5% mais rápido', 0xd6e2f0],
+  curvas: ['Lâminas Curvas', 'assassino', 1, .82, .17, { crit: 5 }, null, '5% mais golpes críticos', 0xffd0a0],
+  luanova: ['Garras da Lua Nova', 'assassino', 2, .86, .17, {}, ['sangra', .3, .24], '1 em cada 3 golpes faz sangrar por 3 segundos', 0xff5a4a],
+  silencio: ['Silêncio', 'assassino', 3, .84, .17, { critd: .25 }, ['veneno', .25, .24], 'O crítico bate 25% mais forte e o corte envenena', 0x7fe04a],
+  eclipse: ['Eclipse', 'assassino', 4, 1.15, .42, { crit: 6 }, ['sangra', .5, .34], '6% mais críticos, e metade dos golpes faz sangrar', 0xff2a3a],
 };
 // armas que usam o desenho de outra (cada tipo existe em todas as raridades, para o guerreiro treinar o que quiser)
-export const DESENHO = { lenhador: 'machado', machadinha: 'machado', carrasco: 'machado', barbaro: 'machado', porrete: 'estrela', maca: 'estrela', malho: 'montanha', norte: 'treino' };
+export const DESENHO = { lenhador: 'machado', machadinha: 'machado', carrasco: 'machado', barbaro: 'machado', porrete: 'estrela', maca: 'estrela', malho: 'montanha', norte: 'treino', gemeas: 'faca', curvas: 'presa', luanova: 'garra', silencio: 'rubra', eclipse: 'ferrao' };
 export const armasDe = (classe, r) => Object.keys(ARMAS).filter((k) => ARMAS[k][1] === classe && ARMAS[k][2] === r);
 export const sorteiaArma = (classe, r) => { const l = armasDe(classe, r); return l[Math.floor(Math.random() * l.length)]; };
 export const armaDe = (i, classe) => i && i.s === 'arma' ? ARMAS[i.a] && i.a || armasDe(classe || i.c, i.r)[0] : null;

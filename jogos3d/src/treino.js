@@ -7,7 +7,7 @@ export const tipoArmaDe = (a) => CLAVAS.test(a) ? 'clava' : MACHADOS.test(a) ? '
 // o que a pessoa está treinando agora, pela arma na mão
 export const treinoDe = (S) => S.classe === 'paladino' && S.arco ? 'dist' : S.eq && S.eq.arma ? tipoArmaDe(armaDe(S.eq.arma, S.classe)) : ({ elfo: 'dist', mago: 'magia', necro: 'magia', druida: 'magia' })[S.classe] || 'espada';
 // quanto mais perto de 1, mais rápido a profissão aprende (cada nível pede essa vez a mais do que o anterior)
-const JEITO = { guerreiro: { espada: 1.1, machado: 1.1, clava: 1.1, escudo: 1.1, dist: 1.4, magia: 2.4 }, paladino: { espada: 1.14, machado: 1.14, clava: 1.14, escudo: 1.1, dist: 1.12, magia: 1.4 }, elfo: { dist: 1.1, escudo: 1.2, magia: 1.4 }, ladrao: { espada: 1.1, escudo: 1.3, magia: 1.5 }, mago: { magia: 1.1 }, necro: { magia: 1.1 }, druida: { magia: 1.1 } };
+const JEITO = { guerreiro: { espada: 1.1, machado: 1.1, clava: 1.1, escudo: 1.1, dist: 1.4, magia: 2.4 }, paladino: { espada: 1.14, machado: 1.14, clava: 1.14, escudo: 1.1, dist: 1.12, magia: 1.4 }, elfo: { dist: 1.1, escudo: 1.2, magia: 1.4 }, ladrao: { espada: 1.1, escudo: 1.3, magia: 1.5 }, assassino: { espada: 1.1, escudo: 1.35, magia: 1.5 }, mago: { magia: 1.1 }, necro: { magia: 1.1 }, druida: { magia: 1.1 } };
 const BASE = { espada: 40, machado: 40, clava: 40, dist: 35, escudo: 30, magia: 130 };
 export const habsDe = (c) => Object.keys(JEITO[c] || {}), minHab = (k) => k === 'magia' ? 0 : 10;
 export const habNv = (S, k) => (S.sk && S.sk[k] ? S.sk[k][0] : minHab(k)), pedeHab = (S, k) => Math.round(BASE[k] * ((JEITO[S.classe] || {})[k] || 1.6) ** (habNv(S, k) - minHab(k)));
@@ -20,10 +20,10 @@ export function comecaHab(S) { if (S.sk && typeof S.sk === 'object') return; S.s
 export const ganhoArma = (S) => { const k = treinoDe(S); return k === 'magia' ? 1 + habNv(S, k) * .009 : 1 + Math.max(0, habNv(S, k) - 10) * .011; }, ganhoMagia = (S) => 1 + habNv(S, 'magia') * .01, ganhoEscudo = (S) => S.eq && S.eq.escudo ? 1 - Math.min(.3, Math.max(0, habNv(S, 'escudo') - 10) * .005) : 1;
 
 // vida e mana: [vida por nível, mana no começo, mana por nível, quanto as magias custam para ele]
-export const CORPO = { guerreiro: [15, 60, 2, .7], paladino: [13, 80, 4, .85], ladrao: [11, 70, 3.5, .8], elfo: [10.5, 90, 5, .9], druida: [9.5, 125, 8, 1], necro: [9, 130, 8.5, 1], mago: [8.5, 140, 9.5, 1] };
+export const CORPO = { guerreiro: [15, 60, 2, .7], paladino: [13, 80, 4, .85], ladrao: [11, 70, 3.5, .8], assassino: [10, 70, 3.8, .8], elfo: [10.5, 90, 5, .9], druida: [9.5, 125, 8, 1], necro: [9, 130, 8.5, 1], mago: [8.5, 140, 9.5, 1] };
 
-// velocidade: quantos % a mais por nível. O Ladrão (o assassino do jogo) ganha mais, e o Pequenino soma um pouco em qualquer profissão
-const PASSO = { ladrao: .35, elfo: .27, druida: .2, paladino: .18, guerreiro: .18, mago: .18, necro: .18 }, PASSO_RACA = { pequenino: .12 };
+// velocidade: quantos % a mais por nível. O Assassino e o Ladrão ganham mais, e o Pequenino soma um pouco em qualquer profissão
+const PASSO = { ladrao: .35, assassino: .38, elfo: .27, druida: .2, paladino: .18, guerreiro: .18, mago: .18, necro: .18 }, PASSO_RACA = { pequenino: .12 };
 export const velNivel = (S) => Math.min(S.nivel, 200) * ((PASSO[S.classe] || .18) + (PASSO_RACA[S.raca] || 0));
 
 // comida: [nome, segundos que alimenta, preço, peso, cor]. Alimentado, a mana (e um pouco da vida) enche sozinha

@@ -8,7 +8,7 @@ import { fail, now } from '../http.js';
 import { chaveL, juntaLendas, marcaL } from '../lendasJunta.js';
 
 const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte']);
-const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao']);
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino']);
 const LETRAS = 6;
 const MOEDAS_MAX = 3000;
 const FASE_MAX = 500;

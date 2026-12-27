@@ -9,7 +9,7 @@ import { filtroJogo } from './amigosJogo.js';
 
 export const EQUIPE_MAX = 4;
 const RACAS = new Set(['humano', 'elfo', 'anao', 'orc', 'pequenino', 'sombrio']);
-const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao']);
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino']);
 const POR_MAPA = 60; // pessoas em cada cópia do mapa
 const PERTO = 65; // metros: até onde um vê o outro
 const VISTOS = 16; // quantos jogadores cada um vê ao mesmo tempo

@@ -186,9 +186,10 @@ export function criarBase(gltf, estilo, ex) {
         for (const [a, b, l] of o.L) { const A = o.P[a], B = o.P[b]; vA.subVectors(B, A); const q = vA.length() || 1e-5, z = (q - l) / q; const wa = o.w[a], wb = o.w[b], s = wa + wb; if (!s) continue; A.addScaledVector(vA, z * wa / s); B.addScaledVector(vA, -z * wb / s); }
         for (let k = o.nc; k < o.P.length; k++) { const p = o.P[k]; for (let c = 0; c < cp.length; c++) { if (fio && c > 3) break; const R2 = col[c][1] + (fio ? .012 : .03); vA.subVectors(p, cp[c]); const q = vA.length(); if (q < R2 && q > 1e-4) p.addScaledVector(vA, (R2 - q) / q); } if (!fio) for (const c of meio) { vA.subVectors(p, c); const q = vA.length(); if (q < .115 && q > 1e-4) p.addScaledVector(vA, (.115 - q) / q); } if (p.y < chao + .02) p.y = chao + .02; }
       }
+      if (!fio && !o.opt.frente && o.b === osso.C_UpperChest) { vB.set(0, 0, 1).applyQuaternion(rz); const m = .1 * raiz.scale.x; for (let k = o.nc; k < o.P.length; k++) { const q = vA.subVectors(o.P[k], cp[2]).dot(vB); if (q < m) o.P[k].addScaledVector(vB, m - q); } } // a capa nunca passa para a frente do corpo
       const g = o.m.geometry.attributes.position; for (let k = 0; k < o.P.length; k++) g.setXYZ(k, o.P[k].x, o.P[k].y, o.P[k].z); g.needsUpdate = true; o.m.geometry.computeVertexNormals();
     }
   }
-  const reinicia = () => { ulp = null; for (const o of panos) { const b = o.ini.map((v) => o.b.localToWorld(v.clone())); for (let k = o.nc; k < o.P.length; k++) { const j = Math.floor(k / o.nc); o.P[k].copy(b[k % o.nc]); o.P[k].y -= j * o.seg * .7; o.P[k].z += j * o.seg * .5; } o.O = o.P.map((p) => p.clone()); } };
+  const reinicia = () => { ulp = null; for (const o of panos) { const b = o.ini.map((v) => o.b.localToWorld(v.clone())); for (let k = o.nc; k < o.P.length; k++) { const j = Math.floor(k / o.nc); o.P[k].copy(b[k % o.nc]); o.P[k].y -= j * o.seg * .7; o.P[k].addScaledVector(vB.set(0, 0, o.opt.frente ? -1 : 1).applyQuaternion(raiz.quaternion), j * o.seg * .5); } o.O = o.P.map((p) => p.clone()); } };
   return { raiz, cenaPanos, panos, osso, anima, fisica, reinicia, altura: 1.9, M, estilo: e };
 }
