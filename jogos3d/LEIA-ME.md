@@ -31,7 +31,7 @@
 - `esculpe_feras.py` → `mod/f_*.bin` e `mod/feras.json`: Urso, Leão e Águia, com ossos próprios (`src/feras.js`).
 - Bônus de equipe e formas: `AURAS` e `FORMAS` em `src/classes.js`. Passagem secreta: `this.secretas` em `src/masmorra.js` e `segPerto` em `src/lendas.js`.
 - Lendas, entrada: o jogo abre na escolha de herói (`entrada` em `src/lendas.js`). Dia e noite: `hora` (16 minutos por volta, `VOLTA`), igual para todos. Tocha e Luz Mágica: `luzHeroi`. Gráficos automático, leve e bonito: `poeGraf`; preparo escondido do mapa: `aqueceMundo`.
-- Lendas, ilhas: `ILHAS`, `vaiPara` e `cidadeInimiga` em `src/mundo3.js` (um mapa por vez na memória); masmorras 21 a 40 em `FASES` (`ilhaDe`, `INICIO`, `abriuMar` em `classes.js`). Barco, casas e viagem: `viaja`, `PAG.barco`, `PAG.casa` em `lendas.js`. No servidor ao vivo cada ilha ocupa um canto do mapa (`CANTO`).
+- Lendas, ilhas: `ILHAS`, `vaiPara` e `cidadeInimiga` em `src/mundo3.js` (um mapa por vez na memória); masmorras 21 a 90 em `FASES` (`ilhaDe`, `INICIO`, `abriuMar` em `classes.js`). Barco, casas e viagem: `viaja`, `PAG.barco`, `PAG.casa` em `lendas.js`. No servidor ao vivo cada ilha ocupa um canto do mapa (`CANTO`).
 - Lendas, peso: `PESOS` e `CAPAC` em `classes.js`. Computador: classe `pc` no `body`, teclas no `keydown` de `lendas.js`. Troll: `mod/r_troll.bin` (`esculpe_racas.py`).
 - Lendas, heróis na conta: `server/src/lendasJunta.js` (servidor e jogo) junta os de todos os aparelhos; `chegouConta` em `lendas.js`.
 - Lendas, mapa: trilhas e fortalezas cercadas em `fazTrilhas` e `FORTES` (`mundo3.js`); nível de cada fortaleza em `nivelForte`, e a mata aberta fica até 1 nível acima do herói (`mundoAnda`); tela do mapa em `pintaMapa`; cartão de ganhos em `cartaoG`.
@@ -49,3 +49,10 @@
 - Conta: o herói inteiro (itens, depósito, casas, ouro) vai para `/jogos/lendas`. `mexeu` = última mudança de verdade; entre iguais em XP vale o mais novo. `rzconta:` avisa o jogo se salvou ou não. O servidor guarda uma cópia por dia de cada herói (`jogos_lendas_copias`, 14 dias).
 - Vida, mana e gastos (`treino.js`): `CORPO` (por nível), `GASTO` (a magia gasta uma parte da mana do nível), `COMENDO` (o que a comida devolve), `POTES` (quatro tamanhos). XP por nível: `precisa` em `classes.js` (mais pesada a partir do 100).
 - Runas, fraquezas, sacola de comida e RTC: regras em `runas.js` (`RUNAS`, `FRACO`, `rtcDe`); efeito em `lendas.js` (`usaRuna`, `campoAnda`, `rtcAnda`). `S.onde` = último lugar do herói; `J.batAte` = fim do status de combate; `retoma9` devolve o herói ao mesmo lugar.
+
+## Lendas: mapa grande (27/12/2026)
+- Tamanho: `ES` (quanto a primeira ilha cresceu) e `LADO` em `mundo3.js`; ilhas do mar em `vaiPara` (`portas10`, `R`, ilhas pares espelhadas). Áreas de caça: `fazCacas` põe em `TERRAS`, com `t[6] = 1`, campos sem cerca na estrada de cada masmorra; o nível sai de `nivelForte` e `d0` em `lendas.js`.
+- 10 masmorras por ilha: 21 a 55 são as antigas e 56 a 90 as novas. O número nunca muda (fica salvo no herói em `venc`): use `ilhaDe`, `portaDe`, `numPorta` e `ordem` (dificuldade) em `classes.js`.
+- Entradas: `src/portais.js` (20 tipos; a lista `QUAL` diz qual entrada cada masmorra usa, com a cor depois dos dois-pontos).
+- No servidor cada ilha fica a 2000 da outra (`CANTO` em `lendas.js`; limite em `lendasVivo.js`).
+- Câmera: na luta ela vira para onde o herói bate (`viraCam`).

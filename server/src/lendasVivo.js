@@ -155,8 +155,8 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     },
     p(j, m) {
       const v = Array.isArray(m.v) ? m.v : [];
-      j.x = num(v[0], -400, 400);
-      j.z = num(v[1], -400, 400);
+      j.x = num(v[0], -40000, 40000); // cada ilha do Lendas fica a 2000 da outra
+      j.z = num(v[1], -40000, 40000);
       j.v = [j.x, j.z, num(v[2], -20, 20), int(v[3], 0, 9)];
     },
     fala(j, m) {

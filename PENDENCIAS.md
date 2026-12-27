@@ -15,6 +15,8 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Guildas com casa e território. Guerra: vence quem tiver a maioria no território inimigo por 30 minutos; quem morre renasce na própria guilda; as duas podem invadir ao mesmo tempo; a guilda escolhe quem defende e quem ataca.
 - [ ] A guerra acontece num lugar só dela: dois castelos, um de cada lado de uma montanha. As guildas são teleportadas para lá.
 - [x] Ilhas dos Dragões (150), dos Necromantes (200, entra no 170) e dos Demônios (500), 10 campos abertos do 200 ao 500, barqueiro com abas, criptas que enchem de novo em 30 s, chefes com golpes próprios.
+- [x] Mapa 3 vezes maior (27/12/2026): masmorras longe da cidade, áreas de caça na estrada até cada uma, 10 masmorras em cada ilha do mar (90 no total) e entradas com a cara de quem mora lá (20 tipos).
+- [ ] Conferir com o Evandro: distância até as masmorras, quantidade de criaturas no caminho e se os campos de caça abertos também devem ter masmorras.
 - [x] Caçar em equipe no mapa aberto (campos e ilhas) vendo as MESMAS criaturas.
 - [ ] Ilhas do 500 ao 1000 com versões maiores das criaturas.
 - [ ] Castelos e torres para invadir; masmorras com cenários novos.
