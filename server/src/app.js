@@ -73,6 +73,7 @@ import pioneirosRoutes from './routes/pioneiros.js';
 import veiculosRoutes from './routes/veiculos.js';
 import reelsRoutes from './routes/reels.js';
 import jogosRoutes from './routes/jogos.js';
+import { ajustaLendas } from './lendasAjustes.js';
 import { makeBotaoAnuncio } from './botaoAnuncio.js';
 import bolsoRoutes from './routes/bolso.js';
 import acervoRoutes from './routes/acervo.js';
@@ -433,7 +434,19 @@ export function createApp(cfg) {
     if (pix.ready && !pixTimer) pixTimer = setInterval(() => pix.conferirDepositos && pix.conferirDepositos().catch(() => {}), 60000);
   };
   // Lembretes de retorno do CRM: confere a cada minuto e avisa no celular de quem marcou.
+  let ajusteEm = 0;
+  const ajustes = () => {
+    if (Date.now() - ajusteEm < 600000) return; // ao ligar e, enquanto faltar algum, a cada 10 minutos
+    ajusteEm = Date.now();
+    try {
+      ajustaLendas(db);
+    } catch (e) {
+      console.error('Lendas: ajuste', e.message);
+    }
+  };
+  ajustes();
   const crmTimer = setInterval(() => {
+    ajustes();
     try {
       deps.crm.lembretes();
       deps.negocios.reembolsos();

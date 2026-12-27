@@ -2800,6 +2800,13 @@ const MIGRATIONS = [
   CREATE INDEX IF NOT EXISTS idx_toques_pessoa ON anuncio_toques (user_id, company_id, em);
   CREATE INDEX IF NOT EXISTS idx_toques_alvo ON anuncio_toques (tipo, alvo);
   CREATE INDEX IF NOT EXISTS idx_orders_anuncio ON orders (anuncio);`,
+  // Realyz Lendas: heróis ajustados pelo administrador do jogo (server/src/lendasAjustes.js) e como eram antes.
+  `CREATE TABLE IF NOT EXISTS jogos_ajustes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    antes TEXT NOT NULL,
+    em INTEGER NOT NULL
+  );`,
   // Realyz Lendas: Cristais, Premium e itens de treino (server/src/lendasPremium.js).
   `CREATE TABLE IF NOT EXISTS lendas_conta (
     user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
