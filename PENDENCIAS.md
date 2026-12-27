@@ -8,8 +8,16 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Preços dos Cristais e do Premium (server/src/lendasPremium.js): o Evandro aprova e então `LENDAS_VENDA=true` no `.env`. Até lá, todos têm o Premium de graça.
 - [ ] Conferir jogando: tempo para subir de nível, força dos bichos, cura do Druida em equipe.
 - [ ] Cidades maiores divididas em quadras: casas de luxo, baratas, grandes, pequenas, com sacada, fonte, flores, quintal e árvores. Casa só para Premium quando sair da fase de testes.
-- [ ] Luta entre jogadores com o dano contado no servidor; o corpo do outro jogador e itens largados trancam o caminho.
+- [x] Lojinhas com balcão, itens por profissão em rodízio na equipe, bênção do templo, Amuleto da Guarda, perda de nível e mochila que cai no lugar (jogos3d/src/morte.js).
+- [ ] Luta entre jogadores com o dano contado no servidor; o corpo do outro jogador e itens largados trancam o caminho. O dano em jogador é outra conta, separada do dano em criatura: entre dois heróis do mesmo nível (ex.: 128 x 128) uma magia tira uns 30% da vida, sobe com o nível mágico e com o nível, e nunca mata de uma vez. Equilíbrio de duelo.
+- [ ] Runa de morte (nome próprio) forte contra jogador e também contra criatura.
+- [ ] Equipamentos com proteção por elemento (morte, fogo, gelo...): cerca de 10% a menos de dano daquele elemento.
 - [ ] Guildas com casa e território. Guerra: vence quem tiver a maioria no território inimigo por 30 minutos; quem morre renasce na própria guilda; as duas podem invadir ao mesmo tempo; a guilda escolhe quem defende e quem ataca.
+- [ ] A guerra acontece num lugar só dela: dois castelos, um de cada lado de uma montanha. As guildas são teleportadas para lá.
+- [ ] Ilhas de hoje valem até perto do nível 500 (hoje as masmorras delas param bem antes: esticar os níveis). Algumas ilhas só abrem no 300, outras no 500.
+- [ ] Ilha dos Dragões e Ilha dos Demônios. Ilhas do 500 ao 1000 com versões maiores das criaturas (nomes próprios).
+- [ ] Cenários novos: masmorras e criptas diferentes, castelos e torres para invadir, campos abertos cheios de criaturas que voltam, criptas de caça para ficar horas subindo de nível.
+- [ ] Missões grandes (quests) em equipe, em que um depende do outro.
 - [ ] Botões das propagandas (Comprar agora, Saiba mais, Fale conosco): servidor pronto; falta testar e publicar as telas.
 - [ ] Estúdio Vitrine profissional: desenho e som escritos (public/vitrine-cena.js e vitrine-som.js); faltam a tela, o vídeo e o comercial de rádio.
 
