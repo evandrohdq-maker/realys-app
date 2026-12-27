@@ -63,3 +63,7 @@
 - Música: `TEMAS` em `som.js`; cada masmorra diz a sua em `mus` (`classes.js`) e o mapa aberto em `mus9` (`lendas.js`).
 - Voz: `trataVoz` em `voz.js` (limpa, iguala e aumenta); três volumes no painel da conversa; o jogo abaixa enquanto alguém fala (`abafa` em `som.js`).
 - Sala de voz fora do jogo: `src/sala.js` vira `public/voz.html`, página escondida aberta pelo app (`src/vozSala.js`, `src/components/VozSala.js`) quando o jogo fecha com a voz ligada. No servidor é a ação `sala`: mantém a vaga e o líder da equipe sem aparecer no mapa. Voltar ao jogo (`oi`) assume o lugar da página.
+
+## Lendas: colares e botões da mochila (27/12/2026)
+- Colares (`COLARES` em `classes.js`): 7 características, 13% dos itens que caem, servem para qualquer profissão e têm lugar próprio (`eq.colar`), separado do Amuleto da Guarda.
+- Mochila: "Equipar melhores" (`melhores9`) e "Vender tudo" (`soltos9`, só na cidade, confirma no segundo toque). Vender tudo NUNCA vende o que está equipado, nem comida, poções, runas ou o depósito.
