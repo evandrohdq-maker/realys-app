@@ -41,7 +41,7 @@
 ## Lendas: segunda parte (26/12/2026)
 - Ilha do Amanhecer (masmorras 1 a 20) é a ilha de iniciante, sem volta. Para partir: 20 masmorras, nível 50 e as três rodas cheias (`paraSair`, `abriuMar` em `classes.js`). Quem parte fica com `S.saiu`; as casas de lá são devolvidas em ouro (`viaja` em `lendas.js`).
 - Mar aberto no sudeste (`MAR`, `costa`, `CAIS` em `mundo3.js`), barco em `vikingG`, trapiche em `trapicheG`. A Torre sem Fim existe também nas ilhas do mar.
-- Itens: na primeira ilha o teto é Raro; Épico e Lendário só depois do barco (`teto` em `novoItem`, `item9` em `lendas.js`).
+- Itens: na primeira ilha (20 masmorras) caem com fartura, com Lendário (`farto` em `novoItem` e em `lendas.js`); nas ilhas do mar é mais difícil. Cada jogador tem o próprio drop. O Evandro vai mandar apertar a primeira ilha depois.
 - Roda: a primeira fica gravada (`S.roda` = 5,5,5). A segunda é `RODA2`, `S.roda2` e `S.cam2` em `roda.js`: um caminho só até o nível 100.
 - Magias grandes (nível 50 e nível 100): nome e texto em `classes.js` (`gr: 1`), efeito em `grandes.js`, mira em `mira.js`. Dependem só do nível, então valem para heróis antigos. Teclas 6 e 7.
 - Criaturas das ilhas: `forcaMar` em `lendas.js`.
