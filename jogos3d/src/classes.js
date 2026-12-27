@@ -181,7 +181,7 @@ export const INICIO = 20, POR_ILHA = 5, ilhaDe = (n) => n > INICIO && n <= FASES
 export const NV_MAR = 50, paraSair = (S) => [['Nível', Math.min(NV_MAR, S.nivel), NV_MAR]], abriuMar = (S) => !!S.saiu || paraSair(S).every(([, a, b]) => a >= b);
 export const TOTAL = FASES.length;
 // nível de cada ilha de covil e de cada campo aberto (as quatro primeiras ilhas acompanham o herói a partir do 50)
-const NV_ILHAS = { 5: 150, 6: 300, 7: 500 }, nvCovil = (n) => { const i = n <= TOTAL ? ilhaDe(n) : 0, b = NV_ILHAS[i]; return b ? [b, (n - INICIO - 1) % POR_ILHA] : null; };
+const NV_ILHAS = { 5: 150, 6: 200, 7: 500 }, nvCovil = (n) => { const i = n <= TOTAL ? ilhaDe(n) : 0, b = NV_ILHAS[i]; return b ? [b, (n - INICIO - 1) % POR_ILHA] : null; };
 // lugares fora da lista das 20: o esgoto da cidade e os buracos do mapa (só sobe com corda)
 export const EXTRAS = [
   f('Esgoto da Cidade', ['', 'aranha', 1], 'Embaixo da tampa do bueiro a cidade tem outra cidade. O cheiro avisa antes dos bichos.', { tipo: 'esgoto', andares: 1, semChefe: true, lv: 1, chao: 0xb8c0a0, luz: 0xffa04a, nev: 0x2f4a30, m: ['aranha', 'osso', 'aranha', 'goblin'] }),

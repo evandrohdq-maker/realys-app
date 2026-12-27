@@ -14,7 +14,7 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Equipamentos com proteção por elemento (morte, fogo, gelo...): cerca de 10% a menos de dano daquele elemento.
 - [ ] Guildas com casa e território. Guerra: vence quem tiver a maioria no território inimigo por 30 minutos; quem morre renasce na própria guilda; as duas podem invadir ao mesmo tempo; a guilda escolhe quem defende e quem ataca.
 - [ ] A guerra acontece num lugar só dela: dois castelos, um de cada lado de uma montanha. As guildas são teleportadas para lá.
-- [x] Ilhas dos Dragões (150), dos Necromantes (300) e dos Demônios (500), 10 campos abertos do 200 ao 500, barqueiro com abas, criptas que enchem de novo em 30 s, chefes com golpes próprios.
+- [x] Ilhas dos Dragões (150), dos Necromantes (200, entra no 170) e dos Demônios (500), 10 campos abertos do 200 ao 500, barqueiro com abas, criptas que enchem de novo em 30 s, chefes com golpes próprios.
 - [x] Caçar em equipe no mapa aberto (campos e ilhas) vendo as MESMAS criaturas.
 - [ ] Ilhas do 500 ao 1000 com versões maiores das criaturas.
 - [ ] Castelos e torres para invadir; masmorras com cenários novos.
