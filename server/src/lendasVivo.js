@@ -21,7 +21,7 @@ export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, meta
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
 
-export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null } = {}) {
+export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null } = {}) {
   const bilhetes = new Map();
   const gente = new Map(); // id curto -> jogador
   const porConta = new Map(); // conta -> jogador (uma conexão por conta)
@@ -287,6 +287,14 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   };
 
   // conexao = { envia(texto), fecha() }. Devolve { recebe(texto), saiu() }.
+  // Os heróis guardados na conta vão direto para o jogo por aqui também, sem depender de o aplicativo repassar.
+  function mandaHerois(j) {
+    if (!herois || agora() - (j.hEm || -1e9) < 3000) return;
+    j.hEm = agora();
+    try {
+      manda(j, { t: 'herois', ...herois(j.conta) });
+    } catch (e) {}
+  }
   function entra(conta, conexao) {
     const velho = porConta.get(conta);
     const volta = velho && grupos.has(velho.grupo) ? velho : null; // estava numa equipe: volta para o mesmo lugar
@@ -312,6 +320,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     gente.set(j.id, j);
     porConta.set(conta, j);
     manda(j, { t: 'voce', id: j.id });
+    mandaHerois(j);
     return {
       saiu() {
         if (j.vez !== vez) return; // já voltou por outra conexão
@@ -333,6 +342,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
         } catch (e) {
           return;
         }
+        if (m && m.t === 'herois') return mandaHerois(j);
         if (!m || typeof m !== 'object' || !Object.hasOwn(acoes, m.t) || (!j.pronto && m.t !== 'oi')) return;
         acoes[m.t](j, m);
       },

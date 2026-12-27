@@ -130,6 +130,10 @@ export function createApp(cfg) {
   const hub = new Hub();
   const amigosJogo = makeAmigosJogo({ db, hub });
   hub.lendas = makeLendasVivo({
+    herois: (id) => {
+      const l = db.prepare('SELECT dados FROM jogos_lendas WHERE user_id = ?').get(id), u = db.prepare('SELECT username FROM users WHERE id = ?').get(id);
+      return { dono: id, conta: (u && u.username) || '', dados: l ? JSON.parse(l.dados) : null };
+    },
     amigos: amigosJogo,
     denunciar: (de, alvo, motivo) => db.prepare('INSERT INTO reports (id, from_id, target_kind, target_id, reason, created_at) VALUES (?,?,?,?,?,?)').run('rp_' + randomBytes(9).toString('hex'), de, 'user', alvo, motivo, Date.now()),
   });

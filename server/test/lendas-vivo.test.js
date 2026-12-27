@@ -39,6 +39,20 @@ test('no mapa, quem está perto se vê; quem está longe, não', () => {
   assert.deepEqual(a.ult('m').l, []);
 });
 
+test('ao conectar, os heróis da conta chegam direto no jogo, só os da própria conta', () => {
+  let t = 1e6;
+  const v = makeLendasVivo({ passo: 0, agora: () => t, herois: (id) => ({ dono: id, dados: { nome: 'Herói de ' + id } }) });
+  const cx = [];
+  const j = v.entra('u1', { envia: (s) => cx.push(JSON.parse(s)), fecha: () => {} });
+  const h = () => cx.filter((m) => m.t === 'herois');
+  assert.deepEqual(h()[0], { t: 'herois', dono: 'u1', dados: { nome: 'Herói de u1' } });
+  j.recebe('{"t":"herois"}');
+  assert.equal(h().length, 1, 'não repete sem parar');
+  t += 4000;
+  j.recebe('{"t":"herois"}'); // vale antes de ter personagem
+  assert.equal(h().length, 2);
+});
+
 test('nome ofensivo ou com link vira Aventureiro e a ficha é conferida', () => {
   const { v, nova } = mesa();
   const a = nova('u1', 'Ana');
