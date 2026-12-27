@@ -37,3 +37,11 @@
 - Lendas, mapa: trilhas e fortalezas cercadas em `fazTrilhas` e `FORTES` (`mundo3.js`); nível de cada fortaleza em `nivelForte`, e a mata aberta fica até 1 nível acima do herói (`mundoAnda`); tela do mapa em `pintaMapa`; cartão de ganhos em `cartaoG`.
 - Corrente de Almas (magia 2 do Necromante, Lendas e Ascensão): desenho em `src/elo.js`; regra em `corrente` (`src/lendas.js`) e `elosDe` (`server/src/rpg/jogo.js`). Sem mouse mexendo, as magias vão sozinhas no inimigo mais perto: `comMouse` (Lendas) e `comMouse9` (Ascensão).
 - Lendas, chefes: `forcaChefe` em `src/classes.js` (vida e ataque a mais da 10ª masmorra em diante). Equipe: quem perde a conexão tem a vaga guardada por 5 minutos (`caiu` e `retoma` em `server/src/lendasVivo.js`, `voltaJunto` em `src/lendas.js`; no Ascensão, `guardaE`, `voltaE` e `retomaE` em `server/src/rpg/jogo.js`).
+
+## Lendas: segunda parte (26/12/2026)
+- Ilha do Amanhecer (masmorras 1 a 20) é a ilha de iniciante, sem volta. Para partir: 20 masmorras, nível 50 e as três rodas cheias (`paraSair`, `abriuMar` em `classes.js`). Quem parte fica com `S.saiu`; as casas de lá são devolvidas em ouro (`viaja` em `lendas.js`).
+- Mar aberto no sudeste (`MAR`, `costa`, `CAIS` em `mundo3.js`), barco em `vikingG`, trapiche em `trapicheG`. A Torre sem Fim existe também nas ilhas do mar.
+- Itens: na primeira ilha o teto é Raro; Épico e Lendário só depois do barco (`teto` em `novoItem`, `item9` em `lendas.js`).
+- Roda: a primeira fica gravada (`S.roda` = 5,5,5). A segunda é `RODA2`, `S.roda2` e `S.cam2` em `roda.js`: um caminho só até o nível 100.
+- Magias grandes (nível 50 e nível 100): nome e texto em `classes.js` (`gr: 1`), efeito em `grandes.js`, mira em `mira.js`. Dependem só do nível, então valem para heróis antigos. Teclas 6 e 7.
+- Criaturas das ilhas: `forcaMar` em `lendas.js`.

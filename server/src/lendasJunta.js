@@ -16,7 +16,7 @@ export function juntaLendas(a, b) {
   for (const h of [...herois(novo), ...herois(velho)]) {
     if (fora.includes(h.criado) && h.criado !== novo.criado) continue;
     const j = m.get(h.criado);
-    if (!j || (h.xpT || 0) > (j.xpT || 0)) m.set(h.criado, h);
+    if (!j || (h.xpT || 0) > (j.xpT || 0) || ((h.xpT || 0) === (j.xpT || 0) && h.saiu && !j.saiu)) m.set(h.criado, h);
   }
   const ativo = m.get(novo.criado);
   m.delete(novo.criado);
