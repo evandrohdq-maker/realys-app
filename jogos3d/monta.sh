@@ -8,3 +8,4 @@ P
 um jogo base.html corrida.html; um predios base-predios.html guardiao.html; node gente/lista.mjs; um lendas base-lendas.html lendas.html
 um rpg base-rpg.html ascensao.html
 um forte base-forte.html forte.html
+um sala base-sala.html ../public/voz.html # sala de voz fora do jogo (página pequena, vai inteira)

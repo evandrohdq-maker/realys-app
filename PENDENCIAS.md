@@ -746,6 +746,8 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
       liberar troca, mercado ou venda de itens.
 - [ ] Repositório público: qualquer um baixa o código do jogo. Voltar para privado (precisa resolver as montagens do GitHub).
 - [x] Voz da equipe e live do jogo (src/voz.js), com botões na tela e no menu.
+- [x] Saiu do jogo falando: a sala de voz da equipe continua no Realyz (faixa com microfone, Jogar e sair); no Android segue com o app minimizado (precisa do APK novo).
+- [ ] Testar no celular: sair do jogo falando, minimizar o Realyz e conferir se a voz segue nos dois lados.
 - [x] Status de combate (1 minuto), F5 volta ao mesmo lugar, proteção quando a internet cai, nível máximo 100 na Ilha do Amanhecer.
 - [x] Estúdio Leão, public/estudio-leao.* (só músicos, artistas, streamers, criadores e influenciadores; nunca no perfil de prestador).
 - [x] Bolso Cheio, public/bolso-cheio.* e server/src/routes/bolso.js (dinheiro da casa).

@@ -1,0 +1,3 @@
+// O que é guardado no aparelho e os avisos para o Realyz. Fica separado do motor 3D para a página da sala de voz ser bem leve.
+export const guarda = { ler(k, d) { try { const v = localStorage.getItem('rz3_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, por(k, v) { try { localStorage.setItem('rz3_' + k, JSON.stringify(v)); } catch (e) {} } };
+export const DIRETO = window.JOGO || location.hash.startsWith('#app-'); export const avisa = (m) => { try { window.ReactNativeWebView ? window.ReactNativeWebView.postMessage('rzjogo:' + m) : DIRETO && parent !== window && parent.postMessage('rzjogo:' + m, location.origin); } catch (e) {} };

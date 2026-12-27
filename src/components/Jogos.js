@@ -12,6 +12,7 @@ import { colors } from '../theme';
 import { openRealLive, endRealLive } from './LiveVideo';
 import { api, apiOuFila, mediaUrl, serverOn, API_URL } from '../api';
 import Brilho from './Brilho';
+import { abrirSala } from '../vozSala';
 
 let WebView = null;
 if (Platform.OS !== 'web') {
@@ -269,6 +270,11 @@ function JogoAberto({ jogo, onClose }) {
       fechaLive();
     };
   }, []);
+  // Saiu do jogo falando com a equipe: a sala de voz continua no Realyz (src/vozSala.js).
+  const voz = useRef(false);
+  useEffect(() => () => {
+    if (voz.current) abrirSala();
+  }, []);
   // Jogar com outras pessoas: a página recebe só um bilhete que vale uma vez, nunca o acesso da conta.
   const entraRede = () => api('POST', '/jogos/lendas/entrar', {}).then((r) => paraJogo('rzrede:' + JSON.stringify({ url: `${API_URL.replace(/^http/, 'ws')}${r.caminho}?bilhete=${encodeURIComponent(r.bilhete)}` }))).catch(() => {});
   const recebe = (m) => {
@@ -309,6 +315,7 @@ function JogoAberto({ jogo, onClose }) {
     const p = String(m || '').split(':');
     if (p[0] !== 'rzjogo') return;
     if (p[1] === 'pronto') setAbrindo(false);
+    if (p[1] === 'voz') voz.current = p[2] === '1';
     if (p[1] === 'sair') onClose();
     if (p[1] === 'rec') guardarRecorde(p[2], Number(p[3]) || 0);
     if (p[1] === 'fase') guardarFase(p[2], Number(p[3]) || 0, Number(p[4]) || 0, Number(p[5]) || 0);
@@ -363,7 +370,7 @@ function JogoAberto({ jogo, onClose }) {
     </View>
   );
 }
-function JanelaJogo({ jogo, onClose: fechar }) {
+export function JanelaJogo({ jogo, onClose: fechar }) {
   const onClose = () => {
     telaCheia(false);
     fechar();

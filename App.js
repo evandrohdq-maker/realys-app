@@ -143,6 +143,7 @@ import { LicitacoesHost, PerfilOrgaoHost } from './src/components/Licitacoes';
 import { OrgaoScreen, SolicitacoesOrgaoScreen, EventosOrgaoScreen } from './src/screens/orgao/OrgaoScreens';
 import { ServerProfileHost } from './src/components/ServerProfile';
 import { onLiveKeep } from './src/liveKeep';
+import { VozSalaBar, VozSalaHost } from './src/components/VozSala';
 import { ComprasGateModal, useComprasStatus } from './src/components/ComprasGate';
 import { useCarteiraReal } from './src/serverShop';
 import { DestacarHost } from './src/components/Destacar';
@@ -971,6 +972,8 @@ function Shell({ inviteTick }) {
       <ScreenShareBar />
       {/* Minha live ainda saindo do aparelho (em qualquer tela): faixa vermelha com Encerrar. */}
       <LiveOnAirBar />
+      {/* Saiu do jogo falando com a equipe: a sala de voz continua, com microfone, voltar ao jogo e sair. */}
+      <VozSalaBar />
       {/* Convite de trabalho de uma empresa: termo do funcionário e onde fica o painel novo. */}
       <ConviteEquipeHost navigate={pick} />
       <View style={styles.subHeader}>
@@ -1087,6 +1090,7 @@ function Shell({ inviteTick }) {
         onSilent={silentNow}
       />
       <RadioHost />
+      <VozSalaHost />
       <RideWatcher />
       <DocsCenter />
       <PublicOrgModal />

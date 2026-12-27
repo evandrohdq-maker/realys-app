@@ -39,6 +39,50 @@ test('no mapa, quem está perto se vê; quem está longe, não', () => {
   assert.deepEqual(a.ult('m').l, []);
 });
 
+test('saiu do jogo e continua na sala de voz: mesma equipe, sem aparecer no mapa, e volta para o jogo', () => {
+  const { v, nova, passa } = mesa();
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto', 'elfo', 3);
+  junta(a, b);
+  a.diz({ t: 'voz', on: true });
+  b.diz({ t: 'voz', on: true });
+  const lider = b.ult('grupo').g.lider;
+  assert.equal(lider, a.id);
+  a.saiu(); // fechou o jogo
+  assert.deepEqual(b.ult('voz').l, [b.id]);
+  // a página da sala de voz se liga com a mesma conta
+  const cx = [];
+  const s = v.entra('u1', { envia: (x) => cx.push(JSON.parse(x)), fecha: () => {} });
+  const ult = (t) => cx.filter((m) => m.t === t).at(-1);
+  s.recebe('{"t":"sala"}');
+  assert.equal(ult('grupo').g.lider, a.id, 'a sala continua do mesmo líder');
+  s.recebe('{"t":"voz","on":true}');
+  assert.deepEqual(ult('voz').l.sort(), [a.id, b.id].sort());
+  assert.equal(ult('voz').novo, true);
+  assert.equal(b.ult('grupo').g.membros.find((p) => p.id === a.id).sv, 1);
+  assert.equal(b.ult('grupo').g.membros.find((p) => p.id === a.id).nome, 'Ana');
+  v.tique();
+  assert.deepEqual(b.ult('m') ? b.ult('m').l : [], [], 'não aparece parado no mapa');
+  passa(600000); // passa do prazo da vaga: quem está na sala não sai da equipe
+  v.tique();
+  assert.equal(b.ult('grupo').g.membros.length, 2);
+  s.recebe(JSON.stringify({ t: 'vz', pa: b.id, d: { c: 1 } }));
+  assert.equal(b.ult('vz').de, a.id);
+  // voltou ao jogo: a página da sala é avisada e o jogo assume o lugar
+  const c2 = [];
+  const j = v.entra('u1', { envia: (x) => c2.push(JSON.parse(x)), fecha: () => {} });
+  assert.ok(ult('outro'));
+  j.recebe(JSON.stringify({ t: 'oi', p: { nome: 'Ana', classe: 'mago', nivel: 3 } }));
+  j.recebe('{"t":"campo","i":0}');
+  j.recebe('{"t":"p","v":[1,0,0,0]}');
+  assert.ok(!b.ult('grupo').g.membros.find((p) => p.id === a.id).sv);
+  v.tique();
+  assert.equal(b.ult('m').l.length, 1);
+  // sem equipe não tem sala
+  const c3 = [];
+  v.entra('u7', { envia: (x) => c3.push(JSON.parse(x)), fecha: () => {} }).recebe('{"t":"sala"}');
+  assert.equal(c3.filter((m) => m.t === 'grupo').at(-1).g, null);
+});
+
 test('a mesma cripta abre uma cópia para cada equipe: uma não vê a outra, nem quem ficou no mapa', () => {
   const { v, nova, passa } = mesa();
   const [a, b, c, d, e] = ['Ana', 'Beto', 'Caio', 'Duda', 'Eva'].map((n, i) => nova('u' + i, n, 'mago', i));

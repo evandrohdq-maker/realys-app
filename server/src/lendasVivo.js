@@ -44,7 +44,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     return b && b.ate >= agora() ? b.userId : null;
   };
 
-  const ficha = (j) => ({ id: j.id, ...j.p, ...(j.ausente ? { aus: 1 } : {}) });
+  const ficha = (j) => ({ id: j.id, ...j.p, ...(j.ausente ? { aus: 1 } : {}), ...(j.sala ? { sv: 1 } : {}) });
   const manda = (j, m) => j.envia(JSON.stringify(m));
   const doGrupo = (g, m, menos) => g.membros.forEach((id) => id !== menos && gente.has(id) && manda(gente.get(id), m));
   const contaGrupo = (g) => doGrupo(g, { t: 'grupo', g: { id: g.id, lider: g.lider, anf: g.anf, chave: g.chave, fase: g.fase || 0, sem: g.sem || 0, dentro: [...g.dentro], membros: g.membros.map((id) => ficha(gente.get(id))) } });
@@ -113,6 +113,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     calaVoz(j);
     saiDaMasmorra(j);
     j.campo = null;
+    j.sala = false;
     contaGrupo(grupos.get(j.grupo));
     contaCampo(grupos.get(j.grupo));
   }
@@ -142,7 +143,22 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   }
 
   const acoes = {
+    // Saiu do jogo, mas continua na sala de voz da equipe (public/voz.html): guarda o lugar na equipe e não aparece no mapa.
+    sala(j, m) {
+      if (j.pronto) return;
+      if (m.p) j.p = lerFicha(m.p);
+      j.pronto = true;
+      j.sala = true;
+      j.longe = true;
+      j.campo = null;
+      retoma(j, m.gr);
+      const g = grupos.get(j.grupo);
+      if (g) contaGrupo(g);
+      else manda(j, { t: 'grupo', g: null });
+    },
     oi(j, m) {
+      if (j.sala) j.longe = false;
+      j.sala = false;
       j.p = lerFicha(m.p);
       j.pronto = true;
       if (amigos && !j.am) {
@@ -409,7 +425,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
           return;
         }
         if (m && m.t === 'herois') return mandaHerois(j);
-        if (!m || typeof m !== 'object' || !Object.hasOwn(acoes, m.t) || (!j.pronto && m.t !== 'oi')) return;
+        if (!m || typeof m !== 'object' || !Object.hasOwn(acoes, m.t) || (!j.pronto && m.t !== 'oi' && m.t !== 'sala')) return;
         acoes[m.t](j, m);
       },
     };

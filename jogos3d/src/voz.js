@@ -3,7 +3,7 @@
 //   de ligação pela conexão ao vivo ({ t: 'voz' } e { t: 'vz' }), só entre pessoas da mesma equipe.
 // Live: sai só a imagem e o som do jogo (nunca a tela do celular) e, se a pessoa quiser, o microfone dela.
 //   A voz dos amigos não entra na live. Quem abre e encerra a live na conta é o Realyz (Jogos.js).
-import { avisa, guarda } from './motor.js'; import { saidaSom, contextoSom, abafa } from './som.js'; import { manda, N } from './rede.js';
+import { avisa, guarda } from './leve.js'; import { saidaSom, contextoSom, abafa } from './som.js'; import { manda, N } from './rede.js';
 const micro = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 }, video: false });
 export const podeVoz = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const semMic = (e) => new Error(e && /NotFound/.test(e.name) ? 'Não encontrei um microfone neste aparelho.' : 'O microfone não foi liberado. Permita o microfone para o Realyz e tente de novo.');
@@ -30,9 +30,9 @@ function novoPc(id) {
   return p;
 }
 async function liga1(id) { const p = novoPc(id); try { const o = await p.pc.createOffer(); await p.pc.setLocalDescription(o); manda({ t: 'vz', pa: id, d: { s: { type: o.type, sdp: o.sdp } } }); } catch (e) { fechaPc(id); } }
-export async function entraVoz() { if (V.on || V.indo) return; if (!podeVoz()) throw new Error('Este aparelho não tem conversa por voz.'); V.indo = true; try { mic = await micro(); } catch (e) { throw semMic(e); } finally { V.indo = false; } if (!N.g) { mic.getTracks().forEach((t) => t.stop()); mic = null; throw new Error('Monte uma equipe para conversar por voz.'); } mic.ouve = escuta(mic); V.on = N.naVoz = true; V.mudo = false; manda({ t: 'voz', on: true }); medidor = setInterval(medir, 180); V.mudou(); }
+export async function entraVoz(mudo = false) { if (V.on || V.indo) return; if (!podeVoz()) throw new Error('Este aparelho não tem conversa por voz.'); V.indo = true; try { mic = await micro(); } catch (e) { throw semMic(e); } finally { V.indo = false; } if (!N.g) { mic.getTracks().forEach((t) => t.stop()); mic = null; throw new Error('Monte uma equipe para conversar por voz.'); } mic.ouve = escuta(mic); V.on = N.naVoz = true; V.mudo = mudo; mic.getAudioTracks().forEach((t) => { t.enabled = !mudo; }); guarda.por('voz_mudo', mudo); manda({ t: 'voz', on: true }); medidor = setInterval(medir, 180); V.mudou(); }
 export function saiVoz(calado) { if (!V.on) return; V.on = N.naVoz = false; if (!calado) manda({ t: 'voz', on: false }); clearInterval(medidor); abafa(false); [...pcs.keys()].forEach(fechaPc); if (mic) mic.getTracks().forEach((t) => t.stop()); mic = null; V.gente.clear(); V.falando.clear(); V.mudou(); }
-export function mudaMic() { V.mudo = !V.mudo; if (mic) mic.getAudioTracks().forEach((t) => { t.enabled = !V.mudo; }); V.mudou(); }
+export function mudaMic() { V.mudo = !V.mudo; guarda.por('voz_mudo', V.mudo); if (mic) mic.getAudioTracks().forEach((t) => { t.enabled = !V.mudo; }); V.mudou(); }
 // a conexão com o servidor voltou: entra de novo na conversa
 export function refazVoz() { if (!V.on) return; [...pcs.keys()].forEach(fechaPc); manda({ t: 'voz', on: true }); }
 export async function recadoVoz(m) {

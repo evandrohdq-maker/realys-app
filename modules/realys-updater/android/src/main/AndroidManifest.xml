@@ -8,6 +8,8 @@
   <!-- Player da rádio/música na barra de notificações, tocando com a tela bloqueada. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <!-- Sala de voz da equipe continua com o Realyz minimizado. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
   <application>
     <!-- Segurar o botão do fone chama a Lotus: o Realyz atende o pedido de assistente de voz do Android.
@@ -43,6 +45,11 @@
       android:name="expo.modules.realysupdater.RadioNotifService"
       android:exported="false"
       android:foregroundServiceType="mediaPlayback" />
+    <!-- Sala de voz da equipe com o Realyz minimizado (SalaVozService.kt). -->
+    <service
+      android:name="expo.modules.realysupdater.SalaVozService"
+      android:exported="false"
+      android:foregroundServiceType="microphone" />
     <!-- Recebe o resultado da instalação (sucesso, erro ou "precisa confirmar"). -->
     <receiver
       android:name="expo.modules.realysupdater.InstallResultReceiver"

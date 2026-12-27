@@ -418,6 +418,8 @@ class RealysUpdaterModule : Module() {
       )
     }
     Function("radioNotifHide") { RadioNotifService.hide(context) }
+    // Sala de voz da equipe fora do jogo: aviso fixo para o microfone não desligar com o app minimizado.
+    Function("salaVoz") { on: Boolean -> if (on) SalaVozService.ligar(context) else SalaVozService.desligar(context) }
 
     // ---------- Telinha por cima do jogo (live de tela) ----------
     // Ver LiveOverlay.kt. O app liga ao começar a live de tela e atualiza a cada poucos segundos.
