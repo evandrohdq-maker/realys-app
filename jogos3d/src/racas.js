@@ -47,8 +47,12 @@ function rostoGuerreiro(raca, h, e, pele) {
 }
 
 // Orc: corpo inteiro de guerreiro de peito nu. Anão: barba e cabelo próprios. Todos com o rosto de guerreiro, na armadura que a pessoa montou.
+// orelhas pontudas e curtas do Mestiço, na cor da pele dele
+function orelhaElfo(h, quem, pele) { const cor = new T.Color(quem === 'humanof' ? 0xd8a488 : 0xc48c70); if (pele) cor.multiply(new T.Color(pele)); const s = new T.Shape(); s.moveTo(-.021, -.03); s.quadraticCurveTo(-.034, .012, -.012, .03); s.quadraticCurveTo(.012, .05, .05, .092); s.quadraticCurveTo(.04, .03, .019, -.008); s.quadraticCurveTo(.004, -.036, -.021, -.03); const g0 = new T.ExtrudeGeometry(s, { depth: .007, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 2, curveSegments: 10 }), i = s.clone(), mt = new T.MeshStandardMaterial({ color: cor, roughness: .6, side: T.DoubleSide, envMapIntensity: .5 }), md = new T.MeshStandardMaterial({ color: cor.clone().multiply(new T.Color(0xc98a78)), roughness: .7, side: T.DoubleSide }); const g1 = new T.ShapeGeometry(i, 10).scale(.62, .68, 1).translate(.004, .004, 0);
+  for (const l of [-1, 1]) { const g = new T.Group, a = new T.Mesh(g0, mt), b = new T.Mesh(g1, md); b.position.z = l > 0 ? .0125 : -.0055; a.castShadow = true; g.add(a, b); const q = quem === 'humanof' ? 0 : 1, v = new T.Group; /* no homem abrem mais para o lado, para passar do cabelo */ g.rotation.y = l > 0 ? -Math.PI / 2 + .5 + q * .15 : -Math.PI / 2 - .5 - q * .15; v.position.set(l * ORE[0], ORE[1] + q * .012, ORE[2]); v.rotation.z = -l * (.12 + q * .2); v.scale.setScalar(1 + q * .12); v.add(g); h.osso.C_Head.add(v); } }
+const ORE = [.079, .002, -.014]; // lado, altura e frente (a frente do rosto é -z)
 export function corpoRaca(raca, h, e, pele, quem) {
-  if (quem && PESSOAS[quem] && PESSOAS[quem].b) return vestePessoa(quem, h, e);
+  if (quem && PESSOAS[quem] && PESSOAS[quem].b) { vestePessoa(quem, h, e); if (raca === 'mestico' && !/^(ladrao|assassino)$/.test(e.id || '')) orelhaElfo(h, quem, (e.livre || {}).pele); return; }
   const c = h.raiz.children[0], orc = raca === 'orc', v = [], std = (o) => new T.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: dup, envMapIntensity: .8, ...o }), cab = std({ color: new T.Color(e.cabelo).multiplyScalar(raca === 'anao' ? .72 : 1.15), roughness: .62 });
   rostoGuerreiro(raca, h, e, pele);
   c.traverse((o) => { if (o.isMesh && (orc || o.isSkinnedMesh)) v.push([o, o.visible]); });

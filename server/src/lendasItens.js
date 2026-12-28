@@ -41,7 +41,7 @@ export const chaveItem = (i) => {
   const l = limpaItem(i);
   return l && createHash('sha1').update(JSON.stringify([l.id, l.s, l.r, l.lv, l.n, l.a || '', l.c || '', l.t || '', Object.entries(l.b).sort((a, b) => (a[0] < b[0] ? -1 : 1))])).digest('base64url');
 };
-const itensDe = (h) => [...(Array.isArray(h.itens) ? h.itens : []), ...(Array.isArray(h.depo) ? h.depo : []), ...Object.values(h.eq && typeof h.eq === 'object' ? h.eq : {})].filter((i) => i && typeof i === 'object');
+const itensDe = (h) => [...(Array.isArray(h.itens) ? h.itens : []), ...(Array.isArray(h.depo) ? h.depo : []), ...Object.values(h.eq && typeof h.eq === 'object' ? h.eq : {}), h.arm9].filter((i) => i && typeof i === 'object');
 const nivelDe = (h) => Math.max(0, Math.min(1e6, Math.floor(Math.max(+h.nivel || 0, +h.nvP || 0)) || 0));
 const valor = (c) => c.reduce((a, q) => a + (q[0] === 'o' ? q[1] : q[0] === 'p' ? POTE[q[2]] * q[3] : q[0] === 'm' ? (FEITO[q[1]] || 20) * q[2] : 0), 0);
 
