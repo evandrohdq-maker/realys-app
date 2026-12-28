@@ -150,3 +150,4 @@
 - Clique no minimapa, na rota e na barra dos aliados não ataca (lista no `pointerdown` do `#palco`).
 - Reforço no aliado: `BUFA9`, `J.bfA` e `daBuff` (`lendas.js`), recado `bf`. Enquanto a Lâmina Sagrada ou o Escudo do Arcanjo dura no Paladino, a mesma magia vai uma vez para um aliado (o botão brilha); com mais de um por perto, toca no nome dele.
 - Saída depois do chefe: botão `#tel9` (`teleporte9` em `lendas.js`) enquanto `J.feito === 2`; não some com o Esc e vale em combate. "Sair da masmorra" da Pausa também deixa de pedir para sair do combate depois que o chefe caiu.
+- Arcos: `PEGA` (`arma3.js`) diz onde a mão segura cada um, no meio da madeira. Arco novo na folha? Meça e ponha lá, senão a mão cai na corda.

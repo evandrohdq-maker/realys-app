@@ -3,7 +3,9 @@ import * as T from 'three'; import { mergeGeometries } from 'three/addons/utils/
 let url, tx; const img = () => url || (url = URL.createObjectURL(new Blob([FOLHA], { type: 'image/webp' }))); let url2; const img2 = () => url2 || (url2 = URL.createObjectURL(new Blob([FOLHA2], { type: 'image/webp' }))); const geos = new Map;
 const textura = () => { if (tx) return tx; const t = tx = new T.Texture; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const i = new Image; i.onload = () => { t.image = i; t.needsUpdate = true; }; i.src = img(); return t; };
 const ARCO = { caca: 1, selva: 1, arcosol: -1, geada: -1, vazio: -1 }, FIXA = new Set(['machado', 'colheita', 'ceifa', 'corrente', 'escleao']);
-function geo(id, len, p) { if (geos.has(id)) return geos.get(id); const [x, y, w, h, ex] = M9.r[id], e = len / h, P = [], U = [], N = [], I = [], a = ARCO[id], esp = id === 'escleao' ? .03 : .022, n = 7;
+// onde a mão segura cada arco: no meio da madeira, e não na corda (medido na pintura, em pontos a partir da esquerda)
+const PEGA = { caca: 14, selva: 9, arcosol: 54, geada: 36, vazio: 62 };
+function geo(id, len, p) { if (geos.has(id)) return geos.get(id); const [x, y, w, h, ex0] = M9.r[id], ex = PEGA[id] ?? ex0, e = len / h, P = [], U = [], N = [], I = [], a = ARCO[id], esp = id === 'escleao' ? .03 : .022, n = 7;
   for (let k = 0; k < n; k++) { const d = (k / (n - 1) - .5) * esp, b = P.length / 3; for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const l = (u * w - ex) * e * (id === 'machado' ? -1 : 1) /* a lâmina grande fica virada para o inimigo */, t = v * len - p * len; if (a) { P.push(d, t, a * l); N.push(k < n / 2 ? -1 : 1, 0, 0); } else { P.push(l, d, -t); N.push(0, k < n / 2 ? -.6 : .6, 0); } U.push((x + u * w) / M9.w, 1 - (y + (1 - v) * h) / M9.h); } I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
   const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); geos.set(id, g); return g; }
 const c9 = new T.Vector3, i9 = new T.Matrix4, r9 = new T.Matrix4;
