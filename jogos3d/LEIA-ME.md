@@ -137,3 +137,10 @@
 **Ferramenta 3 em 1, cavernas e pesca (28/12/2026):** `S.corda` agora é a ferramenta (corda, pá e vara). `COVAS` (mundo3.js) = cavernas de entrar andando (`g`) e buracos cobertos, 7 na primeira ilha e 5 em cada ilha do mar, sem chefe (`EXTRAS` 904 em diante; 910 em diante, duas por ilha). Só aparecem no mapa depois de achadas (`S.cov`). Pesca: `pesca9` em lendas.js, no lago e na beira do mar.
 
 **Ofícios e mercado (28/12/2026):** regras em `src/oficios.js` (materiais, fabricados, receitas e encantos, tudo com valor parecido entre as profissões). Material cai nas masmorras (`S.mat`), fabrica-se na mesa de trabalho (`loja:oficina`) e vende-se no mercado entre jogadores (`loja:mercado`, `server/src/lendasMercado.js`, mensagens `mk`). Vendedor do jogo não vende fabricado. Encanto preso à peça em `S.enc` (24 horas, só desconta em batalha: `gastaEnc`). Material ou fabricado novo: pôr também em `OFICIO` (lendasTroca.js); o teste `lendas-mercado.test.js` confere.
+
+## Lendas: aliados, paladino e crossbow (28/12/2026)
+- Aliado que não aparecia: `junta` em `avatar.js` parava em suportes vazios dos uniformes (malha sem pontos). Agora pula a peça com defeito e desenha o resto. Peça nova em `nobre.js`/`utensilios.js`? Confira como aliado também, não só no próprio herói.
+- `semMg` (Pausa, desligado de fábrica): corta só a animação das magias dos outros. Área de acerto: recado `ar` (`contaArea`) e `zonaDe`; dano: `h` e `hn` (de quem cuida das criaturas), número com a classe `al`.
+- Paladino: a cura fere em volta de quem foi curado (`feLuz`); curar um aliado dá 0,75 s de exaustão para se curar (`J.exC`). Oração (3ª) protege e dá 25% de ataque; `julgamento` (4ª) = 7 s imune e mais ataque; `asas` (5ª) = prende pela sombra 2,5 s, 3 inimigos + 1 por dom da segunda roda; `ceu9` (6ª) = 10 s de imunidade e ataque para todos. `J.imu` = imune, `J.foT`/`J.foK` = ataque extra. Chefes seguem com a trava de atordoamento.
+- Besta: modelo em 3D em `besta` (`arma3.js`), na mão da frente.
+- Clique no minimapa, na rota e na barra dos aliados não ataca (lista no `pointerdown` do `#palco`).
