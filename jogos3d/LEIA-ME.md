@@ -119,3 +119,9 @@
 - Chefes: `DANO_CHEFE` e `atqChefe`. Não sobem com a armadura do herói. `levou`: em luta justa (`justa9`) um golpe tira no máximo 75% e há 1,5 segundo de fôlego; chefe muito acima do nível mata direto. `risco9` = aviso de perigo antes de entrar.
 - Historiador: textos em `src/historias.js` (na ordem do número da masmorra). Criaturas, fraquezas e dicas saem das regras (`contoDe`). Missão por masmorra em `S.hist` (1 aceita, 2 cumprida, 3 paga). Elemento dos golpes dos chefes ainda não existe: entra com os encantamentos.
 - Peçonhentas: `peco: 1` em `MONSTROS`; veneno em `venenoAnda`.
+
+## Lendas: mapa maior e escondido (28/12/2026)
+- Medidas: `ES` e `LADO` (primeira ilha), `R` e `LADO` em `ilhaCfg`/`vaiPara` (ilhas do mar). Campos de caça continuam do tamanho antigo.
+- `ESTR` = estradas de verdade (iluminadas, sem criatura a menos de `NA_ESTRADA` metros; `longeRua`). `veredas` = caminhos que não são desenhados, usados só pela rota (`rota.js`) e pelas áreas de caça. `PORTAS` = masmorras, da mais perto para a mais longe conforme o nível. A saída norte precisa desviar do castelo.
+- `TESTE_MAPA` em `lendas.js`: hoje `true` (masmorras e rota aparecem). Com `false`, a masmorra só entra no mapa depois de vencida e a missão do historiador aponta para um campo perto. Ao desligar, esconder também os círculos das áreas de caça, que entregam o caminho.
+- `mapaNovo9`: ajusta uma vez só as marcações e a mochila caída dos heróis antigos (`S.mp9`).
