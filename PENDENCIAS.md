@@ -8,7 +8,18 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Preços dos Cristais e do Premium (server/src/lendasPremium.js): o Evandro aprova e então `LENDAS_VENDA=true` no `.env`. Até lá, todos têm o Premium de graça.
 - [ ] Conferir jogando: tempo para subir de nível, força dos bichos, cura do Druida em equipe.
 - [ ] Cidades maiores divididas em quadras: casas de luxo, baratas, grandes, pequenas, com sacada, fonte, flores, quintal e árvores. Casa só para Premium quando sair da fase de testes.
-- [x] Equipe: passar itens, potes, comida e runas para o amigo, largar no chão para a equipe, mesa de troca e passar suprimentos sozinho (27/12/2026). Só entre quem está na mesma equipe e no mesmo lugar.
+- [x] Equipe: passar itens, potes, comida e runas para o amigo, largar no chão para a equipe, e passar suprimentos sozinho (27/12/2026). Só entre quem está na mesma equipe e no mesmo lugar.
+- [x] Mesa de troca com qualquer jogador que esteja perto no mapa (botão direito no item).
+- [x] Masmorra: 2 levas, 30 segundos depois da última criatura nasce de novo; XP 1/3 menor e mais 1/3 do nível 500 em diante; vencida, fecha por 1 hora para o herói que saiu; opção de continuar caçando sem o chefe.
+- [x] XP da equipe só para quem atacou no último minuto; no campo, até 100 metros (27/12/2026).
+- [ ] Encantar itens (próxima etapa, pedido do Evandro em 27/12/2026):
+  - arma: roubar vida, roubar mana, crítico e elemento (fogo, gelo...);
+  - armadura: proteção contra elementos e mais defesa; escudo: defesa e proteção contra elementos;
+  - botas: mais velocidade e defesa; colares e anéis: pontos nas habilidades e proteção.
+  - custo caro, conforme o que dá: de 250 mil (mínimo) a 700 mil de ouro (máximo). Três tipos: normal, médio e poderoso, com nomes chamativos de jogo;
+  - duração: 24 horas de batalha, contando para baixo. Só gasta em modo de batalha (`emBat`); fora dela e dentro das cidades não gasta;
+  - Campo novo no item: incluir em `CAMPOS`/`ATR` de server/src/lendasTroca.js.
+- [ ] Vender na loja anel de invisibilidade e anel de velocidade, cada um com 10 minutos de duração (pedido do Evandro em 27/12/2026).
 - [x] Lojinhas com balcão, itens por profissão em rodízio na equipe, bênção do templo, Amuleto da Guarda, perda de nível e mochila que cai no lugar (jogos3d/src/morte.js).
 - [ ] Luta entre jogadores com o dano contado no servidor; o corpo do outro jogador e itens largados trancam o caminho. O dano em jogador é outra conta, separada do dano em criatura: entre dois heróis do mesmo nível (ex.: 128 x 128) uma magia tira uns 30% da vida, sobe com o nível mágico e com o nível, e nunca mata de uma vez. Equilíbrio de duelo.
 - [ ] Runa de morte (nome próprio) forte contra jogador e também contra criatura.
@@ -744,7 +755,7 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
       poção em X% de vida; repor mana com tal poção em X% de mana; usar tal magia/runa com 2 ou 3 criaturas; magia em
       área com mais de 6 (filtro por número de criaturas). Cada herói com a sua programação.
 - [ ] Proteção contra trapaça: o servidor conferir XP, ouro e itens (hoje vêm prontos do aparelho). Fazer ANTES de
-      liberar mercado ou venda de itens por dinheiro. A troca dentro da equipe já existe (27/12/2026): o servidor confere
+      liberar mercado ou venda de itens por dinheiro. A troca entre jogadores já existe (27/12/2026): o servidor confere
       o formato e que cada coisa chega uma vez só, mas ainda não sabe se o item foi ganho de verdade.
 - [ ] Repositório público: qualquer um baixa o código do jogo. Voltar para privado (precisa resolver as montagens do GitHub).
 - [x] Voz da equipe e live do jogo (src/voz.js), com botões na tela e no menu.

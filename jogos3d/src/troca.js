@@ -37,6 +37,8 @@ export function criaTroca(d) {
   const S9 = () => d.S(), sep = () => { const S = S9(); return S.env9 && typeof S.env9 === 'object' ? S.env9 : (S.env9 = {}); };
   // na equipe e no mesmo lugar (mesma cripta ou mesma ilha)
   const perto = (id) => !!(N.on && N.tr && N.g && d.J.time && id !== N.eu && N.g.dentro.includes(id)), amigos = () => N.g ? N.g.membros.filter((m) => m.id !== N.eu) : [], temGente = () => amigos().some((m) => perto(m.id));
+  // para trocar basta estar perto no mapa, mesmo sem ser da equipe
+  const podeTroca = (id) => perto(id) || !!(N.on && N.tr && id !== N.eu && d.J.mundo && d.dist(id) <= 13); let quer = null;
   const velho = () => { d.aviso(N.on ? 'O jogo está sendo atualizado. Tente de novo em alguns minutos.' : esc(N.motivo)); return false; };
   function separa(c, m) { const S = S9(), r = tiraC(S, c); if (!r) return false; const k = m.k || num(); sep()[k] = r; d.mudou(); manda({ ...m, k, c: r }); return true; }
   function volta(k) { const e = sep(), c = e[k]; delete e[k]; if (c) { poeC(S9(), c); d.mudou(); } return c; }
@@ -50,7 +52,7 @@ export function criaTroca(d) {
   function fimMesa(txt) { const t = T9.mesa; T9.mesa = null; if (t && sep()[t.k]) volta(t.k); if (d.J.folha === 'troca') d.fecha(); if (txt) d.aviso(esc(txt)); }
   function poe(c) { const t = T9.mesa; if (!t) return; if (sep()[t.k]) volta(t.k); manda({ t: 'poe', c }); }
   function aceita() { const t = T9.mesa, S = S9(); if (!t || t.okM) return; if (!cabeC(S, t.dele, t.meu)) return d.aviso('O que você vai receber não cabe na sua mochila.'); if (t.meu.length) { const r = tiraC(S, t.meu); if (!r) { d.aviso('Você não tem mais tudo o que colocou na mesa. Confira de novo.'); return poe(t.meu.map((q) => { const m = meuC(S, chaveC(q)); return m && comN(q, Math.min(quantosC(m), quantosC(q))); }).filter(Boolean)); } sep()[t.k] = r; d.mudou(); } manda({ t: 'aceita', k: t.k, v: t.v }); }
-  function pede(id) { if (!N.on || !N.tr) return velho(); if (!perto(id)) return d.aviso('Para trocar, o amigo precisa estar no mesmo lugar que você.'); manda({ t: 'troca', id }); }
+  function pede(id, k) { if (!N.on || !N.tr) return velho(); if (!podeTroca(id)) return d.aviso('Para trocar, chegue mais perto dessa pessoa.'); quer = k ? { id, k, t: Date.now() } : null; manda({ t: 'troca', id }); }
   const FALA = { da: 'passou para você', auto: 'mandou para você', troca: 'trocou com você' };
   function ouve(m) { const S = S9(); switch (m.t) {
     case 'voce': N.tr = !!m.tr; SU.clear(); ultS = ''; return;
@@ -58,11 +60,11 @@ export function criaTroca(d) {
     case 'su': { if (!Array.isArray(m.v)) return; const a = SU.get(m.id); SU.set(m.id, m.v.map(Number)); acabou(m.id, a, m.v); d.repinta('passa'); return; }
     case 'foi': if (!S) return; delete sep()[m.k]; if (m.troca) { T9.mesa = null; if (d.J.folha === 'troca') d.fecha(); d.som.vai(); d.aviso('<b style="color:#8fe8b8">Troca feita!</b>'); } d.mudou(); return;
     case 'nao': if (!S) return; if (volta(m.k) && m.txt) d.aviso(esc(m.txt) + ' Voltou para a sua mochila.'); d.repinta('mochila'); return;
-    case 'chega': { if (!S || !Array.isArray(m.c)) return; const r = S.rec9 = Array.isArray(S.rec9) ? S.rec9 : []; if (!r.includes(m.e)) { r.push(m.e); r.splice(0, r.length - 60); poeC(S, m.c); d.mudou(); d.som.moeda(3); const l = m.c.map(nomeC).join(', '); d.aviso(m.por === 'chao' ? `Você pegou ${l}` : m.por === 'volta' ? `Ninguém pegou do chão: ${l} voltou para você` : `<b>${esc(m.de)}</b> ${FALA[m.por] || FALA.da}: ${l}`); d.repinta('mochila'); } manda({ t: 'peguei', e: m.e }); return; }
+    case 'chega': { if (!S || !Array.isArray(m.c)) return; const r = S.rec9 = Array.isArray(S.rec9) ? S.rec9 : []; if (!r.includes(m.e)) { r.push(m.e); r.splice(0, r.length - 60); poeC(S, m.c); d.mudou(); d.som.moeda(3); const l = m.c.map(nomeC).join(', '); d.aviso(m.por === 'chao' ? `Você pegou ${l}` : `<b>${esc(m.de)}</b> ${FALA[m.por] || FALA.da}: ${l}`); d.repinta('mochila'); } manda({ t: 'peguei', e: m.e }); return; }
     case 'chao': if (!d.J.chao || !Array.isArray(m.l)) return; for (const q of m.l) if (!d.J.chao.some((w) => w.sid === q.id)) { d.caiLote(q.x, q.z, q.c, { sid: q.id, larg: q.meu ? 1 : 0 }); if (q.de) d.aviso(`<b>${esc(q.de)}</b> largou no chão: ${q.c.map(nomeC).join(', ')}`); } return;
     case 'sumiu': tiraChao((c) => c.sid === m.id); return;
-    case 'pedetroca': if (d.tel() !== 'jogo' || d.J.morto) return manda({ t: 'trocasim', de: m.de, sim: false }); return d.pergunta(`<b>${esc(m.nome)}</b> quer fazer uma troca com você`, (sim) => manda({ t: 'trocasim', de: m.de, sim }));
-    case 'mesa': if (!S) return; T9.mesa = m; if (!m.okM && sep()[m.k]) volta(m.k); return abreMesa();
+    case 'pedetroca': if (d.tel() !== 'jogo' || d.J.morto) return manda({ t: 'trocasim', de: m.de, sim: false }); return d.pergunta(`<b>${esc(m.nome)}</b> ${m.nivel != null ? `(nível ${+m.nivel}) ` : ''}quer fazer uma troca com você`, (sim) => manda({ t: 'trocasim', de: m.de, sim }));
+    case 'mesa': if (!S) return; { const nova = !T9.mesa; T9.mesa = m; if (!m.okM && sep()[m.k]) volta(m.k); abreMesa(); /* pediu a troca por um item: ele já entra na mesa */ if (nova && quer && quer.id === m.com && Date.now() - quer.t < 40000 && !m.meu.length) { const q = meuC(S, quer.k); if (q) poe([comN(q, Math.min(quantosC(q), 10))]); } if (nova) quer = null; return; }
     case 'trocafim': if (T9.mesa && T9.mesa.k === m.k) fimMesa(m.txt); else if (S && sep()[m.k]) volta(m.k); return; } }
   // o amigo acabou de ficar sem: oferece passar
   function acabou(id, a, v) { const S = S9(); if (!a || !S || dvDe(S).on || !perto(id)) return; const p = N.g.membros.find((q) => q.id === id); for (const [i, t] of [[0, 'v'], [1, 'm']]) if (a[i] > 0 && !(v[i] > 0)) { const w = potes(S, t).findLastIndex((n, k) => n > 0 && p.nivel >= POTES[k][1]); if (w >= 0) return d.oferece(`<b>${esc(p.nome)}</b> ficou sem poção de ${t === 'v' ? 'vida' : 'mana'}. Passar`, () => { d.oferece(null); d.folha(`passa:p-${t}-${w}`); }); } }
@@ -70,7 +72,7 @@ export function criaTroca(d) {
   function anda() { const S = S9(); if (!S || !N.on || !N.tr) return; if (T9.mesa && d.J.folha !== 'troca') { manda({ t: 'desiste' }); fimMesa('Você saiu da troca. Cada um ficou com o que era seu.'); } const g = N.g ? N.g.membros.map((m) => m.id).join() : ''; if (g !== junto9) { junto9 = g; ultS = ''; } if (!N.g) return; const v = conta9(), t = v.join(); if (t !== ultS) { ultS = t; manda({ t: 'su', v }); }
     const r = dvDe(S); if (!r.on || d.tel() !== 'jogo' || d.J.morto || T9.mesa) return; for (const m of amigos()) { if (!perto(m.id) || r.fora.includes(m.nome)) continue; for (const tp of ['v', 'm', 'c']) { const k = m.id + tp; if ((esp.get(k) || 0) > Date.now()) continue; const c = pacote(S, r, tp, SU.get(m.id), m.nivel); if (c.length && envia(m.id, c, true)) esp.set(k, Date.now() + 8000); } } }
   setInterval(() => { try { anda(); } catch (e) { console.error('troca', e); } }, 1000);
-  return { T9, SU, perto, amigos, temGente, envia, larga, lote, poe, aceita, pede, ouve, anda, desiste() { manda({ t: 'desiste' }); fimMesa('Você saiu da troca. Cada um ficou com o que era seu.'); },
+  return { T9, SU, perto, podeTroca, amigos, temGente, envia, larga, lote, poe, aceita, pede, ouve, anda, desiste() { manda({ t: 'desiste' }); fimMesa('Você saiu da troca. Cada um ficou com o que era seu.'); },
     // depois de entrar (ou voltar): pergunta como ficou o que estava separado
     pergunta() { const S = S9(); if (S && S.env9 && N.on) { if (N.tr) for (const k in S.env9) if (!T9.mesa || T9.mesa.k !== k) manda({ t: 'como', k }); } } };
 }

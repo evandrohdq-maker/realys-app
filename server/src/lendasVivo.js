@@ -89,7 +89,6 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     j.dentro = false;
     if (!g || !g.dentro.delete(j.id)) return;
     if (g.anf === j.id) g.anf = [...g.dentro][0] || 0; // o próximo passa a cuidar dos inimigos
-    if (!g.dentro.size) troca.devolve(g, (q) => q.l === 'm'); // a equipe saiu: o que ficou no chão volta para quem largou
   }
   function saiDoGrupo(j) {
     const g = grupos.get(j.grupo);
@@ -109,7 +108,6 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
         o.dentro = false;
         manda(o, { t: 'grupo', g: null });
       });
-      troca.devolve(g);
       grupos.delete(g.id);
       return;
     }

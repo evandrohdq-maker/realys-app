@@ -69,7 +69,11 @@
 - Mochila: "Equipar melhores" (`melhores9`) e "Vender tudo" (`soltos9`, só na cidade, confirma no segundo toque). Vender tudo NUNCA vende o que está equipado, nem comida, poções, runas ou o depósito.
 
 ## Lendas: passar, largar e trocar na equipe (27/12/2026)
-- Regras: `server/src/lendasTroca.js` (quem está junto, chão da equipe, mesa de troca, entregas). Jogo: `src/troca.js`; telas `PAG.passa`, `PAG.divide` e `PAG.troca` e botões em `ligaT9` (`lendas.js`).
+- Regras: `server/src/lendasTroca.js` (quem está junto ou perto, chão da equipe, mesa de troca, entregas). Jogo: `src/troca.js`; telas `PAG.passa`, `PAG.divide` e `PAG.troca` e botões em `ligaT9` (`lendas.js`).
 - Nada some nem dobra: o que sai fica em `S.env9` até o servidor responder `foi` ou `nao`; quem recebe guarda o número da entrega em `S.rec9` e responde `peguei`.
 - Passar sozinho: `S.dv9` (`dvDe`, `pacote` em `troca.js`). Suprimentos de cada um chegam no recado `su`.
 - Item com campo ou atributo novo em `classes.js`: ponha também em `CAMPOS`/`ATR` de `lendasTroca.js` (o teste acusa).
+- O que é largado não volta sozinho: quem largou pega de novo depois de 5 segundos, passando por cima (`larg` em `chaoAnda`).
+- Masmorra: 2 levas por sala em qualquer tamanho de equipe; 30 segundos depois da última criatura a sala enche de novo, mesmo com gente nela (`vz9` em `salaAnda`). Quantidade: `MENOS9`. XP do herói: `XP9` (1/3 a menos; do nível 500 em diante, mais 1/3 a menos).
+- Masmorra vencida: `J.feito` (1 = chefe caiu, 2 = baú aberto) e `S.esp9[fase]` = quando abre de novo para o herói (1 hora depois de sair). `segueCaca` continua lá dentro sem chefe. Só vale para as masmorras 1 a 90, não para a Torre nem para os buracos.
+- XP da equipe: `divide9`, `ativo9` e `fatorXp` em `lendas.js` (atacou no último minuto; no campo, até 100 metros da criatura).

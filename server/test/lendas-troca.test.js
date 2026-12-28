@@ -77,7 +77,7 @@ test('caiu antes de confirmar: a entrega espera e chega de novo; confirmada, nã
   assert.equal(a.ult('nao').k, 'aaaaaaaa9');
 });
 
-test('chão: a equipe vê, o primeiro leva, e o que sobra volta para o dono', () => {
+test('chão: a equipe vê, o primeiro leva, quem largou pode pegar de novo e nada volta sozinho', () => {
   const { v, a, b, passa } = dupla();
   a.diz({ t: 'larga', k: 'aaaaaaaa1', x: 5, z: 6, c: [['p', 'v', 0, 10]] });
   const q = b.ult('chao').l[0];
@@ -89,9 +89,10 @@ test('chão: a equipe vê, o primeiro leva, e o que sobra volta para o dono', ()
   a.diz({ t: 'larga', k: 'aaaaaaaa2', x: 5, z: 6, c: [['i', item()]] });
   passa(CHAO + 1);
   v.tique();
-  assert.equal(a.ult('chega').por, 'volta');
+  assert.equal(a.ult('sumiu').id, a.ult('chao').l[0].id);
   a.diz({ t: 'larga', k: 'aaaaaaaa3', x: 5, z: 6, c: [['c', 'pao', 1]] });
-  b.diz({ t: 'sai' }); // a equipe acabou
+  assert.equal(a.tem('chega').length, 0, 'não volta sozinho');
+  a.diz({ t: 'cata', id: a.ult('chao').l[0].id });
   assert.deepEqual(a.ult('chega').c, [['c', 'pao', 1]]);
 });
 
@@ -118,8 +119,8 @@ test('troca: os dois aceitam a mesma mesa; mudou, precisa aceitar de novo', () =
   assert.equal(b.tem('chega').length, 1);
 });
 
-test('troca: desistir, cair a conexão ou sair da equipe desfaz', () => {
-  for (const como of ['desiste', 'cai', 'sai', 'ilha']) {
+test('troca: desistir, cair a conexão ou mudar de ilha desfaz', () => {
+  for (const como of ['desiste', 'cai', 'ilha']) {
     const { a, b } = dupla();
     abre(a, b);
     a.diz({ t: 'poe', c: [['i', item()]] });
@@ -132,4 +133,40 @@ test('troca: desistir, cair a conexão ou sair da equipe desfaz', () => {
     assert.equal(a.ult('nao').k, m.k, como);
     assert.equal(b.tem('chega').length, 0);
   }
+});
+
+test('troca com quem não é da equipe: só perto, no mapa, e quem recusou não é incomodado', () => {
+  const { nova } = mesa();
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto');
+  a.diz({ t: 'p', v: [0, 0, 0, 0] });
+  b.diz({ t: 'p', v: [50, 0, 0, 0] });
+  a.diz({ t: 'troca', id: b.id });
+  assert.equal(b.tem('pedetroca').length, 0, 'longe');
+  b.diz({ t: 'p', v: [8, 0, 0, 0] });
+  abre(a, b);
+  a.diz({ t: 'poe', c: [['i', item()]] });
+  b.diz({ t: 'poe', c: [['o', 900]] });
+  const m = a.ult('mesa');
+  assert.equal(m.nome, 'Beto');
+  a.diz({ t: 'aceita', k: m.k, v: m.v });
+  b.diz({ t: 'aceita', k: m.k, v: m.v });
+  assert.deepEqual(a.ult('chega').c, [['o', 900]]);
+  a.diz({ t: 'da', k: 'aaaaaaaa1', pa: b.id, c: [['c', 'pao', 1]] });
+  assert.equal(a.ult('nao').k, 'aaaaaaaa1', 'dar de graça continua só na equipe');
+});
+test('troca: recusou, fica 1 minuto sem novo pedido; andou para longe, não fecha', () => {
+  const { nova, passa } = mesa();
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto');
+  a.diz({ t: 'troca', id: b.id });
+  b.diz({ t: 'trocasim', de: a.id, sim: false });
+  passa(5000);
+  a.diz({ t: 'troca', id: b.id });
+  assert.equal(b.tem('pedetroca').length, 1);
+  passa(60000);
+  abre(a, b);
+  a.diz({ t: 'poe', c: [['o', 5]] });
+  const m = a.ult('mesa');
+  b.diz({ t: 'p', v: [90, 0, 0, 0] });
+  a.diz({ t: 'aceita', k: m.k, v: m.v });
+  assert.equal(a.ult('trocafim').k, m.k);
 });
