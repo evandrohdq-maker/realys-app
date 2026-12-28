@@ -22,7 +22,7 @@ export function comItens(s) {
 function pontos(h) { const O = h.osso, nome = new Map(Object.entries(O).map(([k, b]) => [b, k])), L = {}, v = new V; h.raiz.updateMatrixWorld(true);
   h.raiz.traverse((o) => { if (!o.isSkinnedMesh || !o.visible || !o.material.isMeshStandardMaterial || o.material.map && o.material.alphaTest > 0) return; const p = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!si || p.count < 60) return; const B = o.skeleton.bones, usado = new Set(o.geometry.index ? o.geometry.index.array : Array.from({ length: p.count }, (_, i) => i)); for (const i of usado) { let b = 0, w = -1; for (let k = 0; k < 4; k++) { const q = sw.getComponent(i, k); if (q > w) { w = q; b = si.getComponent(i, k); } } const n = nome.get(B[b]); if (!n) continue; v.fromBufferAttribute(p, i); (L[n] = L[n] || []).push(v.x, v.y, v.z); } }); return L; }
 /** escudo nas cores do escudo equipado */
-export function pintaEscudo(g, s) { const k = veste9(s)[4]; if (!k || !g || !g.esc) return g; const P = PALV[k - 1]; g.esc.traverse((o) => { if (o.isMesh) { o.material.color.set(P[1]).lerp(new T.Color('#ffffff'), .35); o.material.emissive.set(P[2]); o.material.emissiveIntensity *= .55; } }); return g; }
+export function pintaEscudo(g, s) { const k = veste9(s)[4]; if (!k || !g || !g.esc) return g; const P = PALV[k - 1]; g.esc.traverse((o) => { if (o.isMesh && o.material.map) { o.material.color.set(P[1]).lerp(new T.Color('#ffffff'), .35); o.material.emissive.set(P[2]); o.material.emissiveIntensity *= .55; } }); return g; }
 const eixos = (d, f) => { const D = new V(...d), F = new V(...f); return [D, F, new V().crossVectors(D, F)]; };
 
 export function equipa(h, s, nome) {
