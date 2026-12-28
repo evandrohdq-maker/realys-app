@@ -133,3 +133,5 @@
 **Tamanho e cara das masmorras (28/12/2026):** `src/enfeites9.js`. `tamanhoDe(tema)` dá o raio das salas, o do salão do chefe e a altura das paredes conforme a maior criatura (os corredores não mudam); `caraDe(tema)` dá os enfeites de quem mora lá. A quantidade de criaturas por sala continua igual. Só há 1 baú trancado de Ladrão por masmorra.
 
 **Torre dos Magos (28/12/2026):** masmorra 98 (`MAGOS`), 12ª porta, só na Ilha das Bruxas (`porIlha`). `torre: 5` no tema = quantidade de andares e faz a escada subir; planta em `plantaTorre` (masmorra.js), prédio em `E.magos` (portais.js), magos e o chefe `arquimago` em ceifa.js. As páginas rasgadas ficam em historias.js.
+
+**Ferramenta 3 em 1, cavernas e pesca (28/12/2026):** `S.corda` agora é a ferramenta (corda, pá e vara). `COVAS` (mundo3.js) = cavernas de entrar andando (`g`) e buracos cobertos, 7 na primeira ilha e 5 em cada ilha do mar, sem chefe (`EXTRAS` 904 em diante; 910 em diante, duas por ilha). Só aparecem no mapa depois de achadas (`S.cov`). Pesca: `pesca9` em lendas.js, no lago e na beira do mar.

@@ -816,3 +816,6 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - [ ] Quem decifrar todas as masmorras do primeiro mundo ganha a segunda conexão espiritual: todos os personagens ficam ligados ao celestial.
 - [ ] Depois de desbravado todo o mundo reverso, a guerra sobe para os céus: a última guerra entre o céu e o inferno.
 - [ ] Final do jogo: Deus aparece e, junto com os guerreiros vitoriosos, encerra a guerra e instala a paz entre os mundos.
+
+### Ladrão (ideia do Evandro, 28/12/2026, 13h15)
+- [ ] O Ladrão fabrica a gazua (ferramenta de abrir portas e baús trancados) para vender aos outros jogadores.
