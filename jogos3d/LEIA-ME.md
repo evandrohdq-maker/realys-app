@@ -103,4 +103,11 @@
 - Família de demônios: `demonios.py` gera `mod/demo_*.bin`; alturas, cores da pedra e da lava em `FAMILIA` (`src/azmarot.js`). As juntas de lá precisam ser iguais às do `.py`.
 - Cérbero (Boca do Inferno e Canil de Cinzas): `cerbero.py` gera `mod/cerbero.bin`; animação das três cabeças em `src/cerbero.js`; golpes em `cerbero9` (`lendas.js`).
 - Trajes novos (28/12/2026): `nobre.js`. `eNobre(raça, classe, sexo)` diz quem usa; `vesteNobre` tira a armadura e veste por cima do corpo (mago, necromante, arqueiro, guerreiro, druida-lobo, assassino, pequenino andarilho); `vesteArqueira` é a elfa arqueira; `cabeloCurto`/`raboAlto` são os cabelos. Necromante mulher: `penas`/`coroa` em `mago.js`. Rosto do elfo: `rostoJovem` + pintura em `mod/g_elfo.jpg` (rodar `node jogos3d/gente/lista.mjs` se mexer). Cores livres do jogador valem em tudo.
+- Cajados e varinhas em 3D: `cajados.js` (um desenho por arma, `FEITIO`); o quadradinho da mochila sai de `mod/cajados.webp` + `src/cajados-folha.json` (refazer se mudar um desenho). Punho do Inverno, grimório e foices seguem na folha pintada.
+- Aura das criaturas conjuradas: `alma.js`, ligada em `monstro(..., { sombra: true })` (vale para quem conjura e para os colegas).
+- Druida homem: `cor.simbolo` 1 = Lobo, qualquer outro = Viajante; druida mulher usa `vesteMago(..., 'folha')`.
 - A tela de criar/mudar o visual nunca rola (`fixaTela`): não usar `scrollIntoView` nela.
+- Uniformes (28/12/2026): `utensilios.js` tem cada peça em 3D (`FAZ`), os elementos que giram em volta do Mago (`elementos`) e `junta` (une as peças de cada osso para não pesar). Quem leva o quê: `equipa` (homens) e `SOLTO` (mulheres e magos das outras raças) em `nobre.js`. Desenho repetido no tecido: `TEMA` (cav, elem, folha, garra, sol).
+- Invocar (Necromante e Druida): até 3 escolhidas (`ESCOLHE9`), em campo `limAlmas`. Celular: toque chama, segurar e arrastar escolhe (`dedoInvoca`); computador: a tecla abre e 1, 2, 3 ou clique escolhe (`abreEscolha`). No AUTO só a criatura de `S.rtc.cria`. Descartar da coleção: `descarta9`.
+- Magias em volta do Necromante (sugar, peste, ceifador, legiao) caem em volta do alvo ou de onde mirou (`centro` em `grandes.js`).
+- Criatura conjurada nunca passa de 2,05 m (chefe 2,5 m); zumbis voltam em corpo de cavaleiro (`ALMA9`).
