@@ -804,7 +804,15 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 
 ### Novas regiões e inimigos (ideias do Evandro, 28/12/2026)
 - [x] Elementais (fogo, água, terra, pedra, energia, natureza, gelo), com chefes e uma masmorra em cada ilha. Terra também no deserto quando ele existir.
-- [ ] Torre dos Magos, na Ilha das Bruxas: castelo em que se SOBE andar por andar (pode ter subsolo) até o grande mago do mal, no topo.
+- [x] Torre dos Magos, na Ilha das Bruxas: castelo em que se SOBE andar por andar (pode ter subsolo) até o grande mago do mal, no topo.
 - [x] Necromantes inimigos com cara de morte: foice, caveiras penduradas, manto. Ceifadores da morte no submundo dos demônios.
 - [ ] Cidade dos Elfos: árvores gigantes, casas dentro das árvores, rampas para subir e pontes entre uma árvore e outra. Muito bonita.
 - [ ] Cidade dos Humanos: ouro, joias, casas com engenhocas e tecnologia. Cidade das Amazonas. Cidade das Valquírias.
+
+### A guerra do céu (ideia do Evandro, 28/12/2026, 13h02) — depois do mundo reverso
+- [ ] História: os paladinos trabalham em segredo, com orações e ligações com o mundo espiritual, pedindo a intercessão do céu. Plantar sinais disso já no primeiro mundo (falas, igrejas, paladinos nas cidades).
+- [x] Os magos sabem um pouco da guerra final: na Torre dos Magos há uma página rasgada por andar e a última fala do Morvane (`PAGINAS` e `ULTIMAS` em historias.js). É só a introdução; o sentido vem depois.
+- [ ] Despertar angelical: uma entidade angelical desperta dentro de humanos, elfos e dos outros povos. É a classe dos anjos.
+- [ ] Quem decifrar todas as masmorras do primeiro mundo ganha a segunda conexão espiritual: todos os personagens ficam ligados ao celestial.
+- [ ] Depois de desbravado todo o mundo reverso, a guerra sobe para os céus: a última guerra entre o céu e o inferno.
+- [ ] Final do jogo: Deus aparece e, junto com os guerreiros vitoriosos, encerra a guerra e instala a paz entre os mundos.

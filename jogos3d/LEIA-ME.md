@@ -131,3 +131,5 @@
 **Necromantes e ceifadores (28/12/2026):** `src/ceifa.js` (`necromante`, `ceifador`): manto que balança, caveira, foice. O Ceifador da Morte mora nas masmorras 54, 86, 89 e 90 e nos campos dos demônios. O Necromante do Abismo (`necrodemo`) continua com o corpo esculpido.
 
 **Tamanho e cara das masmorras (28/12/2026):** `src/enfeites9.js`. `tamanhoDe(tema)` dá o raio das salas, o do salão do chefe e a altura das paredes conforme a maior criatura (os corredores não mudam); `caraDe(tema)` dá os enfeites de quem mora lá. A quantidade de criaturas por sala continua igual. Só há 1 baú trancado de Ladrão por masmorra.
+
+**Torre dos Magos (28/12/2026):** masmorra 98 (`MAGOS`), 12ª porta, só na Ilha das Bruxas (`porIlha`). `torre: 5` no tema = quantidade de andares e faz a escada subir; planta em `plantaTorre` (masmorra.js), prédio em `E.magos` (portais.js), magos e o chefe `arquimago` em ceifa.js. As páginas rasgadas ficam em historias.js.
