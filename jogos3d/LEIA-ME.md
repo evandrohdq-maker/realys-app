@@ -74,8 +74,23 @@
 - Passar sozinho: `S.dv9` (`dvDe`, `pacote` em `troca.js`). Suprimentos de cada um chegam no recado `su`.
 - Item com campo ou atributo novo em `classes.js`: ponha também em `CAMPOS`/`ATR` de `lendasTroca.js` (o teste acusa).
 - O que é largado não volta sozinho: quem largou pega de novo depois de 5 segundos, passando por cima (`larg` em `chaoAnda`).
-- Masmorra: 2 levas por sala em qualquer tamanho de equipe; 30 segundos depois da última criatura a sala enche de novo, mesmo com gente nela (`vz9` em `salaAnda`). Quantidade: `MENOS9`. XP do herói: `XP9` (1/3 a menos; do nível 500 em diante, mais 1/3 a menos).
+- Masmorra: 2 levas por sala em qualquer tamanho de equipe; 30 segundos depois da última criatura a sala enche de novo, mesmo com gente nela (`vz9` em `salaAnda`). Quantidade por leva: `levas` (voltou à de antes em 27/12/2026). XP do herói: `XP9` (1/3 a menos; do nível 500 em diante, mais 1/3 a menos).
 - Masmorra vencida: `J.feito` (1 = chefe caiu, 2 = baú aberto) e `S.esp9[fase]` = quando abre de novo para o herói (1 hora depois de sair). `segueCaca` continua lá dentro sem chefe. Só vale para as masmorras 1 a 90, não para a Torre nem para os buracos.
 - XP da equipe: `divide9`, `ativo9` e `fatorXp` em `lendas.js` (atacou no último minuto; no campo, até 100 metros da criatura).
 - Curar um aliado machucado, a até 11 metros, conta como atacar para a XP (`curou9`).
 - Conferência de itens: `server/src/lendasItens.js` (livro em `jogos_lendas_itens`, situação da conta em `jogos_lendas_conta`). Mudou a força de um item em `novoItem`/`COLARES`? Mude `BASE`/`FIXO` lá (o teste acusa). Item não conferido nunca é apagado, só não passa para outra pessoa.
+
+## Lendas: mapa, rota e marcações (27/12/2026)
+- `src/rota.js`: caminho pelas estradas e trilhas (`achaRota`). Em `lendas.js`: `S.rota9` = destino escolhido, `RT` = rota em uso (sem destino escolhido, ela leva à próxima masmorra), `luzRota` = luzes no chão, `S.marcas` = marcações do jogador (até 40), `toca9` e `cartaoM` = tocar no mapa, `PAG.lugares` = lista.
+- Bússola: letras na borda do mapinha (`miniAnda`) e `rosa9` no mapa grande. Norte é para onde z diminui.
+- Rota nas cidades inimigas: dois anéis por fora do muro e entrada só pelos quatro portões; trecho de estrada tapado custa 12 vezes mais.
+
+## Lendas: magia do nível 300, teclas e aparência (27/12/2026)
+- Cada profissão tem 6 magias em `poderes` (`classes.js`); a sexta abre no nível 300 e o efeito fica no fim de `src/grandes.js`. Mana em `GASTO` (`treino.js`).
+- `S.hot[posição]` = número da magia naquele botão ou tecla; sempre ler por `hot9()` (`lendas.js`). O jogador troca em Meus poderes. `J.esp` e o automático (`m0` a `m5`) seguem o número da magia, não a posição.
+- Brado do Guerreiro: quadrado de 3 SQM para cada lado (`BRADO`, `puxa`). Na masmorra em equipe quem aplica é o anfitrião (mensagem `px`).
+- Subir de nível enche vida e mana (`ganhaXp`), menos em quem está caído.
+- Roupa de mago: `src/mago.js`; o chapéu fica em `cor.cabeca` (0 a 3).
+- Abertura: `#capa` em `base-lendas.html`, arte em `public/lendas-capa.webp`. Esc: fecha a janela, senão sai da tela cheia, senão abre a Pausa.
+- Ilha dos Demônios: barco do nível 350 (`min` em `mundo3.js`), criaturas a partir do 380 (`NV_ILHAS` em `classes.js`).
+- Volume da voz: `poeVol`, `volVoz` (todos) e `volDe` (cada aliado, pelo nome) em `src/voz.js`; barras em `barraVol` (`lendas.js`), na sala de voz e em Gente. Quem mexer em `voz.js` precisa gerar de novo `public/voz.html`.

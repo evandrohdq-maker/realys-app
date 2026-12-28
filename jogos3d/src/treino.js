@@ -34,7 +34,7 @@ export const ganhoArma = (S) => { const k = treinoDe(S); return k === 'magia' ? 
 // CORPO: [vida por nível, mana no nível 0, mana por nível, quanto a magia pesa]. Mago, Paladino e Guerreiro: valores do Evandro (27/12/2026); os outros seguem o mesmo equilíbrio
 export const CORPO = { guerreiro: [35, 60, 10, 1.3], ladrao: [26, 70, 15, 1.15], paladino: [25, 80, 20, 1.1], assassino: [24, 70, 16, 1.15], elfo: [20, 90, 22, 1.1], druida: [18, 125, 28, 1], necro: [17, 130, 29, 1], mago: [15, 140, 30, 1] };
 // a magia gasta sempre uma parte da mana do nível: subir de nível não deixa ela de graça. Mente dá mana a mais, e aí cabem mais magias
-export const GASTO = [.11, .16, .22, .32, .45], manaNv = (S) => CORPO[S.classe][1] + S.nivel * CORPO[S.classe][2], custoMagia = (S, i) => Math.round(GASTO[i] * manaNv(S) * CORPO[S.classe][3]);
+export const GASTO = [.11, .16, .22, .32, .45, .6], manaNv = (S) => CORPO[S.classe][1] + S.nivel * CORPO[S.classe][2], custoMagia = (S, i) => Math.round(GASTO[i] * manaNv(S) * CORPO[S.classe][3]);
 // comida: pontos que voltam por segundo, alimentado, no nível 0: [mana, vida]. Mago e Guerreiro: valores do Evandro (27/12/2026). Cresce 1% por nível (o dobro no 100)
 export const COMENDO = { mago: [5.5, 1], necro: [5.5, 1], druida: [5, 1.5], elfo: [3, 2], paladino: [3, 2.5], ladrao: [2, 2.5], assassino: [2, 2.5], guerreiro: [1, 3.5] }, comendo = (S, i) => COMENDO[S.classe][i] * (1 + S.nivel / 100);
 // potes: [nome, nível para usar, vida, mana, peso, preço da vida, preço da mana]. O de vida rende mais no Guerreiro, o de mana rende mais em quem é de magia
