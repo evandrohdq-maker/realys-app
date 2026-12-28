@@ -37,6 +37,10 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Conferir com o Evandro: distância até as masmorras, quantidade de criaturas no caminho e se os campos de caça abertos também devem ter masmorras.
 - [x] Caçar em equipe no mapa aberto (campos e ilhas) vendo as MESMAS criaturas.
 - [ ] Ilhas do 500 ao 1000 com versões maiores das criaturas.
+- [x] Azrakar, o Senhor do Abismo (arte do Evandro, 28/12/2026): corpo 3D novo e quatro poderes (explosão de lava, invocação, fogo infernal e corrupção) no Trono do Senhor Demônio.
+- [ ] Azrakar como Chefe Mundial: aparece em horário marcado no mapa aberto, vida única guardada no servidor, todos os jogadores batem no mesmo e o prêmio vai para quem participou.
+- [ ] Prêmios do Azrakar: armas demoníacas, armaduras ancestrais e itens raríssimos (Lendário).
+- [ ] Família de demônios no estilo do Azrakar: demônios menores, guerreiros infernais, necromantes e chefes (hoje os comuns ainda são corpos finos pintados).
 - [ ] Castelos e torres para invadir; masmorras com cenários novos.
 - [ ] Missões grandes (quests) em equipe, em que um depende do outro.
 - [ ] Botões das propagandas (Comprar agora, Saiba mais, Fale conosco): servidor pronto; falta testar e publicar as telas.

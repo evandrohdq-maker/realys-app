@@ -392,3 +392,12 @@ test('a lista mostra todos que estão jogando, mesmo em outra cópia do mapa ou 
   junta(a, b);
   assert.equal(a.ult('grupo').g.membros.length, 2);
 });
+
+test('cores livres do herói: passam só as partes conhecidas e só cor em #rrggbb', () => {
+  const { v, nova } = mesa();
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto', 'elfo', 3);
+  b.diz({ t: 'oi', p: { nome: 'Beto', classe: 'elfo', nivel: 3, cor: { roupa: 2, x: { cabelo: '#c8202f', roupa: '#15161B', capa: 'red', metal: '#fff', xis: '#ffffff', pele: 5 } } } });
+  v.tique();
+  assert.deepEqual(a.ult('q').l[0].cor.x, { cabelo: '#c8202f', roupa: '#15161B' });
+  assert.equal(a.ult('q').l[0].cor.roupa, 2);
+});

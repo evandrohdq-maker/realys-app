@@ -18,6 +18,9 @@ const FRASES = 10;
 export const GUARDA = 300000; // caiu a conexão: a vaga na equipe fica guardada por 5 minutos
 const RETOMA = 600000; // servidor recém-ligado: por 10 minutos as equipes podem se juntar de novo pela chave
 // O que dá para escolher no visual do herói (quantas opções tem cada coisa; igual a CORES e ESTILO em classes.js).
+// cores escolhidas pelo jogador, parte por parte (só #rrggbb)
+const PARTES_COR = ['cabelo', 'pele', 'olho', 'roupa', 'capa', 'chapeu', 'metal', 'detalhe', 'couro'];
+const coresLivres = (x) => { const o = x && typeof x === 'object' ? PARTES_COR.filter((k) => typeof x[k] === 'string' && /^#[0-9a-f]{6}$/i.test(x[k])).map((k) => [k, x[k]]) : []; return o.length ? [['x', Object.fromEntries(o)]] : []; };
 export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8, sexo: 2 };
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
@@ -155,7 +158,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     let nome = String(p.nome || '').replace(/[<>&"\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 16);
     if (nome.length < 2 || !moderar(nome).ok || /https?:|www\.|\d{7,}/i.test(nome)) nome = 'Aventureiro';
     const c = p.cor && typeof p.cor === 'object' ? p.cor : {};
-    return { nome, classe: CLASSES.has(p.classe) ? p.classe : 'guerreiro', cor: Object.fromEntries(Object.entries(VISUAL).map(([k, n]) => [k, k === 'alt' && c.alt === undefined ? 1 : int(c[k], 0, n - 1)])), nivel: int(p.nivel, 0, 1000), arma: int(p.arma, 0, 4), aw: /^[a-z]{2,12}$/.test(p.aw) ? p.aw : '', au: int(p.au, 0, 15), arco: p.arco === true, esc: p.esc === true, raca: RACAS.has(p.raca) ? p.raca : 'humano' };
+    return { nome, classe: CLASSES.has(p.classe) ? p.classe : 'guerreiro', cor: Object.fromEntries(Object.entries(VISUAL).map(([k, n]) => [k, k === 'alt' && c.alt === undefined ? 1 : int(c[k], 0, n - 1)]).concat(coresLivres(c.x))), nivel: int(p.nivel, 0, 1000), arma: int(p.arma, 0, 4), aw: /^[a-z]{2,12}$/.test(p.aw) ? p.aw : '', au: int(p.au, 0, 15), arco: p.arco === true, esc: p.esc === true, raca: RACAS.has(p.raca) ? p.raca : 'humano' };
   }
 
   const acoes = {

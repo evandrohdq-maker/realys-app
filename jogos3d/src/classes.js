@@ -185,7 +185,7 @@ export const FASES = [
   f('Jardim dos Desejos', ['Lilura, a Doce', 'sucubo', 1.9], 'Tudo o que você sempre quis está aqui. É assim que ela fecha a porta.', { tipo: 'cripta', chao: 0xd8a0b0, luz: 0xff5ab0, nev: 0x5c1c3c, m: ['sucubo', 'diabrete', 'sucubo'] }),
   f('Fornalha das Correntes', ['Carrasco Brazul', 'demonio', 1.6], 'As correntes não prendem nada. São o que sobrou de quem estava preso.', { tipo: 'mina', chao: 0xc89078, luz: 0xff7a2a, nev: 0x5c2010, m: ['demonio', 'caoinferno', 'diabrete'] }),
   f('Fosso dos Negros', ['Umbragor', 'demonegro', 1.35], 'A luz da tocha chega até a metade do salão e desiste.', { tipo: 'caverna', chao: 0x9c7c84, luz: 0xff3a1a, nev: 0x340c14, m: ['demonegro', 'demonio', 'sucubo'] }),
-  f('Trono do Senhor Demônio', ['Azmarot, Senhor dos Demônios', 'arquidemo', 1.25], 'Ele não levanta quando você entra. Ainda.', { tipo: 'cripta', chao: 0xd87c60, luz: 0xff8a1a, nev: 0x741408, m: ['demonegro', 'demonio', 'sucubo', 'caoinferno'] }),
+  f('Trono do Senhor Demônio', ['Azrakar, o Senhor do Abismo', 'arquidemo', 1.5], 'Ele não levanta quando você entra. Ainda.', { tipo: 'cripta', chao: 0xd87c60, luz: 0xff8a1a, nev: 0x741408, m: ['demonegro', 'demonio', 'sucubo', 'caoinferno'] }),
   // Mais masmorras: Ilha dos Trolls
   f('Cozinha dos Gigantes', ['Ulfa do Caldeirão', 'trollrei', 1.05], 'A sopa ferve há três dias. Ela só está esperando o tempero chegar a pé.', { tipo: 'caverna', chao: 0xc4b8a0, luz: 0xffa04a, nev: 0x54402c, m: ['troll', 'troll', 'goblin'] }),
   f('Caverna dos Ecos', ['O Eco', 'trollgelo', 1.45], 'Grite o seu nome. O que responde sabe o seu sobrenome também.', { tipo: 'caverna', chao: 0xb4c4d8, luz: 0xa8c8ff, nev: 0x384c70, m: ['troll', 'alfa', 'harpia'] }),

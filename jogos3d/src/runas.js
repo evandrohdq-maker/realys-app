@@ -47,3 +47,9 @@ export const CURA_AMIGO = { druida: [.14, .003, .13], paladino: [.1, .003, .1] }
 export const regraCura = (l, p) => l.filter(([v]) => p <= v).sort((a, b) => a[0] - b[0]);
 /** ataques que valem com n criaturas em volta: quem pede mais criaturas vem primeiro */
 export const regraAtaque = (l, n) => l.filter(([m]) => n >= m);
+// ───── o Mago escolhe o elemento de cada magia: 0 = fogo, 1 = gelo, 2 = morte (a ordem dos caminhos da roda) ─────
+export const EL3 = ['fogo', 'gelo', 'morte'], NOMEL = { atq: ['Ataque de fogo', 'Ataque de gelo', 'Ataque da morte'], bola: ['Bola de Fogo', 'Bola de Gelo', 'Bola da Morte'], nova: ['Onda de Fogo', 'Onda de Gelo', 'Onda da Morte'], meteoro: ['Meteoro', 'Meteoro de Gelo', 'Meteoro Sombrio'], raios: ['Raios de Fogo', 'Raios de Gelo', 'Raios da Morte'], cataclismo: ['Explosão de Fogo', 'Explosão de Gelo', 'Explosão da Morte'], apocalipse: ['Apocalipse', 'Apocalipse de Gelo', 'Apocalipse Sombrio'] };
+/** fogo sempre; gelo e morte só com pelo menos 1 ponto no caminho */
+export const podeEl = (S, v) => v === 0 || [S.roda, S.roda2, S.rp2].some((l) => l && l[v] > 0);
+/** elemento da magia: o escolhido ou, sem escolha, o de sempre */
+export const elDe = (S, id, caminho) => { const v = S.el9 && S.el9[id]; return (v === 0 || v === 1 || v === 2) && podeEl(S, v) ? v : /^(bola|meteoro|apocalipse)$/.test(id) ? 0 : Math.max(0, caminho); };
