@@ -65,6 +65,7 @@ export function vesteMago(nome, h, e, homem, necra = false) {
   const luz = new T.MeshStandardMaterial({ color: e.brilho, emissive: e.brilho, emissiveIntensity: 1.1, roughness: .15 }), ouro = new T.MeshStandardMaterial({ color: 0xd8a84e, metalness: 1, roughness: .3 });
   // capa: mesmo tecido, com estrelas e barra dourada
   for (const p of h.panos) if (p.opt.peso && p.m.material.map && p.m.material.map.image) { const c = p.m.material.map.image; pinta(c.getContext('2d'), c.width, c.height, corC, { barra: homem ? .09 : .12, lados: .06, estrelas: 26, sem: 19, rude: homem, luto: lu, roda: .8 * c.width / c.height * 1.3 }); const x = c.getContext('2d'); if (homem || necra) { if (necra && !fol) caveira2(x, c.width / 2, c.height * .4, c.width * .2, '#cdbf9d', lu); p.m.material.map.needsUpdate = true; break; } x.fillStyle = OURO; estrela(x, c.width / 2, c.height * .4, c.width * .17, 8); x.fillStyle = tom(corC, .4); x.beginPath(); x.arc(c.width / 2, c.height * .4, c.width * .045, 0, 7); x.fill(); p.m.material.map.needsUpdate = true; break; }
+  if (necra && e.cabeca === 3) return;
   if (necra) { capuz(nome, h, { pano: new T.Color(tom(corH, .5)), borda: fol ? 0x8a6a3a : 0xb9ab88, lenco: 0, barba: true }); fol ? grinalda(h) : coroa(h, lv.detalhe); return; }
   const tp = chapeuDe(e.cabeca); if (tp === 3) return; if (tp === 2) return capuz(nome, h, { pano: new T.Color(tom(corH, .55)), borda: homem ? 0x5a4024 : 0xd8a84e, lenco: 0, barba: true }); chapeu(h, corH, tp, luz, homem ? new T.MeshStandardMaterial({ color: 0x3b2616, roughness: .65 }) : ouro, homem);
 }

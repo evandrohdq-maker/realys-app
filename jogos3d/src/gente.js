@@ -37,6 +37,7 @@ export function vestePessoa(nome, h, e) {
 }
 /** capuz e lenço no rosto, para qualquer raça (Assassino e Ladrão). Só para os heróis novos. */
 export function capuz(nome, h, { pano, borda, lenco, barba }) {
+  h.capuz9 = 1;
   const H = h.osso.C_Head, C = [0, .035, .018], R = [.142, .168, .165], seg = 30, an = 13, P = [], U = [], I = [], bd = [];
   for (let i = 0; i <= seg; i++) { const f = (i / seg * 2 - 1) * 2.45, up = Math.exp(-((f / .5) ** 2)), t0 = 1.02 - .1 * up - .05 * Math.abs(f) / 2.45;
     for (let j = 0; j <= an; j++) { const k = j / an, t = t0 + (Math.PI - t0) * k, cai = Math.max(0, Math.abs(f) - 1.45), a = 1 + .05 * Math.sin(f * 7 + k * 3) * (1 - up) * .6; let x = Math.sin(t) * Math.sin(f) * R[0] * a * (1 + cai * .16), y = Math.sin(t) * Math.cos(f) * R[1] * a + up * .022 * Math.sin(k * 3.14 + .5), z = -Math.cos(t) * R[2]; if (cai) { y -= cai * .05; z += cai * .01; } P.push(C[0] + x, C[1] + y, C[2] + z); U.push(i / seg * 4, k * 3); if (!j) bd.push(new T.Vector3(C[0] + x, C[1] + y, C[2] + z)); if (i < seg && j < an) { const q = i * (an + 1) + j; I.push(q, q + 1, q + an + 1, q + 1, q + an + 2, q + an + 1); } } }
