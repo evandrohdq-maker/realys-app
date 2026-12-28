@@ -93,7 +93,7 @@
 - Brado do Guerreiro: quadrado de 3 SQM para cada lado (`BRADO`, `puxa`). Na masmorra em equipe quem aplica é o anfitrião (mensagem `px`).
 - Subir de nível enche vida e mana (`ganhaXp`), menos em quem está caído.
 - Roupa de mago: `src/mago.js`; o chapéu fica em `cor.cabeca` (0 a 3).
-- Abertura: `#capa` em `base-lendas.html`, arte em `public/lendas-capa.webp`. Esc: fecha a janela, senão sai da tela cheia, senão abre a Pausa.
+- Abertura: `#capa` em `base-lendas.html`, arte em `public/lendas-capa.webp`. Esc: fecha a janela, senão sai da tela cheia, senão abre a Pausa. Em volta da arte: moldura (`.cm`, `lendas-moldura.webp`, 9 pedaços), fundo `lendas-fundo.webp` e enfeite `lendas-florao.webp` na sobra.
 - Ilha dos Demônios: barco do nível 350 (`min` em `mundo3.js`), criaturas a partir do 380 (`NV_ILHAS` em `classes.js`).
 - Volume da voz: `poeVol`, `volVoz` (todos) e `volDe` (cada aliado, pelo nome) em `src/voz.js`; barras em `barraVol` (`lendas.js`), na sala de voz e em Gente. Quem mexer em `voz.js` precisa gerar de novo `public/voz.html`.
 - Mago homem: `rude`, `ELEM` e `roda5` em `src/mago.js` (túnica reta, ombreiras, gola de pele, desenhos dos cinco elementos); a mulher continua com o traje de estrelas. Ladrão: touca `ninja`, no mesmo arquivo.
