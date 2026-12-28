@@ -47,7 +47,12 @@ function guardarRecorde(k, n) {
   if (!JOGOS.some((j) => j.k === k) || !(n > (recordes[k] || 0))) return;
   recordes = { ...recordes, [k]: n };
   AsyncStorage.setItem(CHAVE, JSON.stringify(recordes)).catch(() => {});
+  mandaRecorde(k);
   ouvintes.forEach((f) => f());
+}
+// Recorde do Blocos: vai para o ranking como fase única (moedas = pontos). O servidor fica com o melhor.
+function mandaRecorde(k) {
+  if (k === 'blocos' && recordes.blocos > 0) apiOuFila('POST', '/jogos/fase', { jogo: k, fase: 1, letras: 6, moedas: Math.min(5e6, Math.floor(recordes.blocos)) }).catch(() => {});
 }
 // Fases dos jogos em 3D: guarda no aparelho e manda para o ranking (sem internet, vai depois).
 const fasesDe = (k) => (recordes.fases && recordes.fases[k]) || {};
@@ -81,9 +86,31 @@ function useRecordes() {
   return recordes;
 }
 
-// Ranking: geral (fases completas) ou de uma fase (quem completou a palavra e quantas moedas).
-function Ranking({ jogo, onClose }) {
+// Janela do ranking (com título e fechar) ou só a tabela, dentro da aba Rankings da página Games.
+function MolduraRank({ dentro, jogo, sub, onClose, children }) {
   const insets = useSafeAreaInsets();
+  if (dentro) return <View style={{ marginTop: 4 }}>{sub ? <Text style={[styles.txt, { marginBottom: 8 }]}>{sub}</Text> : null}{children}</View>;
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.rk, { paddingTop: insets.top + 10, paddingBottom: insets.bottom }]}>
+      <View style={styles.rkMeio}>
+        <View style={styles.rkTopo}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rkTit}>Ranking</Text>
+            <Text style={styles.txt}>{jogo.nome}{sub ? ` · ${sub}` : ''}</Text>
+          </View>
+          <TouchableOpacity onPress={onClose} style={styles.rkX} accessibilityLabel="Fechar o ranking">
+            <Ionicons name="close" size={22} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+        {children}
+      </View>
+    </View>
+  );
+}
+const Rola = ({ dentro, children }) => (dentro ? <View>{children}</View> : <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>{children}</ScrollView>);
+
+// Ranking: geral (fases completas) ou de uma fase (quem completou a palavra e quantas moedas).
+function Ranking({ jogo, onClose, dentro }) {
   const [fase, setFase] = useState(0); // 0 = geral
   const [d, setD] = useState(null);
   const [erro, setErro] = useState('');
@@ -95,6 +122,8 @@ function Ranking({ jogo, onClose }) {
       .catch((e) => vivo && setErro(e && e.status === 401 ? 'Entre na sua conta para ver o ranking.' : 'Não deu para abrir o ranking agora. Tente de novo daqui a pouco.'));
     return () => (vivo = false);
   }, [fase]);
+  const semFases = jogo.k === 'blocos' || jogo.k === 'ascensao';
+  const info = (x) => (jogo.k === 'blocos' ? 'Melhor jogada' : `Torre: ${x.torre ? `andar ${x.torre}` : 'ainda não subiu'}`);
   const linha = (x, k) => (
     <View key={k} style={[styles.rkLinha, x.eu && styles.rkEu]}>
       <Text style={[styles.rkPos, x.pos < 4 && { color: colors.primaryDark }]}>{x.pos}º</Text>
@@ -102,40 +131,29 @@ function Ranking({ jogo, onClose }) {
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={styles.rkNome}>{x.eu ? 'Você' : x.nome}</Text>
         <Text numberOfLines={1} style={[styles.rkInfo, d.fase && x.completa && { color: '#0B7A4B', fontWeight: '700' }]}>
-          {jogo.defesa ? (d.fase ? 'Fortaleza defendida' : `${x.completas} ${x.completas === 1 ? 'fase defendida' : 'fases defendidas'}`) : d.fase ? (jogo.masmorra ? 'Masmorra vencida' : x.completa ? 'REALYZ completo' : `Incompleta · ${x.letras} de 6 letras`) : jogo.masmorra ? `${x.completas} ${x.completas === 1 ? 'masmorra vencida' : 'masmorras vencidas'}` : `${x.completas} de ${x.fases} ${x.fases === 1 ? 'fase completa' : 'fases completas'}`}
+          {semFases ? info(x) : jogo.defesa ? (d.fase ? 'Fortaleza defendida' : `${x.completas} ${x.completas === 1 ? 'fase defendida' : 'fases defendidas'}`) : d.fase ? (jogo.masmorra ? 'Masmorra vencida' : x.completa ? 'REALYZ completo' : `Incompleta · ${x.letras} de 6 letras`) : jogo.masmorra ? `${x.completas} ${x.completas === 1 ? 'masmorra vencida' : 'masmorras vencidas'}` : `${x.completas} de ${x.fases} ${x.fases === 1 ? 'fase completa' : 'fases completas'}`}
         </Text>
       </View>
-      <Text style={styles.rkMoedas}>{x.moedas} <Text style={styles.rkInfo}>{jogo.masmorra ? 'de ouro' : jogo.defesa ? (x.moedas === 1 ? 'ponto' : 'pontos') : x.moedas === 1 ? 'moeda' : 'moedas'}</Text></Text>
+      <Text style={styles.rkMoedas}>{jogo.k === 'ascensao' ? x.nivel : Number(x.moedas).toLocaleString('pt-BR')} <Text style={styles.rkInfo}>{jogo.k === 'ascensao' ? 'nível' : jogo.k === 'blocos' ? 'pontos' : jogo.masmorra ? 'de ouro' : jogo.defesa ? (x.moedas === 1 ? 'ponto' : 'pontos') : x.moedas === 1 ? 'moeda' : 'moedas'}</Text></Text>
     </View>
   );
   const fora = d && d.eu && !d.itens.some((x) => x.eu);
   return (
-    <View style={[StyleSheet.absoluteFill, styles.rk, { paddingTop: insets.top + 10, paddingBottom: insets.bottom }]}>
-      <View style={styles.rkMeio}>
-        <View style={styles.rkTopo}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.rkTit}>Ranking</Text>
-            <Text style={styles.txt}>{jogo.nome}</Text>
-          </View>
-          <TouchableOpacity onPress={onClose} style={styles.rkX} accessibilityLabel="Fechar o ranking">
-            <Ionicons name="close" size={22} color={colors.text} />
-          </TouchableOpacity>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 10 }}>
+    <MolduraRank dentro={dentro} jogo={jogo} onClose={onClose}>
+        {semFases ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 10 }}>
           {Array.from({ length: Math.min(200, (d && d.ultimaFase) || 1) + 1 }, (_, i) => (
             <TouchableOpacity key={i} onPress={() => setFase(i)} style={[styles.rkAba, fase === i && styles.rkAbaOn]} accessibilityLabel={i ? `${jogo.masmorra ? 'Masmorra' : 'Fase'} ${i}` : 'Geral'}>
               <Text style={[styles.rkAbaTxt, fase === i && { color: '#FFFFFF' }]}>{i ? `${jogo.masmorra ? 'Masmorra' : 'Fase'} ${i}` : 'Geral'}</Text>
             </TouchableOpacity>
           ))}
-        </ScrollView>
+        </ScrollView>}
         {erro ? <Text style={styles.rkAviso}>{erro}</Text> : !d || d.fase !== fase ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : (
-          <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-            {d.itens.length ? d.itens.map(linha) : <Text style={styles.rkAviso}>Ninguém passou por aqui ainda. Seja o primeiro!</Text>}
+          <Rola dentro={dentro}>
+            {d.itens.length ? d.itens.map(linha) : <Text style={styles.rkAviso}>Ninguém entrou neste ranking ainda. Jogue e seja o primeiro!</Text>}
             {fora ? linha(d.eu, 'eu') : null}
-          </ScrollView>
+          </Rola>
         )}
-      </View>
-    </View>
+    </MolduraRank>
   );
 }
 
@@ -145,8 +163,7 @@ const RankingDe = (p) => (p.jogo.k === 'lendas' ? <RankingLendas {...p} /> : <Ra
 const RK_POR = [['nivel', 'Nível'], ['masmorras', 'Masmorras'], ['skills', 'Habilidades']];
 const RK_SK = { '': 'Melhor', espada: 'Espada', machado: 'Machado', clava: 'Clava', escudo: 'Escudo', dist: 'Distância', magia: 'Magia' };
 const RK_CL = { guerreiro: 'Guerreiro', elfo: 'Arqueiro', mago: 'Mago', necro: 'Necromante', druida: 'Druida', paladino: 'Paladino', ladrao: 'Ladrão', assassino: 'Assassino' };
-function RankingLendas({ jogo, onClose }) {
-  const insets = useSafeAreaInsets();
+function RankingLendas({ jogo, onClose, dentro }) {
   const [por, setPor] = useState('nivel');
   const [sk, setSk] = useState('');
   const [d, setD] = useState(null);
@@ -188,21 +205,11 @@ function RankingLendas({ jogo, onClose }) {
     </View>
   );
   return (
-    <View style={[StyleSheet.absoluteFill, styles.rk, { paddingTop: insets.top + 10, paddingBottom: insets.bottom }]}>
-      <View style={styles.rkMeio}>
-        <View style={styles.rkTopo}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.rkTit}>Ranking</Text>
-            <Text style={styles.txt}>{jogo.nome}{d ? ` · ${d.jogadores} ${d.jogadores === 1 ? 'jogador registrado' : 'jogadores registrados'}` : ''}</Text>
-          </View>
-          <TouchableOpacity onPress={onClose} style={styles.rkX} accessibilityLabel="Fechar o ranking">
-            <Ionicons name="close" size={22} color={colors.text} />
-          </TouchableOpacity>
-        </View>
+    <MolduraRank dentro={dentro} jogo={jogo} onClose={onClose} sub={d ? `${d.jogadores} ${d.jogadores === 1 ? 'jogador registrado' : 'jogadores registrados'}` : ''}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 8 }}>{RK_POR.map(([k, n]) => aba(k, n, por === k, () => setPor(k)))}</ScrollView>
         {por === 'skills' ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 8 }}>{Object.keys(RK_SK).map((k) => aba(k || 'melhor', RK_SK[k], sk === k, () => setSk(k)))}</ScrollView> : null}
         {erro ? <Text style={styles.rkAviso}>{erro}</Text> : !d ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : (
-          <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+          <Rola dentro={dentro}>
             <View style={styles.rlCab}>
               <Text style={[styles.rlCabTxt, { flex: 1, textAlign: 'left', paddingLeft: 48 }]}>Herói</Text>
               {['Nível', 'Masmorras', 'Habilidade'].map((n) => <Text key={n} style={[styles.rlCabTxt, styles.rlCol]}>{n}</Text>)}
@@ -210,10 +217,9 @@ function RankingLendas({ jogo, onClose }) {
             {d.eu && !d.itens.some((x) => x.eu) ? linha(d.eu, 'eu') : null}
             {d.itens.length ? d.itens.map((x) => linha(x, x.pos)) : <Text style={styles.rkAviso}>Ninguém criou herói ainda. Seja o primeiro!</Text>}
             {d.mais ? <TouchableOpacity onPress={() => busca(d.itens.length)} style={[styles.rkAba, { alignSelf: 'center', marginTop: 8 }]}><Text style={styles.rkAbaTxt}>Ver mais</Text></TouchableOpacity> : null}
-          </ScrollView>
+          </Rola>
         )}
-      </View>
-    </View>
+    </MolduraRank>
   );
 }
 
@@ -463,7 +469,7 @@ export function JanelaJogo({ jogo, onClose: fechar }) {
 function JanelaRanking({ jogo, onClose }) {
   return (
     <Modal visible={!!jogo} animationType="slide" onRequestClose={onClose}>
-      {jogo ? <Ranking jogo={jogo} onClose={onClose} /> : null}
+      {jogo ? <RankingDe jogo={jogo} onClose={onClose} /> : null}
     </Modal>
   );
 }
@@ -482,9 +488,40 @@ export function JogosTab() {
   const [aberto, setAberto] = useState(null);
   const [rank, setRank] = useState(null);
   useRecordes();
+  const [aba, setAba] = useState('jogos');
+  const [rk, setRk] = useState(JOGOS.find((j) => j.k === 'lendas'));
+  useEffect(() => mandaRecorde('blocos'), []); // recorde feito antes de existir o ranking
   const dia = jogoDoDia();
+  const abas = (
+    <View style={styles.abas}>
+      {[['jogos', 'Jogos', 'game-controller'], ['rankings', 'Rankings', 'trophy']].map(([k, n, ic]) => (
+        <TouchableOpacity key={k} onPress={() => setAba(k)} style={[styles.aba, aba === k && styles.rkAbaOn]} accessibilityRole="tab" accessibilityState={{ selected: aba === k }} accessibilityLabel={n}>
+          <Ionicons name={ic} size={17} color={aba === k ? '#FFFFFF' : colors.primaryDark} />
+          <Text style={[styles.rkAbaTxt, { marginLeft: 6 }, aba === k && { color: '#FFFFFF' }]}>{n}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+  if (aba === 'rankings') {
+    return (
+      <View>
+        {abas}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }}>
+          {JOGOS.map((j) => (
+            <TouchableOpacity key={j.k} onPress={() => setRk(j)} style={[styles.rkJogo, rk.k === j.k && styles.rkJogoOn]} accessibilityLabel={`Ranking de ${j.nome}`}>
+              <Image source={j.img} style={styles.rkJogoImg} resizeMode="cover" />
+              <Text numberOfLines={1} style={[styles.rkJogoTxt, rk.k === j.k && { color: '#FFFFFF' }]}>{j.nome.replace('Realyz ', '')}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        <Text style={styles.nome}>{rk.nome}</Text>
+        <RankingDe key={rk.k} jogo={rk} dentro />
+      </View>
+    );
+  }
   return (
     <View>
+      {abas}
       <View style={styles.lista}>
         {[dia, ...JOGOS.filter((j) => j.k !== dia.k)].map((j) => (
           <TouchableOpacity key={j.k} style={styles.card} activeOpacity={0.9} onPress={() => { telaCheia(true); setAberto(j); }} accessibilityLabel={`Abrir ${j.nome}`}>
@@ -496,12 +533,12 @@ export function JogosTab() {
               <Text style={styles.txt}>{j.txt}</Text>
               <View style={styles.pe}>
                 <Text style={styles.rec}>{progresso(j) || 'Você ainda não jogou'}</Text>
-                {em3d(j) && !j.online ? (
+                {(
                   <TouchableOpacity style={styles.btnRk} onPress={() => setRank(j)} activeOpacity={0.85} accessibilityLabel={`Ranking de ${j.nome}`}>
                     <Ionicons name="trophy" size={15} color={colors.primaryDark} />
                     <Text numberOfLines={1} style={styles.btnRkTxt}>Ranking</Text>
                   </TouchableOpacity>
-                ) : null}
+                )}
                 <Jogar nome={j.nome} onPress={() => { telaCheia(true); setAberto(j); }} />
               </View>
             </View>
@@ -559,6 +596,12 @@ const styles = StyleSheet.create({
   btnTxt: { fontSize: 14, fontWeight: '800', color: colors.onPrimary, marginLeft: 5 },
   btnRk: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF1C9', borderRadius: 14, paddingHorizontal: 11, paddingVertical: 10, marginRight: 7 },
   btnRkTxt: { fontSize: 13, fontWeight: '700', color: colors.primaryDark, marginLeft: 5 },
+  abas: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 4, marginBottom: 12 },
+  aba: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 13 },
+  rkJogo: { width: 104, marginRight: 8, borderRadius: 14, backgroundColor: '#FFFFFF', overflow: 'hidden', borderWidth: 2, borderColor: '#FFFFFF' },
+  rkJogoOn: { backgroundColor: '#0B6B4A', borderColor: '#0B6B4A' },
+  rkJogoImg: { width: 100, height: 52, borderRadius: 11 },
+  rkJogoTxt: { textAlign: 'center', fontSize: 13, fontWeight: '700', color: colors.text, paddingVertical: 6 },
   rk: { backgroundColor: '#F4F8FB', paddingHorizontal: 14 },
   rlLinha: { paddingHorizontal: 9 },
   rlPos: { width: 38, fontSize: 14, fontWeight: '800', color: colors.muted },

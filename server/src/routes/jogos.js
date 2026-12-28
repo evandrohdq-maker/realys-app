@@ -10,10 +10,11 @@ import { makeLendasPremium } from '../lendasPremium.js';
 import { makeRanking } from '../lendasRanking.js';
 import { chaveL, herois, juntaLendas, marcaL } from '../lendasJunta.js';
 
-const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte']);
+const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte', 'blocos']); // blocos: fase 1, moedas = pontos do recorde
 const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino']);
 const LETRAS = 6;
 const MOEDAS_MAX = 3000;
+const PONTOS_MAX = 5e6;
 const FASE_MAX = 500;
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 
@@ -30,7 +31,7 @@ export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
 
   r.post('/jogos/fase', ({ body, user }) => {
     const { jogo, fase, letras, moedas } = body || {};
-    if (!JOGOS.has(jogo) || !inteiro(fase, 1, FASE_MAX) || !inteiro(letras, 0, LETRAS) || !inteiro(moedas, 0, MOEDAS_MAX)) fail(400, 'Resultado de jogo inválido.');
+    if (!JOGOS.has(jogo) || !inteiro(fase, 1, FASE_MAX) || !inteiro(letras, 0, LETRAS) || !inteiro(moedas, 0, jogo === 'blocos' ? PONTOS_MAX : MOEDAS_MAX)) fail(400, 'Resultado de jogo inválido.');
     db.prepare(
       `INSERT INTO jogos_fases (user_id, jogo, fase, completa, letras, moedas, updated_at) VALUES (?,?,?,?,?,?,?)
        ON CONFLICT (user_id, jogo, fase) DO UPDATE SET completa = excluded.completa, letras = excluded.letras, moedas = excluded.moedas, updated_at = excluded.updated_at
@@ -91,6 +92,13 @@ export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
 
   r.get('/jogos/ranking', ({ user, query }) => {
     const jogo = String((query && query.jogo) || '');
+    // Realyz Ascensão: nível e andar da torre são contados aqui no servidor (src/rpg).
+    if (jogo === 'ascensao') {
+      const l = db.prepare("SELECT u.id, u.photo, u.privacy, p.nome, p.nivel, p.torre FROM rpg_personagens p JOIN users u ON u.id = p.user_id WHERE u.status = 'ativo' AND (u.teste = 0 OR u.id = ?) ORDER BY p.nivel DESC, p.xp DESC, p.torre DESC").all(user.id);
+      const linha = (x, i) => ({ pos: i + 1, eu: x.id === user.id, nome: x.nome, foto: x.id !== user.id && x.privacy === 'ninguem' ? null : x.photo || null, nivel: x.nivel, torre: x.torre });
+      const minha = l.findIndex((x) => x.id === user.id);
+      return { itens: l.slice(0, 100).map(linha), eu: minha < 0 ? null : linha(l[minha], minha), jogadores: l.length, ultimaFase: 0 };
+    }
     if (!JOGOS.has(jogo)) fail(400, 'Escolha o jogo.');
     const fase = query && query.fase ? Number(query.fase) : null;
     if (fase != null && !inteiro(fase, 1, FASE_MAX)) fail(400, 'Fase inválida.');

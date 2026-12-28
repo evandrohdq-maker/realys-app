@@ -136,3 +136,18 @@ test('tabela de todos os jogadores do Lendas', async () => {
   assert.equal((await t('por=nada&de=xx')).por, 'nivel');
   assert.equal(JSON.stringify(k).includes(S.ana.id), false, 'não mostra o número da conta');
 });
+
+test('Blocos e Ascensão também têm ranking', async () => {
+  const pts = (who, moedas) => ok('mandar o recorde', 'POST', '/jogos/fase', { who, body: { jogo: 'blocos', fase: 1, letras: 6, moedas } });
+  await pts('ana', 8200);
+  await pts('ana', 500);
+  await pts('bia', 15300);
+  let k = await ok('ranking do Blocos', 'GET', '/jogos/ranking?jogo=blocos', { who: 'ana' });
+  assert.deepEqual(k.itens.map((x) => [x.nome, x.moedas]), [['Bia Teste', 15300], ['Ana Teste', 8200]]);
+  assert.equal((await api('POST', '/jogos/fase', { who: 'ana', body: { jogo: 'guardiao', fase: 1, letras: 6, moedas: 9000 } })).status, 400);
+  const poe = (id, nome, nivel, torre) => app.db.prepare('INSERT INTO rpg_personagens (user_id, nome, classe, nivel, torre, criado, visto) VALUES (?,?,?,?,?,1,1)').run(id, nome, 'guerreiro', nivel, torre);
+  poe(S.ana.id, 'Aninha', 12, 3);
+  poe(S.bia.id, 'Biazinha', 9, 8);
+  k = await ok('ranking do Ascensão', 'GET', '/jogos/ranking?jogo=ascensao', { who: 'bia' });
+  assert.deepEqual(k.itens.map((x) => [x.pos, x.nome, x.nivel, x.torre, x.eu]), [[1, 'Aninha', 12, 3, false], [2, 'Biazinha', 9, 8, true]]);
+});
