@@ -785,3 +785,6 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - [ ] Casas e guild houses em todas as cidades, menos na inicial (lá não se vende casa).
 - [ ] Encantamentos com proteção por elemento e golpe dos chefes com elemento.
 - [ ] Depois: deserto com a cidade do deserto.
+- [ ] Cavernas de boca aberta no campo (entra andando, com criaturas dentro, sem chefe), além das que abrem com a pá.
+- [ ] Deserto: povo nômade (humanos) dominando a região, medusa, hidra e outras criaturas.
+- [ ] Guerra de guildas: na guerra, qualquer nível pode entrar na equipe (sem dividir XP fora da faixa).
