@@ -12,6 +12,7 @@ const C = { // esc = altura final; tons = [cor base, cor 2]; luz = olhos e borda
   jade: { nosso: 1, alt: 6.2, luz: 0x5dffc4, cores: { dorso: 0x07352c, lado: 0x149a72, ventre: 0xffe39a, pele: ['#07463a', '#18a57c', '#04251f'], brasa: 0x0c7a58, borda: 0x3dffb0 } },
   goblin: { hum: 1, esc: .8, pele: 0x8fb04a, roupa: 0x6b3f22, metal: 0x8a7a5a, luz: 0xffe04a, arma: 'Claymore', armaAlt: .8, presas: 1, sujo: 2 }, orcg: { hum: 1, esc: 1.26, pele: 0x4a6e36, roupa: 0x33222a, metal: 0x8f97a8, luz: 0xff5a3a, arma: 'Hammer_Double', presas: 1, elmoO: 1, sujo: 1 },
   harpia: { hum: 1, esc: 1, pele: 0xd9a98a, roupa: 0x6a4a86, metal: 0xc79a4a, luz: 0xff9ad0, presas: 1, humana: 1, penas2: 1 }, ciclope: { hum: 1, esc: 2, pele: 0x7a8fb5, roupa: 0x4a3324, metal: 0x9a6a3a, luz: 0xffb02a, arma: 'Hammer_Double', armaAlt: 1.5, umolho: 1, feito: 1 },
+  nomade: { hum: 1, esc: 1.04, pele: 0xa06a44, roupa: 0xd8b47c, metal: 0xc8a040, luz: 0xffc060, arma: 'Claymore', humana: 1, manto: 1 },
   medusa: { hum: 1, esc: 1.55, pele: 0x7fbf8f, roupa: 0x2f5a4a, metal: 0xd8b04c, luz: 0xc8ff5a, presas: 1, humana: 1, cobras: 1, saia: 1 },
   dragao: { nosso: 1, alt: 6.2, luz: 0xff6a2a },
   orc: { hum: 1, esc: 1.12, pele: 0x5f8a3c, roupa: 0x3b2a1c, metal: 0x6f6a62, luz: 0xffa03a, arma: 'Axe_Double', presas: 1, sujo: 1 }, xama: { hum: 1, esc: 1.28, pele: 0x47773e, roupa: 0x4a1f2c, metal: 0xb7862c, luz: 0xff5ad0, arma: 'cajado', presas: 1, penas: 1, sujo: 1 },

@@ -107,7 +107,17 @@ A pegada|Grumdar foi homem, um dos primeiros que vieram desbravar o sul. O frio 
 O empurrão|Ymsgard empurra a parede da fenda há séculos. Quem chega perto escuta batidas do outro lado, respondendo.
 A caminhada|Presa Velha desistiu de morrer quando sentiu cheiro de folha verde subindo do gelo. Aqui não cresce nada há mil anos. Ele fica de guarda em cima do lugar.
 O que bate devagar|Isvard esfriou a terra inteira para esconder alguma coisa que estava viva lá embaixo. Ele não é a prisão. É a tampa.
-A luz do sul|Borealis dança no céu para distrair quem olha. Enquanto todo mundo olha para cima, ninguém pergunta o que tem embaixo.`.split('\n').map((l) => l.split('|'));
+A luz do sul|Borealis dança no céu para distrair quem olha. Enquanto todo mundo olha para cima, ninguém pergunta o que tem embaixo.
+A última linha|Khenti escreve tudo o que acontece no mundo. Quando ele viu a Torre quebrar, escreveu o motivo. É a única página que alguém arrancou.
+O chão que anda|Os escaravelhos empurram o sol de volta para o céu toda noite. Desde que o sol parou, Casco de Ouro empurra outra coisa.
+A sede|Rashid jurou guardar o poço para a filha, que foi buscar ajuda. Ela voltou velha, e ele não reconheceu.
+Todas olham para lá|Esteno transforma em pedra quem entra, para que não siga em frente. As estátuas olham para a pirâmide do fim, como um aviso.
+O vendedor|As miragens de Hassar são janelas para Mirale. Ele vende aos vivos a vista do rio de lá, e aos de lá a vista do nosso sol.
+De costas para a porta|Os mil guardas de Amenrá não protegiam o rei. Protegiam o mundo dele. A primeira das três chaves está na mão que nunca abriu.
+Cinco bocas|Cada cabeça de Lernaia guarda uma parte do mesmo segredo e não confia nas outras quatro.
+O pedaço de sol|Os antigos esconderam luz para quando ela faltasse. Terracota não entendeu que a hora chegou.
+A terceira pergunta|A primeira é quem você é. A segunda é quem está do outro lado com o seu rosto. A terceira ela só faz para quem erra a segunda.
+A que aponta para baixo|Neferkal fechou o caminho das brasas com o próprio corpo. Vencer a guardiã é abrir a estrada dos demônios. Não existe outra.`.split('\n').map((l) => l.split('|'));
 // páginas rasgadas da Torre dos Magos: só o começo do segredo da guerra final (pedido do Evandro, 28/12/2026). Faz sentido mais tarde, no mundo reverso e na guerra do céu
 export const PAGINAS = ['Medi a luz do último andar. Ela não sai da torre. Ela chega.', 'Os paladinos rezam de madrugada, quando acham que ninguém ouve. Contei as vozes: eram doze. A resposta veio com treze.', 'Abri um elfo adormecido em sonho. Dentro dele havia outro sonho, e esse tinha asas.', 'São três andares, e não dois. Um embaixo, um aqui. O terceiro não está no meu mapa porque fica em cima dele.', 'Quando a última porta de baixo se abrir, a de cima abre junto. Não contem ao Conselho.'], ULTIMAS = 'Você acha que a guerra é entre dois mundos... Olhe para cima, criança. Eles também já escolheram um lado.';
 export const HISTORIAS = H; export const premioH = (nv) => 80 + nv * 20;

@@ -784,14 +784,14 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - [x] Ferramenta 3 em 1 no lugar da corda (corda, pá e vara). Buracos cobertos de terra ou pedra no campo, abertos com a ferramenta, com cavernas SEM chefe. Rios de pesca para quem está sem comida.
 - [ ] Casas e guild houses em todas as cidades, menos na inicial (lá não se vende casa).
 - [ ] Encantamentos com proteção por elemento e golpe dos chefes com elemento.
-- [ ] Depois: deserto com a cidade do deserto.
+- [x] Depois: deserto com a cidade do deserto.
 - [x] Cavernas de boca aberta no campo (entra andando, com criaturas dentro, sem chefe), além das que abrem com a pá.
-- [ ] Deserto: povo nômade (humanos) dominando a região, medusa, hidra e outras criaturas.
+- [x] Deserto: povo nômade (humanos) dominando a região, medusa, hidra e outras criaturas.
 - [ ] Guerra de guildas: na guerra, qualquer nível pode entrar na equipe (sem dividir XP fora da faixa).
 
 ### Deserto, demônios e mundo reverso (ideias do Evandro, 28/12/2026)
 - [ ] Deserto com 3 cidades de estilo árabe, cada uma com 10 masmorras (algumas dentro de cavernas subterrâneas do deserto). Povo nômade, medusa, hidra, múmias, escaravelhos e escaravelhos anciões (bem maiores). Cânions e montanhas. Oásis e miragens: pontos com água e árvores.
-- [ ] Pirâmides para invadir, com múmias e ouro. Areia movediça: pisou, cai num subterrâneo que é área de caça (múmias e outras criaturas, com ouro e itens). Sai achando a saída, que não pode ser difícil, ou usando o **pergaminho de teleporte** (item novo).
+- [x] Pirâmides para invadir, com múmias e ouro. Areia movediça: pisou, cai num subterrâneo que é área de caça (múmias e outras criaturas, com ouro e itens). Sai achando a saída, que não pode ser difícil, ou usando o **pergaminho de teleporte** (item novo).
 - [ ] Uma das cidades do deserto é de piramidezinhas: cada pirâmide pequena é uma casa à venda para os jogadores. Tem moradores e vendedores (NPCs) também.
 - [ ] NPCs de cada cidade vestidos conforme o tema dela (deserto, elfos, amazonas, valquírias, humanos…). Vale para todas as cidades.
 - [ ] Viagem entre as cidades do deserto por porto aéreo: tapete voador ou navio voador, bem bonito, com jeito de bárbaro e árabe, sobrevoando montanhas e cânions.
@@ -827,17 +827,23 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - [ ] Conferir no jogo de verdade, com duas contas, uma compra e uma venda no mercado.
 
 ### Gelo ao sul, deserto ao norte (ideia do Evandro, 28/12/2026, 14h03)
-- [ ] Terras do Gelo: região nova, no extremo sul de todo o mapa.
-- [ ] O deserto fica no extremo norte de todo o mapa.
-- [ ] No gelo só vivem criaturas que resistem ao frio: aranhas de gelo, dragões de gelo, pé-grande, ursos, lobos do gelo (e as minhas sugestões: mamutes, trolls do gelo, elementais de gelo).
-- [ ] Vila pequena dos esquimós: humanos que migraram para o sul para desbravar. Uma muralha separa a vila das criaturas do gelo.
-- [ ] Depois da muralha é tudo aberto, sem construções: rios congelados e cavernas dentro das montanhas de gelo. No fim do gelo há um mar, com um porto só, e de lá o barco volta para as cidades dos humanos.
+- [x] Terras do Gelo: região nova, no extremo sul de todo o mapa.
+- [x] O deserto fica no extremo norte de todo o mapa.
+- [x] No gelo só vivem criaturas que resistem ao frio: aranhas de gelo, dragões de gelo, pé-grande, ursos, lobos do gelo (e as minhas sugestões: mamutes, trolls do gelo, elementais de gelo).
+- [x] Vila pequena dos esquimós: humanos que migraram para o sul para desbravar. Uma muralha separa a vila das criaturas do gelo.
+- [x] Depois da muralha é tudo aberto, sem construções: rios congelados e cavernas dentro das montanhas de gelo. No fim do gelo há um mar, com um porto só, e de lá o barco volta para as cidades dos humanos.
 - [ ] Ursos e lobos também nas florestas das outras terras.
-- [ ] Trenós puxados por lobos levam o herói de um ponto a outro do gelo.
-- [ ] O herói aluga os lobos no porto, vai de trenó até as áreas de caça e desce onde quiser.
+- [x] Trenós puxados por lobos levam o herói de um ponto a outro do gelo.
+- [x] O herói aluga os lobos no porto, vai de trenó até as áreas de caça e desce onde quiser.
 - [ ] Mistério debaixo do gelo: por uma caverna se chega a uma cidade subterrânea desconhecida dos humanos, com uma floresta dentro do gelo. Lá vivem especialistas de todas as raças, que tentam descobrir o que existe no gelo. Também masmorras de mistério.
 
 ### História e livro (Evandro, 28/12/2026, 14h09) — guardar, NÃO fazer o livro ainda
 - [ ] Mais tarde: livro ilustrado para vender. Uma equipe de guerreiros, cavaleiros, druidas e magos atravessa toda a história e conta a própria, até conquistar tudo. A história do jogo é a introdução e a base.
 - Base do gelo: humanos migraram para o sul, ergueram a vila e a muralha. Debaixo do gelo há uma cidade desconhecida, com uma floresta viva, onde especialistas de todas as raças estudam o que o gelo esconde. Isvard, o coração congelado, é a tampa desse lugar.
-- Parado no meio (branch `gelo`): criaturas, 8 masmorras, histórias, gente da vila e trenó já escritos. Falta montar o mapa (vila, muralha, rios, montanhas, porto, trenós) e testar.
+- Pronto em 28/12/2026: mapa das Terras do Gelo e do Grande Deserto, trenó, barca do rio, navio voador, pontes, pirâmides com portal, areia movediça, pergaminho de teleporte. Falta: cidade debaixo do gelo; as outras 2 cidades do deserto e a cidade das piramidezinhas à venda.
+
+### Viagens e mapa ligado (Evandro, 28/12/2026, 14h10 a 14h14)
+- [x] Ninguém é teletransportado: no barco, no trenó e no navio voador o herói vai em cima, acompanhado, até o destino. Também dá para ir a pé, por distâncias grandes.
+- [ ] Rios entre as cidades para os barcos navegarem, com pontes onde o rio corta o caminho das caçadas.
+- [x] A parte dos demônios só abre depois do deserto.
+- [x] Pirâmide no fim do gelo e outra no fim do deserto, com um portal que liga as duas (o único teletransporte).
