@@ -100,3 +100,4 @@
 - Mago, elementos: `S.el9[magia]` = 0 fogo, 1 gelo, 2 morte; ler sempre por `elDe` (`lendas.js`). `podeEl` (pede 1 ponto no caminho) e nomes `NOMEL` em `runas.js`; cor por `tinge`, efeito por `efEl`. Botão `#btr` (tecla de trocar arma) gira todas de uma vez.
 - Azrakar (chefe dos demônios, arte do Evandro): `src/azmarot.js`; corpo gerado por `azmarot.py` em `mod/azmarot.bin` (os pontos das rachaduras são os mesmos nos dois arquivos). Responde pelo nome antigo `arquidemo` em `monstros.js`, então o Juiz Sem Olhos também usa.
 - Cores livres: `S.cor.x = { parte: '#rrggbb' }`; partes em `PARTES` (`lendas.js`), aplicadas em `vestePessoa` (`gente.js`), `mago.js` e na capa. O servidor só repassa essas partes e só cor em #rrggbb (`coresLivres` em `lendasVivo.js`). Tela: aba Cores em Mudar o visual.
+- Família de demônios: `demonios.py` gera `mod/demo_*.bin`; alturas, cores da pedra e da lava em `FAMILIA` (`src/azmarot.js`). As juntas de lá precisam ser iguais às do `.py`.

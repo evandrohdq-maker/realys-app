@@ -57,7 +57,7 @@ export const ILHAS = [{ nome: 'Ilha do Amanhecer', cid: 'Cidade do Amanhecer' },
   ilhaCfg('Ilha das Bruxas', 'Porto do Caldeirão', 'pantano', ['bruxa', 'bruxa', 'serpente'], 'Cidade das Bruxas', ['harpia', 'Penhasco das Harpias'], ['serpente', 'Charco das Serpentes'], ['alfa', 'Mata dos Lobos da Bruxa'], ['bruxa', 'Roda de Caldeirões'], ['Quitéria, a ferreira', 'Bento, o armeiro', 'Dona Morgana, das poções', 'Zeca, o joalheiro', 'Filó, do depósito'], 0xd0d8a8),
   ilhaCovil('Ilha dos Dragões', 'Porto das Escamas', 'brasa', ['filhote', 'filhote', 'cultista'], 'Ninho da Serra', ['dragaov', 'Vale do Sopro'], ['dragaoice', 'Paredão Gelado'], ['filhote', 'Berçário'], ['dragaosombra', 'Pico da Noite'], 0xf0c0a0, { min: 120, cor: [120, 88, 66], css: '#ffb04a' }),
   ilhaCovil('Ilha dos Necromantes', 'Porto do Último Suspiro', 'cinza', ['zumbi', 'caido', 'necromante'], 'Necrópole', ['zumbigordo', 'Campo dos Inchados'], ['espectro', 'Névoa dos Espectros'], ['necromante', 'Círculo dos Necromantes'], ['caido', 'Cemitério dos Cavaleiros'], 0xb8c8b0, { min: 170, cor: [84, 94, 80], css: '#8fe07a' }),
-  ilhaCovil('Ilha dos Demônios', 'Porto da Brasa Fria', 'brasa', ['diabrete', 'demonio', 'caoinferno'], 'Portões do Inferno', ['demonio', 'Campo das Correntes'], ['sucubo', 'Jardim Vermelho'], ['caoinferno', 'Canil do Inferno'], ['demonegro', 'Fosso Negro'], 0xe08a70, { min: 350, cor: [104, 46, 36], css: '#ff6a4a' }),
+  ilhaCovil('Ilha dos Demônios', 'Porto da Brasa Fria', 'brasa', ['diabrete', 'demonio', 'caoinferno'], 'Portões do Inferno', ['demonio', 'Campo das Correntes'], ['sucubo', 'Jardim Vermelho'], ['caoinferno', 'Canil do Inferno'], ['necrodemo', 'Fosso do Abismo'], 0xe08a70, { min: 350, cor: [104, 46, 36], css: '#ff6a4a' }),
   // campos abertos: pouca árvore, muita criatura
   ilhaCampo('Campos dos Ossos', 'Porto da Lápide', 'cinza', ['osso', 'brutamonte', 'caido', 'besteiro'], 200, [112, 112, 96], 0xd8d8c8, '#e0dcc0'),
   ilhaCampo('Planície dos Minotauros', 'Porto do Chifre', 'brasa', ['minotauro', 'orcfera', 'orcfera'], 230, [150, 118, 74], 0xf0d8a8, '#e0a868'),
@@ -67,8 +67,8 @@ export const ILHAS = [{ nome: 'Ilha do Amanhecer', cid: 'Cidade do Amanhecer' },
   ilhaCampo('Campos dos Mortos-Vivos', 'Porto da Cova Rasa', 'pantano', ['zumbi', 'zumbi', 'zumbigordo', 'necromante'], 350, [86, 98, 64], 0xb8c898, '#a8d86a'),
   ilhaCampo('Planície dos Espectros', 'Porto do Sussurro', 'sombra', ['espectro', 'vulto', 'guardiao'], 380, [76, 92, 108], 0xa8c8d8, '#7fe8e0'),
   ilhaCampo('Campo dos Dragões', 'Porto da Asa', 'brasa', ['dragaov', 'dragaoice', 'filhote'], 420, [132, 92, 64], 0xf0c098, '#ffb04a', 1),
-  ilhaCampo('Terras Infernais', 'Porto da Cinza Viva', 'brasa', ['diabrete', 'diabrete', 'caoinferno', 'sucubo'], 460, [112, 58, 42], 0xe89878, '#ff8a5a'),
-  ilhaCampo('Campo dos Senhores', 'Porto do Fim', 'brasa', ['demonio', 'dragaolorde', 'demonegro'], 500, [92, 40, 36], 0xe07860, '#ff5a4a', 1)];
+  ilhaCampo('Terras Infernais', 'Porto da Cinza Viva', 'brasa', ['diabrete', 'necrodemo', 'caoinferno', 'demonio'], 460, [112, 58, 42], 0xe89878, '#ff8a5a'),
+  ilhaCampo('Campo dos Senhores', 'Porto do Fim', 'brasa', ['demonio', 'dragaolorde', 'demonegro', 'necrodemo'], 500, [92, 40, 36], 0xe07860, '#ff5a4a', 1)];
 // o submundo: as terras dos demônios ficam debaixo da terra, com mar de lava e pedra no lugar do céu
 ILHAS.forEach((l) => { if (/Demônios|Infernais|Senhores/.test(l.nome)) { l.sub = 1; l.reg = 'submundo'; l.cor = [82, 46, 40]; l.tinta = 0xc07a60; } });
 ['', '#a8d0ff', '#ff9a6a', '#c9a0ff', '#b8f07a'].forEach((c, i) => { if (i) ILHAS[i].css = c; });

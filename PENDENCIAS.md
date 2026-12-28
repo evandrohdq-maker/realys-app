@@ -39,8 +39,10 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Ilhas do 500 ao 1000 com versões maiores das criaturas.
 - [x] Azrakar, o Senhor do Abismo (arte do Evandro, 28/12/2026): corpo 3D novo e quatro poderes (explosão de lava, invocação, fogo infernal e corrupção) no Trono do Senhor Demônio.
 - [ ] Azrakar como Chefe Mundial: aparece em horário marcado no mapa aberto, vida única guardada no servidor, todos os jogadores batem no mesmo e o prêmio vai para quem participou.
-- [ ] Prêmios do Azrakar: armas demoníacas, armaduras ancestrais e itens raríssimos (Lendário).
-- [ ] Família de demônios no estilo do Azrakar: demônios menores, guerreiros infernais, necromantes e chefes (hoje os comuns ainda são corpos finos pintados).
+- [x] Prêmio do Azrakar: uma peça Épica ou Lendária "do Abismo" por vitória.
+- [ ] Armas e armaduras do Abismo com desenho próprio (hoje usam o desenho das outras).
+- [x] Família de demônios no estilo do Azrakar: Diabrete, Guerreiro Infernal, Necromante do Abismo e Bruto do Abismo.
+- [ ] Súcubo ainda usa o corpo antigo.
 - [ ] Castelos e torres para invadir; masmorras com cenários novos.
 - [ ] Missões grandes (quests) em equipe, em que um depende do outro.
 - [ ] Botões das propagandas (Comprar agora, Saiba mais, Fale conosco): servidor pronto; falta testar e publicar as telas.
