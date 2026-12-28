@@ -160,3 +160,4 @@
 - AUTO: completo → só curas (`S.rtc.so`) → desligado (`proxAuto`).
 - Mapa da masmorra: `revela` e `rastro` (`masmorra.js`); abre por onde cada aliado passa, e quem chega depois recebe tudo (`contaMapa`, recado `mp`). Aliado longe fica na borda do mapinha. Seta de nível na equipe: `setaNv`.
 - Escada de mão: `escada9`, `escAnda` e `poseEsc` (`lendas.js`). O herói se vira para a escada, desce ou sobe com mãos e pés, chega pela escada do outro andar e sai andando; a arma some da mão durante a subida. O aliado vê pela altura `e` no recado `j`. Torre (degraus) e corda continuam com a passagem antiga.
+- Capa: em `fisica` (`heroi.js`), cada fileira do pano fica abaixo da de cima e não foge para os lados, para não embolar.

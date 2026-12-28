@@ -166,7 +166,7 @@ export function criarBase(gltf, estilo, ex) {
   // passo da física: P no espaço do mundo
   let pronto = false, ulp = null; const col = [['C_Hips', .15], ['C_Spine', .135], ['C_UpperChest', .14], ['C_Head', .115], ['L_UpperLeg', .095], ['R_UpperLeg', .095], ['L_LowerLeg', .075], ['R_LowerLeg', .075]]; const cp = col.map(() => new V);
   const meio = [new V, new V, new V, new V];
-  const alc = [['L_UpperLeg', 'L_LowerLeg'], ['R_UpperLeg', 'R_LowerLeg'], ['L_LowerLeg', 'L_Foot'], ['R_LowerLeg', 'R_Foot']];
+  const vC9 = new V; const alc = [['L_UpperLeg', 'L_LowerLeg'], ['R_UpperLeg', 'R_LowerLeg'], ['L_LowerLeg', 'L_Foot'], ['R_LowerLeg', 'R_Foot']];
   function fisica(d, vento, chao = -99, leve = false) {
     raiz.updateMatrixWorld(true); if (!pronto) { for (const o of panos) { for (let k = 0; k < o.P.length; k++) { const b = k % o.nc; vA.copy(o.ini[b]); o.b.localToWorld(vA); o.P[k].x += 0; if (k < o.nc) { o.P[k].copy(vA); } else { const j = Math.floor(k / o.nc); vB.subVectors(o.O[k], o.O[b]).applyQuaternion(raiz.quaternion).multiplyScalar(raiz.scale.x); o.P[k].copy(o.P[b]).add(vB); } } o.O = o.P.map((p) => p.clone()); o.L.forEach((q) => { q[2] *= raiz.scale.x; }); } pronto = true; }
     // o pano acompanha o herói; só o vento e os movimentos do corpo o empurram
@@ -187,7 +187,9 @@ export function criarBase(gltf, estilo, ex) {
         for (const [a, b, l] of o.L) { const A = o.P[a], B = o.P[b]; vA.subVectors(B, A); const q = vA.length() || 1e-5, z = (q - l) / q; const wa = o.w[a], wb = o.w[b], s = wa + wb; if (!s) continue; A.addScaledVector(vA, z * wa / s); B.addScaledVector(vA, -z * wb / s); }
         for (let k = o.nc; k < o.P.length; k++) { const p = o.P[k]; for (let c = 0; c < cp.length; c++) { if (fio && c > 3) break; const R2 = col[c][1] + (fio ? .012 : .03); vA.subVectors(p, cp[c]); const q = vA.length(); if (q < R2 && q > 1e-4) p.addScaledVector(vA, (R2 - q) / q); } if (!fio) for (const c of meio) { vA.subVectors(p, c); const q = vA.length(); if (q < .115 && q > 1e-4) p.addScaledVector(vA, (.115 - q) / q); } if (p.y < chao + .02) p.y = chao + .02; }
       }
-      if (!fio && !o.opt.frente && o.b === osso.C_UpperChest) { vB.set(0, 0, 1).applyQuaternion(rz); const m = .1 * raiz.scale.x; for (let k = o.nc; k < o.P.length; k++) { const q = vA.subVectors(o.P[k], cp[2]).dot(vB); if (q < m) o.P[k].addScaledVector(vB, m - q); } } // a capa nunca passa para a frente do corpo
+      if (!fio && !o.opt.frente && o.b === osso.C_UpperChest) { vB.set(0, 0, 1).applyQuaternion(rz); const m = .1 * raiz.scale.x; for (let k = o.nc; k < o.P.length; k++) { const q = vA.subVectors(o.P[k], cp[2]).dot(vB); if (q < m) o.P[k].addScaledVector(vB, m - q); }
+        // nem se enrola: cada fileira fica sempre abaixo da de cima, e não foge para os lados (depois do golpe com giro ela ficava embolada)
+        vC9.set(1, 0, 0).applyQuaternion(rz); const e9 = raiz.scale.x; for (let k = o.nc; k < o.P.length; k++) { const j = Math.floor(k / o.nc), P9 = o.P[k], t9 = o.P[k % o.nc], c9 = o.P[k - o.nc], lim = Math.min(t9.y - j * o.seg * .28, c9.y - o.seg * .06); if (P9.y > lim) { P9.y = lim; o.O[k].y = lim; } const x9 = vA.subVectors(P9, t9).dot(vC9), mx = .05 * e9 + j * o.seg * .42; if (Math.abs(x9) > mx) { P9.addScaledVector(vC9, Math.sign(x9) * mx - x9); o.O[k].addScaledVector(vC9, (Math.sign(x9) * mx - x9) * .9); } } }
       const g = o.m.geometry.attributes.position; for (let k = 0; k < o.P.length; k++) g.setXYZ(k, o.P[k].x, o.P[k].y, o.P[k].z); g.needsUpdate = true; o.m.geometry.computeVertexNormals();
     }
   }
