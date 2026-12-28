@@ -125,3 +125,5 @@
 - `ESTR` = estradas de verdade (iluminadas, sem criatura a menos de `NA_ESTRADA` metros; `longeRua`). `veredas` = caminhos que não são desenhados, usados só pela rota (`rota.js`) e pelas áreas de caça. `PORTAS` = masmorras, da mais perto para a mais longe conforme o nível. A saída norte precisa desviar do castelo.
 - `TESTE_MAPA` em `lendas.js`: hoje `true` (masmorras e rota aparecem). Com `false`, a masmorra só entra no mapa depois de vencida e a missão do historiador aponta para um campo perto. Ao desligar, esconder também os círculos das áreas de caça, que entregam o caminho.
 - `mapaNovo9`: ajusta uma vez só as marcações e a mochila caída dos heróis antigos (`S.mp9`).
+
+**Elementais (28/12/2026):** `src/elementais.js` desenha os sete (`efogo eagua eraio egelo eterra epedra emata`), tudo feito em código, sem arquivo de modelo. As masmorras deles são as de número 91 a 97 (`ELEMS`), uma por ilha do mar, na 11ª porta (`portas10` em mundo3.js). Chefes: `elemental9` em lendas.js. Fraquezas: `ELS` em runas.js. Também aparecem nos campos de cada ilha (`TERRAS`).

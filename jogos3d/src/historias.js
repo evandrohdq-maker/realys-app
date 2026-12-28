@@ -91,7 +91,14 @@ O último degrau|Molgrath sussurra em cada degrau um erro que você cometeu. Que
 Muitos latidos|Eram trinta cães. A fome foi juntando um no outro. Sobraram três cabeças e a memória de todos, e cada uma lembra de um dono diferente.
 Bis|Vermília só morre no palco, e a plateia pede bis. Já morreu dez mil vezes e está cansada do papel. Ela quer que você faça a cena no lugar dela.
 A moeda certa|O Barqueiro cobra a moeda que você mais tem medo de dar. Uns pagam com uma lembrança. Os que tentaram enganar remam para ele até hoje.
-A pena|O Juiz arrancou os olhos para julgar todo mundo igual. Todo mundo igual, para ele, é culpado. O recurso é apresentado com espada.`.split('\n').map((l) => l.split('|'));
+A pena|O Juiz arrancou os olhos para julgar todo mundo igual. Todo mundo igual, para ele, é culpado. O recurso é apresentado com espada.
+A primeira semente|Verdugal plantou a ilha inteira para ter companhia. Os trolls cortam as filhas dela para fazer ponte, e cada golpe de machado dói nela também.
+O que sustenta|Monólito segura o teto do mundo com as costas desde antes dos orcs. Quando você luta com ele, a ilha treme. Vença sem demora e a pedra volta a dormir.
+A tempestade presa|Os elfos negros tiraram Voltara do céu para acender as cidades. Ela viu o outro mundo lá de cima, e grita sobre ele em cada trovão. Só que ninguém entende.
+A água que lembra|Abissara é feita de promessas quebradas na beira do rio. Quem se olha nela vê o rosto que tem do outro lado do espelho.
+O chão acordado|Terrakan dormia, e o ouro dos dragões era o cobertor dele. Tiraram moeda por moeda. Agora ele anda, e onde ele pisa nasce um buraco.
+O frio que pensa|Nevrasca aprendeu a falar com os mortos guardados dentro dela. Agora sabe mil segredos e só repete um: do outro lado também é inverno.
+A primeira chama|Ignaroth acendeu as vinte Chamas quando o mundo era escuro. Depois os homens apagaram o nome dele. Ele quer ser lembrado, nem que seja queimando.`.split('\n').map((l) => l.split('|'));
 export const HISTORIAS = H; export const premioH = (nv) => 80 + nv * 20;
 const lista = (l) => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l.at(-1), els = (mod, f) => Object.entries(FRACO[mod] || {}).filter(([k, v]) => EL[k] && k !== 'fisico' && f(v)).sort((a, b) => f(2) ? b[1] - a[1] : a[1] - b[1]).slice(0, 2).map(([k]) => k);
 // tudo o que o historiador sabe da masmorra n: história, criaturas (com fraqueza e resistência) e dicas de preparo

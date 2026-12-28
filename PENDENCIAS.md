@@ -792,6 +792,8 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 ### Deserto, demônios e mundo reverso (ideias do Evandro, 28/12/2026)
 - [ ] Deserto com 3 cidades de estilo árabe, cada uma com 10 masmorras (algumas dentro de cavernas subterrâneas do deserto). Povo nômade, medusa, hidra, múmias, escaravelhos e escaravelhos anciões (bem maiores). Cânions e montanhas. Oásis e miragens: pontos com água e árvores.
 - [ ] Pirâmides para invadir, com múmias e ouro. Areia movediça: pisou, cai num subterrâneo que é área de caça (múmias e outras criaturas, com ouro e itens). Sai achando a saída, que não pode ser difícil, ou usando o **pergaminho de teleporte** (item novo).
+- [ ] Uma das cidades do deserto é de piramidezinhas: cada pirâmide pequena é uma casa à venda para os jogadores. Tem moradores e vendedores (NPCs) também.
+- [ ] NPCs de cada cidade vestidos conforme o tema dela (deserto, elfos, amazonas, valquírias, humanos…). Vale para todas as cidades.
 - [ ] Viagem entre as cidades do deserto por porto aéreo: tapete voador ou navio voador, bem bonito, com jeito de bárbaro e árabe, sobrevoando montanhas e cânions.
 - [ ] Terras dos demônios ficam para o final: o acesso abre depois dos desertos (por progresso, não por nível). Deixar mais difícil, masmorras um pouco maiores, paredes com desenhos e enfeites que combinem com o cenário.
 - [ ] Mundo reverso: quem vence a última masmorra dos demônios ganha acesso a um portal. É um universo paralelo: o jogo inteiro de novo, desde o início, com todas as criaturas e lugares em versão morto-vivo. O herói leva poderes, itens e nível. Quem abriu o portal vai e volta entre os dois mundos quando quiser. Criaturas são as mesmas, mas a força parte do nível em que o herói terminou o primeiro mundo (1000, 2000...): luta equilibrada desde o primeiro bicho, e daí começa uma evolução nova. Itens de lá são melhores e mais fortes. A roda de habilidades e os atributos escolhidos no primeiro mundo ficam selados no herói; lá abre uma roda nova e atributos novos.
@@ -801,7 +803,7 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - Base: dois mundos espelhados, Elarim (vivo) e Mirale (o reverso, morto-vivo). Sete povos reunidos na Cidade do Amanhecer. Cada região responde a uma pergunta até achar a porta, que fica debaixo do trono do Azrakar. Depois, invadir Mirale antes que eles invadam.
 
 ### Novas regiões e inimigos (ideias do Evandro, 28/12/2026)
-- [ ] Elementais (fogo, água, terra, pedra, energia, natureza, gelo), com chefes e uma masmorra em cada ilha. Terra também no deserto quando ele existir.
+- [x] Elementais (fogo, água, terra, pedra, energia, natureza, gelo), com chefes e uma masmorra em cada ilha. Terra também no deserto quando ele existir.
 - [ ] Torre dos Magos, na Ilha das Bruxas: castelo em que se SOBE andar por andar (pode ter subsolo) até o grande mago do mal, no topo.
 - [ ] Necromantes inimigos com cara de morte: foice, caveiras penduradas, manto. Ceifadores da morte no submundo dos demônios.
 - [ ] Cidade dos Elfos: árvores gigantes, casas dentro das árvores, rampas para subir e pontes entre uma árvore e outra. Muito bonita.
