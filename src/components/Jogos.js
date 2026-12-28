@@ -139,6 +139,84 @@ function Ranking({ jogo, onClose }) {
   );
 }
 
+const RankingDe = (p) => (p.jogo.k === 'lendas' ? <RankingLendas {...p} /> : <Ranking {...p} />);
+
+// Realyz Lendas: todos os jogadores numa tabela só, por nível, masmorras vencidas ou habilidade.
+const RK_POR = [['nivel', 'Nível'], ['masmorras', 'Masmorras'], ['skills', 'Habilidades']];
+const RK_SK = { '': 'Melhor', espada: 'Espada', machado: 'Machado', clava: 'Clava', escudo: 'Escudo', dist: 'Distância', magia: 'Magia' };
+const RK_CL = { guerreiro: 'Guerreiro', elfo: 'Arqueiro', mago: 'Mago', necro: 'Necromante', druida: 'Druida', paladino: 'Paladino', ladrao: 'Ladrão', assassino: 'Assassino' };
+function RankingLendas({ jogo, onClose }) {
+  const insets = useSafeAreaInsets();
+  const [por, setPor] = useState('nivel');
+  const [sk, setSk] = useState('');
+  const [d, setD] = useState(null);
+  const [erro, setErro] = useState('');
+  const vez = useRef(0);
+  const busca = (de) => {
+    const v = ++vez.current;
+    setErro('');
+    if (!de) setD(null);
+    api('GET', `/jogos/lendas/ranking?por=${por}&sk=${por === 'skills' ? sk : ''}&de=${de}`)
+      .then((r) => v === vez.current && setD((a) => (de && a ? { ...r, itens: [...a.itens, ...r.itens] } : r)))
+      .catch((e) => v === vez.current && setErro(e && e.status === 401 ? 'Entre na sua conta para ver o ranking.' : 'Não deu para abrir o ranking agora. Tente de novo daqui a pouco.'));
+  };
+  useEffect(() => {
+    busca(0);
+    return () => { vez.current++; };
+  }, [por, sk]);
+  const aba = (k, n, on, f) => (
+    <TouchableOpacity key={k} onPress={f} style={[styles.rkAba, on && styles.rkAbaOn]} accessibilityLabel={n}>
+      <Text style={[styles.rkAbaTxt, on && { color: '#FFFFFF' }]}>{n}</Text>
+    </TouchableOpacity>
+  );
+  const col = (v, on, sub) => (
+    <View style={styles.rlCol}>
+      <Text style={[styles.rlNum, on && styles.rlOn]}>{v}</Text>
+      {sub ? <Text numberOfLines={1} style={styles.rlSub}>{sub}</Text> : null}
+    </View>
+  );
+  const linha = (x, k) => (
+    <View key={k} style={[styles.rkLinha, styles.rlLinha, x.eu && styles.rkEu]}>
+      <Text style={[styles.rlPos, x.pos < 4 && { color: colors.primaryDark }]}>{x.pos}º</Text>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={styles.rkNome}>{x.heroi}{x.eu ? ' (você)' : ''}</Text>
+        <Text numberOfLines={1} style={styles.rkInfo}>{RK_CL[x.classe] || ''}{x.conta && !x.eu ? ` · ${x.conta}` : ''}</Text>
+      </View>
+      {col(x.nivel, por === 'nivel')}
+      {col(x.masm, por === 'masmorras')}
+      {col(x.skill ? x.valor : '-', por === 'skills', RK_SK[x.skill])}
+    </View>
+  );
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.rk, { paddingTop: insets.top + 10, paddingBottom: insets.bottom }]}>
+      <View style={styles.rkMeio}>
+        <View style={styles.rkTopo}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rkTit}>Ranking</Text>
+            <Text style={styles.txt}>{jogo.nome}{d ? ` · ${d.jogadores} ${d.jogadores === 1 ? 'jogador registrado' : 'jogadores registrados'}` : ''}</Text>
+          </View>
+          <TouchableOpacity onPress={onClose} style={styles.rkX} accessibilityLabel="Fechar o ranking">
+            <Ionicons name="close" size={22} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 8 }}>{RK_POR.map(([k, n]) => aba(k, n, por === k, () => setPor(k)))}</ScrollView>
+        {por === 'skills' ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 8 }}>{Object.keys(RK_SK).map((k) => aba(k || 'melhor', RK_SK[k], sk === k, () => setSk(k)))}</ScrollView> : null}
+        {erro ? <Text style={styles.rkAviso}>{erro}</Text> : !d ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : (
+          <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+            <View style={styles.rlCab}>
+              <Text style={[styles.rlCabTxt, { flex: 1, textAlign: 'left', paddingLeft: 48 }]}>Herói</Text>
+              {['Nível', 'Masmorras', 'Habilidade'].map((n) => <Text key={n} style={[styles.rlCabTxt, styles.rlCol]}>{n}</Text>)}
+            </View>
+            {d.eu && !d.itens.some((x) => x.eu) ? linha(d.eu, 'eu') : null}
+            {d.itens.length ? d.itens.map((x) => linha(x, x.pos)) : <Text style={styles.rkAviso}>Ninguém criou herói ainda. Seja o primeiro!</Text>}
+            {d.mais ? <TouchableOpacity onPress={() => busca(d.itens.length)} style={[styles.rkAba, { alignSelf: 'center', marginTop: 8 }]}><Text style={styles.rkAbaTxt}>Ver mais</Text></TouchableOpacity> : null}
+          </ScrollView>
+        )}
+      </View>
+    </View>
+  );
+}
+
 // No navegador do celular o jogo abre em tela cheia junto com o toque em Jogar (o navegador só deixa assim).
 // No computador quem cuida é o botão do próprio jogo e a tecla V.
 function telaCheia(on) {
@@ -366,7 +444,7 @@ function JogoAberto({ jogo, onClose }) {
         </View>
       ) : null}
       {erro ? <Text style={[styles.erro, { top: insets.top + 64 }]}>{erro}</Text> : null}
-      {ranking ? <Ranking jogo={jogo} onClose={() => setRanking(false)} /> : null}
+      {ranking ? <RankingDe jogo={jogo} onClose={() => setRanking(false)} /> : null}
     </View>
   );
 }
@@ -482,6 +560,14 @@ const styles = StyleSheet.create({
   btnRk: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF1C9', borderRadius: 14, paddingHorizontal: 11, paddingVertical: 10, marginRight: 7 },
   btnRkTxt: { fontSize: 13, fontWeight: '700', color: colors.primaryDark, marginLeft: 5 },
   rk: { backgroundColor: '#F4F8FB', paddingHorizontal: 14 },
+  rlLinha: { paddingHorizontal: 9 },
+  rlPos: { width: 38, fontSize: 14, fontWeight: '800', color: colors.muted },
+  rlCol: { width: 68, alignItems: 'center' },
+  rlNum: { fontSize: 14, fontWeight: '700', color: colors.muted },
+  rlOn: { fontSize: 17, fontWeight: '800', color: colors.primaryDark },
+  rlSub: { fontSize: 11, color: colors.muted },
+  rlCab: { flexDirection: 'row', paddingHorizontal: 9, marginBottom: 5 },
+  rlCabTxt: { fontSize: 11, fontWeight: '700', color: colors.muted, textAlign: 'center' },
   rkMeio: { flex: 1, width: '100%', maxWidth: 620, alignSelf: 'center' },
   rkTopo: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   rkTit: { fontSize: 24, fontWeight: '800', color: colors.text },

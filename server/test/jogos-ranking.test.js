@@ -118,3 +118,21 @@ test('Realyz Lendas: personagem guardado na conta', async () => {
   await ok('masmorra vencida no ranking', 'POST', '/jogos/fase', { who: 'ana', body: { jogo: 'lendas', fase: 1, letras: 6, moedas: 200 } });
   assert.equal((await ok('ranking do Lendas', 'GET', '/jogos/ranking?jogo=lendas', { who: 'ana' })).itens[0].completas, 1);
 });
+
+test('tabela de todos os jogadores do Lendas', async () => {
+  const h = (o) => ({ nome: 'Rex', classe: 'guerreiro', raca: 'orc', nivel: 5, xpT: 500, fase: 1, criado: 11, venc: [], sk: {}, ...o });
+  await ok('herói da Ana', 'POST', '/jogos/lendas', { who: 'ana', body: { dados: h({ criado: 5000, troca: 9e5, nome: 'Alta', nivel: 60, xpT: 90000, venc: [1, 2, 2, 3], sk: { espada: [40, 0] }, reserva: [h({ criado: 6000, nome: 'Funda', nivel: 20, xpT: 70, venc: [1, 2, 3, 4, 5, 6], sk: { magia: [77, 1] } })] }) } });
+  await ok('herói da Bia', 'POST', '/jogos/lendas', { who: 'bia', body: { dados: h({ criado: 7000, nome: 'Bela', nivel: 40, xpT: 800, venc: [1, 2, 3, 4], sk: { espada: [55, 0], escudo: [30, 0] } }) } });
+  const t = (q, who = 'bia') => ok('abrir a tabela', 'GET', '/jogos/lendas/ranking?' + q, { who });
+  let k = await t('por=nivel');
+  assert.deepEqual(k.itens.map((x) => [x.pos, x.heroi, x.nivel, x.eu]), [[1, 'Alta', 60, false], [2, 'Bela', 40, true]]);
+  assert.equal(k.jogadores, 2);
+  k = await t('por=masmorras');
+  assert.deepEqual(k.itens.map((x) => [x.heroi, x.masm]), [['Funda', 6], ['Bela', 4]], 'vale o melhor herói de cada pessoa, sem contar masmorra repetida');
+  k = await t('por=skills');
+  assert.deepEqual(k.itens.map((x) => [x.heroi, x.skill, x.valor]), [['Funda', 'magia', 77], ['Bela', 'espada', 55]]);
+  k = await t('por=skills&sk=espada');
+  assert.deepEqual(k.itens.map((x) => [x.heroi, x.valor]), [['Bela', 55], ['Alta', 40]]);
+  assert.equal((await t('por=nada&de=xx')).por, 'nivel');
+  assert.equal(JSON.stringify(k).includes(S.ana.id), false, 'não mostra o número da conta');
+});

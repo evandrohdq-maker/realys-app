@@ -76,6 +76,7 @@ import jogosRoutes from './routes/jogos.js';
 import { ajustaLendas } from './lendasAjustes.js';
 import { makeLendasItens } from './lendasItens.js';
 import { makeMercado } from './lendasMercado.js';
+import { makeRanking } from './lendasRanking.js';
 import { makeBotaoAnuncio } from './botaoAnuncio.js';
 import bolsoRoutes from './routes/bolso.js';
 import acervoRoutes from './routes/acervo.js';
@@ -142,7 +143,9 @@ export function createApp(cfg) {
   } catch (e) {
     console.error('Lendas: livro dos itens', e.message);
   }
+  const rankingLendas = makeRanking(db);
   hub.lendas = makeLendasVivo({
+    ranking: rankingLendas,
     itens: itensLendas,
     mercado: makeMercado(db, { itens: itensLendas }),
     ice: (id) => iceDe(cfg, id),

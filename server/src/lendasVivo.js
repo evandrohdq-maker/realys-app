@@ -25,7 +25,7 @@ export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, meta
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
 
-export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null, ice = null, itens = null, mercado = null } = {}) {
+export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null, ice = null, itens = null, mercado = null, ranking = null } = {}) {
   const bilhetes = new Map();
   const gente = new Map(); // id curto -> jogador
   const porConta = new Map(); // conta -> jogador (uma conexão por conta)
@@ -163,6 +163,10 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
 
   const acoes = {
     ...troca.acoes,
+    // tabela de todos os jogadores (lendasRanking.js)
+    rk(j, m) {
+      if (ranking) manda(j, { t: 'rk', ...ranking.tabela(j.conta, { por: m.por, sk: m.sk, de: m.de }) });
+    },
     // mercado entre jogadores (lendasMercado.js)
     mk(j, m) {
       if (!mercado) return;

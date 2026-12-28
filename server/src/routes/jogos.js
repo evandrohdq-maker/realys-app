@@ -1,11 +1,13 @@
 // Jogos em 3D: o que cada pessoa fez em cada fase e o ranking.
 //   POST /jogos/fase     { jogo, fase, letras, moedas } → guarda se for o melhor da pessoa nessa fase
 //   GET  /jogos/lendas · POST { dados }                  → personagem do modo história (um por conta)
+//   GET  /jogos/lendas/ranking?por=nivel|masmorras|skills[&sk=espada][&de=100] → todos os jogadores do Lendas
 //   GET  /jogos/ranking?jogo=guardiao[&fase=3]          → sem fase: geral (fases completas, depois moedas)
 // Fase completa = pegou a palavra inteira (6 letras). Completa fica sempre na frente de incompleta;
 // entre iguais, quem juntou mais moedas. A pontuação vem do aparelho, então aqui só entra o que é possível.
 import { fail, now } from '../http.js';
 import { makeLendasPremium } from '../lendasPremium.js';
+import { makeRanking } from '../lendasRanking.js';
 import { chaveL, herois, juntaLendas, marcaL } from '../lendasJunta.js';
 
 const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte']);
@@ -82,6 +84,10 @@ export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
 
   // Jogar com outras pessoas: bilhete para a página do jogo abrir a conexão ao vivo (src/lendasVivo.js).
   r.post('/jogos/lendas/entrar', ({ user }) => ({ bilhete: hub.lendas.bilhete(user.id), caminho: '/ws/lendas' }));
+
+  // Realyz Lendas: todos os jogadores, por nível, masmorras vencidas ou habilidade.
+  const tabela = makeRanking(db);
+  r.get('/jogos/lendas/ranking', ({ user, query }) => tabela.tabela(user.id, query || {}));
 
   r.get('/jogos/ranking', ({ user, query }) => {
     const jogo = String((query && query.jogo) || '');
