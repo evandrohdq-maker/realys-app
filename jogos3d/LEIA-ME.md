@@ -129,3 +129,5 @@
 **Elementais (28/12/2026):** `src/elementais.js` desenha os sete (`efogo eagua eraio egelo eterra epedra emata`), tudo feito em código, sem arquivo de modelo. As masmorras deles são as de número 91 a 97 (`ELEMS`), uma por ilha do mar, na 11ª porta (`portas10` em mundo3.js). Chefes: `elemental9` em lendas.js. Fraquezas: `ELS` em runas.js. Também aparecem nos campos de cada ilha (`TERRAS`).
 
 **Necromantes e ceifadores (28/12/2026):** `src/ceifa.js` (`necromante`, `ceifador`): manto que balança, caveira, foice. O Ceifador da Morte mora nas masmorras 54, 86, 89 e 90 e nos campos dos demônios. O Necromante do Abismo (`necrodemo`) continua com o corpo esculpido.
+
+**Tamanho e cara das masmorras (28/12/2026):** `src/enfeites9.js`. `tamanhoDe(tema)` dá o raio das salas, o do salão do chefe e a altura das paredes conforme a maior criatura (os corredores não mudam); `caraDe(tema)` dá os enfeites de quem mora lá. A quantidade de criaturas por sala continua igual. Só há 1 baú trancado de Ladrão por masmorra.

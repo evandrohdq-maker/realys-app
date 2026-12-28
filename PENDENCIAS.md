@@ -780,7 +780,7 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 ## Realyz Lendas: fila de 28/12/2026 (Evandro)
 - [ ] Mapa maior: masmorras mais longe da cidade (nível baixo perto, nível alto muito longe). Estradas só entre cidades e porto, sem criaturas ao alcance do ataque. Masmorra escondida: só entra no mapa, com nome, depois de vencida.
 - [ ] Quando o Evandro avisar que os testes acabaram: tirar a rota até a porta (`guiaH`) e pôr a bússola apontando para um campo perto da masmorra.
-- [ ] Masmorras: salas maiores conforme a criatura (dragão = salão gigante), mesma quantidade de criaturas, corredores do mesmo tamanho, decoração conforme a criatura, menos baús de ladrão.
+- [x] Masmorras: salas maiores conforme a criatura (dragão = salão gigante), mesma quantidade de criaturas, corredores do mesmo tamanho, decoração conforme a criatura, menos baús de ladrão.
 - [ ] Ferramenta 3 em 1 no lugar da corda (corda, pá e vara). Buracos cobertos de terra ou pedra no campo, abertos com a ferramenta, com cavernas SEM chefe. Rios de pesca para quem está sem comida.
 - [ ] Casas e guild houses em todas as cidades, menos na inicial (lá não se vende casa).
 - [ ] Encantamentos com proteção por elemento e golpe dos chefes com elemento.
@@ -805,6 +805,6 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 ### Novas regiões e inimigos (ideias do Evandro, 28/12/2026)
 - [x] Elementais (fogo, água, terra, pedra, energia, natureza, gelo), com chefes e uma masmorra em cada ilha. Terra também no deserto quando ele existir.
 - [ ] Torre dos Magos, na Ilha das Bruxas: castelo em que se SOBE andar por andar (pode ter subsolo) até o grande mago do mal, no topo.
-- [ ] Necromantes inimigos com cara de morte: foice, caveiras penduradas, manto. Ceifadores da morte no submundo dos demônios.
+- [x] Necromantes inimigos com cara de morte: foice, caveiras penduradas, manto. Ceifadores da morte no submundo dos demônios.
 - [ ] Cidade dos Elfos: árvores gigantes, casas dentro das árvores, rampas para subir e pontes entre uma árvore e outra. Muito bonita.
 - [ ] Cidade dos Humanos: ouro, joias, casas com engenhocas e tecnologia. Cidade das Amazonas. Cidade das Valquírias.
