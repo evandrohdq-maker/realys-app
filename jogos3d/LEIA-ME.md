@@ -159,3 +159,4 @@
 - Magias (`grandes.js`): Escudo do Arcanjo 5,6 s com aura que fere em volta dele e dos aliados; Correntes da Sombra (`sombra`) prende 6 + 1 por dom, 2 s; Graça do Céu com lanças. Luz Sagrada deixa `chaoLuz`; Oração dá escudo de 12%; Lâmina solta onda. Flecha Cometa marca (`marcaC`, 20% a mais de dano da equipe, 5 s).
 - AUTO: completo → só curas (`S.rtc.so`) → desligado (`proxAuto`).
 - Mapa da masmorra: `revela` e `rastro` (`masmorra.js`); abre por onde cada aliado passa, e quem chega depois recebe tudo (`contaMapa`, recado `mp`). Aliado longe fica na borda do mapinha. Seta de nível na equipe: `setaNv`.
+- Escada de mão: `escada9`, `escAnda` e `poseEsc` (`lendas.js`). O herói se vira para a escada, desce ou sobe com mãos e pés, chega pela escada do outro andar e sai andando; a arma some da mão durante a subida. O aliado vê pela altura `e` no recado `j`. Torre (degraus) e corda continuam com a passagem antiga.
