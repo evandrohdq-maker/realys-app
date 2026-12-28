@@ -1,6 +1,6 @@
 // Herói: corpo com ossos + armadura de placas feita em cima do corpo + capa, saiote e cabelo com física.
 import * as T from 'three';
-import MOVS from './movs.json';
+import MOVS from './movs.json'; import GOLPES from './movs3.json'; // golpes capturados de gente de verdade (Universal Animation Library, CC0)
 const V = T.Vector3, Q = T.Quaternion;
 
 export const ESTILOS = [
@@ -159,7 +159,8 @@ export function criarBase(gltf, estilo, ex) {
   function anima(modo, d, vel = 1, prog = 0, sobre = null) { // sobre = golpe por cima do movimento: { p: pose, k: força }
     tt += d; est.t += d * vel; let h = 1; if (MOVS[modo]) h = amostra(modo, est.t, pq1); else { const p = POSES[modo]; for (const n of nomes) { const r = p[n]; r ? pq1[n].setFromEuler(eu.set(r[0], r[1], r[2])) : pq1[n].identity(); } }
     if (modo === 'run' && ex) { tmp.setFromEuler(eu.set(-.2, 0, 0)); pq1.C_Spine.multiply(tmp); tmp.setFromEuler(eu.set(.24, 0, 0)); pq1.C_Neck.multiply(tmp); }
-    if (sobre) for (const n in sobre.p) { const r = sobre.p[n]; if (pq1[n]) pq1[n].slerp(tmp.setFromEuler(eu.set(r[0], r[1], r[2])), sobre.k); }
+    if (sobre && sobre.m) { const m = GOLPES[sobre.m], f = Math.max(0, Math.min(m.n - 1.001, sobre.t * (m.n - 1))), i = Math.floor(f), anda = modo === 'run' || modo === 'walk'; for (const n of nomes) { if (/Leg|Foot|Toe|Hips/.test(n) && anda || !m.q[n]) continue; tmp.fromArray(m.q[n], i * 4); tmp2.fromArray(m.q[n], i * 4 + 4); pq1[n].slerp(tmp.slerp(tmp2, f - i), sobre.k); } if (!anda) h += (m.h[i] - h) * sobre.k; }
+    else if (sobre) for (const n in sobre.p) { const r = sobre.p[n]; if (pq1[n]) pq1[n].slerp(tmp.setFromEuler(eu.set(r[0], r[1], r[2])), sobre.k); }
     const k = 1 - Math.exp(-d * (sobre ? 30 : modo === 'bola' ? 26 : modo === 'run' ? 17 : 15)); for (const n of nomes) { at[n].slerp(pq1[n], k); osso[n].quaternion.copy(at[n]); } alt += (h - alt) * k; osso.C_Hips.position.y = hipY * alt;
   }
   // passo da física: P no espaço do mundo

@@ -151,3 +151,11 @@
 - Reforço no aliado: `BUFA9`, `J.bfA` e `daBuff` (`lendas.js`), recado `bf`. Enquanto a Lâmina Sagrada ou o Escudo do Arcanjo dura no Paladino, a mesma magia vai uma vez para um aliado (o botão brilha); com mais de um por perto, toca no nome dele.
 - Saída depois do chefe: botão `#tel9` (`teleporte9` em `lendas.js`) enquanto `J.feito === 2`; não some com o Esc e vale em combate. "Sair da masmorra" da Pausa também deixa de pedir para sair do combate depois que o chefe caiu.
 - Arcos: `PEGA` (`arma3.js`) diz onde a mão segura cada um, no meio da madeira. Arco novo na folha? Meça e ponha lá, senão a mão cai na corda.
+
+## Lendas: luta do Paladino, mapa da equipe e AUTO (28/12/2026, tarde)
+- Golpes de perto (Guerreiro e Paladino): movimento capturado `espada` em `movs3.json` (tirado de `movs2.json`), ligado por `GREAL` e `poseG` (`lendas.js`); `heroi.js` aceita `{ m, t, k }`.
+- Magias do Paladino não cortam o ataque: `magiaSolta`, `J.mag9`, `magAnda`. Com o arco na mão o escudo não conta (`conta` em `classes.js`).
+- Troca de arma: `trocaArma9`, logo depois do acerto (se o golpe está no ar, espera ele acertar: `J.troP`). Só a arma muda na mão. O boneco do aliado é refeito sem sumir (`montaAv`, `refaz9`).
+- Magias (`grandes.js`): Escudo do Arcanjo 5,6 s com aura que fere em volta dele e dos aliados; Correntes da Sombra (`sombra`) prende 6 + 1 por dom, 2 s; Graça do Céu com lanças. Luz Sagrada deixa `chaoLuz`; Oração dá escudo de 12%; Lâmina solta onda. Flecha Cometa marca (`marcaC`, 20% a mais de dano da equipe, 5 s).
+- AUTO: completo → só curas (`S.rtc.so`) → desligado (`proxAuto`).
+- Mapa da masmorra: `revela` e `rastro` (`masmorra.js`); abre por onde cada aliado passa, e quem chega depois recebe tudo (`contaMapa`, recado `mp`). Aliado longe fica na borda do mapinha. Seta de nível na equipe: `setaNv`.
