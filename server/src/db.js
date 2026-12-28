@@ -2841,6 +2841,24 @@ const MIGRATIONS = [
     antes TEXT NOT NULL,
     em INTEGER NOT NULL
   );`,
+  // Realyz Lendas: livro dos itens (de quem é cada um) e situação de cada conta, para ninguém passar item falso ou copiado (server/src/lendasItens.js).
+  `CREATE TABLE IF NOT EXISTS jogos_lendas_itens (
+    chave TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    r INTEGER NOT NULL,
+    em INTEGER NOT NULL,
+    antes INTEGER NOT NULL DEFAULT 0,
+    ganho TEXT NOT NULL DEFAULT ''
+  ) WITHOUT ROWID;
+  CREATE INDEX IF NOT EXISTS idx_lendas_itens_ganho ON jogos_lendas_itens (ganho, em);
+  CREATE INDEX IF NOT EXISTS idx_lendas_itens_dono ON jogos_lendas_itens (user_id);
+  CREATE TABLE IF NOT EXISTS jogos_lendas_conta (
+    user_id TEXT PRIMARY KEY,
+    nivel INTEGER NOT NULL,
+    caca REAL NOT NULL,
+    ouro REAL NOT NULL,
+    em INTEGER NOT NULL
+  );`,
 ];
 
 export function openDb(file) {

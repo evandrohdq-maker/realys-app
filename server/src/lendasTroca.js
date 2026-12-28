@@ -56,7 +56,7 @@ export function limpaCarga(l, vazia = false) {
 }
 
 /** m = { agora, gente, grupos, manda }: o que lendasVivo.js já tem */
-export function makeTroca({ agora, gente, grupos, manda }) {
+export function makeTroca({ agora, gente, grupos, manda, itens = null }) {
   const feitos = new Map(); // conta|número -> até quando lembrar
   const fila = new Map(); // conta -> entregas que a pessoa ainda não confirmou
   const mesas = new Map(); // número da mesa -> troca aberta
@@ -65,6 +65,9 @@ export function makeTroca({ agora, gente, grupos, manda }) {
   const numero = (k) => typeof k === 'string' && /^[a-z0-9]{8,32}$/.test(k);
   const jaFoi = (j, k) => feitos.has(`${j.conta}|${k}`);
   const marca = (j, k) => feitos.set(`${j.conta}|${k}`, agora() + GUARDA);
+  // conferência (lendasItens.js): só passa o que é mesmo da pessoa
+  const confere = (j, c) => (itens && c.length ? itens.confere(j.conta, c, j.p.nivel) : '');
+  const passa = (de, para, c) => itens && c.length && itens.passa(de, para, c);
   const nao = (j, k, txt) => manda(j, { t: 'nao', k, txt });
 
   // mesma equipe e mesmo lugar: a mesma cripta ou a mesma ilha
@@ -131,6 +134,9 @@ export function makeTroca({ agora, gente, grupos, manda }) {
       const o = gente.get(m.pa);
       if (!c) return nao(j, m.k, 'Não deu para enviar isso.');
       if (!juntos(j, o)) return nao(j, m.k, 'Para passar alguma coisa, o amigo precisa estar na equipe e no mesmo lugar que você.');
+      const ruim = confere(j, c);
+      if (ruim) return nao(j, m.k, ruim);
+      passa(j.conta, o.conta, c);
       marca(j, m.k);
       manda(j, { t: 'foi', k: m.k });
       entrega(o.conta, c, j.p.nome, m.auto ? 'auto' : 'da');
@@ -143,6 +149,9 @@ export function makeTroca({ agora, gente, grupos, manda }) {
       const l = lugar(j);
       if (!c || !g || !l || !Number.isFinite(m.x) || !Number.isFinite(m.z)) return nao(j, m.k, 'Não deu para largar aqui.');
       if (chao(g).size >= NO_CHAO) return nao(j, m.k, 'Já tem coisa demais no chão. Peguem um pouco antes.');
+      const ruim = confere(j, c);
+      if (ruim) return nao(j, m.k, ruim);
+      passa(j.conta, '', c);
       marca(j, m.k);
       const q = { id: novo(), c, x: Math.round(m.x * 10) / 10, z: Math.round(m.z * 10) / 10, l, ate: agora() + CHAO };
       g.chao.set(q.id, q);
@@ -156,6 +165,7 @@ export function makeTroca({ agora, gente, grupos, manda }) {
       if (!q || q.l !== lugar(j)) return manda(j, { t: 'sumiu', id: String(m.id).slice(0, 32) });
       g.chao.delete(q.id);
       noLugar(g, q.l).forEach((o) => manda(o, { t: 'sumiu', id: q.id }));
+      passa('', j.conta, q.c);
       entrega(j.conta, q.c, '', 'chao');
     },
     peguei(j, m) {
@@ -202,6 +212,11 @@ export function makeTroca({ agora, gente, grupos, manda }) {
       const t = mesaDe(j);
       const c = limpaCarga(m.c, true);
       if (!t || !c) return;
+      const ruim = confere(j, c);
+      if (ruim) {
+        manda(j, { t: 'aviso', txt: ruim });
+        return pinta(t);
+      }
       t.of.set(j, c);
       t.ok.clear();
       t.v++;
@@ -215,6 +230,9 @@ export function makeTroca({ agora, gente, grupos, manda }) {
       if (!t.of.get(t.a).length && !t.of.get(t.b).length) return;
       t.ok.add(j);
       if (t.ok.size < 2) return pinta(t);
+      if (confere(t.a, t.of.get(t.a)) || confere(t.b, t.of.get(t.b))) return acaba(t, 'A troca não passou na conferência. Cada um ficou com o que era seu.');
+      passa(t.a.conta, t.b.conta, t.of.get(t.a));
+      passa(t.b.conta, t.a.conta, t.of.get(t.b));
       mesas.delete(t.k);
       for (const [a, b] of [[t.a, t.b], [t.b, t.a]]) {
         a.mesa = null;

@@ -22,7 +22,7 @@ export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, meta
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
 
-export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null, ice = null } = {}) {
+export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null, ice = null, itens = null } = {}) {
   const bilhetes = new Map();
   const gente = new Map(); // id curto -> jogador
   const porConta = new Map(); // conta -> jogador (uma conexão por conta)
@@ -48,7 +48,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   const ficha = (j) => ({ id: j.id, ...j.p, ...(j.ausente ? { aus: 1 } : {}), ...(j.sala ? { sv: 1 } : {}) });
   const manda = (j, m) => j.envia(JSON.stringify(m));
   const doGrupo = (g, m, menos) => g.membros.forEach((id) => id !== menos && gente.has(id) && manda(gente.get(id), m));
-  const troca = makeTroca({ agora, gente, grupos, manda }); // passar itens, largar no chão e mesa de troca
+  const troca = makeTroca({ agora, gente, grupos, manda, itens }); // passar itens, largar no chão e mesa de troca
   const contaGrupo = (g) => doGrupo(g, { t: 'grupo', g: { id: g.id, lider: g.lider, anf: g.anf, chave: g.chave, fase: g.fase || 0, sem: g.sem || 0, dentro: [...g.dentro], membros: g.membros.map((id) => ficha(gente.get(id))) } });
   const novoMapa = () => {
     const n = new Map();
@@ -481,5 +481,5 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   }
   const timer = passo ? setInterval(tique, passo) : null;
   if (timer && timer.unref) timer.unref();
-  return { bilhete, usar, entra, tique, gente, grupos, total: () => gente.size, parar: () => timer && clearInterval(timer) };
+  return { itens, bilhete, usar, entra, tique, gente, grupos, total: () => gente.size, parar: () => timer && clearInterval(timer) };
 }

@@ -74,6 +74,7 @@ import veiculosRoutes from './routes/veiculos.js';
 import reelsRoutes from './routes/reels.js';
 import jogosRoutes from './routes/jogos.js';
 import { ajustaLendas } from './lendasAjustes.js';
+import { makeLendasItens } from './lendasItens.js';
 import { makeBotaoAnuncio } from './botaoAnuncio.js';
 import bolsoRoutes from './routes/bolso.js';
 import acervoRoutes from './routes/acervo.js';
@@ -133,7 +134,15 @@ export function createApp(cfg) {
   const wallet = makeWallet(db, cfg);
   const hub = new Hub();
   const amigosJogo = makeAmigosJogo({ db, hub });
+  const itensLendas = makeLendasItens(db);
+  try {
+    const n = itensLendas.comeca();
+    if (n) console.log(`Lendas: ${n} itens que os jogadores já tinham entraram no livro.`);
+  } catch (e) {
+    console.error('Lendas: livro dos itens', e.message);
+  }
   hub.lendas = makeLendasVivo({
+    itens: itensLendas,
     ice: (id) => iceDe(cfg, id),
     herois: (id) => {
       const l = db.prepare('SELECT dados FROM jogos_lendas WHERE user_id = ?').get(id), u = db.prepare('SELECT username FROM users WHERE id = ?').get(id);

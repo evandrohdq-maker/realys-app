@@ -77,3 +77,5 @@
 - Masmorra: 2 levas por sala em qualquer tamanho de equipe; 30 segundos depois da última criatura a sala enche de novo, mesmo com gente nela (`vz9` em `salaAnda`). Quantidade: `MENOS9`. XP do herói: `XP9` (1/3 a menos; do nível 500 em diante, mais 1/3 a menos).
 - Masmorra vencida: `J.feito` (1 = chefe caiu, 2 = baú aberto) e `S.esp9[fase]` = quando abre de novo para o herói (1 hora depois de sair). `segueCaca` continua lá dentro sem chefe. Só vale para as masmorras 1 a 90, não para a Torre nem para os buracos.
 - XP da equipe: `divide9`, `ativo9` e `fatorXp` em `lendas.js` (atacou no último minuto; no campo, até 100 metros da criatura).
+- Curar um aliado machucado, a até 11 metros, conta como atacar para a XP (`curou9`).
+- Conferência de itens: `server/src/lendasItens.js` (livro em `jogos_lendas_itens`, situação da conta em `jogos_lendas_conta`). Mudou a força de um item em `novoItem`/`COLARES`? Mude `BASE`/`FIXO` lá (o teste acusa). Item não conferido nunca é apagado, só não passa para outra pessoa.

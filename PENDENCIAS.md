@@ -12,6 +12,8 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [x] Mesa de troca com qualquer jogador que esteja perto no mapa (botão direito no item).
 - [x] Masmorra: 2 levas, 30 segundos depois da última criatura nasce de novo; XP 1/3 menor e mais 1/3 do nível 500 em diante; vencida, fecha por 1 hora para o herói que saiu; opção de continuar caçando sem o chefe.
 - [x] XP da equipe só para quem atacou no último minuto; no campo, até 100 metros (27/12/2026).
+- [x] Conferência de itens: livro no servidor diz de quem é cada item; item impossível, copiado ou em quantidade impossível não passa para outro jogador (27/12/2026). O encantamento precisa entrar nela (a chave do item não pode mudar ao encantar).
+- [x] Curar aliado de perto conta para a XP da equipe.
 - [ ] Encantar itens (próxima etapa, pedido do Evandro em 27/12/2026):
   - arma: roubar vida, roubar mana, crítico e elemento (fogo, gelo...);
   - armadura: proteção contra elementos e mais defesa; escudo: defesa e proteção contra elementos;

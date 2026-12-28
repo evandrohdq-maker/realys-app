@@ -72,6 +72,11 @@ export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
     db.prepare(`INSERT INTO jogos_lendas (user_id, criado, xp_total, nivel, dados, updated_at) VALUES (?,?,?,?,?,?)
       ON CONFLICT (user_id) DO UPDATE SET criado = excluded.criado, xp_total = excluded.xp_total, nivel = excluded.nivel, dados = excluded.dados, updated_at = excluded.updated_at`).run(user.id, chaveL(j), j.xpT, j.nivel, junto, now());
     copiaHerois(user.id, antes, j);
+    try {
+      if (hub.lendas && hub.lendas.itens) hub.lendas.itens.salvou(user.id, j);
+    } catch (e) {
+      console.error('Lendas: conferir itens', e.message); // nunca impede o herói de ser salvo
+    }
     return { ok: true, guardado: true };
   });
 

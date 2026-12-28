@@ -47,7 +47,7 @@ const NOMES = { arm: 'Armadura', anel: 'Anel', bota: 'Botas', elmo: 'Capacete', 
 const NOMEC = { mago: { arm: 'Túnica', elmo: 'Chapéu' }, necro: { arm: 'Túnica', elmo: 'Capuz' }, druida: { arm: 'Manto', elmo: 'Capuz' }, elfo: { arm: 'Gibão', elmo: 'Capuz' }, ladrao: { arm: 'Gibão', elmo: 'Capuz' }, assassino: { arm: 'Gibão', elmo: 'Máscara' } };
 const DE = [['Gasto', 'Simples', 'do Aprendiz'], ['Firme', 'da Vila', 'do Vigia'], ['da Lua', 'do Norte', 'do Javali'], ['do Trovão', 'da Meia-noite', 'das Marés'], ['do Leão Dourado', 'da Última Chama', 'de Auraz']];
 export const SLOTS = [['arma', 'Arma'], ['arm', 'Armadura'], ['anel', 'Anel'], ['bota', 'Botas'], ['elmo', 'Capacete'], ['calca', 'Calça'], ['escudo', 'Escudo'], ['amuleto', 'Amuleto'], ['colar', 'Colar']]; export const usaEscudo = (c) => c === 'guerreiro' || c === 'paladino';
-let seq = 0; const velBota = (r) => 6 + r * 4; // botas: de 6% a 22% mais velocidade; das raras para cima, esquiva mais longa
+let seq = Math.floor(Math.random() * 46656) * 1296; /* começo sorteado: dois jogadores nunca criam o mesmo número de item */ const velBota = (r) => 6 + r * 4; // botas: de 6% a 22% mais velocidade; das raras para cima, esquiva mais longa
 // DROP.farto: itens caindo bastante, com Épico e Lendário já na primeira ilha. Desligado em 27/12/2026, a pedido do Evandro (ele e os amigos terminaram as 20 masmorras).
 export const DROP = { farto: false };
 // teto: raridade máxima. Na primeira ilha é 2 (Raro); Épico e Lendário só existem nas ilhas do mar. sorte aumenta a chance, sem garantir.
