@@ -55,7 +55,8 @@
 - 10 masmorras por ilha: 21 a 55 são as antigas e 56 a 90 as novas. O número nunca muda (fica salvo no herói em `venc`): use `ilhaDe`, `portaDe`, `numPorta` e `ordem` (dificuldade) em `classes.js`.
 - Entradas: `src/portais.js` (20 tipos; a lista `QUAL` diz qual entrada cada masmorra usa, com a cor depois dos dois-pontos).
 - No servidor cada ilha fica a 2000 da outra (`CANTO` em `lendas.js`; limite em `lendasVivo.js`).
-- Câmera: na luta ela vira para onde o herói bate (`viraCam`).
+- Alvo (28/12/2026): `J.alvo` é o inimigo escolhido (anel vermelho). Tocar de novo no ataque troca (`tocaAtk`, `trocaAlvo`), clicar em cima escolhe (`noDedo`), segurar mantém. Todo golpe ou magia que busca inimigo passa por `vejo`.
+- Câmera (28/12/2026): nunca vira por causa de golpe (`viraCam`). Sem comando, volta para trás do herói (parado na luta, volta para onde estava antes de arrastar, `J.base`). O jogador gira: arrastar (`pegaCam`), mouse na borda ou dedo segurado para um lado (`giraSeguido`), tecla F ou dois toques (`centraCam`). Opção `giraSo` na Pausa.
 
 ## Lendas: submundo, teias, música e voz (27/12/2026)
 - Submundo: `sub` nas masmorras da ilha 7 (tipo `submundo` em `masmorra.js`, `lavas`) e nas terras dos demônios (`l.sub` em `mundo3.js`, `subG`). A lava é um material só (`lavaMat`, `tLava`).

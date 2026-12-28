@@ -4,7 +4,7 @@ export function grandes(K) {
   const { T, J, R, bate, onda, coluna, solta, area, acerta, queima, cura, curaTime, protege, ef, basico, cristal, elDe, EL3, tinge, efEl, tiro, talho, redemoinho, vejo, mesma, limita, livre, som, treme, dica, novo, Y } = K, st = () => K.st(), vivo = () => K.tel() === 'jogo' && !J.morto;
   const g = () => st().poder * (1 + (st().r.gr || 0)), dep = (ms, f) => setTimeout(() => { if (vivo()) f(); }, ms), rumo = () => J.vira == null ? J.rot : J.vira;
   const alvo = (d = 6) => { const e = J.mp || vejo(13); return e ? { x: e.x, z: e.z } : { x: J.x + Math.sin(J.rot) * d, z: J.z + Math.cos(J.rot) * d }; };
-  const perto = (r) => J.ini.filter((e) => !e.morto && Math.hypot(e.x - J.x, e.z - J.z) < r + e.raio && mesma(e)).sort((a, b) => Math.hypot(a.x - J.x, a.z - J.z) - Math.hypot(b.x - J.x, b.z - J.z));
+  const perto = (r) => J.ini.filter((e) => !e.morto && Math.hypot(e.x - J.x, e.z - J.z) < r + e.raio && mesma(e)).sort((a, b) => (b === J.alvo) - (a === J.alvo) || Math.hypot(a.x - J.x, a.z - J.z) - Math.hypot(b.x - J.x, b.z - J.z));
   const tremor = (n, v = 60) => { J.trem = Math.max(J.trem, n); treme(v); };
   const feixe = (x, z, c, r = .5) => { coluna(x, z, c, r, 14, .5); coluna(x, z, 0xffffff, r * .4, 14, .3); solta(x, .4, z, 16, c, 6, 4); };
   const raio = (x, z, c) => { const P = []; let a = 0, b = 0; for (let i = 0; i <= 9; i++) { P.push(new T.Vector3(x + a, 13 - i * 1.44, z + b)); a = i < 8 ? (R() - .5) * 1.5 : 0; b = i < 8 ? (R() - .5) * 1.5 : 0; } const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P, false, 'catmullrom', 0), 24, .075, 5), basico(c, 3)); m.position.y = Y(x, z); ef(m, .28, (o, k) => { o.material.opacity = k < .5 ? 1 : 2 - k * 2; }); onda(x, z, 2, c, .35); solta(x, .4, z, 18, c, 7, 5); };
