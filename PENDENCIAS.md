@@ -19,6 +19,7 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
   - custo caro, conforme o que dá: de 250 mil (mínimo) a 700 mil de ouro (máximo). Três tipos: normal, médio e poderoso, com nomes chamativos de jogo;
   - duração: 24 horas de batalha, contando para baixo. Só gasta em modo de batalha (`emBat`); fora dela e dentro das cidades não gasta;
   - item encantado não pode ser trocado por outro item: só vendido (por ouro) ou doado;
+  - vender item encantado na loja só com uma segunda confirmação do jogador; os botões de vender vários de uma vez (comuns e incomuns, Vender tudo) nunca incluem item encantado;
   - Campo novo no item: incluir em `CAMPOS`/`ATR` de server/src/lendasTroca.js.
 - [ ] Vender na loja anel de invisibilidade e anel de velocidade, cada um com 10 minutos de duração (pedido do Evandro em 27/12/2026).
 - [x] Lojinhas com balcão, itens por profissão em rodízio na equipe, bênção do templo, Amuleto da Guarda, perda de nível e mochila que cai no lugar (jogos3d/src/morte.js).
