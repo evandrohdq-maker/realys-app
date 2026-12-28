@@ -94,3 +94,6 @@
 - Abertura: `#capa` em `base-lendas.html`, arte em `public/lendas-capa.webp`. Esc: fecha a janela, senão sai da tela cheia, senão abre a Pausa.
 - Ilha dos Demônios: barco do nível 350 (`min` em `mundo3.js`), criaturas a partir do 380 (`NV_ILHAS` em `classes.js`).
 - Volume da voz: `poeVol`, `volVoz` (todos) e `volDe` (cada aliado, pelo nome) em `src/voz.js`; barras em `barraVol` (`lendas.js`), na sala de voz e em Gente. Quem mexer em `voz.js` precisa gerar de novo `public/voz.html`.
+- Mago homem: `rude`, `ELEM` e `roda5` em `src/mago.js` (túnica reta, ombreiras, gola de pele, desenhos dos cinco elementos); a mulher continua com o traje de estrelas. Ladrão: touca `ninja`, no mesmo arquivo.
+- Tela de viagem: `.cena9` em `base-lendas.html`, só com `transform`, para o barco não parar enquanto a ilha é montada; classe `lava` no submundo. Frases da abertura: no fim de `#capa`.
+- Giro do guerreiro: `redemoinho` e `cacaGiro` (`lendas.js`) levam o herói de criatura em criatura no Giro do Leão, no Berserker e no Furacão de Aço; `J.cacaG` = tempo que falta. Machado: lado da lâmina em `geo` (`arma3.js`).
