@@ -1,0 +1,95 @@
+// Realyz Lendas: mercado entre jogadores e ofícios. Nada some, nada dobra, e o que o jogo fabrica o servidor aceita.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openDb } from '../src/db.js';
+import { makeMercado, VALE, POR_PESSOA } from '../src/lendasMercado.js';
+import { makeLendasItens } from '../src/lendasItens.js';
+import { makeLendasVivo } from '../src/lendasVivo.js';
+import { OFICIO } from '../src/lendasTroca.js';
+import { MATERIAIS, FEITOS, RECEITAS, fabrica, encanta, gastaEnc, encDe, DURA9 } from '../../jogos3d/src/oficios.js';
+
+let n = 0;
+const k = () => 'pedido' + String(++n).padStart(6, '0');
+function feira() {
+  const db = openDb(':memory:');
+  let t = 1.8e12;
+  const agora = () => t;
+  const itens = makeLendasItens(db, { agora });
+  const m = makeMercado(db, { agora, itens });
+  const gente = (conta, nivel = 50) => {
+    const j = { conta, p: { nome: conta, nivel } };
+    return { pede: (o) => m.pedido(j, { k: k(), ...o })[0], lista: () => m.pedido(j, { a: 'lista' })[0], pedeK: (o) => m.pedido(j, o)[0], pega: () => { const c = m.caixa(conta); m.pedido(j, { a: 'pega', ids: c.map((q) => q.id) }); return c.map((q) => q.c[0]); } };
+  };
+  return { m, gente, passa: (ms) => (t += ms) };
+}
+
+test('materiais e fabricados são os mesmos no jogo e no servidor', () => {
+  assert.deepEqual([...OFICIO].sort(), [...Object.keys(MATERIAIS), ...Object.keys(FEITOS)].sort());
+  const quem = new Set(RECEITAS.map((r) => r.q).filter(Boolean));
+  for (const c of ['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino']) assert.ok(quem.has(c), c);
+});
+
+test('vende e compra: a coisa e o ouro mudam de mão uma vez só', () => {
+  const f = feira(), a = f.gente('ana'), b = f.gente('beto'), c = f.gente('caio');
+  assert.equal(a.pede({ a: 'poe', q: ['m', 'gazua', 2], v: 500 }).a, 'ok');
+  const [an] = b.lista().l;
+  assert.deepEqual([an.q, an.v, an.de, an.meu], [['m', 'gazua', 2], 500, 'ana', undefined]);
+  assert.equal(b.pede({ a: 'compra', id: an.id, v: 400 }).a, 'nao', 'preço diferente');
+  const p = { a: 'compra', id: an.id, v: 500, k: k() };
+  assert.equal(b.pedeK(p).a, 'ok');
+  assert.equal(b.pedeK(p).a, 'ok', 'repetir o pedido não compra de novo');
+  assert.equal(c.pede({ a: 'compra', id: an.id, v: 500 }).a, 'nao', 'já saiu');
+  assert.deepEqual(b.pega(), [['m', 'gazua', 2]]);
+  assert.deepEqual(a.pega(), [['o', 500]]);
+  assert.deepEqual([a.pega(), b.pega()], [[], []]);
+});
+
+test('tirar, vencer o prazo e pedido desconhecido devolvem ao dono', () => {
+  const f = feira(), a = f.gente('ana'), b = f.gente('beto');
+  a.pede({ a: 'poe', q: ['m', 'luz', 5], v: 90 });
+  const id = a.lista().l[0].id;
+  assert.equal(b.pede({ a: 'tira', id }).a, 'nao');
+  assert.equal(a.pede({ a: 'compra', id, v: 90 }).a, 'nao');
+  assert.equal(a.pede({ a: 'tira', id }).a, 'ok');
+  assert.deepEqual(a.pega(), [['m', 'luz', 5]]);
+  a.pede({ a: 'poe', q: ['p', 'm', 3, 4], v: 90 });
+  f.passa(VALE + 61000);
+  assert.equal(b.lista().l.length, 0);
+  assert.deepEqual(a.pega(), [['p', 'm', 3, 4]]);
+  const some = k();
+  assert.equal(a.pedeK({ a: 'como', k: some }).a, 'nao');
+  assert.equal(a.pedeK({ a: 'poe', q: ['m', 'luz', 5], v: 9, k: some }).a, 'nao', 'pedido dado como perdido não vale depois');
+});
+
+test('recusa anúncio inválido, ouro à venda e gente demais', () => {
+  const f = feira(), a = f.gente('ana');
+  for (const o of [{ q: ['o', 5], v: 1 }, { q: ['m', 'nada', 1], v: 1 }, { q: ['m', 'luz', 0], v: 1 }, { q: ['m', 'luz', 1], v: 0 }, { q: ['m', 'luz', 1], v: 1.5 }]) assert.equal(a.pede({ a: 'poe', ...o }).a, 'nao');
+  for (let i = 0; i < POR_PESSOA; i++) assert.equal(a.pede({ a: 'poe', q: ['m', 'luz', 1], v: 5 }).a, 'ok');
+  assert.equal(a.pede({ a: 'poe', q: ['m', 'luz', 1], v: 5 }).a, 'nao');
+});
+
+test('ao vivo: o vendedor que está jogando fica sabendo na hora', () => {
+  const db = openDb(':memory:');
+  const v = makeLendasVivo({ passo: 0, mercado: makeMercado(db) });
+  const liga = (c) => { const cx = []; const j = v.entra(c, { envia: (s) => cx.push(JSON.parse(s)), fecha() {} }); j.recebe(JSON.stringify({ t: 'oi', p: { nome: c, classe: 'mago', nivel: 3 } })); return { cx, diz: (m) => j.recebe(JSON.stringify(m)) }; };
+  const a = liga('ana'), b = liga('beto');
+  assert.equal(a.cx.find((m) => m.t === 'voce').mk, 1);
+  a.diz({ t: 'mk', a: 'poe', k: k(), q: ['m', 'mana9', 1], v: 50 });
+  b.diz({ t: 'mk', a: 'lista' });
+  const l = b.cx.filter((m) => m.t === 'mk').at(-1).l;
+  b.diz({ t: 'mk', a: 'compra', k: k(), id: l[0].id, v: 50 });
+  assert.deepEqual(a.cx.filter((m) => m.a === 'vendeu').at(-1).cx[0].c, [['o', 50]]);
+});
+
+test('fabricar gasta o material, e o encanto só desconta em batalha', () => {
+  const S = { classe: 'paladino', raca: 'humano', nivel: 10, ouro: 1000, mat: { luz: 3, ferro: 1 }, eq: { arm: { id: 'x1', n: 'Armadura' } } };
+  assert.equal(fabrica(S, 0), 'bencao');
+  assert.equal(fabrica(S, 0), null, 'sem material');
+  assert.deepEqual(S.mat, { bencao: 1 });
+  assert.ok(!encanta(S, 'bencao', 'arma'));
+  assert.ok(encanta(S, 'bencao', 'arm'));
+  assert.deepEqual(gastaEnc(S, DURA9 - 1), []);
+  assert.ok(encDe(S, S.eq.arm));
+  assert.deepEqual(gastaEnc(S, 2), [['bencao', 'Armadura']]);
+  assert.equal(encDe(S, S.eq.arm), null);
+});

@@ -25,7 +25,7 @@ export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, meta
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
 
-export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null, ice = null, itens = null } = {}) {
+export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null, ice = null, itens = null, mercado = null } = {}) {
   const bilhetes = new Map();
   const gente = new Map(); // id curto -> jogador
   const porConta = new Map(); // conta -> jogador (uma conexão por conta)
@@ -163,6 +163,13 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
 
   const acoes = {
     ...troca.acoes,
+    // mercado entre jogadores (lendasMercado.js)
+    mk(j, m) {
+      if (!mercado) return;
+      const [a, b, vendeu] = mercado.pedido(j, m);
+      for (const r of [a, b]) if (r) manda(j, r);
+      if (vendeu) for (const o of gente.values()) if (o.conta === vendeu && o.pronto) manda(o, { t: 'mk', a: 'vendeu', cx: mercado.caixa(vendeu) });
+    },
     // Saiu do jogo, mas continua na sala de voz da equipe (public/voz.html): guarda o lugar na equipe e não aparece no mapa.
     sala(j, m) {
       if (j.pronto) return;
@@ -433,7 +440,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     };
     gente.set(j.id, j);
     porConta.set(conta, j);
-    manda(j, { t: 'voce', id: j.id, tr: 1 }); // tr: este servidor sabe passar itens entre amigos
+    manda(j, { t: 'voce', id: j.id, tr: 1, ...(mercado ? { mk: 1 } : {}) }); // tr: este servidor sabe passar itens entre amigos
     mandaHerois(j);
     return {
       saiu() {

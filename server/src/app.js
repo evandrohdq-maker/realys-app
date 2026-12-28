@@ -75,6 +75,7 @@ import reelsRoutes from './routes/reels.js';
 import jogosRoutes from './routes/jogos.js';
 import { ajustaLendas } from './lendasAjustes.js';
 import { makeLendasItens } from './lendasItens.js';
+import { makeMercado } from './lendasMercado.js';
 import { makeBotaoAnuncio } from './botaoAnuncio.js';
 import bolsoRoutes from './routes/bolso.js';
 import acervoRoutes from './routes/acervo.js';
@@ -143,6 +144,7 @@ export function createApp(cfg) {
   }
   hub.lendas = makeLendasVivo({
     itens: itensLendas,
+    mercado: makeMercado(db, { itens: itensLendas }),
     ice: (id) => iceDe(cfg, id),
     herois: (id) => {
       const l = db.prepare('SELECT dados FROM jogos_lendas WHERE user_id = ?').get(id), u = db.prepare('SELECT username FROM users WHERE id = ?').get(id);

@@ -2859,6 +2859,33 @@ const MIGRATIONS = [
     ouro REAL NOT NULL,
     em INTEGER NOT NULL
   );`,
+  // Realyz Lendas: mercado entre jogadores (server/src/lendasMercado.js): anúncios, entregas esperando a pessoa e pedidos já respondidos.
+  `CREATE TABLE IF NOT EXISTS jogos_lendas_mercado (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    carga TEXT NOT NULL,
+    preco INTEGER NOT NULL,
+    em INTEGER NOT NULL,
+    ate INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_lendas_mercado_ate ON jogos_lendas_mercado (ate);
+  CREATE INDEX IF NOT EXISTS idx_lendas_mercado_dono ON jogos_lendas_mercado (user_id);
+  CREATE TABLE IF NOT EXISTS jogos_lendas_caixa (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    carga TEXT NOT NULL,
+    txt TEXT NOT NULL,
+    em INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_lendas_caixa_dono ON jogos_lendas_caixa (user_id, em);
+  CREATE TABLE IF NOT EXISTS jogos_lendas_pedido (
+    k TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    res TEXT NOT NULL,
+    em INTEGER NOT NULL,
+    PRIMARY KEY (k, user_id)
+  ) WITHOUT ROWID;`,
 ];
 
 export function openDb(file) {

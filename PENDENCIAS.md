@@ -781,11 +781,11 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - [ ] Mapa maior: masmorras mais longe da cidade (nível baixo perto, nível alto muito longe). Estradas só entre cidades e porto, sem criaturas ao alcance do ataque. Masmorra escondida: só entra no mapa, com nome, depois de vencida.
 - [ ] Quando o Evandro avisar que os testes acabaram: tirar a rota até a porta (`guiaH`) e pôr a bússola apontando para um campo perto da masmorra.
 - [x] Masmorras: salas maiores conforme a criatura (dragão = salão gigante), mesma quantidade de criaturas, corredores do mesmo tamanho, decoração conforme a criatura, menos baús de ladrão.
-- [ ] Ferramenta 3 em 1 no lugar da corda (corda, pá e vara). Buracos cobertos de terra ou pedra no campo, abertos com a ferramenta, com cavernas SEM chefe. Rios de pesca para quem está sem comida.
+- [x] Ferramenta 3 em 1 no lugar da corda (corda, pá e vara). Buracos cobertos de terra ou pedra no campo, abertos com a ferramenta, com cavernas SEM chefe. Rios de pesca para quem está sem comida.
 - [ ] Casas e guild houses em todas as cidades, menos na inicial (lá não se vende casa).
 - [ ] Encantamentos com proteção por elemento e golpe dos chefes com elemento.
 - [ ] Depois: deserto com a cidade do deserto.
-- [ ] Cavernas de boca aberta no campo (entra andando, com criaturas dentro, sem chefe), além das que abrem com a pá.
+- [x] Cavernas de boca aberta no campo (entra andando, com criaturas dentro, sem chefe), além das que abrem com a pá.
 - [ ] Deserto: povo nômade (humanos) dominando a região, medusa, hidra e outras criaturas.
 - [ ] Guerra de guildas: na guerra, qualquer nível pode entrar na equipe (sem dividir XP fora da faixa).
 
@@ -818,4 +818,10 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - [ ] Final do jogo: Deus aparece e, junto com os guerreiros vitoriosos, encerra a guerra e instala a paz entre os mundos.
 
 ### Ladrão (ideia do Evandro, 28/12/2026, 13h15)
-- [ ] O Ladrão fabrica a gazua (ferramenta de abrir portas e baús trancados) para vender aos outros jogadores.
+- [x] O Ladrão fabrica a gazua (ferramenta de abrir portas e baús trancados) para vender aos outros jogadores.
+- [x] Para fabricar, o Ladrão junta peças nas masmorras. Do mesmo jeito, o Pequenino junta ingredientes e produz a poção de ficar pequeno. Os dois vendem aos outros jogadores no mercado.
+- [x] O Mago produz poções de mana maiores (para guerreiros e outras profissões com pouca mana) e o Druida produz poções de vida maiores. Também para vender no mercado.
+- [x] Mesa de trabalho nas cidades: é lá que se fabrica. O Paladino encanta armaduras com a bênção sagrada, e o Guerreiro encanta armas.
+- [x] O Assassino fabrica anéis de invisibilidade e túnicas de esquiva que se prendem na armadura. O Arqueiro encanta botas e elmos. Tudo com valor parecido entre as profissões. Faltava o Necromante: sugestão feita, encantar anéis e colares com o toque da alma (devolve vida).
+- [x] Regras dos fabricados: são especiais, só no mercado entre jogadores (vendedor do jogo não vende). A pessoa compra, toca em Usar, escolhe a peça, e o encanto dura 24 horas de batalha (só desconta enquanto luta).
+- [ ] Conferir no jogo de verdade, com duas contas, uma compra e uma venda no mercado.
