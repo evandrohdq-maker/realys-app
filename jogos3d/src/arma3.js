@@ -19,7 +19,8 @@ const MIRA9 = (() => { const z = new T.Vector3(.87, -.36, -.36).normalize(), y =
 /** arma na mão certa; h = herói. Devolve o grupo com .fx (cor e tamanho do brilho) */
 export function armaNaMao(id, h, r, esc) { const a = ARMAS[id], g = new T.Group; g.userData.arma9 = 1; const arco = !!ARCO[id] || id === 'besta'; g.add(id === 'besta' ? besta(a[3], r) : peca(id, a[3], a[4], r)); g.fx = r > 1 ? { cor: a[8], len: a[3] * (1 - a[4]), arco, r } : null; g.arco = arco; g.position.set(arco ? -.07 : .075, 0, 0); if (arco) g.quaternion.copy(MIRA9); h.osso[arco ? 'L_Hand' : 'R_Hand'].add(g);
   if ((a[1] === 'ladrao' || a[1] === 'assassino')) { const e = new T.Group; e.add(peca(id, a[3], a[4], r)); e.position.set(-.075, 0, 0); h.osso.L_Hand.add(e); }
-  if (esc && !arco) { const e = new T.Group, m = peca('escleao', .82, .5, 0); m.rotation.set(0, 0, 0); m.rotation.order = 'YXZ'; m.rotation.set(Math.PI / 2, 0, 0); e.add(m); e.position.set(.04, .0, -.09); h.osso.L_Hand.add(e); g.esc = e; }
+  // escudo em pé no braço, do lado de fora, junto do ombro (antes ficava na palma da mão, deitado)
+  if (esc && !arco) { const e = new T.Group, m = peca('escleao', .82, .5, 0); m.rotation.set(0, -Math.PI / 2, 0); e.add(m); e.position.set(-.15, .125, 0); h.osso.L_UpperArm.add(e); g.esc = e; }
   return g; }
 /** quadradinho com a pintura da arma */
 export function quadro(id, t = 52) { id = DESENHO[id] || id; const n2 = M2.r[id], M = n2 ? M2 : M9; if (!M.r[id]) return ''; const [x, y, w, h] = M.r[id], larga = w / h > .55, e = larga ? t * .88 / Math.max(w, h) : t * 1.18 / (h + w * .8); return `<i class="qa" style="width:${t}px;height:${t}px"><i style="width:${w}px;height:${h}px;background:url(${n2 ? img2() : img()}) -${x}px -${y}px;transform:translate(-50%,-50%) rotate(${larga ? 0 : 42}deg) scale(${e.toFixed(3)})"></i></i>`; }
