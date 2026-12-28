@@ -55,7 +55,9 @@
 - 10 masmorras por ilha: 21 a 55 são as antigas e 56 a 90 as novas. O número nunca muda (fica salvo no herói em `venc`): use `ilhaDe`, `portaDe`, `numPorta` e `ordem` (dificuldade) em `classes.js`.
 - Entradas: `src/portais.js` (20 tipos; a lista `QUAL` diz qual entrada cada masmorra usa, com a cor depois dos dois-pontos).
 - No servidor cada ilha fica a 2000 da outra (`CANTO` em `lendas.js`; limite em `lendasVivo.js`).
-- Câmera: na luta ela vira para onde o herói bate (`viraCam`).
+- XP de cada criatura: número roxo ao morrer (`ganhaXp(n, e)`), já com os descontos e a divisão da equipe. Magias dos outros: `semMg` (Pausa) corta só o desenho (`SO_DESENHO`). Balão da conversa: `balao` e `#nomes q`.
+- Alvo (28/12/2026): `J.alvo` é o inimigo escolhido (anel vermelho). Tocar de novo no ataque troca (`tocaAtk`, `trocaAlvo`), clicar em cima escolhe (`noDedo`), segurar mantém. Todo golpe ou magia que busca inimigo passa por `vejo`.
+- Câmera (28/12/2026): nunca vira por causa de golpe (`viraCam`). Sem comando, volta para trás do herói (parado na luta, volta para onde estava antes de arrastar, `J.base`). O jogador gira: arrastar (`pegaCam`), mouse na borda ou dedo segurado para um lado (`giraSeguido`), tecla F ou dois toques (`centraCam`). Opção `giraSo` na Pausa.
 
 ## Lendas: submundo, teias, música e voz (27/12/2026)
 - Submundo: `sub` nas masmorras da ilha 7 (tipo `submundo` em `masmorra.js`, `lavas`) e nas terras dos demônios (`l.sub` em `mundo3.js`, `subG`). A lava é um material só (`lavaMat`, `tLava`).
@@ -111,3 +113,9 @@
 - Invocar (Necromante e Druida): até 3 escolhidas (`ESCOLHE9`), em campo `limAlmas`. Celular: toque chama, segurar e arrastar escolhe (`dedoInvoca`); computador: a tecla abre e 1, 2, 3 ou clique escolhe (`abreEscolha`). No AUTO só a criatura de `S.rtc.cria`. Descartar da coleção: `descarta9`.
 - Magias em volta do Necromante (sugar, peste, ceifador, legiao) caem em volta do alvo ou de onde mirou (`centro` em `grandes.js`).
 - Criatura conjurada nunca passa de 2,05 m (chefe 2,5 m); zumbis voltam em corpo de cavaleiro (`ALMA9`).
+
+## Lendas: experiência, chefes e historiador (28/12/2026)
+- XP por nível: `precisa` em `classes.js` (100, 200, 400, 450 e depois o dobro da regra antiga). Sem nível máximo (`NV_MAX`). `completaXp` ajusta uma vez só os heróis antigos (`S.xp9`).
+- Chefes: `DANO_CHEFE` e `atqChefe`. Não sobem com a armadura do herói. `levou`: em luta justa (`justa9`) um golpe tira no máximo 75% e há 1,5 segundo de fôlego; chefe muito acima do nível mata direto. `risco9` = aviso de perigo antes de entrar.
+- Historiador: textos em `src/historias.js` (na ordem do número da masmorra). Criaturas, fraquezas e dicas saem das regras (`contoDe`). Missão por masmorra em `S.hist` (1 aceita, 2 cumprida, 3 paga). Elemento dos golpes dos chefes ainda não existe: entra com os encantamentos.
+- Peçonhentas: `peco: 1` em `MONSTROS`; veneno em `venenoAnda`.

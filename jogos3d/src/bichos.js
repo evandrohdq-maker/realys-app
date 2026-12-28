@@ -6,6 +6,7 @@ function borda(m, cor, f = 1.1, antes) { const u = { bC: { value: new T.Color(co
 const C = { // esc = altura final; tons = [cor base, cor 2]; luz = olhos e borda
   lobo: { mod: 'lobo', alt: 1.2, tons: [0x2e2c30, 0x6a625c], luz: 0xffa030 }, alfa: { mod: 'lobo', alt: 1.7, tons: [0x2a2140, 0x7a5fd0], luz: 0xa56bff }, fenrir: { mod: 'lobo', alt: 3, tons: [0x4a5268, 0xc3d2ee], luz: 0x7fd0ff, crina: 1 },
   aranha: { mod: 'aranha', alt: .95, tons: [0x33233f, 0xff3a5a], luz: 0xff4a6a }, tecela: { mod: 'aranha', alt: 1.75, tons: [0x1c3a36, 0x5dffc4], luz: 0x5dffc4 },
+  aranhaesg: { mod: 'aranha', alt: .8, tons: [0x4a2c14, 0xc8ff3a], luz: 0xb8ff3a }, serpenteesg: { mod: 'serpente', alt: 1.05, tons: [0x3c4a22, 0xc6d27a], luz: 0xc8ff4a }, serpentejar: { mod: 'serpente', alt: 1.4, tons: [0x5a3a1c, 0xe0b45a], luz: 0xffc23a },
   serpente: { mod: 'serpente', alt: 1.5, tons: [0x118a63, 0xbdf0c9], luz: 0x5dffa8 }, basilisco: { mod: 'serpente', alt: 4, tons: [0x0c6b58, 0xffd873], luz: 0xffc93a, coroa: 1 },
   jade: { nosso: 1, alt: 6.2, luz: 0x5dffc4, cores: { dorso: 0x07352c, lado: 0x149a72, ventre: 0xffe39a, pele: ['#07463a', '#18a57c', '#04251f'], brasa: 0x0c7a58, borda: 0x3dffb0 } },
   goblin: { hum: 1, esc: .8, pele: 0x8fb04a, roupa: 0x6b3f22, metal: 0x8a7a5a, luz: 0xffe04a, arma: 'Claymore', armaAlt: .8, presas: 1, sujo: 2 }, orcg: { hum: 1, esc: 1.26, pele: 0x4a6e36, roupa: 0x33222a, metal: 0x8f97a8, luz: 0xff5a3a, arma: 'Hammer_Double', presas: 1, elmoO: 1, sujo: 1 },
