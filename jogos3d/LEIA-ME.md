@@ -148,3 +148,4 @@
 - AUTO: magia de cura tem porcentagem própria (`S.rtc.mc`, `CURAS9` em `runas.js`, `curaAuto`) e nunca entra na lista de ataque. Paladino e Druida.
 - Mestiço (`mestico`): corpo do humano (`pessoaDe`) com `orelhaElfo` (`racas.js`); força igual em toda profissão (`jt`). Retratos: `mod/arte_r_mestico.webp` e `arte_rf_mestico.webp` (fotos do modelo; o Evandro pode mandar pintura).
 - Clique no minimapa, na rota e na barra dos aliados não ataca (lista no `pointerdown` do `#palco`).
+- Reforço no aliado: `BUFA9`, `J.bfA` e `daBuff` (`lendas.js`), recado `bf`. Enquanto a Lâmina Sagrada ou o Escudo do Arcanjo dura no Paladino, a mesma magia vai uma vez para um aliado (o botão brilha); com mais de um por perto, toca no nome dele.
