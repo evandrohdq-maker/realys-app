@@ -825,3 +825,19 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - [x] O Assassino fabrica anéis de invisibilidade e túnicas de esquiva que se prendem na armadura. O Arqueiro encanta botas e elmos. Tudo com valor parecido entre as profissões. Faltava o Necromante: sugestão feita, encantar anéis e colares com o toque da alma (devolve vida).
 - [x] Regras dos fabricados: são especiais, só no mercado entre jogadores (vendedor do jogo não vende). A pessoa compra, toca em Usar, escolhe a peça, e o encanto dura 24 horas de batalha (só desconta enquanto luta).
 - [ ] Conferir no jogo de verdade, com duas contas, uma compra e uma venda no mercado.
+
+### Gelo ao sul, deserto ao norte (ideia do Evandro, 28/12/2026, 14h03)
+- [ ] Terras do Gelo: região nova, no extremo sul de todo o mapa.
+- [ ] O deserto fica no extremo norte de todo o mapa.
+- [ ] No gelo só vivem criaturas que resistem ao frio: aranhas de gelo, dragões de gelo, pé-grande, ursos, lobos do gelo (e as minhas sugestões: mamutes, trolls do gelo, elementais de gelo).
+- [ ] Vila pequena dos esquimós: humanos que migraram para o sul para desbravar. Uma muralha separa a vila das criaturas do gelo.
+- [ ] Depois da muralha é tudo aberto, sem construções: rios congelados e cavernas dentro das montanhas de gelo. No fim do gelo há um mar, com um porto só, e de lá o barco volta para as cidades dos humanos.
+- [ ] Ursos e lobos também nas florestas das outras terras.
+- [ ] Trenós puxados por lobos levam o herói de um ponto a outro do gelo.
+- [ ] O herói aluga os lobos no porto, vai de trenó até as áreas de caça e desce onde quiser.
+- [ ] Mistério debaixo do gelo: por uma caverna se chega a uma cidade subterrânea desconhecida dos humanos, com uma floresta dentro do gelo. Lá vivem especialistas de todas as raças, que tentam descobrir o que existe no gelo. Também masmorras de mistério.
+
+### História e livro (Evandro, 28/12/2026, 14h09) — guardar, NÃO fazer o livro ainda
+- [ ] Mais tarde: livro ilustrado para vender. Uma equipe de guerreiros, cavaleiros, druidas e magos atravessa toda a história e conta a própria, até conquistar tudo. A história do jogo é a introdução e a base.
+- Base do gelo: humanos migraram para o sul, ergueram a vila e a muralha. Debaixo do gelo há uma cidade desconhecida, com uma floresta viva, onde especialistas de todas as raças estudam o que o gelo esconde. Isvard, o coração congelado, é a tampa desse lugar.
+- Parado no meio (branch `gelo`): criaturas, 8 masmorras, histórias, gente da vila e trenó já escritos. Falta montar o mapa (vila, muralha, rios, montanhas, porto, trenós) e testar.

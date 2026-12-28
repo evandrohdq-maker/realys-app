@@ -99,7 +99,15 @@ A água que lembra|Abissara é feita de promessas quebradas na beira do rio. Que
 O chão acordado|Terrakan dormia, e o ouro dos dragões era o cobertor dele. Tiraram moeda por moeda. Agora ele anda, e onde ele pisa nasce um buraco.
 O frio que pensa|Nevrasca aprendeu a falar com os mortos guardados dentro dela. Agora sabe mil segredos e só repete um: do outro lado também é inverno.
 A primeira chama|Ignaroth acendeu as vinte Chamas quando o mundo era escuro. Depois os homens apagaram o nome dele. Ele quer ser lembrado, nem que seja queimando.
-A luz do último andar|Morvane já foi o melhor aluno da ilha. Construiu a torre para olhar o outro mundo de perto, e alguém de lá olhou de volta. Hoje ele acende a luz toda noite, para que saibam por onde entrar.`.split('\n').map((l) => l.split('|'));
+A luz do último andar|Morvane já foi o melhor aluno da ilha. Construiu a torre para olhar o outro mundo de perto, e alguém de lá olhou de volta. Hoje ele acende a luz toda noite, para que saibam por onde entrar.
+A mãe do gelo|Nanuka criou metade dos ursos do sul. O povo da vila deixava peixe na porta dela, até o inverno em que o peixe acabou. Ela entendeu como quebra de promessa.
+O uivo sem lua|Garm uiva para uma lua que ele viu cair. Ninguém mais viu, mas o buraco onde ela caiu existe, e fica debaixo do gelo.
+A fiandeira fria|Kristalla não come o que pega. Ela guarda tudo em vidro, arrumado por povo: um humano, um elfo, um anão, um orc. Está faltando uma peça na coleção.
+A pegada|Grumdar foi homem, um dos primeiros que vieram desbravar o sul. O frio fez uma proposta para ele não morrer, e ele aceitou sem ler até o fim.
+O empurrão|Ymsgard empurra a parede da fenda há séculos. Quem chega perto escuta batidas do outro lado, respondendo.
+A caminhada|Presa Velha desistiu de morrer quando sentiu cheiro de folha verde subindo do gelo. Aqui não cresce nada há mil anos. Ele fica de guarda em cima do lugar.
+O que bate devagar|Isvard esfriou a terra inteira para esconder alguma coisa que estava viva lá embaixo. Ele não é a prisão. É a tampa.
+A luz do sul|Borealis dança no céu para distrair quem olha. Enquanto todo mundo olha para cima, ninguém pergunta o que tem embaixo.`.split('\n').map((l) => l.split('|'));
 // páginas rasgadas da Torre dos Magos: só o começo do segredo da guerra final (pedido do Evandro, 28/12/2026). Faz sentido mais tarde, no mundo reverso e na guerra do céu
 export const PAGINAS = ['Medi a luz do último andar. Ela não sai da torre. Ela chega.', 'Os paladinos rezam de madrugada, quando acham que ninguém ouve. Contei as vozes: eram doze. A resposta veio com treze.', 'Abri um elfo adormecido em sonho. Dentro dele havia outro sonho, e esse tinha asas.', 'São três andares, e não dois. Um embaixo, um aqui. O terceiro não está no meu mapa porque fica em cima dele.', 'Quando a última porta de baixo se abrir, a de cima abre junto. Não contem ao Conselho.'], ULTIMAS = 'Você acha que a guerra é entre dois mundos... Olhe para cima, criança. Eles também já escolheram um lado.';
 export const HISTORIAS = H; export const premioH = (nv) => 80 + nv * 20;

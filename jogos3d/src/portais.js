@@ -77,6 +77,7 @@ const QUAL = ('cripta teia castelo gelo forja raiz castelo serpente vulcao draga
   'troll troll lobo troll gelo orc forja touro lobo:9a7a64 orc teia forja mansao elfo elfo bruxa serpente castelo ninho bruxa ' +
   'dragao:6a8a58 castelo dragao:a8c8dc dragao:4c4460 dragao:a04830 cripta necro cripta castelo necro inferno elfo forja inferno inferno ' +
   'troll lobo troll lobo:d0dce8 gelo lobo:8a6a54 forja orc touro orc teia elfo elfo castelo teia raiz bruxa serpente mansao bruxa ' +
-  'dragao:c8b898 vulcao dragao:78986a dragao:98c0d8 dragao:c09040 necro necro cripta necro cripta inferno lobo:6a4440 circo vulcao inferno raiz forja castelo serpente forja gelo vulcao magos').split(' ');
+  'dragao:c8b898 vulcao dragao:78986a dragao:98c0d8 dragao:c09040 necro necro cripta necro cripta inferno lobo:6a4440 circo vulcao inferno raiz forja castelo serpente forja gelo vulcao magos ' +
+  'gelo gelo gelo gelo gelo gelo gelo gelo').split(' ');
 export const TIPOS_ENTRADA = Object.keys(E);
 export function entradaG(num, cor, tipo) { const [t, tinta] = (tipo || QUAL[num - 1] || 'cripta').split(':'); return junta(E[t](cor, num, tinta ? parseInt(tinta, 16) : undefined)); }
