@@ -55,7 +55,6 @@
 - 10 masmorras por ilha: 21 a 55 são as antigas e 56 a 90 as novas. O número nunca muda (fica salvo no herói em `venc`): use `ilhaDe`, `portaDe`, `numPorta` e `ordem` (dificuldade) em `classes.js`.
 - Entradas: `src/portais.js` (20 tipos; a lista `QUAL` diz qual entrada cada masmorra usa, com a cor depois dos dois-pontos).
 - No servidor cada ilha fica a 2000 da outra (`CANTO` em `lendas.js`; limite em `lendasVivo.js`).
-- Dano dos chefes: `DANO_CHEFE` em `src/lendas.js` (1.2 = 20% a mais, 28/12/2026). Não mexe na vida deles nem nas criaturas comuns.
 - XP de cada criatura: número roxo ao morrer (`ganhaXp(n, e)`), já com os descontos e a divisão da equipe. Magias dos outros: `semMg` (Pausa) corta só o desenho (`SO_DESENHO`). Balão da conversa: `balao` e `#nomes q`.
 - Alvo (28/12/2026): `J.alvo` é o inimigo escolhido (anel vermelho). Tocar de novo no ataque troca (`tocaAtk`, `trocaAlvo`), clicar em cima escolhe (`noDedo`), segurar mantém. Todo golpe ou magia que busca inimigo passa por `vejo`.
 - Câmera (28/12/2026): nunca vira por causa de golpe (`viraCam`). Sem comando, volta para trás do herói (parado na luta, volta para onde estava antes de arrastar, `J.base`). O jogador gira: arrastar (`pegaCam`), mouse na borda ou dedo segurado para um lado (`giraSeguido`), tecla F ou dois toques (`centraCam`). Opção `giraSo` na Pausa.
@@ -107,3 +106,9 @@
 - Cérbero (Boca do Inferno e Canil de Cinzas): `cerbero.py` gera `mod/cerbero.bin`; animação das três cabeças em `src/cerbero.js`; golpes em `cerbero9` (`lendas.js`).
 - Trajes novos (28/12/2026): `nobre.js`. `eNobre(raça, classe, sexo)` diz quem usa; `vesteNobre` tira a armadura e veste por cima do corpo (mago, necromante, arqueiro, guerreiro, druida-lobo, assassino, pequenino andarilho); `vesteArqueira` é a elfa arqueira; `cabeloCurto`/`raboAlto` são os cabelos. Necromante mulher: `penas`/`coroa` em `mago.js`. Rosto do elfo: `rostoJovem` + pintura em `mod/g_elfo.jpg` (rodar `node jogos3d/gente/lista.mjs` se mexer). Cores livres do jogador valem em tudo.
 - A tela de criar/mudar o visual nunca rola (`fixaTela`): não usar `scrollIntoView` nela.
+
+## Lendas: experiência, chefes e historiador (28/12/2026)
+- XP por nível: `precisa` em `classes.js` (100, 200, 400, 450 e depois o dobro da regra antiga). Sem nível máximo (`NV_MAX`). `completaXp` ajusta uma vez só os heróis antigos (`S.xp9`).
+- Chefes: `DANO_CHEFE` e `atqChefe`. Não sobem com a armadura do herói. `levou`: em luta justa (`justa9`) um golpe tira no máximo 75% e há 1,5 segundo de fôlego; chefe muito acima do nível mata direto. `risco9` = aviso de perigo antes de entrar.
+- Historiador: textos em `src/historias.js` (na ordem do número da masmorra). Criaturas, fraquezas e dicas saem das regras (`contoDe`). Missão por masmorra em `S.hist` (1 aceita, 2 cumprida, 3 paga). Elemento dos golpes dos chefes ainda não existe: entra com os encantamentos.
+- Peçonhentas: `peco: 1` em `MONSTROS`; veneno em `venenoAnda`.
