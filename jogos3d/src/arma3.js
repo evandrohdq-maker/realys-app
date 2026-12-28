@@ -11,7 +11,7 @@ export function peca(id, len, p, r = 0) { id = DESENHO[id] || id; const m = new 
   if (!FIXA.has(id) && !ARCO[id]) m.onBeforeRender = (_, __, cam) => { m.updateMatrixWorld(); c9.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(i9.copy(m.matrixWorld).invert()); m.matrixWorld.multiply(r9.makeRotationZ(Math.atan2(c9.y, c9.x) - Math.PI / 2)); }; // gira no próprio eixo para mostrar o desenho
   return m; }
 /** arma na mão certa; h = herói. Devolve o grupo com .fx (cor e tamanho do brilho) */
-export function armaNaMao(id, h, r, esc) { const a = ARMAS[id], g = new T.Group, arco = !!ARCO[id]; g.add(peca(id, a[3], a[4], r)); g.fx = r > 1 ? { cor: a[8], len: a[3] * (1 - a[4]), arco, r } : null; g.arco = arco; g.position.set(arco ? -.07 : .075, 0, 0); h.osso[arco ? 'L_Hand' : 'R_Hand'].add(g);
+export function armaNaMao(id, h, r, esc) { const a = ARMAS[id], g = new T.Group; g.userData.arma9 = 1; const arco = !!ARCO[id]; g.add(peca(id, a[3], a[4], r)); g.fx = r > 1 ? { cor: a[8], len: a[3] * (1 - a[4]), arco, r } : null; g.arco = arco; g.position.set(arco ? -.07 : .075, 0, 0); h.osso[arco ? 'L_Hand' : 'R_Hand'].add(g);
   if ((a[1] === 'ladrao' || a[1] === 'assassino')) { const e = new T.Group; e.add(peca(id, a[3], a[4], r)); e.position.set(-.075, 0, 0); h.osso.L_Hand.add(e); }
   if (esc && !arco) { const e = new T.Group, m = peca('escleao', .82, .5, 0); m.rotation.set(0, 0, 0); m.rotation.order = 'YXZ'; m.rotation.set(Math.PI / 2, 0, 0); e.add(m); e.position.set(.04, .0, -.09); h.osso.L_Hand.add(e); g.esc = e; }
   return g; }

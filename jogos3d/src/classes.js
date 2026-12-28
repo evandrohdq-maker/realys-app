@@ -181,7 +181,7 @@ export const FASES = [
   f('Catedral de Ossos', ['Bispo Descarnado', 'lich', 1.1], 'Cada coluna tem mil nomes. Tem um espaço em branco na altura dos seus olhos.', { tipo: 'cripta', chao: 0xd0c8b0, luz: 0xffd070, nev: 0x54482c, m: ['guardiao', 'necromante', 'caido', 'zumbigordo'] }),
   f('Trono do Rei Lich', ['Malgor, o Rei Lich', 'lich', 1.45], 'Ele guardou a própria alma numa caixa e esqueceu onde. Desde então não consegue parar.', { tipo: 'cripta', chao: 0xb0a8d0, luz: 0x5dffb0, nev: 0x241c50, m: ['necromante', 'espectro', 'guardiao', 'zumbigordo'] }),
   // Ilha dos Demônios (nível 500)
-  f('Boca do Inferno', ['Cérbaro', 'caoinferno', 2.4], 'O calor sobe em ondas, no mesmo ritmo de uma respiração.', { tipo: 'caverna', chao: 0xd08c70, luz: 0xff6a1a, nev: 0x6a1c0c, m: ['caoinferno', 'diabrete', 'diabrete'] }),
+  f('Boca do Inferno', ['Cérbero, o Guardião do Inferno', 'cerbero', 1.35], 'O calor sobe em ondas, no ritmo de três respirações.', { tipo: 'caverna', chao: 0xd08c70, luz: 0xff6a1a, nev: 0x6a1c0c, m: ['caoinferno', 'diabrete', 'diabrete'] }),
   f('Jardim dos Desejos', ['Lilura, a Doce', 'sucubo', 1.9], 'Tudo o que você sempre quis está aqui. É assim que ela fecha a porta.', { tipo: 'cripta', chao: 0xd8a0b0, luz: 0xff5ab0, nev: 0x5c1c3c, m: ['sucubo', 'diabrete', 'sucubo'] }),
   f('Fornalha das Correntes', ['Carrasco Brazul', 'demonio', 1.6], 'As correntes não prendem nada. São o que sobrou de quem estava preso.', { tipo: 'mina', chao: 0xc89078, luz: 0xff7a2a, nev: 0x5c2010, m: ['demonio', 'caoinferno', 'diabrete'] }),
   f('Fosso do Abismo', ['Umbragor', 'demonegro', 1.35], 'A luz da tocha chega até a metade do salão e desiste.', { tipo: 'caverna', chao: 0x9c7c84, luz: 0xff3a1a, nev: 0x340c14, m: ['demonegro', 'demonio', 'necrodemo'] }),
@@ -224,7 +224,7 @@ export const FASES = [
   f('Portão do Além', ['Porteiro Sem Nome', 'lich', 1.3], 'Ele só deixa passar quem está na lista. A lista é todo mundo.', { tipo: 'cripta', chao: 0xa8a4cc, luz: 0x6affc8, nev: 0x201c54, m: ['guardiao', 'espectro', 'necromante', 'caido'] }),
   // Mais masmorras: Ilha dos Demônios
   f('Escadaria dos Condenados', ['Molgrath, o Degrau Final', 'demonio', 1.55], 'São novecentos degraus para baixo. Ninguém contou os de volta.', { tipo: 'cripta', chao: 0xcc8c74, luz: 0xff6a2a, nev: 0x601c10, m: ['diabrete', 'necrodemo', 'demonio'] }),
-  f('Canil de Cinzas', ['Matilha de Um Só', 'caoinferno', 2.5], 'São muitos latidos para um cachorro só.', { tipo: 'caverna', chao: 0xc08474, luz: 0xff5a1a, nev: 0x581810, m: ['caoinferno', 'caoinferno', 'diabrete'] }),
+  f('Canil de Cinzas', ['Matilha de Um Só', 'cerbero', 1.2], 'São muitos latidos para um cachorro só.', { tipo: 'caverna', chao: 0xc08474, luz: 0xff5a1a, nev: 0x581810, m: ['caoinferno', 'caoinferno', 'diabrete'] }),
   f('Teatro da Carne', ['Vermília, a Primeira Atriz', 'sucubo', 2], 'A plateia aplaude de pé. Olhe bem e veja que não consegue sentar.', { tipo: 'cripta', chao: 0xd498a4, luz: 0xff4a9a, nev: 0x5c1430, m: ['sucubo', 'diabrete', 'demonio'] }),
   f('Rio de Lava Negra', ['Barqueiro de Brasa', 'demonegro', 1.4], 'A passagem custa uma moeda. Ele não aceita ouro.', { tipo: 'caverna', chao: 0xa87468, luz: 0xff4a1a, nev: 0x441008, m: ['demonegro', 'caoinferno', 'necrodemo'] }),
   f('Tribunal das Chamas', ['O Juiz Sem Olhos', 'arquidemo', 1.15], 'O julgamento já acabou. Você veio só ouvir a pena.', { tipo: 'cripta', chao: 0xd88868, luz: 0xff9a2a, nev: 0x6c180c, m: ['demonegro', 'necrodemo', 'demonio', 'caoinferno'] }),
