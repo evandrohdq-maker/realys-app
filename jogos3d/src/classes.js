@@ -1,5 +1,5 @@
 // Realyz Lendas: profissões, poderes, itens, missões, masmorras e contas do jogo (sem desenho nenhum aqui).
-import { efeitos as efRoda, RODA } from './roda.js'; import { armasDe, ARMAS, sorteiaArma, armaDe } from './armas.js';
+import { poePedra, pedraDe, JOIA } from './nomes9.js'; import { efeitos as efRoda, RODA } from './roda.js'; import { armasDe, ARMAS, sorteiaArma, armaDe } from './armas.js';
 import { cacas, CORPO, ganhoArma, ganhoMagia, ganhoEscudo, pesoComida, comecaHab, maxInvoca, velNivel, pesoPotes, plano, VEL_PREM } from './treino.js';
 import { pesoRunas } from './runas.js'; import { somaEnc, pesoM } from './oficios.js';
 // roda de habilidades + efeito fixo da arma que está na mão
@@ -71,7 +71,7 @@ export function novoItem(classe, lv, sorte = 0, s = null, r = null, teto = 4) {
   if (s === 'arma') { const a = sorteiaArma(lg9 ? 'elfo' : classe, r); return { id: Date.now().toString(36) + (seq++).toString(36), s, r, lv, a, n: ARMAS[a][0], b, c: classe }; }
   const de = DE[r][Math.floor(R() * 3)]; const nm = (NOMEC[classe] || {})[s] || NOMES[s]; const fem = /Túnica|Máscara|Espada|Adaga|Foice|Armadura|Botas|Calça/.test(nm), pl = nm === 'Botas';
   const adj = { Gasto: fem ? 'Gasta' : 'Gasto' }[de] || de; const fim = pl && /^(Gast|Simples|Firme)/.test(adj) ? ({ Gasta: 'Gastas', Simples: 'Simples', Firme: 'Firmes' }[adj]) : adj;
-  return { id: Date.now().toString(36) + (seq++).toString(36), s, r, lv, n: `${nm} ${fim}`, b, c: classe, ...(s === 'escudo' ? { esc: 1 } : {}) };
+  return poePedra({ id: Date.now().toString(36) + (seq++).toString(36), s, r, lv, n: `${nm} ${fim}`, b, c: classe, ...(s === 'escudo' ? { esc: 1 } : {}) });
 }
 // ───── Paladino: duas armas equipadas. A que está na mão fica em eq.arma; a outra espera em S.arm9 (não conta nos números) ─────
 export const deLonge = (i) => !!(i && i.s === 'arma' && ARMAS[i.a] && ARMAS[i.a][1] === 'elfo');
@@ -84,7 +84,7 @@ export const duasArmas = (S) => { if (!S || S.classe !== 'paladino' || S.duas9) 
 // item Raro médio do nível: serve de medida para saber o quanto os itens do herói passam do comum (forcaMar em lendas.js)
 export const refItem = (s, classe, lv, t = null) => { const f = RARO[2][2] * (1 + lv * .14), v = (n) => Math.max(1, Math.round(n * f)); if (s === 'colar') return { s, r: 2, lv, t, b: COLARES[t] ? COLARES[t][2](v, 2) : {} }; return { s, r: 2, lv, c: classe, b: s === 'arma' ? { atq: v(4) } : s === 'arm' ? { vida: v(20), def: v(1.6) } : s === 'anel' ? { atq: v(1.6), crit: Math.min(12, v(1.5)) } : s === 'elmo' ? { vida: v(8), def: v(.8) } : s === 'calca' ? { vida: v(10), def: v(.9) } : s === 'escudo' ? { def: v(1.8) } : { vida: v(9), vel: velBota(2) } }; };
 export const nomeAtr = { atq: 'Ataque', vida: 'Vida', def: 'Defesa', crit: 'Crítico', vel: 'Velocidade', magia: 'Magia', mana: 'Mana', cura: 'da vida volta por minuto', ouro9: 'Ouro das criaturas' };
-export const descItem = (i) => Object.entries(i.b).map(([k, v]) => `+${v}${/crit|vel|magia|cura|ouro9/.test(k) ? '%' : ''} ${nomeAtr[k]}`).join(' · ') + (i.s === 'bota' && i.r > 1 ? ' · Esquiva mais longa' : '') + (i.s === 'amuleto' ? 'Se você cair, a mochila não cai. Gasta uma vez.' : '') + (i.s === 'arma' && armaDe(i) ? `<em class="ef">${ARMAS[armaDe(i)][7]}</em>` : '');
+export const descItem = (i) => (pedraDe(i) ? `<i class="pd9" style="color:${JOIA[pedraDe(i)]}">◆</i> ` : '') + Object.entries(i.b).map(([k, v]) => `+${v}${/crit|vel|magia|cura|ouro9/.test(k) ? '%' : ''} ${nomeAtr[k]}`).join(' · ') + (i.s === 'bota' && i.r > 1 ? ' · Esquiva mais longa' : '') + (i.s === 'amuleto' ? 'Se você cair, a mochila não cai. Gasta uma vez.' : '') + (i.s === 'arma' && armaDe(i) ? `<em class="ef">${ARMAS[armaDe(i)][7]}</em>` : '');
 export const preco = (i) => Math.round((14 + i.lv * 9 + i.lv * i.lv * .6) * RARO[i.r][2] ** 1.7);
 export const forca = (i) => (i.b.atq || 0) * 5 + (i.b.vida || 0) + (i.b.def || 0) * 7 + (i.b.crit || 0) * 5 + (i.b.vel || 0) * 4 + (i.b.mana || 0) * .4 + ((i.b.magia || 0) * 2 + (i.b.cura || 0) * .6 + (i.b.ouro9 || 0) * .3) * (1 + (i.lv || 0) * .14);
 // Vida e XP das criaturas: a XP acompanha a vida e o perigo de cada uma (quanto bate e se ataca de longe).

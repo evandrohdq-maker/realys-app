@@ -12,6 +12,9 @@ const DIA = 24 * HORA;
 const RARO = [1, 1.35, 1.8, 2.4, 3.2]; // igual a RARO em jogos3d/src/classes.js
 // Quanto cada peça pode dar no máximo, antes de raridade e nível (novoItem e COLARES em classes.js; o teste compara).
 const BASE = { arma: { atq: 4 }, arm: { vida: 20, def: 1.6 }, anel: { atq: 1.6, crit: 1.5 }, elmo: { vida: 8, def: 0.8 }, calca: { vida: 10, def: 0.9 }, escudo: { def: 1.8 }, bota: { vida: 9 }, amuleto: {}, colar: { atq: 2.4, vida: 16, def: 1.4, crit: 1.2, mana: 5 } };
+// a pedra das peças de vestir soma num atributo só (poePedra em jogos3d/src/nomes9.js)
+const PEDRA = { vida: 4, def: 0.4, atq: 0.4 };
+const COM_PEDRA = new Set(['arm', 'elmo', 'calca', 'bota', 'escudo']);
 const FIXO = { anel: { crit: 12 }, bota: { vel: 22 }, colar: { crit: 12, vel: 8, magia: 16, cura: 30, ouro9: 30 } };
 const POR_DIA = [Infinity, Infinity, 1500, 200, 30]; // itens novos por conta em 24 horas, por raridade
 const TOTAL_DIA = 8000;
@@ -28,12 +31,15 @@ const FEITO = { gazua: 300, mini: 300, mana9: 300, vida9: 300, bencao: 300, temp
 export function itemPossivel(i) {
   if (!limpaItem(i)) return false;
   const f = RARO[i.r] * (1 + i.lv * 0.14) * 1.1;
+  let pedra = COM_PEDRA.has(i.s) ? 1 : 0;
   for (const [k, v] of Object.entries(i.b)) {
+    const extra = pedra ? (k === 'crit' ? 3 : PEDRA[k] ? Math.max(1, Math.round(PEDRA[k] * f)) : 0) : 0;
     const fixo = (FIXO[i.s] || {})[k];
     const base = (BASE[i.s] || {})[k];
-    if (fixo == null && base == null) return false;
-    const teto = Math.min(fixo ?? Infinity, base == null ? Infinity : Math.max(1, Math.round(base * f)));
-    if (v > teto) return false;
+    if (fixo == null && base == null && !extra) return false;
+    const teto = fixo == null && base == null ? 0 : Math.min(fixo ?? Infinity, base == null ? Infinity : Math.max(1, Math.round(base * f)));
+    if (v > teto + extra) return false;
+    if (v > teto) pedra = 0; // a pedra já foi usada neste atributo
   }
   return true;
 }
