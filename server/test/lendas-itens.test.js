@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../src/db.js';
-import { makeLendasItens, itemPossivel } from '../src/lendasItens.js';
+import { makeLendasItens, itemPossivel, chaveItem } from '../src/lendasItens.js';
 import { makeLendasVivo } from '../src/lendasVivo.js';
 import { novoItem, SLOTS } from '../../jogos3d/src/classes.js';
 import { cacas } from '../../jogos3d/src/treino.js';
@@ -109,4 +109,21 @@ test('na mesa: item falso não entra, e item trocado muda de dono', () => {
   assert.equal(b.ult('chega').c[0][1].id, i.id);
   assert.equal(itens.confere('Beto', [['i', i]], 10), '');
   assert.match(itens.confere('Ana', [['i', i]], 10), /outra pessoa/);
+});
+
+test('encanto da encantadora vai junto com o item e não muda a conferência', async () => {
+  const { limpaItem } = await import('../src/lendasTroca.js');
+  const { ENCANTOS, tiposDe, poeEn, gastaEn } = await import('../../jogos3d/src/encantos9.js');
+  for (const s of ['arma', 'arm', 'escudo', 'bota', 'anel', 'colar']) for (const k of tiposDe(s)) for (let n = 0; n < 3; n++) {
+    const i = novoItem('guerreiro', 40, 0, s, 3), S = { ouro: 7e5, eq: { [s]: i }, classe: 'guerreiro' };
+    assert.ok(poeEn(S, i, k, n)); assert.equal(S.ouro, 7e5 - ENCANTOS[k][5][n]);
+    assert.ok(ENCANTOS[k][5][n] >= 250e3 && ENCANTOS[k][5][n] <= 700e3);
+    assert.deepEqual(limpaItem(i).en, { k, n, s: 86400 }); assert.ok(itemPossivel(i));
+    const { en, ...sem } = i; assert.equal(chaveItem(i), chaveItem(sem));
+    assert.equal(gastaEn(S, 86399).length, 0); assert.equal(gastaEn(S, 5).length, 1); assert.ok(!i.en);
+  }
+  const i = novoItem('guerreiro', 40, 0, 'arma', 3);
+  assert.ok(!limpaItem({ ...i, en: { k: 'tudo', n: 9, s: 1e9 } }).en, 'encanto inventado não passa');
+  assert.ok(!poeEn({ ouro: 1e6, eq: {} }, i, 'vel', 0), 'velocidade só em bota');
+  assert.ok(!poeEn({ ouro: 1000, eq: {} }, i, 'crit', 0), 'sem ouro não encanta');
 });
