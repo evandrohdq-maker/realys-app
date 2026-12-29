@@ -1,5 +1,5 @@
 // Os heróis de cada raça, prontos: corpo, rosto pintado, cabelo de fios e roupa (feitos em gente/feitos.py).
-import * as T from 'three'; import LISTA from './gente-lista.json'; import FIOS from '../mod/fios.webp'; import RELEVO from '../mod/relevo.jpg'; import FILI from '../mod/filigrana.jpg'; import { rostoJovem } from './nobre.js';
+import * as T from 'three'; import LISTA from './gente-lista.json'; import FIOS from '../mod/fios.webp'; import RELEVO from '../mod/relevo.jpg'; import FILI from '../mod/filigrana.jpg'; import { rostoJovem } from './nobre.js'; import MARCAS from './marcas-orc.json';
 // cor do pano, brilho do metal e gravura de cada um; o resto (malha, rosto, medidas) vem do arquivo de LISTA
 const COR = { elfo: { pano: 0x182c6c, grav: 1, de: 'fff1d2', fio: 0xf4e2b4 }, elfa: { pano: 0x1c3478, grav: 1, de: 'fff1d2', fio: 0xf4e2b4 }, orc: { pano: 0x6e1418, metal: 0xc0b8b0 }, orcf: { pano: 0x5a1a16, metal: 0xd0bca8 }, anao: { cab: [.88, 1.08, .9], pano: 0x33261c, grav: 1, de: 'c8452a', fio: 0xb4501c }, anaof: { cab: [.86, 1.14, .88], pano: 0x5a2018, grav: 1, de: 'c8452a', fio: 0xb4501c }, humanof: { pano: 0x5c1018, grav: 1 }, pequeninof: { cab: [1.04, 1.16, 1.04], pano: 0x2c5a22, grav: 1 }, sombriof: { pano: 0x34205c, grav: 1 }, humano: { pano: 0x16203c, metal: 0xc4c8d2, grav: 1 }, pequenino: { cab: [1.05, 1.15, 1.05], pano: 0x2c5a22, grav: 1 }, sombrio: { pano: 0x34205c, grav: 1 } };
 export const PESSOAS = Object.fromEntries(Object.entries(LISTA).map(([k, v]) => [k, { ...v, ...COR[k] }]));
@@ -20,6 +20,28 @@ const relevo = (m, canal, esc, alt, cor, borda, grav) => { const tx = grav ? tex
     .replace('#include <color_fragment>', `#include <color_fragment>\nfloat h9=re9();diffuseColor.rgb*=${(1 - cor * .5).toFixed(2)}+h9*${cor.toFixed(2)};`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);float hx=dFdx(h9),hy=dFdy(h9);vec3 r1=cross(b,normal),r2=cross(normal,a);float dt=dot(a,r1);vec3 g=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-${alt.toFixed(5)}*g);}`)
     .replace('#include <opaque_fragment>', `${borda ? `{float f9=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.);outgoingLight+=diffuseColor.rgb*f9*${borda.toFixed(2)};}` : ''}\n#include <opaque_fragment>`); }; return m; };
+// pele do Orc herói: cicatrizes com relevo, pintura de guerra, faixa tribal nos braços e pele rústica (medidas por gente/orc_bruto.py)
+const nG = (v) => { const t = String(+v.toFixed(4)); return /\./.test(t) ? t : t + '.'; };
+function peleOrc(m, l) {
+  m.customProgramCacheKey = () => 'peleorc' + l; m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rp9;varying vec3 vR9;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR9=rp9;');
+    const risco = MARCAS[l].map((q) => { const [a, b, c, w, d, e, f, v, t] = q.map(nG); return `mk9(${q[8]},vec3(${a},${b},${c}),vec3(${d},${e},${f}),${w},${v});`; }).join('\n');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vR9;float h39(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n39(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h39(i),h39(i+vec3(1,0,0)),f.x),mix(h39(i+vec3(0,1,0)),h39(i+vec3(1,1,0)),f.x),f.y),mix(mix(h39(i+vec3(0,0,1)),h39(i+vec3(1,0,1)),f.x),mix(h39(i+vec3(0,1,1)),h39(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float ci9,bo9,ti9,al9;vec3 pw9;
+void mk9(int t,vec3 a,vec3 b,float w,float v){vec3 d=b-a;float k=clamp(dot(pw9-a,d)/dot(d,d),0.,1.);float r=length(pw9-a-d*k)/mix(w,v,k);if(t==0){ci9=max(ci9,1.-smoothstep(.3,1.,r));bo9=max(bo9,(1.-smoothstep(.8,1.9,r)));}else ti9=max(ti9,1.-smoothstep(.8,1.05,r));}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{pw9=vR9+(vec3(n39(vR9*70.),n39(vR9*70.+9.),n39(vR9*70.+21.))-.5)*.0045;ci9=bo9=ti9=0.;
+${risco}
+float gr=n39(vR9*34.),fi=n39(vR9*150.),po=n39(vR9*420.);diffuseColor.rgb*=.8+.26*gr+.14*fi;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.66,.5),smoothstep(.66,.8,n39(vR9*52.+4.))*.6);
+float ax=abs(vR9.x)-${nG(MARCAS.om)},an=atan(vR9.z+.008,vR9.y-1.536),zz=abs(fract(an*1.4324)-.5)*.03;float fa=0.;${l === 'pele' ? 'if(vR9.y>1.3){fa=max(1.-smoothstep(.0035,.005,abs(ax-.150-zz)),1.-smoothstep(.0035,.005,abs(ax-.166-zz)));fa=max(fa,1.-smoothstep(.0025,.004,abs(ax-.136)));fa=max(fa,1.-smoothstep(.0025,.004,abs(ax-.196)));}' : ''}
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.022,.014),fa*.86*smoothstep(.18,.42,fi+gr*.3));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.012,.012),ti9*.9*smoothstep(.22,.46,fi*.7+po*.45));
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.38,.32),bo9*.75);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.235,.12)*(.8+.4*fi),ci9*.8);al9=bo9*.0011-ci9*.0021+fi*.00055+po*.0002+gr*.0008;}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);float hx=dFdx(al9),hy=dFdy(al9);vec3 r1=cross(b,normal),r2=cross(normal,a);float dt=dot(a,r1);normal=normalize(abs(dt)*normal-sign(dt)*(hx*r1+hy*r2));}`)
+      .replace('#include <opaque_fragment>', '{float f9=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.5);outgoingLight+=diffuseColor.rgb*vec3(.8,1.,.6)*f9*.35;}\n#include <opaque_fragment>'); }; return m; }
 // o Assassino veste preto e vermelho-escuro, e o Ladrão veste marrom, em qualquer raça
 const TOM9 = { monge: { pano: 0x8a4a1c, metal: 0xb08a4a }, assassino: { pano: 0x1c1013, metal: 0x77737c }, ladrao: { pano: 0x33261a, metal: 0xa89c8c } };
 export function vestePessoa(nome, h, e) {
@@ -31,6 +53,7 @@ export function vestePessoa(nome, h, e) {
   // cores escolhidas pelo jogador (e.livre): a peça vira tons de cinza e recebe a cor nova por cima
   const lv = e.livre || {}, L = { ...pecas(nome) }, _jovem = /^(elfo|sombrio)$/.test(nome) && rostoJovem(nome, L), cinza = (k, alvo, so) => { if (!L[k] || !L[k].attributes.color) return; const g = L[k].clone(), a = g.attributes.color, n = a.count, c = new Float32Array(n * 3); let s = 0; const l = new Float32Array(n), sa = new Float32Array(n); for (let i = 0; i < n; i++) { const r = a.getX(i), v = a.getY(i), b = a.getZ(i); l[i] = r * .3 + v * .59 + b * .11; sa[i] = Math.max(r, v, b) - Math.min(r, v, b); s += l[i]; } s = s / n || 1; const cr = new T.Color(so || 0xffffff); for (let i = 0; i < n; i++) { if (so && sa[i] < .06) { c[i * 3] = a.getX(i); c[i * 3 + 1] = a.getY(i); c[i * 3 + 2] = a.getZ(i); continue; } const q = so ? Math.min(1.3, .35 + l[i] * 2.2) : Math.min(1.5, alvo * (.35 + .65 * l[i] / s)); c[i * 3] = q * cr.r; c[i * 3 + 1] = q * cr.g; c[i * 3 + 2] = q * cr.b; } g.setAttribute('color', new T.BufferAttribute(c, 3)); L[k] = g; };
   M.pele.userData.pele = M.rosto.userData.pele = 1; for (const [k, p] of [['pano', 'roupa'], ['couro', 'couro'], ['metal', 'metal'], ['ouro', 'detalhe']]) if (lv[p]) { cinza(k, k === 'pano' || k === 'couro' ? .8 : 1); M[k].color.set(lv[p]); M[k].userData.livre = 1; } if (lv.cabelo) M.cabelo.color.set(lv.cabelo).multiplyScalar(1.15); if (lv.pele) { M.rosto.color.set(lv.pele); M.pele.color.set(lv.pele); } if (lv.olho || nome === 'elfo') cinza('olho', 1, lv.olho || '#a266ff'); if (nome === 'elfo' && !lv.pele) for (const k of ['rosto', 'pele']) M[k].color.setRGB(.86, .87, .97);
+  if (nome === 'orc') { peleOrc(M.rosto, 'rosto'); peleOrc(M.pele, 'pele'); }
   h.pessoa = []; for (const k in L) { const m = new T.SkinnedMesh(L[k], M[k]); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; pai.add(m); m.bind(esq, new T.Matrix4); h.pessoa.push(m); }
   if (cab9) O.C_Head.scale.set(...cab9);
   for (const p of h.panos) if (!p.opt.peso) { p.m.visible = false; p.fora = true; }

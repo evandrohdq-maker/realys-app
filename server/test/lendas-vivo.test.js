@@ -401,3 +401,23 @@ test('cores livres do herói: passam só as partes conhecidas e só cor em #rrgg
   assert.deepEqual(a.ult('q').l[0].cor.x, { cabelo: '#c8202f', roupa: '#15161B' });
   assert.equal(a.ult('q').l[0].cor.roupa, 2);
 });
+
+test('F5 sozinho na masmorra: a ficha enviada de novo não cria uma cópia na cidade', () => {
+  const { v, nova } = mesa();
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto', 'elfo', 3);
+  const ficha = (nivel) => ({ t: 'oi', p: { nome: 'Beto', classe: 'elfo', nivel, arma: 1, cor: { roupa: 2 } } });
+  const veBeto = (id) => { v.tique(); return a.ult('m').l.some((x) => x[0] === id); };
+  b.diz({ t: 'campo', i: 0 });
+  assert.ok(veBeto(b.id), 'na cidade, aparece');
+  b.diz({ t: 'campo', i: -1 });
+  assert.ok(!veBeto(b.id), 'na masmorra, some');
+  b.saiu();
+  const n = nova('u2', 'Beto', 'elfo', 0);
+  n.diz({ t: 'campo', i: -1 });
+  assert.ok(!veBeto(n.id), 'depois do F5 continua fora do mapa');
+  n.diz(ficha(4));
+  assert.ok(!veBeto(n.id), 'subiu de nível lá dentro: continua fora do mapa');
+  n.diz({ t: 'campo', i: 0 });
+  n.diz(ficha(5));
+  assert.ok(veBeto(n.id), 'voltou para a cidade: aparece de novo');
+});

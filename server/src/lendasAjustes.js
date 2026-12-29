@@ -9,6 +9,8 @@ export const AJUSTES = [
   { id: '2026-12-27-birinha-3', heroi: 'birinha', nivel: 200, masmorrasDe: 'nsd angel', masmorras: 37, ilha: 5, solto: true, ate: Date.parse('2026-12-28T12:00:00-03:00') },
   // a atualização do servidor tirou o Nsd Angel da masmorra antes do chefe: ganha só as masmorras que o Birinha já venceu e ele não (nada mais muda)
   { id: '2026-12-28-nsd-angel', heroi: 'nsd angel', igualaA: 'birinha', ate: Date.parse('2026-12-30T12:00:00-03:00') },
+  // ficou preso na primeira masmorra depois do F5: ela conta como vencida e ele volta para a cidade (Evandro, 29/12/2026)
+  { id: '2026-12-29-overlordblack', usuario: 'overlordblack', vence: 1, ate: Date.parse('2027-01-05T12:00:00-03:00') },
 ];
 // XP somada do nível 0 ao 200 (soma de `precisa` em jogos3d/src/classes.js). Entre dois aparelhos fica o herói com mais XP,
 // então sem ela a cópia antiga do celular voltaria por cima.
@@ -46,8 +48,38 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
     if (new Set(l.map((x) => x.conta)).size > 1) l = l.filter((x) => agora() - x.em < 6 * 3600e3);
     return new Set(l.map((x) => x.conta)).size === 1 ? l.sort((x, y) => (y.h.xpT || 0) - (x.h.xpT || 0))[0] : null;
   };
+  const contas = (id) => {
+    try {
+      return db.prepare('SELECT username FROM users WHERE id = ?').get(id)?.username;
+    } catch (e) {
+      return '';
+    }
+  };
   for (const a of falta) {
     if (agora() > (a.ate || Infinity)) continue;
+    if (a.vence) {
+      // a conta pelo nome de usuário; sem ela, o herói com esse nome exato, se for um só. Na conta com vários heróis, vale o que tem o mesmo nome, depois o que está na masmorra, depois o que está em jogo
+      let l = todos.filter((x) => nome(contas(x.conta)) === nome(a.usuario));
+      if (!l.length) l = todos.filter((x) => x.nome === nome(a.usuario));
+      if (new Set(l.map((x) => x.conta)).size !== 1) {
+        console.log(`Lendas: ajuste ${a.id} esperando (${l.length ? 'nome repetido' : 'conta não achada'}).`);
+        continue;
+      }
+      const { conta, d } = l[0];
+      const q = l.find((x) => x.nome === nome(a.usuario)) || l.find((x) => x.h.onde && x.h.onde.f === a.vence) || l.find((x) => x.h.criado === d.criado) || l[0];
+      const h = d.criado === q.h.criado ? d : d.reserva.find((r) => r.criado === q.h.criado);
+      const { reserva, apagados, troca, ...antes } = h;
+      const t = Math.max(agora(), (h.mexeu || 0) + 1);
+      h.venc = [...new Set([...vencidas(h), a.vence])];
+      h.fase = Math.max(h.fase || 1, a.vence + 1);
+      h.tira9 = { f: a.vence, t }; // o jogo dele, aberto ou não, leva para a cidade
+      if (h.onde && h.onde.f === a.vence) h.onde = null;
+      h.mexeu = t;
+      guarda(a.id, conta, d, antes, agora());
+      console.log(`Lendas: ajuste ${a.id} feito (masmorra ${a.vence} vencida).`);
+      feitos.push(a.id);
+      continue;
+    }
     if (a.igualaA) {
       const [quem, de] = [a.heroi, a.igualaA].map((n) => acha(n));
       if (!quem || !de) {

@@ -188,7 +188,9 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       else manda(j, { t: 'grupo', g: null });
     },
     oi(j, m) {
-      j.longe = false; // o recado "campo", que vem logo depois, diz se está numa cripta
+      // Só na chegada: o recado "campo", que vem logo depois, diz se está numa cripta. A ficha também vem de novo no meio do jogo (nível, arma, roupa),
+      // sem o "campo": quem está sozinho na cripta continua fora do mapa, senão aparece uma cópia dele na cidade.
+      if (!j.pronto || j.sala) j.longe = false;
       j.sala = false;
       j.p = lerFicha(m.p);
       j.pronto = true;

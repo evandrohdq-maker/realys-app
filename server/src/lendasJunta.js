@@ -13,6 +13,7 @@ export const herois = (d) => {
 export const maisNovo = (h, j) => (h.xpT || 0) > (j.xpT || 0) || ((h.xpT || 0) === (j.xpT || 0) && ((h.mexeu || 0) > (j.mexeu || 0) || ((h.mexeu || 0) === (j.mexeu || 0) && !!h.saiu && !j.saiu)));
 // masmorra vencida nunca se perde: a cópia que fica ganha as que só a outra tinha (e passa a ser a mais nova das duas)
 const somaVenc = (h, j) => {
+  if (j.tira9 && !(h.tira9 && h.tira9.t >= j.tira9.t)) h = { ...h, tira9: j.tira9 }; // pedido do administrador para sair de uma masmorra (lendasAjustes.js)
   if (!Array.isArray(h.venc) || !Array.isArray(j.venc)) return h;
   const mais = j.venc.filter((n) => !h.venc.includes(n));
   return mais.length ? { ...h, venc: [...h.venc, ...mais], fase: Math.max(h.fase || 1, j.fase || 1), mexeu: Math.max(h.mexeu || 0, j.mexeu || 0) + 1 } : h;

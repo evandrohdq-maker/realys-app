@@ -176,3 +176,14 @@
 
 - Encantadora (28/12/2026): Zafira, NPC `encantos` em `mundo3.js`; encantos, forças e preços em `encantos9.js`. Fica na peça em `i.en = { k, n: 0..2, s: segundos de batalha que faltam }` e vai junto na troca, na venda e no presente; o servidor confere em `lendasTroca.js` (`ENCANTO`, `limpaEn`): encanto novo tem de entrar nos dois. Separado dos encantamentos dos jogadores (`oficios.js`).
 - Ajustes de herói: `server/src/lendasAjustes.js` (`igualaA`: dá só as masmorras que faltam). Ao juntar duas cópias do mesmo herói, `venc` é somado (`somaVenc` em `lendasJunta.js`). A atualização do servidor espera as equipes saírem da masmorra (`deploy/auto-update.sh` lê `masmorra` em `/health`).
+
+## Como fazer criatura, magia e movimento (29/12/2026)
+
+- **Criatura do zero:** esculpir em Python (`hidra9.py` é o modelo), silhueta primeiro, detalhe maior na cabeça, escamas e pele no shader (`src/hidra9.js`). Meta: até uns 55 mil triângulos num chefe. Corpo novo para chefe, nunca só cor e tamanho.
+- **Regra de luz da história:** ouro = heróis, Chamas e anjos; prata fria = mortos e Mirale; brasa = demônios e Abismo.
+- **Herói orc:** `python3 gente/orc_bruto.py <g_orc.bin ORIGINAL do git>` e depois `node gente/lista.mjs`. Nunca passar o arquivo já alterado, senão engorda duas vezes.
+- **Magias:** `src/magias9.js`. `EST` são os 12 efeitos (a cor é a chave, inclusive pela rede), `FORMA` o golpe, `VOA` o que voa, `LIVRO` os três golpes de cada chefe, `COMUM` o efeito dos golpes simples. Efeito que brilha: cor abaixo de 1,3, senão cega a tela.
+- **Movimento:** `src/movimento9.js`. `vidaHeroi` e `vidaChefe` somam por cima da animação; `GESTO` são os gestos de cada raça na criação.
+- **Antes de publicar:** fotografar dentro do jogo e mostrar ao Evandro.
+- **Socorro dos novatos (29/12/2026):** `src/socorro.js`, só na primeira ilha (`!S.saiu`). A Íris também está perdida e dá a dica; em cada andar há uma estante com o pergaminho de saída (15 de ouro, ou o que a pessoa tiver). Ele fica em `S.sc9` = {f, s}, só vale naquela masmorra e some ao sair de qualquer jeito. A ferramenta 3 em 1 vem com todo herói (`novo` e `migra` em `classes.js`) e saiu da loja.
+- **Limite de nível por masmorra (29/12/2026):** `limiteXp(n)` em `classes.js` (criaturas + 25% + 10, e sempre o bastante para a próxima). Passou, só itens e ouro. Vale só dentro da masmorra (`ganhaXp`). Teste: o maior limite das anteriores tem de alcançar o `lvMin` da seguinte.

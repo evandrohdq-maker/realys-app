@@ -104,3 +104,23 @@ test('iguala masmorras: sem achar um dos dois heróis, espera', () => {
   assert.deepEqual(ajusta(db, { lista: [AJUSTES.find((a) => a.igualaA)], agora: () => 1000 }), []);
   assert.deepEqual(le('u1').venc, [1, 2, 3]);
 });
+
+test('preso na masmorra: a conta pelo nome de usuário, masmorra vencida, volta para a cidade e nada mais muda', () => {
+  const lista = [{ ...AJUSTES.find((a) => a.usuario === 'overlordblack'), ate: undefined }];
+  const a = nova();
+  a.db.exec("CREATE TABLE users (id TEXT, username TEXT); INSERT INTO users VALUES ('u1','OverlordBlack'),('u2','outro')");
+  const preso = h('Sombra', 10, { nivel: 3, venc: [], fase: 1, onde: { f: 1, s: 5, t: 500, c: 10 } });
+  a.poe('u1', { ...h('Reserva', 20), reserva: [preso], troca: 30 });
+  a.poe('u2', h('Overlordblack', 40, { venc: [] }));
+  assert.deepEqual(ajusta(a.db, { lista, agora: () => 1000 }), ['2026-12-29-overlordblack']);
+  const d = a.le('u1'), b = d.reserva[0];
+  assert.deepEqual([b.venc, b.fase, b.onde, b.tira9.f, b.nivel, b.ouro, b.xpT], [[1], 2, null, 1, 3, 100, 90000]);
+  assert.deepEqual(d.venc, [1, 2, 3], 'o outro herói da conta não muda');
+  assert.deepEqual(a.le('u2').venc, [], 'a outra conta não muda');
+  // o aparelho dele, com mais XP e ainda na masmorra, recebe a masmorra vencida e o pedido para sair
+  const j = juntaLendas(d, { ...preso, xpT: 99999, mexeu: 5000, troca: 6000, reserva: [] });
+  assert.deepEqual([j.criado, j.xpT, j.venc, j.tira9.f], [10, 99999, [1], 1]);
+  assert.deepEqual(ajusta(a.db, { lista }), [], 'uma vez só');
+  const b2 = nova();
+  assert.deepEqual(ajusta(b2.db, { lista }), [], 'conta que não existe: espera');
+});
