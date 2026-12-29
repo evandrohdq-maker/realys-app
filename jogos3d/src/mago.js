@@ -1,9 +1,9 @@
 // Traje do Mago para os heróis novos (qualquer raça): túnica com mangas largas, manto, chapéu e capa de estrelas.
 // Tudo na cor da roupa escolhida. Chapéu: cor.cabeca 0 = pontudo, 1 = aba larga, 2 = capuz, 3 = sem chapéu.
-import * as T from 'three'; import { capuz } from './gente.js'; import { utensilio } from './utensilios.js'; import { caveira2, equipaSolta, TEMA } from './nobre.js';
+import * as T from 'three'; import { capuz } from './gente.js'; import { utensilio } from './utensilios.js'; import { caveira2, equipaSolta, TEMA, chapeuNobre } from './nobre.js';
 export const CHAPEUS = ['Chapéu pontudo', 'Aba larga', 'Capuz', 'Sem chapéu']; export const chapeuDe = (c) => c >= 0 && c < 4 ? c : 0;
 const V = T.Vector3, OURO = '#e2b45a', suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const tom = (c, k) => '#' + new T.Color(c).multiplyScalar(k).getHexString();
+const luz9 = (e) => e.brilho || 0xffd060, tom = (c, k) => '#' + new T.Color(c).multiplyScalar(k).getHexString();
 function estrela(x, u, v, r, p = 4) { x.beginPath(); for (let i = 0; i < p * 2; i++) { const a = i * Math.PI / p - Math.PI / 2, q = i % 2 ? r * .34 : r; x[i ? 'lineTo' : 'moveTo'](u + Math.cos(a) * q, v + Math.sin(a) * q); } x.closePath(); x.fill(); }
 // pano pintado: fundo na cor da roupa, barra dourada com desenhos e estrelas. v = 0 em cima
 // os cinco elementos, desenhados a pincel: fogo, gelo, raio, terra e vento
@@ -67,7 +67,7 @@ export function vesteMago(nome, h, e, homem, necra = false) {
   for (const p of h.panos) if (p.opt.peso && p.m.material.map && p.m.material.map.image) { const c = p.m.material.map.image; pinta(c.getContext('2d'), c.width, c.height, corC, { barra: homem ? .09 : .12, lados: .06, estrelas: 26, sem: 19, rude: homem, luto: lu, roda: .8 * c.width / c.height * 1.3 }); const x = c.getContext('2d'); if (homem || necra) { if (necra && !fol) caveira2(x, c.width / 2, c.height * .4, c.width * .2, '#cdbf9d', lu); p.m.material.map.needsUpdate = true; break; } x.fillStyle = OURO; estrela(x, c.width / 2, c.height * .4, c.width * .17, 8); x.fillStyle = tom(corC, .4); x.beginPath(); x.arc(c.width / 2, c.height * .4, c.width * .045, 0, 7); x.fill(); p.m.material.map.needsUpdate = true; break; }
   if (necra && e.cabeca === 3) return;
   if (necra) { capuz(nome, h, { pano: new T.Color(tom(corH, .5)), borda: fol ? 0x8a6a3a : 0xb9ab88, lenco: 0, barba: true }); fol ? grinalda(h) : coroa(h, lv.detalhe); return; }
-  const tp = chapeuDe(e.cabeca); if (tp === 3) return; if (tp === 2) return capuz(nome, h, { pano: new T.Color(tom(corH, .55)), borda: homem ? 0x5a4024 : 0xd8a84e, lenco: 0, barba: true }); chapeu(h, corH, tp, luz, homem ? new T.MeshStandardMaterial({ color: 0x3b2616, roughness: .65 }) : ouro, homem);
+  const tp = chapeuDe(e.cabeca); if (tp === 3) return; if (tp === 2) return capuz(nome, h, { pano: new T.Color(tom(corH, .55)), borda: homem ? 0x5a4024 : 0xd8a84e, lenco: 0, barba: true }); if (h.chap9) chapeuNobre(h, corH, tom(corH, .55), new T.MeshStandardMaterial({ color: OURO, metalness: .9, roughness: .35 }), new T.MeshStandardMaterial({ color: '#ffffff', emissive: new T.Color(luz9(e)), emissiveIntensity: .8 }), 0, OURO); else chapeu(h, corH, tp, luz, homem ? new T.MeshStandardMaterial({ color: 0x3b2616, roughness: .65 }) : ouro, homem);
 }
 function chapeu(h, cor, tp, luz, ouro, homem) {
   const K = h.osso.C_Head, g = new T.Group, bx = .152, bz = .178, larga = tp === 1, alt = larga ? .36 : homem ? .54 : .5, aba = larga ? homem ? .3 : .4 : homem ? .22 : .3; g.position.set(0, .112, .02); g.rotation.x = .13; K.add(g);

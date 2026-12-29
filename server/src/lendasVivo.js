@@ -158,7 +158,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     let nome = String(p.nome || '').replace(/[<>&"\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 16);
     if (nome.length < 2 || !moderar(nome).ok || /https?:|www\.|\d{7,}/i.test(nome)) nome = 'Aventureiro';
     const c = p.cor && typeof p.cor === 'object' ? p.cor : {};
-    return { nome, classe: CLASSES.has(p.classe) ? p.classe : 'guerreiro', cor: Object.fromEntries(Object.entries(VISUAL).map(([k, n]) => [k, k === 'alt' && c.alt === undefined ? 1 : int(c[k], 0, n - 1)]).concat(coresLivres(c.x))), nivel: int(p.nivel, 0, 1e6), arma: int(p.arma, 0, 4), aw: /^[a-z]{2,12}$/.test(p.aw) ? p.aw : '', au: int(p.au, 0, 15), arco: p.arco === true, esc: p.esc === true, raca: RACAS.has(p.raca) ? p.raca : 'humano', ap: Array.from({ length: 5 }, (_, i) => int(Array.isArray(p.ap) ? p.ap[i] : 0, 0, 15)) };
+    return { nome, classe: CLASSES.has(p.classe) ? p.classe : 'guerreiro', cor: Object.fromEntries(Object.entries(VISUAL).map(([k, n]) => [k, k === 'alt' && c.alt === undefined ? 1 : int(c[k], 0, n - 1)]).concat(coresLivres(c.x))), nivel: int(p.nivel, 0, 1e6), arma: int(p.arma, 0, 4), aw: /^[a-z]{2,12}$/.test(p.aw) ? p.aw : '', au: int(p.au, 0, 15), arco: p.arco === true, esc: p.esc === true, raca: RACAS.has(p.raca) ? p.raca : 'humano', ap: Array.from({ length: 6 }, (_, i) => int(Array.isArray(p.ap) ? p.ap[i] : 0, 0, i < 5 ? 34 : 75)) };
   }
 
   const acoes = {

@@ -2,7 +2,7 @@
 // Aqui só há regras e contas; nada de desenho.
 import { ARMAS, armaDe } from './armas.js';
 export const HAB = { espada: ['Espada', 'Batendo com espada, lança ou adaga'], machado: ['Machado', 'Batendo com machado'], clava: ['Clava', 'Batendo com clava ou martelo'], escudo: ['Escudo', 'Levando golpe com o escudo na mão'], dist: ['Distância', 'Acertando flechas'], magia: ['Nível mágico', 'Gastando mana em magias'] };
-const CLAVAS = /^(estrela|montanha|alvorada|sol|porrete|maca|malho)$/, MACHADOS = /^(machado|lenhador|machadinha|carrasco|barbaro)$/;
+const CLAVAS = /^(estrela|montanha|alvorada|sol|porrete|maca|malho|flange|mangual|ossuda|dragomalho|meteoro|lirio|martir|juizo)$/, MACHADOS = /^(machado|lenhador|machadinha|carrasco|barbaro|rachador|barbada|duplolua|minotauro|infernal)$/;
 export const tipoArmaDe = (a) => CLAVAS.test(a) ? 'clava' : MACHADOS.test(a) ? 'machado' : ({ elfo: 'dist', mago: 'magia', necro: 'magia', druida: 'magia' })[(ARMAS[a] || [])[1]] || 'espada';
 // o que a pessoa está treinando agora, pela arma na mão
 export const treinoDe = (S) => S.classe === 'paladino' && S.arco ? 'dist' : S.eq && S.eq.arma ? tipoArmaDe(armaDe(S.eq.arma, S.classe)) : ({ elfo: 'dist', mago: 'magia', necro: 'magia', druida: 'magia' })[S.classe] || 'espada';
@@ -28,7 +28,7 @@ export function treina(S, k, n = 1) { S.sk = S.sk || {}; const h = S.sk[k] = S.s
 // quem já jogava começa com as habilidades no ponto do nível dele
 export function comecaHab(S) { if (S.sk && typeof S.sk === 'object') return; S.sk = {}; const n = S.nivel || 0, p = treinoDe({ ...S, arco: false }); const poe = (k, v) => { if (v > minHab(k)) S.sk[k] = [Math.round(v), 0]; }; if (p === 'magia') poe('magia', n * .9); else { poe(p, 10 + n * .8); poe('magia', n * .08); if (/guerreiro|paladino/.test(S.classe)) poe('escudo', 10 + n * .8); if (S.classe === 'paladino') poe('dist', 10 + n * .8); } }
 // ganhos: arma aumenta o dano, escudo diminui o que você leva, nível mágico deixa as magias e curas mais fortes
-export const ganhoArma = (S) => { const k = treinoDe(S); return k === 'magia' ? 1 + habNv(S, k) * .0055 : 1 + Math.max(0, habNv(S, k) - 10) * .0075; }, ganhoMagia = (S) => 1 + habNv(S, 'magia') * .006, ganhoEscudo = (S) => S.eq && S.eq.escudo ? 1 - Math.min(.3, Math.max(0, habNv(S, 'escudo') - 10) * .00375) : 1;
+export const ganhoArma = (S) => { const k = treinoDe(S); return k === 'magia' ? 1 + habNv(S, k) * .0055 : 1 + Math.max(0, habNv(S, k) - 10) * .0075; }, ganhoMagia = (S) => 1 + habNv(S, 'magia') * .006, ganhoEscudo = (S) => S.eq && S.eq.escudo && /guerreiro|paladino/.test(S.classe) ? 1 - Math.min(.3, Math.max(0, habNv(S, 'escudo') - 10) * .00375) : 1;
 
 // vida e mana: [vida por nível, mana no começo, mana por nível, quanto as magias custam para ele]
 // CORPO: [vida por nível, mana no nível 0, mana por nível, quanto a magia pesa]. Mago, Paladino e Guerreiro: valores do Evandro (27/12/2026); os outros seguem o mesmo equilíbrio

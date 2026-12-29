@@ -5,7 +5,7 @@
 // e a conferência é tentada de novo sempre que o jogo salva.
 import { createHash } from 'node:crypto';
 import { herois } from './lendasJunta.js';
-import { limpaItem } from './lendasTroca.js';
+import { limpaItem, ehEl } from './lendasTroca.js';
 
 const HORA = 3600e3;
 const DIA = 24 * HORA;
@@ -15,7 +15,13 @@ const BASE = { arma: { atq: 4 }, arm: { vida: 20, def: 1.6 }, anel: { atq: 1.6, 
 // a pedra das peças de vestir soma num atributo só (poePedra em jogos3d/src/nomes9.js)
 const PEDRA = { vida: 4, def: 0.4, atq: 0.4 };
 const COM_PEDRA = new Set(['arm', 'elmo', 'calca', 'bota', 'escudo']);
-const FIXO = { anel: { crit: 12 }, bota: { vel: 22 }, colar: { crit: 12, vel: 8, magia: 16, cura: 30, ouro9: 30 } };
+const FIXO = { anel: { crit: 12 }, bota: { vel: 36 }, colar: { crit: 12, vel: 8, magia: 16, cura: 30, ouro9: 30, rmana: 28 } };
+// livro de magia: vai no lugar do escudo do Mago, do Necromante e do Druida
+const LIVRO = /^(mago|necro|druida)$/;
+const BASE_LIVRO = { mana: 5 };
+const FIXO_LIVRO = { magia: 12, rmana: 45 };
+// o máximo de elemento por peça: [dano, proteção]
+const ELEM = { anel: [10, 0], colar: [12, 8], arm: [0, 8], elmo: [0, 8], calca: [0, 8], bota: [0, 8] };
 const POR_DIA = [Infinity, Infinity, 1500, 200, 30]; // itens novos por conta em 24 horas, por raridade
 const TOTAL_DIA = 8000;
 const FOLGA = 60; // em equipe com gente mais forte caem itens acima do nível do herói
@@ -31,11 +37,17 @@ const FEITO = { gazua: 300, mini: 300, mana9: 300, vida9: 300, bencao: 300, temp
 export function itemPossivel(i) {
   if (!limpaItem(i)) return false;
   const f = RARO[i.r] * (1 + i.lv * 0.14) * 1.1;
+  const livro = i.s === 'escudo' && LIVRO.test(i.c || '');
   let pedra = COM_PEDRA.has(i.s) ? 1 : 0;
+  let elem = 1;
   for (const [k, v] of Object.entries(i.b)) {
+    if (ehEl(k)) {
+      if (!elem-- || v > (livro ? [25, 0] : i.s === 'escudo' ? [0, 8] : ELEM[i.s] || [0, 0])[k[0] === 'd' ? 0 : 1]) return false; // um elemento por peça
+      continue;
+    }
     const extra = pedra ? (k === 'crit' ? 3 : PEDRA[k] ? Math.max(1, Math.round(PEDRA[k] * f)) : 0) : 0;
-    const fixo = (FIXO[i.s] || {})[k];
-    const base = (BASE[i.s] || {})[k];
+    const fixo = (livro ? FIXO_LIVRO : FIXO[i.s] || {})[k];
+    const base = (livro ? BASE_LIVRO : BASE[i.s] || {})[k];
     if (fixo == null && base == null && !extra) return false;
     const teto = fixo == null && base == null ? 0 : Math.min(fixo ?? Infinity, base == null ? Infinity : Math.max(1, Math.round(base * f)));
     if (v > teto + extra) return false;

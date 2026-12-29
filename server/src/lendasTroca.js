@@ -8,12 +8,13 @@ const COMIDAS = new Set(['maca', 'cogu', 'pao', 'queijo', 'peixe', 'carne']);
 const RUNAS = new Set(['fogo', 'gelo', 'energia', 'terra', 'selva', 'morte', 'sagrado', 'muro', 'desint', 'bfogo', 'bveneno', 'benergia']);
 // materiais das masmorras e o que os ofícios fabricam (jogos3d/src/oficios.js)
 export const OFICIO = new Set(['ferro', 'mola', 'erva', 'cristal', 'cogm', 'frasco', 'luz', 'seda', 'sombra', 'pena', 'couro', 'almav', 'gazua', 'mini', 'mana9', 'vida9', 'bencao', 'tempera', 'leveza', 'esquiva', 'sumico', 'almas']);
-const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino']);
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino', 'monge']);
 const LUGARES = new Set(['arma', 'arm', 'anel', 'bota', 'elmo', 'calca', 'escudo', 'amuleto', 'colar']);
 // Campo novo em novoItem() ou atributo novo em COLARES (jogos3d/src/classes.js)? Ponha aqui também, senão o item não pode ser passado.
 const CAMPOS = new Set(['id', 's', 'r', 'lv', 'n', 'b', 'a', 'c', 'esc', 't']);
-const ATR = new Set(['atq', 'vida', 'def', 'mana', 'crit', 'vel', 'magia', 'cura', 'ouro9']);
-const PORCENTO = new Set(['crit', 'vel', 'magia', 'cura', 'ouro9']);
+const ATR = new Set(['atq', 'vida', 'def', 'mana', 'crit', 'vel', 'magia', 'cura', 'ouro9', 'rmana']);
+const PORCENTO = new Set(['crit', 'vel', 'magia', 'cura', 'ouro9', 'rmana']);
+export const ehEl = (k) => /^[dp](fogo|gelo|morte|terra|selva|energia|sagrado)$/.test(k); // dano (d) e proteção (p) de elemento
 export const CARGA_MAX = 12; // coisas diferentes de uma vez
 export const CHAO = 1800000; // o que ninguém pegou do chão some em meia hora; nunca volta sozinho para quem largou
 const GUARDA = 86400000; // respostas e entregas pendentes: um dia
@@ -29,7 +30,7 @@ export function limpaItem(i) {
   if (!n || (i.c != null && !CLASSES.has(i.c)) || (i.a != null && !/^[a-z]{2,16}$/.test(i.a)) || (i.t != null && !/^[a-z]{2,16}$/.test(i.t))) return null;
   const b = {};
   for (const [k, v] of Object.entries(i.b && typeof i.b === 'object' ? i.b : {})) {
-    if (!ATR.has(k) || !Number.isFinite(v) || v < 0 || v > (PORCENTO.has(k) ? 60 : 40 * (1 + i.lv * 0.14) * 4)) return null; // muito acima do que o jogo sorteia
+    if (!(ATR.has(k) || ehEl(k)) || !Number.isFinite(v) || v < 0 || v > (PORCENTO.has(k) || ehEl(k) ? 60 : 40 * (1 + i.lv * 0.14) * 4)) return null; // muito acima do que o jogo sorteia
     b[k] = v;
   }
   return { id: i.id, s: i.s, r: i.r, lv: i.lv, n, b, ...(i.a ? { a: i.a } : {}), ...(i.t ? { t: i.t } : {}), ...(i.c ? { c: i.c } : {}), ...(i.esc ? { esc: 1 } : {}) };
