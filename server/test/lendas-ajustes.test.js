@@ -76,3 +76,31 @@ test('ajuste solto: nome repetido vale a conta que está jogando agora; as duas 
   b.poe('u2', h('Birinha', 50));
   assert.deepEqual(ajusta(b.db, { lista, agora: () => 1000 }), []);
 });
+
+test('iguala masmorras: ganha só as que faltam, sem mexer no resto, e jogar mais no celular não desfaz', () => {
+  const { db, poe, le } = nova();
+  const lista = [AJUSTES.find((a) => a.igualaA)];
+  const eu = h('Nsd Angel', 40, { venc: [1, 2, 9], nivel: 210, xpT: 2e7, fase: 10, saiu: 5, ilha: 6, mexeu: 500 });
+  poe('u1', { ...h('Outro', 41), reserva: [eu], troca: 60 });
+  poe('u2', h('Birinha', 10, { venc: [1, 2, 3, 76], nivel: 205, fase: 77, saiu: 5 }));
+  assert.equal(ajusta(db, { lista, agora: () => 1000 }).length, 1);
+  const d = le('u1'), a = d.reserva[0];
+  assert.deepEqual(a.venc, [1, 2, 9, 3, 76]);
+  assert.deepEqual({ ...a, venc: 0, fase: 0, mexeu: 0 }, { ...eu, venc: 0, fase: 0, mexeu: 0 });
+  assert.deepEqual(le('u2').venc, [1, 2, 3, 76], 'o Birinha não muda');
+  assert.deepEqual(JSON.parse(db.prepare('SELECT antes FROM jogos_ajustes').get().antes).novas, [3, 76]);
+  // ele continuou jogando com a cópia de antes: mais XP e outra masmorra
+  const cel = { ...h('Outro', 41), reserva: [{ ...eu, xpT: 3e7, ouro: 999, venc: [1, 2, 9, 10], mexeu: 9000 }], troca: 60 };
+  for (const j of [juntaLendas(d, cel), juntaLendas(cel, d)]) {
+    const x = j.reserva.find((r) => r.criado === 40);
+    assert.deepEqual([x.ouro, x.xpT, [...x.venc].sort((p, q) => p - q)], [999, 3e7, [1, 2, 3, 9, 10, 76]]);
+  }
+  assert.deepEqual(ajusta(db, { lista, agora: () => 1000 }), [], 'uma vez só');
+});
+
+test('iguala masmorras: sem achar um dos dois heróis, espera', () => {
+  const { db, poe, le } = nova();
+  poe('u1', h('Nsd Angel', 40));
+  assert.deepEqual(ajusta(db, { lista: [AJUSTES.find((a) => a.igualaA)], agora: () => 1000 }), []);
+  assert.deepEqual(le('u1').venc, [1, 2, 3]);
+});

@@ -7,6 +7,8 @@ export const AJUSTES = [
   { id: '2026-12-27-birinha', heroi: 'birinha', nivel: 200, masmorrasDe: 'nsd angel', masmorras: 37, ate: Date.parse('2026-12-27T18:20:00-03:00') },
   // o primeiro podia esperar para sempre pelo herói modelo: este sobe o nível, dá as masmorras e já leva para a cidade da Ilha dos Dragões (5)
   { id: '2026-12-27-birinha-3', heroi: 'birinha', nivel: 200, masmorrasDe: 'nsd angel', masmorras: 37, ilha: 5, solto: true, ate: Date.parse('2026-12-28T12:00:00-03:00') },
+  // a atualização do servidor tirou o Nsd Angel da masmorra antes do chefe: ganha só as masmorras que o Birinha já venceu e ele não (nada mais muda)
+  { id: '2026-12-28-nsd-angel', heroi: 'nsd angel', igualaA: 'birinha', ate: Date.parse('2026-12-30T12:00:00-03:00') },
 ];
 // XP somada do nível 0 ao 200 (soma de `precisa` em jogos3d/src/classes.js). Entre dois aparelhos fica o herói com mais XP,
 // então sem ela a cópia antiga do celular voltaria por cima.
@@ -37,8 +39,33 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
       for (const h of herois(d)) todos.push({ conta: l.user_id, d, h, nome: nome(h.nome), em: l.updated_at || 0 });
     } catch (e) {}
   }
+  // um herói pelo nome; repetido em contas diferentes, vale a única que jogou nas últimas 6 horas
+  const acha = (n) => {
+    let l = todos.filter((x) => x.nome === nome(n));
+    if (!l.length) l = todos.filter((x) => x.nome.includes(nome(n)));
+    if (new Set(l.map((x) => x.conta)).size > 1) l = l.filter((x) => agora() - x.em < 6 * 3600e3);
+    return new Set(l.map((x) => x.conta)).size === 1 ? l.sort((x, y) => (y.h.xpT || 0) - (x.h.xpT || 0))[0] : null;
+  };
   for (const a of falta) {
     if (agora() > (a.ate || Infinity)) continue;
+    if (a.igualaA) {
+      const [quem, de] = [a.heroi, a.igualaA].map((n) => acha(n));
+      if (!quem || !de) {
+        console.log(`Lendas: ajuste ${a.id} esperando (herói ${quem ? 'achado' : 'não achado'}, modelo ${de ? 'achado' : 'não achado'}).`);
+        continue;
+      }
+      const { conta, d } = quem;
+      const h = d.criado === quem.h.criado ? d : d.reserva.find((r) => r.criado === quem.h.criado);
+      const { reserva, apagados, troca, ...antes } = h;
+      const novas = vencidas(de.h).filter((n) => !vencidas(h).includes(n));
+      h.venc = [...vencidas(h), ...novas];
+      h.fase = Math.max(h.fase || 1, ...novas.map((n) => n + 1));
+      h.mexeu = Math.max(agora(), (h.mexeu || 0) + 1); // o aparelho dele pega a lista nova; se ele jogou mais, juntaLendas soma as masmorras das duas cópias
+      guarda(a.id, conta, d, { ...antes, novas }, agora());
+      console.log(`Lendas: ajuste ${a.id} feito (masmorras ${novas.join(', ') || 'nenhuma'}).`);
+      feitos.push(a.id);
+      continue;
+    }
     let alvos = todos.filter((x) => x.nome === nome(a.heroi)).sort((x, y) => (y.h.xpT || 0) - (x.h.xpT || 0));
     if (a.solto) {
       // nome escrito com algo a mais ("Birinha BR") vale se for um só; com o nome repetido em contas diferentes, vale a única que jogou nas últimas 6 horas

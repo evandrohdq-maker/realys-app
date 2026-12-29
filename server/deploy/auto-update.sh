@@ -100,6 +100,13 @@ for i in $(seq 1 60); do
   [ "$i" = 1 ] && log "esperando $N download(s) do APK terminar antes de reiniciar"
   sleep 10
 done
+# Equipe dentro de uma masmorra no Realyz Lendas? Espera ela sair (até 40 min): reiniciar no meio tirava gente da equipe antes do chefe.
+for i in $(seq 1 240); do
+  N=$(curl -fsS -m 3 http://127.0.0.1:8080/health 2>/dev/null | grep -oE '"masmorra":[0-9]+' | grep -oE '[0-9]+')
+  [ "${N:-0}" -gt 0 ] || break
+  [ "$i" = 1 ] && log "esperando $N jogador(es) sair da masmorra antes de reiniciar"
+  sleep 10
+done
 systemctl restart realys
 for i in 1 2 3 4 5 6 7 8 9 10; do
   sleep 3

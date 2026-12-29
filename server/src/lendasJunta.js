@@ -11,6 +11,12 @@ export const herois = (d) => {
 };
 // h é mais novo que j? (os dois são o mesmo herói)
 export const maisNovo = (h, j) => (h.xpT || 0) > (j.xpT || 0) || ((h.xpT || 0) === (j.xpT || 0) && ((h.mexeu || 0) > (j.mexeu || 0) || ((h.mexeu || 0) === (j.mexeu || 0) && !!h.saiu && !j.saiu)));
+// masmorra vencida nunca se perde: a cópia que fica ganha as que só a outra tinha (e passa a ser a mais nova das duas)
+const somaVenc = (h, j) => {
+  if (!Array.isArray(h.venc) || !Array.isArray(j.venc)) return h;
+  const mais = j.venc.filter((n) => !h.venc.includes(n));
+  return mais.length ? { ...h, venc: [...h.venc, ...mais], fase: Math.max(h.fase || 1, j.fase || 1), mexeu: Math.max(h.mexeu || 0, j.mexeu || 0) + 1 } : h;
+};
 export function juntaLendas(a, b) {
   if (!a || !b) return a || b || null;
   const [novo, velho] = chaveL(b) > chaveL(a) || (chaveL(b) === chaveL(a) && b.xpT >= a.xpT) ? [b, a] : [a, b];
@@ -19,7 +25,8 @@ export function juntaLendas(a, b) {
   for (const h of [...herois(novo), ...herois(velho)]) {
     if (fora.includes(h.criado) && h.criado !== novo.criado) continue;
     const j = m.get(h.criado);
-    if (!j || maisNovo(h, j)) m.set(h.criado, h);
+    if (!j) m.set(h.criado, h);
+    else m.set(h.criado, maisNovo(h, j) ? somaVenc(h, j) : somaVenc(j, h));
   }
   const ativo = m.get(novo.criado);
   m.delete(novo.criado);

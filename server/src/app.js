@@ -304,7 +304,17 @@ export function createApp(cfg) {
       return null;
     }
   };
-  router.get('/health', () => ({ ok: true, name: 'Realyz', time: now(), ajustes: ajustesFeitos() }), { auth: false });
+  // jogadores em equipe dentro de masmorra (deploy/auto-update.sh espera eles saírem) e as masmorras dadas pelo último ajuste
+  const naMasmorra = () => (hub.lendas ? [...hub.lendas.gente.values()].filter((j) => j.dentro).length : 0);
+  const ultimasNovas = () => {
+    try {
+      const l = db.prepare('SELECT antes FROM jogos_ajustes ORDER BY em DESC LIMIT 1').get();
+      return (l && JSON.parse(l.antes).novas) || null;
+    } catch (e) {
+      return null;
+    }
+  };
+  router.get('/health', () => ({ ok: true, name: 'Realyz', time: now(), ajustes: ajustesFeitos(), masmorra: naMasmorra(), novas: ultimasNovas() }), { auth: false });
   // O que está ligado agora (o app pergunta ao abrir e mostra o aviso de compras bloqueadas).
   router.get('/status', () => ({
     compras: cfg.comprasLiberadas ? 'liberadas' : 'bloqueadas',
