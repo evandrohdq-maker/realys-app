@@ -33,7 +33,7 @@ export const precoRuna = (S, k) => Math.round(RUNAS[k].v * (1 + S.nivel * .02)),
 // a força da runa vem do nível mágico: por isso ela rende mais em quem treina magia
 export const forcaRuna = (S, k) => (RUNAS[k].f || 0) * (.5 + habNv(S, 'magia') * .008);
 // comida: cada tipo ocupa um tanto da sacola (maçã 1, carne 5). O Guerreiro leva mais
-const SACO = { guerreiro: 160, paladino: 130, elfo: 110, ladrao: 110, assassino: 110, druida: 100, necro: 100, mago: 100 };
+const SACO = { guerreiro: 160, paladino: 130, elfo: 110, ladrao: 110, assassino: 110, druida: 100, necro: 100, mago: 100, monge: 120 };
 export const ocupa = (k) => Math.round(COMIDAS[k][3] * 10), sacolaMax = (S) => SACO[S.classe] + Math.floor((S.atr.forca || 0) / 5), sacola = (S) => Object.entries(S.com || {}).reduce((a, [k, n]) => a + (COMIDAS[k] ? ocupa(k) * n : 0), 0), cabeCom = (S, k, n = 1) => sacola(S) + ocupa(k) * n <= sacolaMax(S);
 // ───── RTC: o jogador programa e o herói cura e ataca sozinho (ele não anda sozinho) ─────
 export const rtcNovo = () => ({ on: false, vida: [[60, 'auto'], [30, 'auto']], mana: [[40, 'auto']], ataque: [[3, 'm1'], [1, 'm0']], ord: true, bate: true, come: true, eq: { on: true, p: 70, fora: [] } });
@@ -42,8 +42,8 @@ const pct = (v, d) => Number.isFinite(+v) ? Math.max(5, Math.min(95, Math.round(
 // A ordem da lista é a prioridade. Quem salvou antes disso continua com a ordem que o jogo usava (mais criaturas primeiro).
 const emOrdem = (l, ord) => ord ? l : l.sort((a, b) => b[0] - a[0]);
 // magias de cura no AUTO: cada uma tem a sua porcentagem de vida (0 = não usar) e nunca entra na lista de ataque
-export const CURAS9 = { paladino: { luz: [0, 70] }, druida: { curar: [0, 70], brotar: [3, 40] } };
-const semCura = (S, l) => { const c = CURAS9[S.classe]; if (!c) return l; const n = Object.values(c).map(([i]) => 'm' + i), o = []; for (let [k, q] of l) { if (q === 'm0') q = 'm1'; else if (n.includes(q)) continue; const j = o.findIndex((x) => x[1] === q); if (j < 0) o.push([k, q]); else o[j][0] = Math.min(o[j][0], k); } return o; };
+export const CURAS9 = { paladino: { luz: [0, 70] }, druida: { curar: [0, 70], brotar: [3, 40] }, monge: { medita: [3, 55] } };
+const semCura = (S, l) => { const c = CURAS9[S.classe]; if (!c) return l; const n = Object.values(c).map(([i]) => 'm' + i), o = []; for (let [k, q] of l) { if (q === 'm0' && n.includes('m0')) q = 'm1'; else if (n.includes(q)) continue; const j = o.findIndex((x) => x[1] === q); if (j < 0) o.push([k, q]); else o[j][0] = Math.min(o[j][0], k); } return o; };
 const curasDe = (S, r) => { const m = r.mc && typeof r.mc === 'object' ? r.mc : {}, v = Array.isArray(r.vida) ? r.vida.filter((x) => Array.isArray(x) && x[1] === 'mag').map((x) => +x[0]) : [], o = {}; for (const [id, [, d]] of Object.entries(CURAS9[S.classe] || {})) { const n = Number.isFinite(+m[id]) && m[id] !== null ? +m[id] : id !== 'brotar' && v.length ? Math.max(...v) : d; o[id] = Math.max(0, Math.min(95, Math.round(n) || 0)); } return o; };
 export function rtcDe(S) { const r = S.rtc && typeof S.rtc === 'object' ? S.rtc : rtcNovo(), l = (v, n, f) => (Array.isArray(v) ? v : []).filter(Array.isArray).slice(0, n).map(f); return (S.rtc = { on: !!r.on, so: !!r.so, vida: l(r.vida, 4, ([p, q]) => [pct(p, 50), String(q)]).filter(([, q]) => q !== 'mag'), mc: curasDe(S, r), mana: l(r.mana, 3, ([p, q]) => [pct(p, 40), String(q)]), ataque: semCura(S, emOrdem(l(r.ataque, 8, ([n, q]) => [Math.max(1, Math.min(12, Math.round(+n) || 1)), String(q)]), r.ord)), ord: true, cria: typeof r.cria === 'string' ? r.cria.slice(0, 60) : '', bate: r.bate !== false, come: r.come !== false, eq: { on: !r.eq || r.eq.on !== false, p: pct((r.eq || {}).p, 70), fora: Array.isArray((r.eq || {}).fora) ? r.eq.fora.slice(0, 20).map(String) : [] } }); }
 // curar um amigo (Druida e Paladino): parte da vida dele, maior com o nível mágico

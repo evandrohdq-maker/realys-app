@@ -17,7 +17,7 @@ export const FEITOS = {
 // quem faz o quê: todas custam parecido (3 de um, 1 de outro e o mesmo ouro) para nenhuma profissão valer mais que a outra
 export const RECEITAS = [
   { q: 'ladrao', faz: 'gazua', usa: { ferro: 3, mola: 1 } }, { q: 'mago', faz: 'mana9', usa: { cristal: 3, frasco: 1 } }, { q: 'druida', faz: 'vida9', usa: { erva: 3, frasco: 1 } }, { q: 'paladino', faz: 'bencao', usa: { luz: 3, ferro: 1 } }, { q: 'guerreiro', faz: 'tempera', usa: { ferro: 3, cristal: 1 } },
-  { q: 'elfo', faz: 'leveza', usa: { pena: 3, couro: 1 } }, { q: 'assassino', faz: 'sumico', usa: { sombra: 3, ferro: 1 } }, { q: 'assassino', faz: 'esquiva', usa: { seda: 3, couro: 1 } }, { q: 'necro', faz: 'almas', usa: { almav: 3, luz: 1 } }, { raca: 'pequenino', faz: 'mini', usa: { cogm: 3, frasco: 1 } }];
+  { q: 'elfo', faz: 'leveza', usa: { pena: 3, couro: 1 } }, { q: 'assassino', faz: 'sumico', usa: { sombra: 3, ferro: 1 } }, { q: 'assassino', faz: 'esquiva', usa: { seda: 3, couro: 1 } }, { q: 'necro', faz: 'almas', usa: { almav: 3, luz: 1 } }, { q: 'monge', faz: 'tempera', usa: { couro: 3, cristal: 1 } }, { raca: 'pequenino', faz: 'mini', usa: { cogm: 3, frasco: 1 } }];
 export const OURO_FAZ = (S) => Math.round(60 * (1 + S.nivel * .04)), DURA9 = 86400; // 24 horas de batalha
 export const nomeM = (k) => (MATERIAIS[k] || FEITOS[k] || ['?'])[0], corM = (k) => (MATERIAIS[k] || FEITOS[k] || [0, '#fff'])[1], ehM = (k) => Object.hasOwn(MATERIAIS, k) || Object.hasOwn(FEITOS, k), PESO_M = .1;
 // a poção do Pequenino já existia e continua no lugar dela (S.mini)

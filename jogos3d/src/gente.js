@@ -21,7 +21,7 @@ const relevo = (m, canal, esc, alt, cor, borda, grav) => { const tx = grav ? tex
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);float hx=dFdx(h9),hy=dFdy(h9);vec3 r1=cross(b,normal),r2=cross(normal,a);float dt=dot(a,r1);vec3 g=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-${alt.toFixed(5)}*g);}`)
     .replace('#include <opaque_fragment>', `${borda ? `{float f9=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.);outgoingLight+=diffuseColor.rgb*f9*${borda.toFixed(2)};}` : ''}\n#include <opaque_fragment>`); }; return m; };
 // o Assassino veste preto e vermelho-escuro, e o Ladrão veste marrom, em qualquer raça
-const TOM9 = { assassino: { pano: 0x1c1013, metal: 0x77737c }, ladrao: { pano: 0x33261a, metal: 0xa89c8c } };
+const TOM9 = { monge: { pano: 0x8a4a1c, metal: 0xb08a4a }, assassino: { pano: 0x1c1013, metal: 0x77737c }, ladrao: { pano: 0x33261a, metal: 0xa89c8c } };
 export function vestePessoa(nome, h, e) {
   const P = { ...PESSOAS[nome], ...TOM9[e.id] }, c = h.raiz.children[0], O = h.osso; for (const [s, l] of [['L', -1], ['R', 1]]) { O[s + '_UpperArm'].position.x += l * (P.om - .1475); O[s + '_UpperLeg'].position.x += l * (P.qu - .085); }
   h.raiz.updateMatrixWorld(true); let pai; const cab9 = P.cab; c.traverse((o) => { if (o.isSkinnedMesh) pai = pai || o.parent; if (o.isMesh) o.visible = false; });

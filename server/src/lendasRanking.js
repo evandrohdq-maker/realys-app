@@ -3,7 +3,7 @@
 // Usado pelo app (GET /jogos/lendas/ranking) e pelo próprio jogo (recado "rk" em lendasVivo.js).
 import { herois } from './lendasJunta.js';
 
-export const SKILLS = ['espada', 'machado', 'clava', 'escudo', 'dist', 'magia'];
+export const SKILLS = ['punho', 'espada', 'machado', 'clava', 'escudo', 'dist', 'magia'];
 const POR = new Set(['nivel', 'masmorras', 'skills']);
 const PAG = 100;
 const num = (v, max) => (Number.isFinite(+v) ? Math.max(0, Math.min(max, Math.floor(+v))) : 0);

@@ -161,8 +161,8 @@ const RankingDe = (p) => (p.jogo.k === 'lendas' ? <RankingLendas {...p} /> : <Ra
 
 // Realyz Lendas: todos os jogadores numa tabela só, por nível, masmorras vencidas ou habilidade.
 const RK_POR = [['nivel', 'Nível'], ['masmorras', 'Masmorras'], ['skills', 'Habilidades']];
-const RK_SK = { '': 'Melhor', espada: 'Espada', machado: 'Machado', clava: 'Clava', escudo: 'Escudo', dist: 'Distância', magia: 'Magia' };
-const RK_CL = { guerreiro: 'Guerreiro', elfo: 'Arqueiro', mago: 'Mago', necro: 'Necromante', druida: 'Druida', paladino: 'Paladino', ladrao: 'Ladrão', assassino: 'Assassino' };
+const RK_SK = { '': 'Melhor', punho: 'Punho', espada: 'Espada', machado: 'Machado', clava: 'Clava', escudo: 'Escudo', dist: 'Distância', magia: 'Magia' };
+const RK_CL = { guerreiro: 'Guerreiro', elfo: 'Arqueiro', mago: 'Mago', necro: 'Necromante', druida: 'Druida', paladino: 'Paladino', ladrao: 'Ladrão', assassino: 'Assassino', monge: 'Monge' };
 function RankingLendas({ jogo, onClose, dentro }) {
   const [por, setPor] = useState('nivel');
   const [sk, setSk] = useState('');

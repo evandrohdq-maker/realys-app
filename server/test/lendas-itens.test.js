@@ -17,7 +17,7 @@ const heroi = (m = {}) => ({ criado: 1, nome: 'Ana', classe: 'mago', nivel: 10, 
 const usuario = (db, id) => db.prepare("INSERT INTO users (id, kind, name, username, roles, created_at) VALUES (?, 'pessoa', ?, ?, '[]', 1)").run(id, id, id);
 
 test('tudo o que o jogo sorteia é possível; mais forte que o máximo, não', () => {
-  for (const c of ['guerreiro', 'mago', 'elfo', 'ladrao', 'paladino']) for (const lv of [0, 1, 7, 60, 333, 1000]) for (const [s] of SLOTS) if (s !== 'amuleto') for (let r = 0; r < 5; r++) for (let n = 0; n < 12; n++) {
+  for (const c of ['guerreiro', 'mago', 'elfo', 'ladrao', 'paladino', 'necro', 'druida', 'assassino', 'monge']) for (const lv of [0, 1, 7, 60, 333, 1000]) for (const [s] of SLOTS) if (s !== 'amuleto') for (let r = 0; r < 5; r++) for (let n = 0; n < 12; n++) {
     const i = novoItem(c, lv, 0, s, r);
     assert.ok(itemPossivel(i), JSON.stringify(i));
   }

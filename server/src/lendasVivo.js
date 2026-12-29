@@ -10,7 +10,7 @@ import { makeTroca } from './lendasTroca.js';
 
 export const EQUIPE_MAX = 4;
 const RACAS = new Set(['humano', 'elfo', 'anao', 'orc', 'pequenino', 'sombrio', 'mestico']);
-const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino']);
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino', 'monge']);
 const POR_MAPA = 60; // pessoas em cada cópia do mapa
 const PERTO = 65; // metros: até onde um vê o outro
 const VISTOS = 16; // quantos jogadores cada um vê ao mesmo tempo

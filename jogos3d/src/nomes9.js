@@ -28,4 +28,4 @@ export const elLivro = (classe, cod) => { const l = LIVRO[classe]; return l ? l[
 /** elemento com que cada criatura bate, pelo nome */
 const BATE = [['gelo', /gelo|neve|geada|fenrir|glaci/i], ['fogo', /fogo|dragão|dragao|demôn|demon|diab|infern|fênix|magma|chama|brasa|azmarot|cérbero|cerbero/i], ['morte', /esquel|osso|mort|necro|vulto|brux|caíd|fantasma|lich|sombr|negr|rei /i], ['energia', /harpia|raio|tempest|energia|trov/i], ['terra', /aranha|serpente|hidra|verme|tecel|matriarca|medusa|golem|troll|minotauro|ciclope|escorp|terra/i]];
 export const bateCom = (nome) => (BATE.find(([, r]) => r.test(nome || '')) || [])[0] || null;
-export const NOMES9 = FIM.length, V_ITENS = 2; // V_ITENS: aumente quando refizer os ícones (public/lendas-itens-*.webp)
+export const NOMES9 = FIM.length, V_ITENS = 3; // V_ITENS: aumente quando refizer os ícones (public/lendas-itens-*.webp)
