@@ -13,11 +13,13 @@ export const FEITOS = {
   leveza: ['Encanto do Vento', '#8fe8c0', 'Na bota, corre 8% mais. No elmo, 6% mais golpes críticos.', ['bota', 'elmo']],
   esquiva: ['Forro de Esquiva', '#c0a8e8', 'Você escapa de 1 em cada 12 golpes.', ['arm']],
   almas: ['Toque da Alma', '#7affa0', 'Devolve como vida 3% do dano que você causa.', ['anel', 'colar']],
+  seiva: ['Seiva da Floresta', '#8fe05a', 'Recupera 1% da sua vida a cada 3 segundos, até durante a luta.', ['anel', 'colar']],
+  fonte: ['Fonte de Mana', '#5ac8ff', 'Sua mana volta 20% mais rápido.', ['anel', 'colar']],
 };
 // quem faz o quê: todas custam parecido (3 de um, 1 de outro e o mesmo ouro) para nenhuma profissão valer mais que a outra
 export const RECEITAS = [
   { q: 'ladrao', faz: 'gazua', usa: { ferro: 3, mola: 1 } }, { q: 'mago', faz: 'mana9', usa: { cristal: 3, frasco: 1 } }, { q: 'druida', faz: 'vida9', usa: { erva: 3, frasco: 1 } }, { q: 'paladino', faz: 'bencao', usa: { luz: 3, ferro: 1 } }, { q: 'guerreiro', faz: 'tempera', usa: { ferro: 3, cristal: 1 } },
-  { q: 'elfo', faz: 'leveza', usa: { pena: 3, couro: 1 } }, { q: 'assassino', faz: 'sumico', usa: { sombra: 3, ferro: 1 } }, { q: 'assassino', faz: 'esquiva', usa: { seda: 3, couro: 1 } }, { q: 'necro', faz: 'almas', usa: { almav: 3, luz: 1 } }, { q: 'monge', faz: 'tempera', usa: { couro: 3, cristal: 1 } }, { raca: 'pequenino', faz: 'mini', usa: { cogm: 3, frasco: 1 } }];
+  { q: 'elfo', faz: 'leveza', usa: { pena: 3, couro: 1 } }, { q: 'assassino', faz: 'sumico', usa: { sombra: 3, ferro: 1 } }, { q: 'assassino', faz: 'esquiva', usa: { seda: 3, couro: 1 } }, { q: 'necro', faz: 'almas', usa: { almav: 3, luz: 1 } }, { q: 'monge', faz: 'tempera', usa: { couro: 3, cristal: 1 } }, { q: 'druida', faz: 'seiva', usa: { erva: 3, luz: 1 } }, { q: 'mago', faz: 'fonte', usa: { cristal: 3, seda: 1 } }, { raca: 'pequenino', faz: 'mini', usa: { cogm: 3, frasco: 1 } }];
 export const OURO_FAZ = (S) => Math.round(60 * (1 + S.nivel * .04)), DURA9 = 86400; // 24 horas de batalha
 export const nomeM = (k) => (MATERIAIS[k] || FEITOS[k] || ['?'])[0], corM = (k) => (MATERIAIS[k] || FEITOS[k] || [0, '#fff'])[1], ehM = (k) => Object.hasOwn(MATERIAIS, k) || Object.hasOwn(FEITOS, k), PESO_M = .1;
 // a poção do Pequenino já existia e continua no lugar dela (S.mini)
@@ -34,4 +36,4 @@ export function encanta(S, k, slot) { const i = S.eq[slot], f = FEITOS[k]; if (!
 export function gastaEnc(S, d) { const fim = []; if (!S.enc) return fim; for (const s in S.eq) { const i = S.eq[s], e = encDe(S, i); if (!e) continue; e.s -= d; if (e.s <= 0) { delete S.enc[i.id]; fim.push([e.k, i.n]); } } return fim; }
 export const falta9e = (e) => { const h = Math.floor(e.s / 3600), m = Math.ceil((e.s % 3600) / 60); return h ? `${h} h${m && h < 5 ? ` ${m} min` : ''} de batalha` : `${m} min de batalha`; };
 /** soma os encantos vestidos nas contas do herói (chamado no fim de conta(), em classes.js) */
-export function somaEnc(S, t) { t.esq9 = 0; t.alma9 = 0; for (const s in S.eq) { const e = encDe(S, S.eq[s]); if (!e) continue; if (e.k === 'bencao') { t.def *= 1.15; t.corta *= .92; } else if (e.k === 'tempera') t.atq *= 1.12; else if (e.k === 'leveza') { if (s === 'bota') t.vel += 8; else t.crit += 6; } else if (e.k === 'esquiva') t.esq9 = 1 / 12; else if (e.k === 'almas') t.alma9 = Math.max(t.alma9, .03); } }
+export function somaEnc(S, t) { t.esq9 = 0; t.alma9 = 0; let sv = 0, fo = 0; for (const s in S.eq) { const e = encDe(S, S.eq[s]); if (!e) continue; if (e.k === 'bencao') { t.def *= 1.15; t.corta *= .92; } else if (e.k === 'tempera') t.atq *= 1.12; else if (e.k === 'leveza') { if (s === 'bota') t.vel += 8; else t.crit += 6; } else if (e.k === 'esquiva') t.esq9 = 1 / 12; else if (e.k === 'almas') t.alma9 = Math.max(t.alma9, .03); else if (e.k === 'seiva') sv = 1; else if (e.k === 'fonte') fo = 1; } /* no anel e no colar ao mesmo tempo conta uma vez só */ if (sv) t.regen = (t.regen || 0) + 1 / 300; if (fo) t.rmana = (t.rmana || 0) + 20; }

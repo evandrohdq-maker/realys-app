@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 const COMIDAS = new Set(['maca', 'cogu', 'pao', 'queijo', 'peixe', 'carne']);
 const RUNAS = new Set(['fogo', 'gelo', 'energia', 'terra', 'selva', 'morte', 'sagrado', 'muro', 'desint', 'bfogo', 'bveneno', 'benergia']);
 // materiais das masmorras e o que os ofícios fabricam (jogos3d/src/oficios.js)
-export const OFICIO = new Set(['ferro', 'mola', 'erva', 'cristal', 'cogm', 'frasco', 'luz', 'seda', 'sombra', 'pena', 'couro', 'almav', 'gazua', 'mini', 'mana9', 'vida9', 'bencao', 'tempera', 'leveza', 'esquiva', 'sumico', 'almas']);
+export const OFICIO = new Set(['ferro', 'mola', 'erva', 'cristal', 'cogm', 'frasco', 'luz', 'seda', 'sombra', 'pena', 'couro', 'almav', 'gazua', 'mini', 'mana9', 'vida9', 'bencao', 'tempera', 'leveza', 'esquiva', 'sumico', 'almas', 'seiva', 'fonte']);
 const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino', 'monge']);
 const LUGARES = new Set(['arma', 'arm', 'anel', 'bota', 'elmo', 'calca', 'escudo', 'amuleto', 'colar']);
 // Campo novo em novoItem() ou atributo novo em COLARES (jogos3d/src/classes.js)? Ponha aqui também, senão o item não pode ser passado.

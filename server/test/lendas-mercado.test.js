@@ -6,7 +6,7 @@ import { makeMercado, VALE, POR_PESSOA } from '../src/lendasMercado.js';
 import { makeLendasItens } from '../src/lendasItens.js';
 import { makeLendasVivo } from '../src/lendasVivo.js';
 import { OFICIO } from '../src/lendasTroca.js';
-import { MATERIAIS, FEITOS, RECEITAS, fabrica, encanta, gastaEnc, encDe, DURA9 } from '../../jogos3d/src/oficios.js';
+import { MATERIAIS, FEITOS, RECEITAS, receitasDe, somaEnc, fabrica, encanta, gastaEnc, encDe, DURA9 } from '../../jogos3d/src/oficios.js';
 
 let n = 0;
 const k = () => 'pedido' + String(++n).padStart(6, '0');
@@ -92,4 +92,24 @@ test('fabricar gasta o material, e o encanto só desconta em batalha', () => {
   assert.ok(encDe(S, S.eq.arm));
   assert.deepEqual(gastaEnc(S, 2), [['bencao', 'Armadura']]);
   assert.equal(encDe(S, S.eq.arm), null);
+});
+
+test('druida faz a Seiva da Floresta e mago a Fonte de Mana; no anel e no colar conta uma vez só', () => {
+  for (const [classe, k, campo, vale] of [['druida', 'seiva', 'regen', 1 / 300], ['mago', 'fonte', 'rmana', 20]]) {
+    const S = { classe, raca: 'elfo', nivel: 10, ouro: 9999, mat: {}, eq: { anel: { id: 'a', n: 'x' }, colar: { id: 'c', n: 'y' }, arma: { id: 'w', n: 'z' } } };
+    const i = receitasDe(S).findIndex((r) => r.faz === k);
+    assert.ok(i >= 0);
+    for (const [m, n] of Object.entries(receitasDe(S)[i].usa)) S.mat[m] = n * 2;
+    assert.equal(fabrica(S, i), k);
+    assert.equal(fabrica(S, i), k);
+    assert.equal(encanta(S, k, 'arma'), false);
+    assert.ok(encanta(S, k, 'anel') && encanta(S, k, 'colar'));
+    const t = {};
+    somaEnc(S, t);
+    assert.equal(t[campo], vale);
+    gastaEnc(S, DURA9);
+    const f = {};
+    somaEnc(S, f);
+    assert.equal(f[campo], undefined);
+  }
 });
