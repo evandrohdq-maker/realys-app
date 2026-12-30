@@ -5,6 +5,7 @@ Lista completa, com número: `PENDENCIAS.md` (itens 99 a 145). Responder em port
 
 ## Dividido (30/12, 19h) — para ninguém fazer duas vezes
 - **Conversa do Orc/Goblin (a outra) faz:** esqueletos vermelhos (Demon Skeleton), bruxas inimigas, bruxas moradoras da cidade, moradores estilizados, anões, elfos, esquimós e bárbaros dos barcos (só moradores; os heróis são da Heróis Novos). No Meshy, os pedidos dela começam com "Realyz:".
+- **Conversa do Orc/Goblin também faz (19h13, decidido pelo Evandro): TODOS os heróis no Meshy** (guerreiro, mago, arqueiro elfo, druida, paladino, assassino, ladrão). A Heróis Novos NÃO cria mais heróis.
 - **Heróis Novos mexe faz:** todo o resto deste arquivo.
 
 ## Já está no ar (main e9336e8)
@@ -70,3 +71,5 @@ Armas ficam separadas do corpo, porque a arma na mão muda conforme o item.
 ## Divisão nova dos créditos (vale no lugar da anterior; saldo 6.175 às 19h04)
 Heróis 1.500 · armas e armaduras 1.300 · casas 900 · pets 500 · criaturas e moradores 1.975.
 **Necromante pronto** a partir da pintura: 01a2c8ff-bc42-701e-911a-219767ec478e (pintado, pose aberta). Não repetir. Servir de padrão para os outros heróis.
+
+Criaturas: cerca de 42 créditos cada (corpo pintado 30 + movimentos 12). 40 previstas = 1.680. Chefes: uns 10 principais com corpo próprio; os outros usam o corpo da criatura com armadura, coroa, arma e poderes próprios feitos no jogo (nunca só cor e tamanho). Ordem: heróis, armas, criaturas.
