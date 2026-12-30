@@ -136,7 +136,7 @@ function flor() { const l = [], h = new T.CylinderGeometry(.018, .018, .4, 4); h
 
 const pinta = (g, f) => { const p = g.attributes.position, a = new Float32Array(p.count * 3), c = new T.Color; for (let i = 0; i < p.count; i++) { f(c, p.getX(i), p.getY(i), p.getZ(i)); a.set([c.r, c.g, c.b], i * 3); } g.setAttribute('color', new T.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
 const vz = () => new Promise((r) => setTimeout(r, 0));
-export class Mundo3 {
+export class Mundo3 { L9() { return LADO * 1.05; }
   static async cria(cena, leve) { const m = new Mundo3; await m.monta(cena, leve); return m; }
   async monta(cena, leve) { const g = this.g = new T.Group; cena.add(g); const R = sorteio(77), pick = (a) => a[Math.floor(R() * a.length)]; this.aberto = true; this.coisas = []; this.tochas = []; this.bloq = new Map; this.t = 0; this.forca = 20; this.pontos = []; this.fixa = { i: 0, cx: 0, cz: 0, h: 1e6, p: {}, tipo: 'mundo', limpa: true, vista: true, ativa: true, trava: false }; this.salas = [this.fixa]; const chamas = [];
     const m1 = matMed({ side: T.DoubleSide, some: 1 }), mm = matMed({ side: T.DoubleSide, corta: 1, some: 1 }); this.mat = m1; const bloq = this.poeBloq = (x, z, r) => { for (let i = Math.floor((x - r - 1) / 6); i <= Math.floor((x + r + 1) / 6); i++) for (let k = Math.floor((z - r - 1) / 6); k <= Math.floor((z + r + 1) / 6); k++) { const c = i * 1000 + k; (this.bloq.get(c) || this.bloq.set(c, []).get(c)).push([x, z, r]); } };

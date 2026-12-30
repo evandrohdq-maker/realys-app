@@ -1,0 +1,18 @@
+// Superfícies dos bichos e montarias esculpidos: pelo, crina, couro e pena, com fio, relevo e brilho de beirada (o desenho segue o corpo, não escorrega quando ele anda)
+import * as T from 'three';
+const N = 'float h9(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n9(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h9(i),h9(i+vec3(1,0,0)),f.x),mix(h9(i+vec3(0,1,0)),h9(i+vec3(1,1,0)),f.x),f.y),mix(mix(h9(i+vec3(0,0,1)),h9(i+vec3(1,0,1)),f.x),mix(h9(i+vec3(0,1,1)),h9(i+vec3(1,1,1)),f.x),f.y),f.z);}';
+const TIPO = {
+  // cor do vértice: r = claro/escuro, g = pontas (patas, focinho), b = barriga. a = cor, b = pontas, c = barriga, d = manchas roladas
+  pelo: 'float s9=n9(vB*vec3(120.,16.,95.)),m9=n9(vB*5.3)*.6+n9(vB*13.)*.4;vec3 k9=mix(ca9,cc9,vColor.b*.75);k9=mix(k9,cd9,smoothstep(.5,.72,m9)*ma9);k9=mix(k9,cb9,smoothstep(.05,.85,vColor.g+(s9-.5)*.35));k9*=vColor.r*(.78+.34*s9)*(.86+.28*m9);al9=s9*.0016;rg9=.62;br9=.5;',
+  crina: 'float s9=n9(vB*vec3(210.,12.,210.));vec3 k9=mix(ca9,cb9,smoothstep(.55,1.15,vColor.r))*vColor.r*(.55+.75*s9);al9=s9*.003;rg9=.5;br9=.7;',
+  couro: 'float s9=n9(vB*95.),m9=n9(vB*9.);vec3 k9=vColor.rgb*(.7+.42*s9)*(.75+.5*m9);k9=mix(k9,k9*2.1,smoothstep(.72,.9,m9)*.5);al9=s9*.0016+m9*.002;rg9=.48+.25*m9;br9=.25;',
+  // pano: r = dobra, g = barra bordada (b), com trama de fio e desgaste
+  pano: 'float tr9=sin(vB.z*520.)*sin((vB.y+abs(vB.x))*520.)*.5+.5,m9=n9(vB*8.)*.6+n9(vB*31.)*.4,l9=abs(fract((vB.z+(vB.y)*.6)*7.)-.5)+abs(fract((vB.z-(vB.y)*.6)*7.)-.5);vec3 k9=mix(ca9,ca9*1.7,smoothstep(.12,.06,abs(l9-.5))*.45);k9=mix(k9,cb9*(.75+.6*step(.5,fract(vB.z*30.))),smoothstep(.35,.6,vColor.g));k9*=vColor.r*(.72+.4*tr9)*(.6+.75*m9);al9=tr9*.0012+m9*.003;rg9=.92;br9=.35;',
+  osso: 'float s9=n9(vB*46.),m9=n9(vB*11.),t9=smoothstep(.62,.7,n9(vB*vec3(34.,34.,9.)));vec3 k9=vColor.rgb*(.62+.5*s9)*(.65+.6*m9)*(1.-t9*.45);al9=s9*.0022+m9*.004-t9*.003;rg9=.66;br9=.4;',
+  // pena: r = claro/escuro, g = mistura para a segunda cor, b = ponta colorida
+  pena: 'float s9=n9(vB*vec3(70.,70.,24.)),m9=n9(vB*7.);vec3 k9=mix(ca9,cb9,clamp(vColor.g+(m9-.5)*.3,0.,1.));k9=mix(k9,cc9,vColor.b);k9*=vColor.r*(.72+.5*s9);al9=s9*.002;rg9=.55;br9=.8;' };
+export function matBicho(tipo, { a = 0xffffff, b = 0xffffff, c = 0xffffff, d = 0xffffff, manchas = 0, luz = 0, lado = T.FrontSide } = {}) { const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: lado, envMapIntensity: .75 }); m.customProgramCacheKey = () => 'bicho9' + tipo + lado; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { ca9: { value: new T.Color(a) }, cb9: { value: new T.Color(b) }, cc9: { value: new T.Color(c) }, cd9: { value: new T.Color(d) }, ma9: { value: manchas }, lz9: { value: luz } });
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=position;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;uniform vec3 ca9,cb9,cc9,cd9;uniform float ma9,lz9;float al9,rg9,br9;' + N).replace('#include <color_fragment>', '{' + TIPO[tipo] + 'diffuseColor.rgb=k9;}').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rg9;')
+    .replace('#include <normal_fragment_maps>', '{vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);float hx=dFdx(al9),hy=dFdy(al9);vec3 r1=cross(b,normal),r2=cross(normal,a);float dt=dot(a,r1);normal=normalize(abs(dt)*normal-sign(dt)*(hx*r1+hy*r2));}')
+    .replace('#include <opaque_fragment>', '{float f9=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.);outgoingLight+=diffuseColor.rgb*(f9*br9+lz9);}\n#include <opaque_fragment>'); }; return m; }
