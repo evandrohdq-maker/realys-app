@@ -1064,3 +1064,4 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 153. **Pirâmides maravilhosas**. 154. **Mosteiro dos Monges** (sem deuses nem Buda).
 155. (19h44) **Floresta dos Elfos** refeita: hoje está densa embaixo e o herói some entre as folhagens. Árvores ALTAS, chão limpo para andar e caçar, folhagem lá em cima, casas nas árvores e pontes de uma para outra.
 Ordem combinada: heróis novos no jogo; mar + Cidade Perdida + mapa-múndi; Floresta dos Elfos; pirâmides e mosteiro.
+156. (19h48) **Criptas profundas no fundo do mar com bolsão de ar**: o herói nada até a entrada, passa a barreira de água e lá dentro batalha FORA da água. Última cripta: Rainha Afogada do Abismo. Lulas gigantes no mar.
