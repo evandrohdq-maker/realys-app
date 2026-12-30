@@ -288,6 +288,12 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       manda(j, { t: 'aviso', txt: 'Denúncia enviada. Você não vai mais ver as mensagens dessa pessoa.' });
     },
     // Todo mundo que está jogando agora, em qualquer ilha, cripta ou cópia do mapa: é daqui que se chama para a equipe.
+    // tempo de resposta: devolve na hora, com o de cada um da equipe junto
+    pi(j, m) {
+      j.ms = int(m.ms, 0, 60000);
+      const g = grupos.get(j.grupo);
+      manda(j, { t: 'pi', n: int(m.n, 0, 1e9), ...(g ? { g: Object.fromEntries(g.membros.filter((id) => gente.has(id) && !gente.get(id).ausente).map((id) => [id, gente.get(id).ms || 0])) } : {}) });
+    },
     lista(j) {
       manda(j, { t: 'lista', l: [...gente.values()].filter((o) => o !== j && o.pronto && !o.sala).sort((a, b) => (a.mapa !== j.mapa) - (b.mapa !== j.mapa) || Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(b.x - j.x, b.z - j.z)).slice(0, 40).map((o) => ({ ...ficha(o), dentro: o.dentro, equipe: ocupado(o) ? presentes(o).length : 0 })) });
     },
