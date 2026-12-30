@@ -76,3 +76,7 @@ Criaturas: cerca de 42 créditos cada (corpo pintado 30 + movimentos 12). 40 pre
 
 ### Heróis criados às 19h15 (corpo; a pintura só depois de olhar)
 Sombrio (o necromante de chifres com pintura nova) 01a2c904-ff7c-72b9-a967-6d7361b319e8 · guerreiro 01a2c905-0bf9-70ed-a132-ef4f53cbd15c · mago 01a2c905-14c9-7068-99ff-bceee8ab002c · arqueiro 01a2c905-1fcd-71e8-804b-c5d13824d624 · druida 01a2c905-2b1c-764f-8536-81d75625cb93 · paladino 01a2c905-3581-7166-b658-45c4a076fc4b · assassino 01a2c905-4076-737a-a782-20a1e31a7fc7 · ladrão 01a2c905-4a14-7650-bb5b-00bf5aef4533
+
+### Heróis PRONTOS (pintados, aprovados na olhada, 19h18). Usar estes:
+Guerreiro 01a2c906-ace1-715c-915f-192069266afc · Mago 01a2c906-b681-723e-b7cd-575eba2cb40d · Arqueiro 01a2c906-c3a5-7021-b4d5-e4770b68e3ab · Druida 01a2c907-0707-7551-92eb-3df74ae43e52 · Paladino 01a2c906-ce6a-7016-b7a4-cf696244d4bf · Assassino 01a2c906-da4b-74da-a9f1-fb3bdf59f0cc · Ladrão 01a2c906-e5b3-767b-ae98-8b33ab71ffa8 · Necromante 01a2c8ff-bc42-701e-911a-219767ec478e · Sombrio (raça) 01a2c904-ff7c-72b9-a967-6d7361b319e8 (no jogo, puxar a pele para o roxo-acinzentado)
+Faltam: monge (sem pintura do Evandro), raças restantes e versões femininas.
