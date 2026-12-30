@@ -1004,3 +1004,5 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 106. **Pelo, cabelo e barba com movimento** (Evandro, 30/12): pelo macio em fios que balançam; nada de lasca solta (porco-espinho). Lobo primeiro, depois leão, urso, cabelos e barbas.
 107. **Asas** parecem asa-delta: refazer com braço, dobra e penas em camadas que abrem e fecham (aves, harpia, águia, demônios, dragões).
 108. **Medusa** bem mais assustadora: cobras vivas na cabeça, rosto de monstro, garras, corpo de serpente. Evandro pode mandar imagens de referência do ChatGPT (lista das 33 enviada).
+109. **Criaturas a partir da arte** (30/12): corpo inteiro pelo TripoSR (licença MIT; `corpo_triposr.py` + `corpo_arte.py`), frente = desenho. Orc feito; falta acertar costas da mão e da perna, bochecha do lado direito e dobra do ombro no golpe. Depois as outras 11.
+110. **Heróis** pelo mesmo caminho, se o Orc for aprovado (pedido do Evandro, 13h55).
