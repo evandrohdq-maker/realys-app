@@ -75,6 +75,7 @@ import reelsRoutes from './routes/reels.js';
 import jogosRoutes from './routes/jogos.js';
 import { ajustaLendas } from './lendasAjustes.js';
 import { aChegar, entrega } from './lendasJunta.js';
+import { makeFotos } from './lendasFotos.js';
 import { makeLendasItens } from './lendasItens.js';
 import { makeMercado } from './lendasMercado.js';
 import { makeRanking } from './lendasRanking.js';
@@ -137,7 +138,7 @@ export function createApp(cfg) {
   const wallet = makeWallet(db, cfg);
   const hub = new Hub();
   const amigosJogo = makeAmigosJogo({ db, hub });
-  const itensLendas = makeLendasItens(db);
+  const itensLendas = makeLendasItens(db), fotosLendas = makeFotos(db);
   try {
     const n = itensLendas.comeca();
     if (n) console.log(`Lendas: ${n} itens que os jogadores já tinham entraram no livro.`);
@@ -152,7 +153,7 @@ export function createApp(cfg) {
     ice: (id) => iceDe(cfg, id),
     herois: (id) => {
       const l = db.prepare('SELECT dados FROM jogos_lendas WHERE user_id = ?').get(id), u = db.prepare('SELECT username FROM users WHERE id = ?').get(id);
-      return { dono: id, conta: (u && u.username) || '', dados: l ? entrega(JSON.parse(l.dados)) : null, recomeca: !!l && aChegar(JSON.parse(l.dados)) };
+      return { dono: id, conta: (u && u.username) || '', dados: l ? entrega(fotosLendas.saiu(id, JSON.parse(l.dados))) : null, recomeca: !!l && aChegar(JSON.parse(l.dados)) };
     },
     amigos: amigosJogo,
     denunciar: (de, alvo, motivo) => db.prepare('INSERT INTO reports (id, from_id, target_kind, target_id, reason, created_at) VALUES (?,?,?,?,?,?)').run('rp_' + randomBytes(9).toString('hex'), de, 'user', alvo, motivo, Date.now()),

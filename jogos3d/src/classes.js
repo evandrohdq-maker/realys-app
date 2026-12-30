@@ -1,4 +1,5 @@
 // Realyz Lendas: profissões, poderes, itens, missões, masmorras e contas do jogo (sem desenho nenhum aqui).
+import { vidaNv, precisaV, precisa } from '../../server/src/lendasContas.js'; export { vidaNv, precisa };
 import { DE, BOTAS9, codigo, elNome, elLivro, ehEl, ELES, usaLivro, PROT9, ANEL9, DANO9, MAGIA9, RMANA9, poePedra, pedraDe, JOIA } from './nomes9.js'; export { usaLivro }; import { efeitos as efRoda, RODA } from './roda.js'; import { armasDe, ARMAS, sorteiaArma, armaDe } from './armas.js';
 import { cacas, CORPO, ganhoArma, ganhoMagia, ganhoEscudo, pesoComida, comecaHab, maxInvoca, velNivel, pesoPotes, plano, VEL_PREM } from './treino.js';
 import { pesoRunas } from './runas.js'; import { somaEnc, pesoM } from './oficios.js'; import { somaEn, textoEn } from './encantos9.js';
@@ -100,11 +101,10 @@ export const descItem = (i) => (pedraDe(i) ? `<i class="pd9" style="color:${JOIA
 export const preco = (i) => Math.round((14 + i.lv * 9 + i.lv * i.lv * .6) * RARO[i.r][2] ** 1.7);
 export const forca = (i) => (i.b.atq || 0) * 5 + (i.b.vida || 0) + (i.b.def || 0) * 7 + (i.b.crit || 0) * 5 + (i.b.vel || 0) * 4 + (i.b.mana || 0) * .4 + ((i.b.magia || 0) * 2 + (i.b.cura || 0) * .6 + (i.b.ouro9 || 0) * .3 + (i.b.rmana || 0) * .35 + Object.keys(i.b).reduce((a, k) => a + (ehEl(k) ? i.b[k] * (k[0] === 'd' ? 1.2 : .8) : 0), 0)) * (1 + (i.lv || 0) * .14);
 // Vida e XP das criaturas: a XP acompanha a vida e o perigo de cada uma (quanto bate e se ataca de longe).
-export const NV_MAX = 1e6 /* sem limite de nível (Evandro, 28/12/2026) */, vidaNv = (lv) => (1.25 + lv * .3) * (1 + 1.7 * lv / (lv + 55)), atqNv = (lv) => 1.45 + lv * .22;
+export const NV_MAX = 1e6 /* sem limite de nível (Evandro, 28/12/2026) */, atqNv = (lv) => 1.45 + lv * .22;
 export const perigo = (b) => Math.min(1.4, Math.max(.8, .7 + .3 * b.atq * (b.longe ? 1.15 : 1) / (6 + b.vida * .09))), xpDe = (b, lv) => b.vida * vidaNv(lv) * .17 * perigo(b);
 // Quantas criaturas do próprio nível para subir. A soma até o 1000 dá umas 270 horas de caça (3 horas por dia, 3 meses), a cerca de 500 criaturas por hora.
 // 28/12/2026 (Evandro): começa em 100, 200, 400 e daí em diante pede o dobro do que pedia antes. Cresce sempre e nunca acaba. Dobrar a cada nível travaria todos por volta do 20.
-const precisaV = (n) => Math.round(cacas(n) * 92 * vidaNv(n) * .17); export const precisa = (n) => n < 4 ? [100, 200, 400, 450][Math.max(0, n)] : precisaV(n) * 2;
 // heróis de antes da regra nova: mantêm o nível e a mesma parte da barra, e a XP total é completada para combinar com o nível deles (uma vez só)
 export const completaXp = (S) => { if (!S || S.xp9 === 1) return S; const n = S.nivel || 0; S.xp = Math.floor(Math.max(0, Math.min(.999, (S.xp || 0) / precisaV(n))) * precisa(n)); let t = S.xp; for (let i = 0; i < n; i++) t += precisa(i); S.xpT = Math.max(S.xpT || 0, t); S.xp9 = 1; return S; };
 // montaria que combina com a profissão: a escolhida dá um bônus pequeno (Evandro, 30/12/2026). Os números 100 a 163 estão em montarias9.js (ORDM9)

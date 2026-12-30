@@ -2886,6 +2886,16 @@ const MIGRATIONS = [
     em INTEGER NOT NULL,
     PRIMARY KEY (k, user_id)
   ) WITHOUT ROWID;`,
+  // Realyz Lendas: como cada herói estava quando um aparelho e a conta se encontraram, para somar dois aparelhos sem internet (server/src/lendasFotos.js).
+  `CREATE TABLE IF NOT EXISTS jogos_lendas_fotos (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    criado INTEGER NOT NULL,
+    quem TEXT NOT NULL,
+    mexeu INTEGER NOT NULL,
+    seq INTEGER NOT NULL,
+    dados BLOB NOT NULL,
+    PRIMARY KEY (user_id, criado, quem, mexeu)
+  );`,
 ];
 
 export function openDb(file) {

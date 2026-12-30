@@ -1037,3 +1037,11 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 134. Móveis das casas com utensílios de enfeite, à venda nas lojinhas; gavetas e armários que guardam itens e armaduras. Junto com 124 e 129.
 135. Pets: nível mínimo 500; vivem em lugares especiais só deles, não são caçados (o jogador convence o pet a ser aliado); poder especial e bênção na caçada, sozinho ou em equipe de caça, nunca entre jogadores; muito caro. Cada casa com lugar para o pet descansar.
 136. Casas estão baratas demais: subir os preços.
+
+## Pedidos de 30/12 às 18h (outra conversa)
+137. NPC das lenhas abre as mãos e a lenha fica flutuando: prender nos braços ou soltar no chão.
+138. Jogar sem internet em dois aparelhos: somar os dois progressos (XP, habilidades, ouro, itens). **FEITO (server/src/lendasSoma.js, lendasFotos.js).**
+139. Efeitos: explosões de magia caprichadas (fogo, faísca, fumaça, pedaços) e golpes de espada com corte de verdade; tirar a luz simples que só gira quando o herói gira. Fazer junto com 114 e 115.
+140. **LEMBRAR O EVANDRO — País das Águas**: água subterrânea/fundo do mar, nadar por dentro. Por volta do nível 400 o herói aprende o controle da mana (sem ele não entra no mar) e precisa de um bocal respiratório, vendido nas lojas. Lá embaixo age como se respirasse.
+141. Usar nas magias o caminho novo de pintura/arte aprendido com as criaturas.
+**Corpos novos: o Evandro escolheu o programa da Tencent (30/12, 17h55), bloqueando o jogo na UE, Reino Unido e Coreia do Sul. O servidor fica na Alemanha (fsn1): resolver isso ANTES de publicar.**
