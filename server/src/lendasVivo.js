@@ -30,6 +30,19 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   const gente = new Map(); // id curto -> jogador
   const porConta = new Map(); // conta -> jogador (uma conexão por conta)
   const grupos = new Map();
+  // Quem caiu no meio da masmorra e a equipe venceu o chefe: o prêmio fica guardado pela conta até a pessoa voltar (por um dia).
+  const premios = new Map(); // conta -> [{ fase, sem, nome, n, ate }]
+  function guardaPremio(g, conta) {
+    const nome = g.quem && g.quem.get(conta);
+    if (!nome) return;
+    g.quem.delete(conta);
+    premios.set(conta, [...(premios.get(conta) || []), { fase: g.fase, sem: g.sem, nome, n: g.nquem, ate: agora() + 86400000 }].slice(-4));
+    const j = porConta.get(conta);
+    if (j && !j.ausente) contaPremio(j);
+  }
+  function contaPremio(j) {
+    for (const q of premios.get(j.conta) || []) if (q.ate > agora()) manda(j, { t: 'premio', fase: q.fase, sem: q.sem, nome: q.nome, n: q.n });
+  }
   let seq = 0;
   const nasceu = agora();
   let seqCampo = 0;
@@ -100,6 +113,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     j.grupo = 0;
     troca.mexeu(j);
     if (!g) return;
+    if (!j.ausente && g.quem) g.quem.delete(j.conta); // saiu porque quis
     g.membros = g.membros.filter((id) => id !== j.id);
     manda(j, { t: 'grupo', g: null });
     if (g.membros.length < 2) {
@@ -129,6 +143,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     j.ausente = agora() + GUARDA;
     calaVoz(j);
     saiDaMasmorra(j);
+    { const g = grupos.get(j.grupo); if (g && g.venceu === g.sem) guardaPremio(g, j.conta); } // caiu com o chefe já vencido e sem abrir o baú
     j.campo = null;
     j.sala = false;
     troca.mexeu(j);
@@ -138,6 +153,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   function limpa() {
     const t = agora();
     troca.limpa();
+    for (const [k, l] of premios) if (l.every((q) => q.ate < t)) premios.delete(k);
     for (const j of [...gente.values()]) if (j.ausente && j.ausente < t) j.sair();
     for (const g of [...grupos.values()]) if (g.membros.length < 2 && t > g.espera) g.membros.forEach((id) => gente.has(id) && saiDoGrupo(gente.get(id)));
   }
@@ -204,6 +220,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       if (grupos.has(j.grupo)) contaGrupo(grupos.get(j.grupo));
       troca.suprimentos(j);
       troca.chegou(j);
+      contaPremio(j);
     },
     p(j, m) {
       const v = Array.isArray(m.v) ? m.v : [];
@@ -361,6 +378,8 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       g.chamou = agora();
       g.fase = m.fase;
       g.sem = randomInt(1, 2 ** 31 - 1);
+      g.quem = new Map();
+      g.venceu = 0;
       doGrupo(g, { t: 'vai', fase: g.fase, sem: g.sem, de: j.id });
     },
     dentro(j, m) {
@@ -369,14 +388,32 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       j.dentro = true;
       j.campo = null;
       g.dentro.add(j.id);
+      if (g.venceu !== g.sem) (g.quem = g.quem || new Map()).set(j.conta, j.p.nome);
       if (!g.anf) g.anf = j.id;
       troca.mexeu(j);
       contaGrupo(g);
       contaCampo(g);
       troca.mostra(j);
     },
+    // o anfitrião avisa que o chefe caiu: quem estava junto e perdeu a conexão recebe como se tivesse terminado
+    venceu(j, m) {
+      const g = grupos.get(j.grupo);
+      if (!g || !j.dentro || g.anf !== j.id || m.sem !== g.sem || g.venceu === g.sem || !g.quem) return;
+      g.venceu = g.sem;
+      g.nquem = Math.max(1, Math.min(EQUIPE_MAX, g.quem.size));
+      const dentro = new Set([...g.dentro].map((id) => gente.has(id) && gente.get(id).conta));
+      for (const c of [...g.quem.keys()]) if (!dentro.has(c)) guardaPremio(g, c);
+    },
+    pegou(j, m) {
+      const g = grupos.get(j.grupo);
+      if (g && g.quem && m.sem === g.sem) g.quem.delete(j.conta);
+      const l = (premios.get(j.conta) || []).filter((q) => q.sem !== m.sem);
+      if (l.length) premios.set(j.conta, l);
+      else premios.delete(j.conta);
+    },
     fora(j) {
       const g = grupos.get(j.grupo);
+      if (g && g.quem && j.dentro) g.quem.delete(j.conta);
       saiDaMasmorra(j);
       troca.mexeu(j);
       if (g) contaGrupo(g);

@@ -16,12 +16,15 @@ export const ENCANTOS = {
   mente: ['Nível mágico', '#c88aff', ['Mente Clara', 'Mente Arcana', 'Mente Suprema'], [5, 8, 12], (v) => `mais ${v} no nível mágico`, pr([280, 460, 650]), 'joia'],
   ...Object.fromEntries(Object.keys(EL9).map((e) => ['p' + e, [`Contra ${ELES[e][0]}`, ELES[e][1], [`Véu contra ${ELES[e][0]}`, `Barreira contra ${ELES[e][0]}`, `Fortaleza contra ${ELES[e][0]}`], [6, 10, 15], (v) => `leva ${v}% menos dano de ${ELES[e][0]}`, pr([250, 400, 600]), 'corpo joia']])),
 };
+// Primeira ilha (Evandro, 30/12/2026): preço da primeira ilha e metade do bônus das ilhas do mar. São as forças 3, 4 e 5 (3 = Normal, 4 = Médio, 5 = Powerful), então o encanto fraco continua fraco se a peça viajar.
+for (const k in ENCANTOS) { const e = ENCANTOS[k]; e[2] = [...e[2], ...e[2].map((n) => n)]; e[3] = [...e[3], ...e[3].map((v) => k === 'mana' ? v / 2 : Math.round(v * 5) / 10)]; e[5] = [...e[5], ...e[5].map((v) => Math.round(v / 200 / 100) * 100)]; }
+export const forcaEn = (n) => FORCA9[n % 3] + (n > 2 ? ' da primeira ilha' : '');
 export const GRUPO9 = { arma: 'arma', arm: 'corpo', escudo: 'corpo', bota: 'bota', anel: 'joia', colar: 'joia' };
 export const tiposDe = (s) => Object.keys(ENCANTOS).filter((k) => ENCANTOS[k][6].split(' ').includes(GRUPO9[s]));
 export const enDe = (i) => i && i.en && ENCANTOS[i.en.k] && i.en.s > 0 && GRUPO9[i.s] ? i.en : null;
-export const nomeEn = (e) => ENCANTOS[e.k][2][e.n], corEn = (e) => ENCANTOS[e.k][1], fazEn = (k, n) => ENCANTOS[k][4](ENCANTOS[k][3][n]), precoEn = (k, n) => ENCANTOS[k][5][n];
+export const nomeEn = (e) => ENCANTOS[e.k][2][e.n], corEn = (e) => ENCANTOS[e.k][1], fazEn = (k, n) => ENCANTOS[k][4](ENCANTOS[k][3][n]).replace(/(\d)\.(\d)/, '$1,$2'), precoEn = (k, n) => ENCANTOS[k][5][n];
 const resta = (s) => { const h = Math.floor(s / 3600), m = Math.ceil(s % 3600 / 60); return h ? `${h} h${m && h < 5 ? ` ${m} min` : ''} de batalha` : `${m} min de batalha`; };
-export const textoEn = (i) => { const e = enDe(i); return e ? `<u style="color:${corEn(e)}">✦ ${nomeEn(e)} (${FORCA9[e.n]}): ${fazEn(e.k, e.n)} · ${resta(e.s)}</u>` : ''; };
+export const textoEn = (i) => { const e = enDe(i); return e ? `<u style="color:${corEn(e)}">✦ ${nomeEn(e)} (${forcaEn(e.n)}): ${fazEn(e.k, e.n)} · ${resta(e.s)}</u>` : ''; };
 /** cobra e prende o encanto na peça; troca o que já estava nela */
 export function poeEn(S, i, k, n) { const e = ENCANTOS[k]; if (!i || !e || !tiposDe(i.s).includes(k) || !(n in e[3]) || S.ouro < e[5][n]) return false; S.ouro -= e[5][n]; i.en = { k, n, s: DURA_EN }; return true; }
 const vale = (S, s) => !(s === 'escudo' && S.classe === 'paladino' && S.arco);

@@ -225,3 +225,5 @@
 - Item certo para a pessoa certa: `destino9`/`ganho9` em `divide9.js`, `reparteItens` em `lendas.js`; cada um conta à equipe a força do que veste (`fq`).
 - Alcance das magias: `PERTO9` e `alcM9` (medida própria, ou a da mira em `mira.js`). Sem criatura dentro dela, a magia não sai e não gasta mana. Cura e reforço são livres.
 - Livro de magia: `livro3.js` (`arma3` separa as capas, `flutua` move; `raiz.userData.mag9` = quando a magia saiu).
+
+**30/12/2026.** `movimento9.js`: `e.dm`/`e.q` podem faltar no convidado; nunca deixar NaN chegar ao corpo. Equipe: `semSinal(o)`, `paraSala`, recados do servidor `venceu`/`pegou`/`premio` (`lendasVivo.js`), `S.pr9` = masmorras já pagas. `encantos9.js`: forças 3 a 5 são as da primeira ilha. `povoados9.js`: vilas dos Pequeninos, Mestiços e Monges.
