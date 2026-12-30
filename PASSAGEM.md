@@ -1,0 +1,32 @@
+# Passagem de trabalho — Realyz Lendas (30/12/2026, 19h)
+
+O Evandro pediu para juntar tudo **numa conversa só: "Heróis Novos mexe"**. Este arquivo é o resumo do que foi pedido e feito na outra. A outra conversa parou de mexer no jogo.
+Lista completa, com número: `PENDENCIAS.md` (itens 99 a 145). Responder em português simples, sem termo técnico, curto. Enviar foto só quando estiver bom.
+
+## Já está no ar (main e9336e8)
+- AUTO usa a magia conforme o número de criaturas; elite vale 3; com chefe, todas (`PESO9` em `src/runas.js`).
+- Dois aparelhos sem internet: XP, treino, ouro e itens somam, sem duplicar (`server/src/lendasSoma.js`, `lendasFotos.js`, `lendasContas.js`; teste `server/test/lendas-soma.test.js`).
+- Explosões (fogo, gelo, morte), onda no chão que acompanha a ladeira e corte de espada (`src/estouro9.js`): bola de fogo, meteoro, cataclismo, apocalipse.
+
+## A fazer, na ordem que ele pediu
+1. **Casas das cidades (prioridade)**: ver dentro pela janela ao chegar perto; sacada e coisas penduradas de longe; muito mais casas e quadras; móveis; mesa de trabalho da profissão; carroças; todas as raças circulando; músicos com lugar próprio; NPC entra pela porta da loja. Cabeça de chefe como troféu: chance de cair, para UM do grupo (sorteio entre quem deu mais dano, bloqueou mais, curou mais); parede da casa ou market.
+2. **Teleporte (prioridade)**, móveis que guardam itens, pets (nível 500), preço das casas: itens 133 a 136; já há começo no ramo `lendas-teleporte-moveis-pets`.
+3. **Criaturas novas pelo Meshy**, a partir da arte dele (`jogos3d/arte_criaturas/*.jpg`): orc, goblin, troll, minotauro, ciclope, medusa, harpia, esqueleto, zumbi brutal, cavaleiro morto, lobo, aranha. Corrigir as que foram publicadas às 18h01. Depois líderes, fadas, faunos, centauros, **vampiros, vampiras, ghouls**.
+   - Fortes, nada de magros; costas de verdade; rosto sem emenda de cor; pelo que não pareça porco-espinho; medusa assustadora; asa que não pareça asa-delta; cabelo, barba e pelo com movimento.
+4. **Fantasmas** que atravessam as paredes; **aranhas** que saem de tocas no topo das paredes das criptas e descem.
+5. **Natureza**: árvores com movimento e flores; campos de rosa, girassol, lírio, copo-de-leite, flor azul (lótus só em lugar raro); borboletas, abelhas, caixas de abelha com urso tentando subir; mosquitos nas criaturas mortas; aves que dão um giro e somem no céu; fadinhas com casinha na árvore e rastro de purpurina; tocas, cavernas e casinhas de bruxa de verdade; portos, praias, ondas maiores, lava viva.
+6. **Magias**: efeito do livro diferente por magia e classe (o de gelo também), sem repetir a animação do ataque básico; bola de fogo que queima; refazer as simples; arco e besta em posição de tiro; boleadeira do Pequenino.
+7. Erros: NPC atravessa parede e poço; lenha flutua quando o NPC abre a mão; criança joga bola sozinha.
+8. **Mapas**: ele pediu para corrigir (falta ele dizer qual e o quê).
+9. **LEMBRAR O EVANDRO: País das Águas** (item 140).
+
+## Meshy
+- Conta Studio ligada, 6.440 créditos às 18h55. Geração por imagem 30, só corpo 20, esqueleto 5, cada movimento 3. Dizer o custo antes de cada lote.
+- Já em andamento lá: heróis orc berserker, paladino, elfa arqueira, necromante. **Não gerar de novo.**
+- O computador do Claude só baixa os modelos se ele liberar `meshy.ai` e `*.meshy.ai` em Configurações > Capacidades. Na outra conversa ainda estava bloqueado às 18h55.
+
+## Cuidado
+- Orc e Goblin das fotos aprovadas têm corpo do programa da Tencent, que proíbe uso na Europa, Reino Unido e Coreia do Sul; o servidor fica na Alemanha. **Não publicar esses corpos.** Servem só de referência do nível de qualidade.
+- Método que ele aprovou (em `jogos3d/ferramentas_criaturas/`): achar o ângulo da arte sobre o corpo (`camera.py`), colar a arte na frente, espelhar o rosto, pintar o resto por material e igualar o tom na emenda (`final.py`, `mats.py`); ossos e arquivo leve (`corpo_novo.py` e `artecorpo-novo.js.txt`, formato novo). Serve em cima do corpo do Meshy.
+- O jogo está com 35 MB: tirar corpos antigos que ficarem sem uso.
+- Sempre `git fetch` antes de publicar; dizer "cervo"; nunca publicar `jogos3d/lendas.html`.
