@@ -25,8 +25,13 @@ export const enDe = (i) => i && i.en && ENCANTOS[i.en.k] && i.en.s > 0 && GRUPO9
 export const nomeEn = (e) => ENCANTOS[e.k][2][e.n], corEn = (e) => ENCANTOS[e.k][1], fazEn = (k, n) => ENCANTOS[k][4](ENCANTOS[k][3][n]).replace(/(\d)\.(\d)/, '$1,$2'), precoEn = (k, n) => ENCANTOS[k][5][n];
 const resta = (s) => { const h = Math.floor(s / 3600), m = Math.ceil(s % 3600 / 60); return h ? `${h} h${m && h < 5 ? ` ${m} min` : ''} de batalha` : `${m} min de batalha`; };
 export const textoEn = (i) => { const e = enDe(i); return e ? `<u style="color:${corEn(e)}">✦ ${nomeEn(e)} (${forcaEn(e.n)}): ${fazEn(e.k, e.n)} · ${resta(e.s)}</u>` : ''; };
-/** cobra e prende o encanto na peça; troca o que já estava nela */
-export function poeEn(S, i, k, n) { const e = ENCANTOS[k]; if (!i || !e || !tiposDe(i.s).includes(k) || !(n in e[3]) || S.ouro < e[5][n]) return false; S.ouro -= e[5][n]; i.en = { k, n, s: DURA_EN }; return true; }
+/** Reencantar (Evandro, 30/12/2026): encanto que ainda não acabou tem de ser tirado antes, pagando; o pergaminho custa mais e tira sozinho */
+export const precoTira = (e) => e ? Math.max(500, Math.round(precoEn(e.k, e.n) * .25 / 100) * 100) : 0, precoPg = (k, n) => Math.round(precoEn(k, n) * 1.3 / 100) * 100;
+export function tiraEn(S, i) { const e = enDe(i), v = precoTira(e); if (!e || S.ouro < v) return false; S.ouro -= v; delete i.en; return true; }
+export function compraPg(S, k, n) { const v = precoPg(k, n); if (!ENCANTOS[k] || !(n in ENCANTOS[k][3]) || S.ouro < v) return false; S.ouro -= v; const p = S.pgEn = S.pgEn || {}; p[k + '_' + n] = (p[k + '_' + n] || 0) + 1; return true; }
+export function usaPg(S, i, k, n) { const c = k + '_' + n, p = S.pgEn || {}; if (!i || !(p[c] > 0) || !ENCANTOS[k] || !tiposDe(i.s).includes(k) || !(n in ENCANTOS[k][3])) return false; if (!--p[c]) delete p[c]; i.en = { k, n, s: DURA_EN }; return true; }
+/** cobra e prende o encanto na peça; a peça precisa estar sem encanto */
+export function poeEn(S, i, k, n) { const e = ENCANTOS[k]; if (!i || !e || !tiposDe(i.s).includes(k) || !(n in e[3]) || enDe(i) || S.ouro < e[5][n]) return false; S.ouro -= e[5][n]; i.en = { k, n, s: DURA_EN }; return true; }
 const vale = (S, s) => !(s === 'escudo' && S.classe === 'paladino' && S.arco);
 /** tempo de batalha: só gasta nas peças em uso; devolve os que acabaram */
 export function gastaEn(S, d) { const fim = []; for (const s in S.eq) { const i = S.eq[s], e = enDe(i); if (!e) continue; e.s = Math.max(0, Math.round(e.s - d)); if (e.s <= 0) { fim.push([nomeEn(e), i.n, corEn(e)]); delete i.en; } } return fim; }

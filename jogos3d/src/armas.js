@@ -106,7 +106,7 @@ export const ARMAS = {
   discipulo: ['Cajado do Discípulo', 'mago', 0, 1.6, .42, { pod: .03 }, null, 'Poderes 3% mais fortes', 0x6ab0ff],
   brasa: ['Cajado da Brasa', 'mago', 1, 1.7, .42, {}, ['fogo', .2, .22], '1 em cada 5 tiros põe fogo no inimigo', 0xff7a2a],
   olho: ['Cajado do Olho Arcano', 'mago', 2, 1.75, .42, { crit: 7 }, null, '7% mais golpes críticos', 0xc86aff],
-  ampulheta: ['Cajado do Tempo', 'mago', 3, 1.8, .42, { rec: .16 }, null, 'Os poderes voltam 16% mais rápido', 0xffd86a],
+  ampulheta: ['Cajado do Tempo', 'mago', 4, 1.95, .42, { rec: .2, pod: .1 }, ['gelo', .3, 1.2], 'Os poderes voltam 20% mais rápido e saem 10% mais fortes, e o tiro para o tempo do inimigo', 0xffd86a],
   dracon: ['Cajado do Dragão Rubro', 'mago', 4, 1.9, .42, { pod: .1 }, ['fogo', .45, .35, 1], 'Põe fogo no inimigo. Poderes 10% mais fortes', 0xff4a1a],
   corvina: ['Cajado do Corvo', 'necro', 0, 1.6, .42, { rec: .04 }, null, 'Os poderes voltam 4% mais rápido', 0xb07aff],
   lapide: ['Cetro da Lápide', 'necro', 1, 1.65, .42, { pod: .07 }, null, 'Poderes 7% mais fortes', 0x7dffb8],
