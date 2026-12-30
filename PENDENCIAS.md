@@ -1045,3 +1045,5 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 140. **LEMBRAR O EVANDRO — País das Águas**: água subterrânea/fundo do mar, nadar por dentro. Por volta do nível 400 o herói aprende o controle da mana (sem ele não entra no mar) e precisa de um bocal respiratório, vendido nas lojas. Lá embaixo age como se respirasse.
 141. Usar nas magias o caminho novo de pintura/arte aprendido com as criaturas.
 **Corpos novos: o Evandro escolheu o programa da Tencent (30/12, 17h55), bloqueando o jogo na UE, Reino Unido e Coreia do Sul. O servidor fica na Alemanha (fsn1): resolver isso ANTES de publicar.**
+**18h15:** ele prefere os corpos desta conversa e quer que corrijamos as criaturas publicadas pela outra. Proposta feita: máquina pequena em São Paulo só para os arquivos das criaturas (a partir de US$ 7,50/mês); aguardando o sim. Amigo sugeriu Meshy; ele recusou.
+**18h20:** o Evandro escolheu trabalhar com o Meshy (conector https://mcp.meshy.ai/mcp; plano Pro US$ 20/mês). Corpos da Tencent NÃO vão ao ar. Refazer Orc e Goblin pelo Meshy com a arte /tmp/w/copia e a nossa pintura. Próximo: explosões e golpes de espada (item 139).
