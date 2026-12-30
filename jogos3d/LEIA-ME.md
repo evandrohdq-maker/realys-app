@@ -216,3 +216,7 @@
 - Campo e grutas: `criaturasNv(nv)` = quantas criaturas, no mínimo, para um nível (240 do nível 250 em diante, uns 15 minutos).
 - Masmorra é para equipe de 4 ou 5 (`EQUIPE_MAX` = 5): criaturas e chefes mais fortes em `poeIni`; na primeira ilha as criaturas acompanham o herói até `nvAte`.
 - Mira automática das magias em área: `grupo9` em `mira.js` (toque rápido = onde há mais criaturas juntas; segurar ou arrastar = o jogador mira). No AUTO, magia em área não sai numa criatura só quando a regra pede mais.
+- Criaturas invisíveis para a equipe: quem não tem uma criatura da lista do dono pede de volta (`fa`), e `contaIni` aceita criatura sem sala (emboscada).
+- Dividir loot e ouro: `divide9.js` e página `racha`. `S.cac9` marca o ouro e os itens que vieram pela equipe; vende só Comum, Incomum e Raro sem encanto, na cidade; o ouro vai por `TR.envia`.
+- Portal da cidade: `vaiCidade`/`chegaCidade`/`prtAnda` (pergaminho, portal na frente, saída de outro portal).
+- Mãos de osso: `maos9.js` (juntas dobradas na placa de vídeo), usadas no efeito `prata` dos chefes.

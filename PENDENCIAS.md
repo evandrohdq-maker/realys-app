@@ -44,6 +44,9 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [x] Caçar em equipe no mapa aberto (campos e ilhas) vendo as MESMAS criaturas.
 - [ ] Ilhas do 500 ao 1000 com versões maiores das criaturas.
 - [x] XP das masmorras refeita (29/12/2026): 0 ao 100 na primeira ilha, 100 ao 1000 no mar, 4 vitórias por masmorra e 12 horas fechada; equipe de 5; magias em área miram o grupo maior.
+- [x] Dividir o loot e o ouro da caçada com a equipe; chefe invisível para parte da equipe; portal para a cidade (29/12/2026).
+- [ ] Magias do Assassino com animação própria (vultos, cortes cruzados, giro no ar, mergulho).
+- [ ] Criaturas do Necromante: atacar mais rápido e usar as magias da criatura copiada.
 - [ ] Terra dos Pequeninos, Terra dos Mestiços e Montanhas dos Monges nos mapas (também na primeira ilha), com ponto seguro, mercador de potes e milharal.
 - [x] Azrakar, o Senhor do Abismo (arte do Evandro, 28/12/2026): corpo 3D novo e quatro poderes (explosão de lava, invocação, fogo infernal e corrupção) no Trono do Senhor Demônio.
 - [ ] Azrakar como Chefe Mundial: aparece em horário marcado no mapa aberto, vida única guardada no servidor, todos os jogadores batem no mesmo e o prêmio vai para quem participou.
