@@ -1001,3 +1001,6 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 103. **[feito 30/12 à tarde]** Moradores, meninos e meninas todos diferentes, com carga, brinquedos e caminhos próprios; magos dos fogos um de cada vez, com caminho sorteado.
 104. **[feito 30/12 à tarde]** Leão e urso refeitos, pegadas, ponto e hora de aparecer; tocas de pedra e covas com lápide; tudo inclinado com o terreno.
 105. A fazer: conferir o dano de cada golpe por classe; penduricalhos nas mochilas das outras classes.
+106. **Pelo, cabelo e barba com movimento** (Evandro, 30/12): pelo macio em fios que balançam; nada de lasca solta (porco-espinho). Lobo primeiro, depois leão, urso, cabelos e barbas.
+107. **Asas** parecem asa-delta: refazer com braço, dobra e penas em camadas que abrem e fecham (aves, harpia, águia, demônios, dragões).
+108. **Medusa** bem mais assustadora: cobras vivas na cabeça, rosto de monstro, garras, corpo de serpente. Evandro pode mandar imagens de referência do ChatGPT (lista das 33 enviada).
