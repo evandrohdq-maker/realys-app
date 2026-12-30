@@ -954,3 +954,32 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
     (5h08) Loja NUNCA fica sem lojista: ele se mexe só dentro dela. Ajudantes com a cor da loja andam pela cidade e indicam o caminho (seta) quando o jogador fala com eles.
     (5h08) Mapa: só lojas, masmorras, lugares importantes e a casa do próprio jogador. Ajudantes e casas dos outros não aparecem.
 62. (5h09) Mapinha: norte sempre em cima (só a seta gira), maior, meio transparente, 8 direções, menos marcação. No MUNDO REVERSO a bússola aponta ao contrário e enlouquece perto dos portais.
+63. (5h17) ASSASSINO: hemorragia (chance por golpe, acumula até 5, sangra mais se a criatura corre, pingos no chão, crítico com 5 estoura).
+    (5h18) Hemorragia: cada corte = 0,5 s, no máximo 2 s; longe do alvo para logo; não mata sozinha. FEITO.
+64. (5h19) Luta de perto: apertou para trás (fugindo do alvo), não dá hit nem golpe no ar; só magia. Quem ataca de longe recua atirando. FEITO.
+65. (5h20) AUTO: apertar para trás solta a criatura; não volta nela sozinho até clicar nela, apertar atacar ou andar na direção dela; parado, defende no lugar. FEITO.
+66. (5h24) Escolha dos heróis: miniatura 3D do herói girando com o que ele veste agora (no lugar da foto parada).
+67. (5h24) Criação do herói: trocar as imagens feias por fotos do herói 3D do jogo (profissões e raças em pose, armadura bonita); o escolhido grande e girando.
+68. (5h25) Fênix/aves: pescoço curto e grosso, cabeça maior, cara de águia.
+69. (5h27) ERRO: AUTO atacava montado e derrubava da Fênix. Montado, AUTO só usa poção/comida; voando alto, criatura do chão não alcança.
+70. (5h27) Cabeça achatada em cima em alguns heróis: arredondar o topo e dar volume ao cabelo, todas as raças.
+67b. (5h28) Na criação, cada profissão já com a peça inicial na cabeça (mago chapéu, guerreiro elmo...).
+71. (5h30) Traje de Iniciante por profissão: bonito, atributos fracos; cada item diz qual NPC fez ("Feito por Fulano, ferreiro da nossa ilha."), usando os moradores que já existem na cidade. Visual pode ir por cima da armadura boa.
+72. (5h30) Chifres fora dos chapéus/elmos de jogador (vira piada): trocar por asas, penas, coroa ou crista. Chifre só em criatura.
+73. (5h30) Cada peça do Traje de Iniciante com nome próprio (ex.: "Aurora, a Primeira Lâmina") + NPC que fez.
+74. (5h31) Chapéus de mago variados: tamanhos, ponta caída/enrolada, aba dobrada p/ cima de um lado (esquerda), pedras brilhando, penduricalhos.
+75. (5h32) Mochilas refeitas: mais representativas do tema (as primeiras ficaram básicas). Só entram com a foto aprovada; MOCH9 desligado.
+76. (5h33) Mochilas estilizadas (demônio, élfica, dragão, anão, gelo) FAZER AGORA e vender por ouro do jogo; por dinheiro de verdade só depois.
+77. (5h34) Árvores com copa de bola lisa (algodão) flutuando: revisar TODAS as árvores, moitas e macegas; folhas de verdade, por terra (escuras: secas, tortas, teias/brasas).
+78. (5h34) Cajado do Tempo: mais grosso, torto, círculo grande com ampulheta maior flutuando no meio, girando, areia brilhando. Cabo com duas serpentes-dragão douradas enroladas (5h35).
+79. (5h36) Cajado do Tempo lendário (stats melhores); os que já existem sobem sozinhos, de todo mundo.
+80. (5h36) Manto dos magos: subir a barra p/ aparecer as botas; barras estilizadas (pontas, rasgada, aberta, mullet), não redonda de saia; estilização bordada no meio da capa.
+81. (5h37) Reencantar: se o encanto antigo não acabou, paga para tirar e depois faz o novo (na encantadora). Pergaminho de encantamento: vai na mochila, um pouco mais caro, tira o antigo sozinho. POR ENQUANTO por ouro do jogo (5h38); depois pela moeda comprada com dinheiro de verdade.
+82. (5h40) Florestas com caça mansa (coelho que sai da toca, galinha-do-mato, corça, javali manso...): perambulam perto, não atacam, fogem correndo ao apanhar, aguentam alguns golpes no começo do jogo, soltam comida.
+83. (5h53) Sinal no mapa para a equipe: só piscante, some sozinho. Computador: clicar no mapinha. Celular: botãozinho ao lado do mapinha abre ele um pouco maior e toca no lugar.
+84. (5h54) Mapa geográfico de verdade: litoral, relevo sombreado, rios, lagos, estradas, matas, neve, cidades; não só um círculo.
+85. (5h55) NPCs treinando nas cidades. Monges: mestre na frente passando treino, turma repete; duplas 1x1; ciclo de MAIS DE 1 MINUTO sem repetir cena (aquecimento, socos, chutes, postura, duplas, correção, reverência). Elfos: arco em alvos. Magos: magias e objetos flutuando. Cidade grande: soldados no boneco, bigorna.
+86. (5h56) De vez em quando, em horas diferentes: carroça atravessa a cidade, magos soltam foguetes, crianças correm brincando.
+87. (5h56) Plebeus carregando frutas e compras para casa; casas de plebeus com gente; casas à venda = casas dos heróis (aparência melhor).
+88. (5h57) Bandeira do herói na frente da casa: formato, cores e símbolo; estilos ganhos vencendo masmorras.
+89. (5h57) Masmorra com informação antes de entrar: historinha em tom de boato (portadores de itens lendários, armas perdidas do nosso exército, materiais que ajudam os nossos armamentos), criaturas, chefe, o que pode cair e chance de lendário. Boato sempre verdadeiro, ligado ao que cai.
