@@ -1,0 +1,22 @@
+// O livro de magia que flutua ao lado do Mago, do Necromante e do Druida abre quando eles soltam uma magia (Evandro, 30/12/2026):
+// vai para a frente, as capas abrem na lombada, as folhas viram depressa, runas giram e sai um facho de luz na cor da magia; depois fecha e volta a flutuar.
+import * as T from 'three';
+const S = Math.sin, C = Math.cos, suave = (x) => x * x * (3 - 2 * x);
+/** separa as peças do livro: 'c' = lombada e soltas, 'f' = metade da frente (+z), 'b' = metade de trás (-z) */
+export function metade(g, L) { g.computeBoundingBox(); const b = g.boundingBox, x = (b.min.x + b.max.x) / 2; if (x < -L * .95) return 'c'; if (b.min.z > -.0025) return 'f'; if (b.max.z < .0025) return 'b'; return x > L * .8 && b.max.x - b.min.x < L ? 'f' : 'c'; }
+export function arma3(G, F, B, L, H, E) { const giro = (g) => { const p = new T.Group; p.position.x = -L; g.position.x = L; p.add(g); G.add(p); return p; }, pf = giro(F), pb = giro(B);
+  const add = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }), papel = new T.MeshStandardMaterial({ color: 0xefe2c0, roughness: .8, side: T.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0 });
+  const fx = new T.Group, folhas = [], runas = []; fx.visible = false; fx.position.x = -L; G.add(fx);
+  for (let i = 0; i < 5; i++) { const g = new T.PlaneGeometry(L * 1.8, H * 1.86, 8, 1).translate(L * .94, 0, 0), m = new T.Mesh(g, papel); m.userData.x0 = Float32Array.from(g.attributes.position.array); folhas.push(m); fx.add(m); }
+  const luz = add(0xffffff, 0), facho = new T.Mesh(new T.CylinderGeometry(H * 2.1, H * .55, .95, 28, 1, true).rotateZ(-Math.PI / 2).translate(.48, 0, 0), luz), aro1 = new T.Mesh(new T.RingGeometry(H * 1.12, H * 1.2, 48).rotateY(Math.PI / 2), add(0xffffff, 0)), aro2 = new T.Mesh(new T.RingGeometry(H * .7, H * .75, 6).rotateY(Math.PI / 2), add(0xffffff, 0)); fx.add(facho, aro1, aro2);
+  for (let i = 0; i < 9; i++) { const m = new T.Mesh(i % 3 ? new T.OctahedronGeometry(.018).scale(.5, 1.7, .5) : new T.RingGeometry(.02, .028, 3 + i % 4), add(0xffffff, 0)); runas.push(m); fx.add(m); }
+  for (const o of [facho, aro1, aro2, ...runas, ...folhas]) { o.frustumCulled = false; o.castShadow = false; }
+  /** a = quanto está aberto (0 a 1); t = segundos desde que a magia saiu */
+  G.userData.abre = (a, t, cor) => { const an = a * 1.42; pf.rotation.y = -an; pb.rotation.y = an; fx.visible = a > .02; if (!fx.visible) return; const c = cor || 0xffd890, k = a * (.85 + .15 * S(t * 23));
+    folhas.forEach((m, i) => { const q = ((t * 2.6 + i / 5) % 1), w = suave(q), ang = an * (1 - 2 * w), p = m.geometry.attributes.position, b = m.userData.x0, cv = S(q * 3.1416) * .5 * a; for (let j = 0; j < p.count; j++) { const x = b[j * 3], u = x / (L * 1.9); p.setXYZ(j, x, b[j * 3 + 1], S(u * 2.6) * cv * L); } p.needsUpdate = true; m.rotation.y = -ang; }); papel.emissive.set(c); papel.emissiveIntensity = .16 * k;
+    luz.color.set(c); luz.opacity = .15 * k; facho.scale.set(.75 + a * .5, a, a); aro1.material.color.set(c); aro1.material.opacity = .95 * k; aro1.position.x = .22 + .06 * S(t * 5); aro1.rotation.x = t * 3.2; aro1.scale.setScalar(a); aro2.material.color.set(c); aro2.material.opacity = .9 * k; aro2.position.x = .36; aro2.rotation.x = -t * 4.4; aro2.scale.setScalar(a);
+    runas.forEach((m, i) => { const q = (t * 1.1 + i / 9) % 1, r = H * (.35 + q * 1.1), g = i * 2.4 + t * 2.2; m.position.set(.05 + q * .95, S(g) * r, C(g) * r); m.rotation.set(g, 1.571, t * 4 + i); m.scale.setScalar(a * (1.5 - q * .8)); m.material.color.set(c); m.material.opacity = k * S(q * 3.1416); }); };
+  return G; }
+/** posição e giro do livro em cada instante. h.mag9 = quando a magia saiu (performance.now); h.magC = cor */
+export function flutua(g, h, d, y0) { const u9 = h.raiz.userData, t = performance.now() / 1000, m = u9.mag9 ? t - u9.mag9 / 1000 : 9, a = m < 0 || m > 1.6 ? 0 : m < .2 ? suave(m / .2) : m < 1.15 ? 1 : suave(Math.max(0, 1 - (m - 1.15) / .45));
+  g.position.set(d * (.52 - a * .1), y0 + S(t * 1.6) * .035 + a * .26 + S(m * 9) * .012 * a, .02 + S(t * .9) * .02 - a * .22); g.rotation.set(-.1 + S(t * 1.1) * .05 - a * .5, (-d * .32 + S(t * .8) * .16) * (1 - a) - a * 1.571, S(t * 1.3) * .05 * (1 - a), 'XYZ'); g.scale.setScalar(.82 * (1 + a * .22)); if (g.userData.abre) g.userData.abre(a, m, u9.magC); g.updateMatrixWorld(true); }

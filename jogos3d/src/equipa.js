@@ -1,7 +1,7 @@
 // O que o herói veste aparece no corpo: armadura, capacete (ou chapéu e capuz), calça, botas e escudo.
 // Cada item tem um código de 1 a 15 (raridade x 3 + final do nome); 0 = nada equipado. O código dá as cores e o desenho, então vale também nos aliados.
 // As peças são moldadas em cima do corpo pronto: medimos a roupa em volta de cada osso e pomos a placa um pouco para fora. Serve em qualquer raça.
-import * as T from 'three'; import { codigo, nivel9, usaLivro, elLivro, codColar, COL9, COLK } from './nomes9.js';  import { capuz } from './gente.js'; import { FIGURA } from './bustos.js'; import { pecas, lamina, junta9, livro9, colar9, escudo9, DOM9, JOIA } from './pecas.js';
+import { flutua } from './livro3.js'; import * as T from 'three'; import { codigo, nivel9, usaLivro, elLivro, codColar, COL9, COLK } from './nomes9.js';  import { capuz } from './gente.js'; import { FIGURA } from './bustos.js'; import { pecas, lamina, junta9, livro9, colar9, escudo9, DOM9, JOIA } from './pecas.js';
 const V = T.Vector3;
 export const CORCOL = {}; export const LUGV = ['arm', 'elmo', 'calca', 'bota', 'escudo'];
 export { codigo };
@@ -78,7 +78,7 @@ export function equipa(h, s, nome) {
   // pingente do colar no peito
   if (a[5]) { const c = a[5] - 1, t = COLK[Math.floor(c / 5)], r = c % 5; if (t) { const L = [...(PT.C_UpperChest || []), ...(PT.C_Neck || [])]; let z = 9; for (let i = 0; i < L.length; i += 3) if (Math.abs(L[i]) < .05 && Math.abs(L[i + 1] - (nk.y - .06)) < .035 && L[i + 2] < z) z = L[i + 2]; if (z > 8) z = nk.z - .1; const g = colar9(COL9[t], CORCOL[t] || '#ffd060', r, true); for (const o of g.children) { const q = o.geometry; q.rotateY(Math.PI); q.scale(.62, .62, .62); q.translate(0, nk.y - .035, z - (a[0] ? .045 : .022)); poe(q, o.material, 'C_UpperChest'); } } }
   // livro de magia: flutua do lado de fora do braço que não segura o cajado
-  if (a[4] && usaLivro(s.classe)) { const g = livro9(a[4], PALV, s.classe, elLivro(s.classe, a[4])), d = Math.sign(W('L_UpperArm').x) || 1, fora = new T.Group; g.userData.livro9 = fora.userData.gira9 = g.userData.gira9 = 1; fora.add(g); h.raiz.add(fora); h.livro9 = g; const y0 = hq.y + .18, mexe = () => { const t = performance.now() / 1000; g.position.set(d * .52, y0 + Math.sin(t * 1.6) * .035, .02 + Math.sin(t * .9) * .02); g.rotation.set(-.1 + Math.sin(t * 1.1) * .05, -d * .32 + Math.sin(t * .8) * .16, Math.sin(t * 1.3) * .05); g.updateMatrixWorld(true); }; g.scale.setScalar(.82); mexe(); const o = g.children[0]; let u = 0; o.onBeforeRender = () => { const t = performance.now(); if (t - u > 14) { u = t; mexe(); } }; }
+  if (a[4] && usaLivro(s.classe)) { const g = livro9(a[4], PALV, s.classe, elLivro(s.classe, a[4])), d = Math.sign(W('L_UpperArm').x) || 1, fora = new T.Group; g.userData.livro9 = fora.userData.gira9 = g.userData.gira9 = 1; fora.add(g); h.raiz.add(fora); h.livro9 = g; const y0 = hq.y + .18, mexe = () => flutua(g, h, d, y0); g.scale.setScalar(.82); mexe(); const o = g.children[0]; let u = 0; o.onBeforeRender = () => { const t = performance.now(); if (t - u > 14) { u = t; mexe(); } }; }
   // junta as peças do mesmo osso e do mesmo material: o jogo desenha poucas de uma vez
   for (const [osso, m, l] of LOTE.values()) { const g = junta9(l); l.forEach((q) => q.dispose()); const o = new T.Mesh(g, m); o.castShadow = g.attributes.position.count > 700; o.receiveShadow = true; o.frustumCulled = false; o.userData.it9 = 1; (CL[osso] || O[osso]).add(o); }
 }
