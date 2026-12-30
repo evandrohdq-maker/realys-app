@@ -1,4 +1,4 @@
-// Realyz Lendas ao vivo: quem está no mapa se vê, monta equipe de até 4 e entra junto na masmorra.
+// Realyz Lendas ao vivo: quem está no mapa se vê, monta equipe de até 5 e entra junto na masmorra.
 // O jogo abre a própria conexão em  /ws/lendas?bilhete=...  (o bilhete vem de POST /jogos/lendas/entrar, vale
 // 60 s e uma vez só, para a página do jogo não precisar da senha nem do acesso da conta).
 // Aqui só passam posições e avisos curtos; nada disso é gravado. Um jogador da equipe (o "anfitrião") cuida dos
@@ -8,7 +8,7 @@ import { moderateText } from './moderacaoTexto.js';
 import { filtroJogo } from './amigosJogo.js';
 import { makeTroca } from './lendasTroca.js';
 
-export const EQUIPE_MAX = 4;
+export const EQUIPE_MAX = 5;
 const RACAS = new Set(['humano', 'elfo', 'anao', 'orc', 'pequenino', 'sombrio', 'mestico']);
 const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino', 'monge']);
 const POR_MAPA = 60; // pessoas em cada cópia do mapa
@@ -279,7 +279,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       const g = grupos.get(j.grupo);
       const diz = (txt) => manda(j, { t: 'aviso', txt });
       if (!o || o === j || !o.pronto) return diz('Essa pessoa saiu do jogo.');
-      if (g && presentes(j).length >= EQUIPE_MAX) return diz('Sua equipe já tem 4 pessoas.');
+      if (g && presentes(j).length >= EQUIPE_MAX) return diz('Sua equipe já tem 5 pessoas.');
       if (o.grupo && (o.grupo === j.grupo || ocupado(o))) return diz(o.grupo === j.grupo ? `${o.p.nome} já está na sua equipe.` : `${o.p.nome} já está em outra equipe.`);
       if ((o.recusou.get(j.conta) || 0) > agora()) return diz(`${o.p.nome} não quer formar equipe agora.`);
       if (agora() - (j.convidou.get(o.id) || 0) < 8000) return diz('Convite enviado. Espere a resposta.');

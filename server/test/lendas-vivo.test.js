@@ -1,4 +1,4 @@
-// Realyz Lendas ao vivo: ver os outros no mapa, equipe de até 4, masmorra junto e troca de anfitrião.
+// Realyz Lendas ao vivo: ver os outros no mapa, equipe de até 5, masmorra junto e troca de anfitrião.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -156,15 +156,16 @@ test('nome ofensivo ou com link vira Aventureiro e a ficha é conferida', () => 
   assert.deepEqual([a.ult('q').l[0].nome, a.ult('q').l[0].classe], ['Aventureiro', 'guerreiro']);
 });
 
-test('equipe de até 4, masmorra com a mesma semente e recados só para a equipe', () => {
+test('equipe de até 5, masmorra com a mesma semente e recados só para a equipe', () => {
   const { nova, passa } = mesa();
-  const [a, b, c, d, e] = ['Ana', 'Beto', 'Caio', 'Duda', 'Eva'].map((n, i) => nova('u' + i, n));
+  const [a, b, c, d, e, f] = ['Ana', 'Beto', 'Caio', 'Duda', 'Eva', 'Fabi'].map((n, i) => nova('u' + i, n));
   b.diz({ t: 'responde', de: a.id, sim: true });
   assert.ok(!a.ult('grupo'), 'sem convite não entra');
-  [b, c, d].forEach((x) => junta(a, x));
-  assert.equal(a.ult('grupo').g.membros.length, 4);
+  [b, c, d, f].forEach((x) => junta(a, x));
+  assert.equal(a.ult('grupo').g.membros.length, 5);
   a.diz({ t: 'convida', id: e.id });
-  assert.match(a.ult('aviso').txt, /já tem 4/);
+  assert.match(a.ult('aviso').txt, /já tem 5/);
+  f.diz({ t: 'sai' });
   c.diz({ t: 'vai', fase: 7 });
   const s = [a, b, c, d].map((x) => x.ult('vai').sem);
   assert.equal(new Set(s).size, 1);
@@ -373,13 +374,13 @@ test('quem ficou sozinho numa equipe vazia (servidor atualizado ou amigos que ca
 
 test('equipe cheia só de vagas guardadas: a de quem caiu é liberada para quem chega', () => {
   const { nova } = mesa();
-  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto'), c = nova('u3', 'Caio'), d = nova('u4', 'Duda'), e = nova('u5', 'Eva');
-  [b, c, d].forEach((x) => junta(a, x));
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto'), c = nova('u3', 'Caio'), d = nova('u4', 'Duda'), e = nova('u5', 'Eva'), f = nova('u6', 'Fabi');
+  [b, c, d, f].forEach((x) => junta(a, x));
   a.diz({ t: 'convida', id: e.id });
-  assert.match(a.ult('aviso').txt, /já tem 4/);
+  assert.match(a.ult('aviso').txt, /já tem 5/);
   b.saiu();
   junta(a, e);
-  assert.deepEqual(a.ult('grupo').g.membros.map((m) => m.nome), ['Ana', 'Caio', 'Duda', 'Eva']);
+  assert.deepEqual(a.ult('grupo').g.membros.map((m) => m.nome), ['Ana', 'Caio', 'Duda', 'Fabi', 'Eva']);
 });
 
 test('a lista mostra todos que estão jogando, mesmo em outra cópia do mapa ou numa cripta, e dá para chamar', () => {
