@@ -265,3 +265,8 @@
 5. Pé no chão: conferir na ladeira (`ladeira9`), sem flutuar nem afundar. Enfeites também acompanham o terreno.
 6. Fotos de quatro lados e uma dentro do jogo, olhadas antes de publicar.
 7. Bicho raro de montaria: lugar e hora certos (`lugaresR`, `janelaR`); nunca mostrar a chance.
+
+## Cidade viva (30/12/2026, tarde)
+- `cidade9.js`: moradores, idosos, crianças e Campo de Treino. `praca9.js`: fonte, bancos, pombos. `campo9.js`: o campo de treino.
+- Saia de morador é presa às pernas (função `cose` em `aventureiro.js`): não usar saia dura, a perna fura o pano. Homem não usa saia.
+- `CASAS` (mundo3.js): o nono valor é para onde a casa olha; usar sempre `giroC(c)`. Nunca mudar a ORDEM da lista: o número da casa fica gravado para o dono.

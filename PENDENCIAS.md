@@ -995,3 +995,9 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 97. Rodinha do mouse sem menu aberto: olha para cima e para baixo. **FEITO.**
 98. Vida e mana por profissão, e pontos de atributo que rendem de verdade, com comparação antes/depois na ficha. **FEITO (`RENDE9`, `NUM9`, `comp9`).** Falta: revisar o dano de cada habilidade, uma por uma, por profissão.
 99. **33 criaturas com desenho antigo** para refazer pela régua do LEIA-ME: orc, troll, goblin, xamã, berserker, lobos, aranhas, esqueletos, elfos negros, bruxa, harpia, ciclope, minotauro, medusa, zumbis, espectro, súcubo, cão do inferno, nômade, servo do dragão, cavaleiro morto, vulto, guardião.
+100. **[feito 30/12 à tarde]** Campo de Treino fora da cidade (4 bonecos diferentes, 3 alvos, círculo dos magos, mestre de armas); bonecos saíram da praça.
+101. **[feito 30/12 à tarde]** Bairros na capital: Rua dos Ferreiros, Beco dos Magos, Feira, Rua do Ouro. Falta fazer nas outras ilhas.
+102. **[feito 30/12 à tarde]** Praça da Fonte (chafariz de três bacias, bancos, canteiros, pombos), lampiões de ferro trabalhado, idosos sentados. Falta: praças menores com fonte em outros pontos.
+103. **[feito 30/12 à tarde]** Moradores, meninos e meninas todos diferentes, com carga, brinquedos e caminhos próprios; magos dos fogos um de cada vez, com caminho sorteado.
+104. **[feito 30/12 à tarde]** Leão e urso refeitos, pegadas, ponto e hora de aparecer; tocas de pedra e covas com lápide; tudo inclinado com o terreno.
+105. A fazer: conferir o dano de cada golpe por classe; penduricalhos nas mochilas das outras classes.
