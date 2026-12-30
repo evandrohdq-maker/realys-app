@@ -93,4 +93,4 @@ Estaturas: humano 1 · elfo 1,04 · orc 1,12 · mestiço 1,02 · sombrio 1,05 ·
 Ladrão: o de capuz (01a2c906-e5b3-767b-ae98-8b33ab71ffa8) virou BANDIDO/inimigo, porque parecia o assassino. Ladrão novo, malandro sem capuz: PRONTO e pintado 01a2c917-dcec-76fe-9162-c36c50d8790e.
 
 ### Criaturas do mar (pedido do Evandro, 19h35), para o País das Águas, o alto-mar e os portos
-Sereia, sereio guerreiro (tritão), sereia sombria (inimiga), tubarão, baleia, polvo gigante (kraken), serpente marinha, caranguejo gigante. 8 x 30 = 240 créditos, da sobra das criaturas e moradores. Nado feito no jogo, sem gastar crédito.
+Sereia, sereio guerreiro (tritão), sereia sombria (inimiga), tubarão, baleia, polvo gigante (kraken), serpente marinha, caranguejo gigante, leviatã (chefe do mar), arraia gigante. 10 x 30 = 300 créditos, da sobra das criaturas e moradores. Nado feito no jogo, sem gastar crédito.
