@@ -976,3 +976,10 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 80. (5h36) Manto dos magos: subir a barra p/ aparecer as botas; barras estilizadas (pontas, rasgada, aberta, mullet), não redonda de saia; estilização bordada no meio da capa.
 81. (5h37) Reencantar: se o encanto antigo não acabou, paga para tirar e depois faz o novo (na encantadora). Pergaminho de encantamento: vai na mochila, um pouco mais caro, tira o antigo sozinho. POR ENQUANTO por ouro do jogo (5h38); depois pela moeda comprada com dinheiro de verdade.
 82. (5h40) Florestas com caça mansa (coelho que sai da toca, galinha-do-mato, corça, javali manso...): perambulam perto, não atacam, fogem correndo ao apanhar, aguentam alguns golpes no começo do jogo, soltam comida.
+83. (5h53) Sinal no mapa para a equipe: só piscante, some sozinho. Computador: clicar no mapinha. Celular: botãozinho ao lado do mapinha abre ele um pouco maior e toca no lugar.
+84. (5h54) Mapa geográfico de verdade: litoral, relevo sombreado, rios, lagos, estradas, matas, neve, cidades; não só um círculo.
+85. (5h55) NPCs treinando nas cidades. Monges: mestre na frente passando treino, turma repete; duplas 1x1; ciclo de MAIS DE 1 MINUTO sem repetir cena (aquecimento, socos, chutes, postura, duplas, correção, reverência). Elfos: arco em alvos. Magos: magias e objetos flutuando. Cidade grande: soldados no boneco, bigorna.
+86. (5h56) De vez em quando, em horas diferentes: carroça atravessa a cidade, magos soltam foguetes, crianças correm brincando.
+87. (5h56) Plebeus carregando frutas e compras para casa; casas de plebeus com gente; casas à venda = casas dos heróis (aparência melhor).
+88. (5h57) Bandeira do herói na frente da casa: formato, cores e símbolo; estilos ganhos vencendo masmorras.
+89. (5h57) Masmorra com informação antes de entrar: historinha em tom de boato (portadores de itens lendários, armas perdidas do nosso exército, materiais que ajudam os nossos armamentos), criaturas, chefe, o que pode cair e chance de lendário. Boato sempre verdadeiro, ligado ao que cai.
