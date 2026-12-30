@@ -11,7 +11,7 @@ import { makeRanking } from '../lendasRanking.js';
 import { chaveL, herois, juntaLendas, marcaL } from '../lendasJunta.js';
 
 const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte', 'blocos']); // blocos: fase 1, moedas = pontos do recorde
-const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino']);
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino', 'monge']);
 const LETRAS = 6;
 const MOEDAS_MAX = 3000;
 const PONTOS_MAX = 5e6;

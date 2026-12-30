@@ -151,3 +151,12 @@ test('Blocos e Ascensão também têm ranking', async () => {
   k = await ok('ranking do Ascensão', 'GET', '/jogos/ranking?jogo=ascensao', { who: 'bia' });
   assert.deepEqual(k.itens.map((x) => [x.pos, x.nome, x.nivel, x.torre, x.eu]), [[1, 'Aninha', 12, 3, false], [2, 'Biazinha', 9, 8, true]]);
 });
+
+test('Realyz Lendas: herói de qualquer profissão fica guardado na conta', async () => {
+  let n = 5e6;
+  for (const classe of ['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino', 'monge']) {
+    const dados = { v: 1, criado: ++n, troca: n, nome: 'Teste', classe, nivel: 3, xpT: 500, fase: 1, itens: [] };
+    await ok('guardar ' + classe, 'POST', '/jogos/lendas', { who: 'bia', body: { dados } });
+    assert.equal((await ok('abrir ' + classe, 'GET', '/jogos/lendas', { who: 'bia' })).dados.classe, classe);
+  }
+});
