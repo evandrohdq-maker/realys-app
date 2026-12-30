@@ -910,7 +910,7 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 30. **Mochila visível** em cada herói, no estilo da classe, mais cheia conforme o loot, níveis de mochila (cabe mais e mais bonita), opção de esconder.
 31. **Estábulo do Ravi** perto da praça (hoje em 30,3, escondido no leste): estábulo de verdade com os cavalos à vista e o aluguel.
 32. Mochila do Mago flutua e é invocada com magia (abre sozinha, itens voam); Necromante com mãozinha de osso. Mochila muda com o rank.
-33. **Estamina de 3 h** caçando (acabou: mais lento e metade da XP, sem travar). **Acampamento**: barraca puxada da mochila (qualquer classe, ele + 1, recupera devagar) e **Abrigo do Druida** (magia: raízes viram cabana viva, equipe toda, recupera o dobro). Sentam em volta do fogo, conversam, música junto; pode ser atacado em lugar perigoso.
+33. **Estamina de 3 h** caçando (acabou: mais lento e metade da XP, sem travar). **Acampamento**: barraca puxada da mochila (qualquer classe, ele + 1, recupera devagar) e **Abrigo do Druida** (magia: raízes viram cabana viva, equipe toda, recupera o dobro). Sentam em volta do fogo, conversam, música junto; pode ser atacado em lugar perigoso. **PARTE FEITA: Acampamento e Abrigo do Druida prontos, src/acampa9.js; falta estamina, fluido e boost.**
     Estamina: 2 h conta grátis, 3 h 30 Premium. Abrigo do Druida recupera mais e mais rápido, para ele e aliados. **Fluido de estamina** (moeda comprada, 2 por dia, o 2º mais caro; também feito no caldeirão/missão). **Boost de XP +50%**: 3 de 1 h + 1 de 30 min por dia, preço crescente. Zera à meia-noite.
 34. **Cidades temáticas por ilha**: iluminação, lustres, telhados, bandeiras e plantas conforme o tema (lustre de caveiras no lugar dos necromantes, cristal na neve, lava nas cinzas, cogumelo e vaga-lume no pântano, vela roxa no bosque da noite, vidro colorido no deserto).
 35. **Cidade de verdade em bairros** (bem maior): praça central (fonte, templo, depósito, quadro de missões), Rua dos Ferreiros, Rua da Magia, Mercado, Estábulos junto do portão (cercado, cavalos à vista, aluguel, Ravi), Taverna, Mansão dos Cavaleiros e Castelo na parte alta, casas dos jogadores. Fazer a 1ª ilha inteira, mostrar, depois levar às outras com o tema de cada uma. NÃO pôr os lojistas todos na praça.
@@ -930,7 +930,7 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 44. Montaria não entra em masmorra (já é assim; vale para os Cervos).
 45. Golpe simples com a cara do elemento em uso também no Druida e no Necromante, e efeito visual do elemento nos golpes DE PERTO de todas as profissões.
 46. Arma encantada com chance de efeito: fogo queima de leve e impede a criatura de se curar; gelo deixa lenta; veneno envenena; raio atordoa; morte enfraquece; sagrado fere mais mortos-vivos.
-47. Mercado de Montarias: loja GRANDE, teto aberto (as montarias saem voando), bem visível, nada atrás de casas: mercador do deserto com tapetes, mago com vassouras, estábulo de cavalos, poleiro das aves, altar dos Cervos. Estaleiro grande no porto.
+47. Mercado de Montarias: loja GRANDE, teto aberto (as montarias saem voando), bem visível, nada atrás de casas: mercador do deserto com tapetes, mago com vassouras, estábulo de cavalos, poleiro das aves, altar dos Cervos. Estaleiro grande no porto. **PARTE FEITA: Mercado de Montarias pronto na 1ª ilha, src/feira9.js; falta o estaleiro grande no porto e as outras ilhas.**
 48. Equilíbrio dos mundos (Evandro, 30/12, 4h53): Terra dos Demônios só dá para caçar com nível 750 a 800 em diante, terminando perto do 1000. Espalhar a força das ilhas anteriores para trás. Portal do Mundo Reverso: nível 1000 E todas as missões completas. Terras novas (Anões, Gigantes, missões S) preenchem o meio.
 49. Olhar para cima: mouse só pela rodinha (ou botão direito) arrastando; celular arrastando o dedo. Botão esquerdo nunca levanta a câmera.
 50. Terra dos Demônios com teto de rocha (nada de nuvem nem pedra solta no ar).
@@ -939,16 +939,16 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 53. Acesso à Terra dos Demônios (Evandro, 30/12, 4h56) — corrige o 52: mínimo nível 750 + Terra dos Gigantes completa. O barqueiro só conta rumores; loots trazem pistas que montam o MAPA da rota; o jogador apresenta o mapa ao barqueiro e a rota abre SÓ para ele. Quem tem o conhecimento pode levar a equipe; quem vai de carona não ganha a rota (não volta sozinho nem leva outros). Fazer junto com os Gigantes (antes disso não trancar).
     Regra final (4h56): TODOS da equipe com Gigantes completos e nível 750; só UM precisa ter o mapa; convidado sem mapa não aprende a rota.
     Mapa em 4 pedaços (proposta minha, aguardando o Evandro): Anões, Necromantes, Deserto, Gigantes. Gigantes dá só o último pedaço.
-54. Diário do personagem (Evandro, 30/12, 4h57): história e missões ligando ilha a ilha (o que falta para passar à próxima), escritas por mim; cada missão vencida vira página do diário, com pistas e pedaços do mapa colados; cada profissão conta do seu jeito.
+54. Diário do personagem (Evandro, 30/12, 4h57): história e missões ligando ilha a ilha (o que falta para passar à próxima), escritas por mim; cada missão vencida vira página do diário, com pistas e pedaços do mapa colados; cada profissão conta do seu jeito. **PARTE FEITA: Diário pronto, src/diario9.js; falta o mapa em 8 partes e as missões que ligam as ilhas.**
     Mapa (corrigido 4h58): TODO povo tem um pedaço da história. 8 partes: Monges (porta da paciência), Pequeninos (cantiga com o nome), Mestiços (rastro de quem voltou), Elfos (mapa das estrelas), Anões (bússola), Necromantes (voz do morto), Deserto (portão na pirâmide), Gigantes (chave do rei).
 55. (4h59) Os povos são AMIGOS: não se mata um povo para pegar a história dele. A peça se perdeu em OUTRA terra e o herói caça as criaturas de lá para achar: anão/bússola com os orcs (Pedreira do Ciclope); elfos/mapa das estrelas com as aranhas (Bosque das Tecelãs); monges/discípulo na Ilha dos Trolls; pequeninos/cantiga com as bruxas; mestiços/carta no deserto; gigantes/chave no ninho dos dragões. Volta, entrega, ouve a história, página no diário.
     (4h59) Outra forma: vencer a ÚLTIMA masmorra da ilha liberta um prisioneiro (anão, elfo...) atrás do chefe; ele conta a história e entrega a peça; depois aparece vivo na terra dele e reconhece o herói. Misturar os dois jeitos.
-56. (5h02) CEIFADOR: estilizar para amedrontar (capuz fundo, olhos em brasa, manto de fumaça, foice acesa, almas), mais mobilidade (desliza, some e aparece nas costas), ataque mais rápido, crítico com aviso. Criaturas não se amontoam: cercam o herói.
+56. (5h02) CEIFADOR: estilizar para amedrontar (capuz fundo, olhos em brasa, manto de fumaça, foice acesa, almas), mais mobilidade (desliza, some e aparece nas costas), ataque mais rápido, crítico com aviso. Criaturas não se amontoam: cercam o herói. **PARTE FEITA: Ceifador novo: rosto, fumaça, some e aparece nas costas; falta as criaturas cercarem o herói.**
 57. (5h02) Coleção de montarias: toque rápido usa a escolhida; segurar P/cavalinho abre a lista; também no menu.
 58. (5h04) Mochilas por profissão: mostrar em foto (todas lado a lado, no corpo) antes de pôr no jogo.
 59. (5h05) Lava viva (bolhas, crosta, ondas lentas); mar com ondas quebrando na costa; barco balança.
 60. (5h06) Mar jogável: montarias do mar e da lava, navegar entre ilhas pela rota do mapa, ilhotas, naufrágios, recifes de caça e pistas da história no mar.
-61. (5h07) Eventos e movimento na cidade: circo com lona, palhaços, malabaristas, cuspidor de fogo, músicos, desfile, feira, datas comemorativas; NPCs circulando e atrações com hora marcada.
+61. (5h07) Eventos e movimento na cidade: circo com lona, palhaços, malabaristas, cuspidor de fogo, músicos, desfile, feira, datas comemorativas; NPCs circulando e atrações com hora marcada. **PARTE FEITA: virada do ano com queima de fogos; falta circo, desfile, feira.**
     Cidade viva: moradores com rotina (manhã abre loja, noite luzes e taverna), cumprimentam pelo nome conforme a hora, comentam a montaria e os feitos do herói, conversam entre si; crianças, cachorro, gato.
     CORREÇÃO (5h08): NPC só conversa quando o jogador aperta Falar perto dele; nada de falar sozinho.
     (5h08) Loja NUNCA fica sem lojista: ele se mexe só dentro dela. Ajudantes com a cor da loja andam pela cidade e indicam o caminho (seta) quando o jogador fala com eles.
@@ -958,16 +958,16 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
     (5h18) Hemorragia: cada corte = 0,5 s, no máximo 2 s; longe do alvo para logo; não mata sozinha. FEITO.
 64. (5h19) Luta de perto: apertou para trás (fugindo do alvo), não dá hit nem golpe no ar; só magia. Quem ataca de longe recua atirando. FEITO.
 65. (5h20) AUTO: apertar para trás solta a criatura; não volta nela sozinho até clicar nela, apertar atacar ou andar na direção dela; parado, defende no lugar. FEITO.
-66. (5h24) Escolha dos heróis: miniatura 3D do herói girando com o que ele veste agora (no lugar da foto parada).
+66. (5h24) Escolha dos heróis: miniatura 3D do herói girando com o que ele veste agora (no lugar da foto parada). **FEITO (miniatura girando na lista de heróis).**
 67. (5h24) Criação do herói: trocar as imagens feias por fotos do herói 3D do jogo (profissões e raças em pose, armadura bonita); o escolhido grande e girando.
 68. (5h25) Fênix/aves: pescoço curto e grosso, cabeça maior, cara de águia.
 69. (5h27) ERRO: AUTO atacava montado e derrubava da Fênix. Montado, AUTO só usa poção/comida; voando alto, criatura do chão não alcança.
 70. (5h27) Cabeça achatada em cima em alguns heróis: arredondar o topo e dar volume ao cabelo, todas as raças.
 67b. (5h28) Na criação, cada profissão já com a peça inicial na cabeça (mago chapéu, guerreiro elmo...).
-71. (5h30) Traje de Iniciante por profissão: bonito, atributos fracos; cada item diz qual NPC fez ("Feito por Fulano, ferreiro da nossa ilha."), usando os moradores que já existem na cidade. Visual pode ir por cima da armadura boa.
+71. (5h30) Traje de Iniciante por profissão: bonito, atributos fracos; cada item diz qual NPC fez ("Feito por Fulano, ferreiro da nossa ilha."), usando os moradores que já existem na cidade. Visual pode ir por cima da armadura boa. **FEITO (traje + página "Aparência das roupas").**
 72. (5h30) Chifres fora dos chapéus/elmos de jogador (vira piada): trocar por asas, penas, coroa ou crista. Chifre só em criatura.
-73. (5h30) Cada peça do Traje de Iniciante com nome próprio (ex.: "Aurora, a Primeira Lâmina") + NPC que fez.
-74. (5h31) Chapéus de mago variados: tamanhos, ponta caída/enrolada, aba dobrada p/ cima de um lado (esquerda), pedras brilhando, penduricalhos.
+73. (5h30) Cada peça do Traje de Iniciante com nome próprio (ex.: "Aurora, a Primeira Lâmina") + NPC que fez. **FEITO (nomes próprios).**
+74. (5h31) Chapéus de mago variados: tamanhos, ponta caída/enrolada, aba dobrada p/ cima de um lado (esquerda), pedras brilhando, penduricalhos. **FEITO (5 formatos em chapeuNobre).**
 75. (5h32) Mochilas refeitas: mais representativas do tema (as primeiras ficaram básicas). Só entram com a foto aprovada; MOCH9 desligado.
 76. (5h33) Mochilas estilizadas (demônio, élfica, dragão, anão, gelo) FAZER AGORA e vender por ouro do jogo; por dinheiro de verdade só depois.
 77. (5h34) Árvores com copa de bola lisa (algodão) flutuando: revisar TODAS as árvores, moitas e macegas; folhas de verdade, por terra (escuras: secas, tortas, teias/brasas).
@@ -975,11 +975,11 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 79. (5h36) Cajado do Tempo lendário (stats melhores); os que já existem sobem sozinhos, de todo mundo.
 80. (5h36) Manto dos magos: subir a barra p/ aparecer as botas; barras estilizadas (pontas, rasgada, aberta, mullet), não redonda de saia; estilização bordada no meio da capa.
 81. (5h37) Reencantar: se o encanto antigo não acabou, paga para tirar e depois faz o novo (na encantadora). Pergaminho de encantamento: vai na mochila, um pouco mais caro, tira o antigo sozinho. POR ENQUANTO por ouro do jogo (5h38); depois pela moeda comprada com dinheiro de verdade.
-82. (5h40) Florestas com caça mansa (coelho que sai da toca, galinha-do-mato, corça, javali manso...): perambulam perto, não atacam, fogem correndo ao apanhar, aguentam alguns golpes no começo do jogo, soltam comida.
+82. (5h40) Florestas com caça mansa (coelho que sai da toca, galinha-do-mato, corça, javali manso...): perambulam perto, não atacam, fogem correndo ao apanhar, aguentam alguns golpes no começo do jogo, soltam comida. **FEITO (src/caca9.js).**
 83. (5h53) Sinal no mapa para a equipe: só piscante, some sozinho. Computador: clicar no mapinha. Celular: botãozinho ao lado do mapinha abre ele um pouco maior e toca no lugar.
 84. (5h54) Mapa geográfico de verdade: litoral, relevo sombreado, rios, lagos, estradas, matas, neve, cidades; não só um círculo.
-85. (5h55) NPCs treinando nas cidades. Monges: mestre na frente passando treino, turma repete; duplas 1x1; ciclo de MAIS DE 1 MINUTO sem repetir cena (aquecimento, socos, chutes, postura, duplas, correção, reverência). Elfos: arco em alvos. Magos: magias e objetos flutuando. Cidade grande: soldados no boneco, bigorna.
-86. (5h56) De vez em quando, em horas diferentes: carroça atravessa a cidade, magos soltam foguetes, crianças correm brincando.
-87. (5h56) Plebeus carregando frutas e compras para casa; casas de plebeus com gente; casas à venda = casas dos heróis (aparência melhor).
-88. (5h57) Bandeira do herói na frente da casa: formato, cores e símbolo; estilos ganhos vencendo masmorras.
-89. (5h57) Masmorra com informação antes de entrar: historinha em tom de boato (portadores de itens lendários, armas perdidas do nosso exército, materiais que ajudam os nossos armamentos), criaturas, chefe, o que pode cair e chance de lendário. Boato sempre verdadeiro, ligado ao que cai.
+85. (5h55) NPCs treinando nas cidades. Monges: mestre na frente passando treino, turma repete; duplas 1x1; ciclo de MAIS DE 1 MINUTO sem repetir cena (aquecimento, socos, chutes, postura, duplas, correção, reverência). Elfos: arco em alvos. Magos: magias e objetos flutuando. Cidade grande: soldados no boneco, bigorna. **FEITO (src/cenas9.js).**
+86. (5h56) De vez em quando, em horas diferentes: carroça atravessa a cidade, magos soltam foguetes, crianças correm brincando. **FEITO (src/cenas9.js).**
+87. (5h56) Plebeus carregando frutas e compras para casa; casas de plebeus com gente; casas à venda = casas dos heróis (aparência melhor). **FEITO (casas de herói com varanda, floreira e placa À venda).**
+88. (5h57) Bandeira do herói na frente da casa: formato, cores e símbolo; estilos ganhos vencendo masmorras. **FEITO (src/bandeira9.js).**
+89. (5h57) Masmorra com informação antes de entrar: historinha em tom de boato (portadores de itens lendários, armas perdidas do nosso exército, materiais que ajudam os nossos armamentos), criaturas, chefe, o que pode cair e chance de lendário. Boato sempre verdadeiro, ligado ao que cai. **FEITO (página da masmorra).**
