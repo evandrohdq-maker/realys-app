@@ -152,6 +152,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     } else j.mapa = gente.get(g.lider).mapa;
     g.membros.push(j.id);
     j.grupo = g.id;
+    if (r.l === true && agora() - nasceu < RETOMA) g.lider = j.id; // depois da atualização do servidor, a liderança volta para quem tinha
   }
   function lerFicha(p) {
     p = p && typeof p === 'object' ? p : {};
@@ -343,6 +344,14 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       const o = gente.get(m.id);
       if (g && o && g.lider === j.id && o !== j && o.grupo === g.id) saiDoGrupo(o);
     },
+    // O líder passa a vez: quem lidera carrega o loot da equipe.
+    lider(j, m) {
+      const g = grupos.get(j.grupo);
+      const o = gente.get(m.id);
+      if (!g || g.lider !== j.id || !o || o === j || o.grupo !== g.id || o.ausente) return;
+      g.lider = o.id;
+      contaGrupo(g);
+    },
     // Alguém da equipe chegou na porta: todos recebem o chamado com o mesmo desenho de masmorra (semente).
     vai(j, m) {
       const g = grupos.get(j.grupo);
@@ -415,11 +424,18 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
 
   // conexao = { envia(texto), fecha() }. Devolve { recebe(texto), saiu() }.
   // Os heróis guardados na conta vão direto para o jogo por aqui também, sem depender de o aplicativo repassar.
-  function mandaHerois(j) {
-    if (!herois || agora() - (j.hEm || -1e9) < 3000) return;
+  // entrou: na conexão. Com um herói recomeçado do zero, o jogo já aberto volta sozinho para a escolha de herói, como se a pessoa
+  // tivesse saído e entrado (o jogo faz isso quando chega outra conta). Os outros jogadores não precisam atualizar nada.
+  function mandaHerois(j, entrou) {
+    if (!herois || !entrou && agora() - (j.hEm || -1e9) < 3000) return;
     j.hEm = agora();
     try {
-      manda(j, { t: 'herois', ...herois(j.conta) });
+      const { recomeca, ...h } = herois(j.conta);
+      if (entrou && recomeca) {
+        manda(j, { t: 'herois', ...h, dono: `${h.dono}-recomeca` });
+        manda(j, { t: 'aviso', txt: 'Seu herói recomeçou do nível 0. Toque nele para jogar.' });
+      }
+      manda(j, { t: 'herois', ...h });
     } catch (e) {}
   }
   function entra(conta, conexao) {
@@ -447,7 +463,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     gente.set(j.id, j);
     porConta.set(conta, j);
     manda(j, { t: 'voce', id: j.id, tr: 1, ...(mercado ? { mk: 1 } : {}) }); // tr: este servidor sabe passar itens entre amigos
-    mandaHerois(j);
+    mandaHerois(j, true);
     return {
       saiu() {
         if (j.vez !== vez) return; // já voltou por outra conexão
@@ -497,5 +513,6 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
   }
   const timer = passo ? setInterval(tique, passo) : null;
   if (timer && timer.unref) timer.unref();
-  return { itens, bilhete, usar, entra, tique, gente, grupos, total: () => gente.size, parar: () => timer && clearInterval(timer) };
+  const recomeca = (conta) => porConta.has(conta) && !porConta.get(conta).ausente && mandaHerois(porConta.get(conta), true);
+  return { itens, bilhete, usar, entra, tique, recomeca, gente, grupos, total: () => gente.size, parar: () => timer && clearInterval(timer) };
 }

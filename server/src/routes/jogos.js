@@ -8,10 +8,10 @@
 import { fail, now } from '../http.js';
 import { makeLendasPremium } from '../lendasPremium.js';
 import { makeRanking } from '../lendasRanking.js';
-import { chaveL, herois, juntaLendas, marcaL } from '../lendasJunta.js';
+import { chaveL, chegou, entrega, herois, juntaLendas, marcaL } from '../lendasJunta.js';
 
 const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte', 'blocos']); // blocos: fase 1, moedas = pontos do recorde
-const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino']);
+const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino', 'monge']);
 const LETRAS = 6;
 const MOEDAS_MAX = 3000;
 const PONTOS_MAX = 5e6;
@@ -61,14 +61,14 @@ export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
   };
   r.get('/jogos/lendas', ({ user }) => {
     const l = lerLenda(user.id);
-    return { dono: user.id, conta: user.username || '', dados: l ? JSON.parse(l.dados) : null, premium: premium.estado(user.id) };
+    return { dono: user.id, conta: user.username || '', dados: l ? entrega(JSON.parse(l.dados)) : null, premium: premium.estado(user.id) };
   });
   r.post('/jogos/lendas', ({ body, user }) => {
     const d = body && body.dados;
     const txt = d && typeof d === 'object' && !Array.isArray(d) ? JSON.stringify(d) : '';
     if (!txt || txt.length > 900000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 1000) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5) || (d.troca !== undefined && !inteiro(d.troca, 1, now() + 864e5))) fail(400, 'Personagem inválido.');
     // a conta pode ter vários heróis (d.reserva): os dos dois aparelhos ficam, e nenhum apaga o outro
-    const a = lerLenda(user.id), antes = a ? JSON.parse(a.dados) : null, j = juntaLendas(antes, d);
+    const a = lerLenda(user.id), antes = a ? JSON.parse(a.dados) : null, j = chegou(juntaLendas(antes, d), d);
     if (antes && marcaL(j) === marcaL(antes) && (chaveL(antes) > chaveL(d) || antes.xpT > d.xpT)) return { ok: true, guardado: false };
     const junto = JSON.stringify(j);
     if (junto.length > 900000) fail(400, 'Heróis demais nesta conta.');

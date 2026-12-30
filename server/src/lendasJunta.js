@@ -22,19 +22,38 @@ export function juntaLendas(a, b) {
   if (!a || !b) return a || b || null;
   const [novo, velho] = chaveL(b) > chaveL(a) || (chaveL(b) === chaveL(a) && b.xpT >= a.xpT) ? [b, a] : [a, b];
   const fora = [...new Set([...(velho.apagados || []), ...(novo.apagados || [])])].slice(-60);
+  // herói recomeçado do zero pelo administrador (lendasAjustes.js): o de antes não volta, nem se for o que está em jogo no aparelho
+  const todos = [...herois(novo), ...herois(velho)];
+  const recomeco = new Map(todos.filter((h) => h.zera9).map((h) => [h.zera9, h.criado]));
+  const emJogo = recomeco.get(novo.criado) || novo.criado;
   const m = new Map();
-  for (const h of [...herois(novo), ...herois(velho)]) {
-    if (fora.includes(h.criado) && h.criado !== novo.criado) continue;
+  for (const h of todos) {
+    if (recomeco.has(h.criado)) continue;
+    if (fora.includes(h.criado) && h.criado !== emJogo) continue;
     const j = m.get(h.criado);
     if (!j) m.set(h.criado, h);
     else m.set(h.criado, maisNovo(h, j) ? somaVenc(h, j) : somaVenc(j, h));
   }
-  const ativo = m.get(novo.criado);
-  m.delete(novo.criado);
+  const ativo = m.get(emJogo);
+  m.delete(emJogo);
   const r = { ...ativo, reserva: [...m.values()].slice(0, 12) };
-  if (chaveL(novo) !== novo.criado || r.reserva.length) r.troca = chaveL(novo);
+  if (chaveL(novo) !== emJogo || r.reserva.length) r.troca = chaveL(novo);
   if (fora.length) r.apagados = fora;
   return r;
+}
+// Herói recomeçado do zero que ainda não chegou no aparelho do jogador (zeraP): o conjunto da conta vai com a data mais nova,
+// para ganhar da cópia antiga que está lá. Quando o aparelho salva já com o herói novo e sem o antigo, a marca sai.
+export const aChegar = (d) => herois(d).some((h) => h.zeraP);
+export const entrega = (d, t = Date.now()) => (d && aChegar(d) ? { ...d, troca: Math.max(t + 2000, (d.troca || 0) + 1000) } : d);
+export function chegou(j, veio) {
+  const tem = new Set(herois(veio).map((h) => h.criado));
+  const limpa = (h) => {
+    if (!h.zeraP || !tem.has(h.criado) || tem.has(h.zera9)) return h;
+    const { zeraP, ...r } = h;
+    return r;
+  };
+  const r = limpa(j);
+  return Array.isArray(r.reserva) ? { ...r, reserva: r.reserva.map(limpa) } : r;
 }
 // marca para saber se dois conjuntos são iguais
 export const marcaL = (d) => (d ? `${d.criado}|${herois(d).map((h) => `${h.criado}:${h.xpT}:${h.mexeu || 0}`).sort().join()}|${[...(d.apagados || [])].sort().join()}` : '');
