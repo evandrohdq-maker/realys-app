@@ -1037,3 +1037,5 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 134. Móveis das casas com utensílios de enfeite, à venda nas lojinhas; gavetas e armários que guardam itens e armaduras. Junto com 124 e 129.
 135. Pets: nível mínimo 500; vivem em lugares especiais só deles, não são caçados (o jogador convence o pet a ser aliado); poder especial e bênção na caçada, sozinho ou em equipe de caça, nunca entre jogadores; muito caro. Cada casa com lugar para o pet descansar.
 136. Casas estão baratas demais: subir os preços.
+
+**Pets (30/12, noite):** cinco desenhos prontos em `jogos3d/pets` (`pets.py` esculpe, `r.js` fotografa): Ignar (fogo), Nevasco (gelo), Raizão (natureza), Umbra (sombra), Auriel (celestial). Ainda fora do jogo: faltam ossos e movimento, versão leve para o celular, lugares especiais, jeito de convencer, poderes e cama na casa. Esperando o Evandro aprovar os desenhos.

@@ -1,0 +1,1 @@
+cd /tmp/pets; mkdir -p w; /tmp/n3/node_modules/.bin/esbuild r.js --bundle --format=iife --log-level=error --outfile=w/r.js; echo '<body><script src=r.js></script>'>w/i.html; for f in *.bin; do ln -sf /tmp/pets/$f w/$f; done; python3 f.py "$1"
