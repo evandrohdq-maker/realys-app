@@ -58,3 +58,9 @@ export const EL3 = ['fogo', 'gelo', 'morte'], NOMEL = { atq: ['Ataque de fogo', 
 export const podeEl = (S, v) => v === 0 || [S.roda, S.roda2, S.rp2].some((l) => l && l[v] > 0);
 /** elemento da magia: o escolhido ou, sem escolha, o de sempre */
 export const elDe = (S, id, caminho) => { const v = S.el9 && S.el9[id]; return (v === 0 || v === 1 || v === 2) && podeEl(S, v) ? v : /^(bola|meteoro|apocalipse)$/.test(id) ? 0 : Math.max(0, caminho); };
+
+/* AUTO: magia do tamanho da luta (Evandro, 30/12/2026). Quantas criaturas precisam estar em volta para cada magia grande sair; quem não está aqui sai com 1.
+   Criatura de elite vale por 3. Com chefe por perto a regra não vale: todas saem. O número que a pessoa escolheu só vale se for maior. */
+export const PESO9 = { nova: 2, chuva: 2, avalanche: 2, raios: 2, peste: 2, roda9: 2, lua: 2, titan: 3, milflechas: 3, cataclismo: 3, ceifador: 3, arvore: 3, asas: 3, noite9: 3, ruyi9: 3, furacao: 4, fenix9: 4, apocalipse: 4, legiao: 4, tormenta9: 4, reino9: 4, eclipse9: 4, clones9: 4 };
+export const quantas9 = (l) => l.some((e) => e.chefe) ? 99 : l.reduce((n, e) => n + (e.elite ? 3 : 1), 0);
+export const minMagia9 = (id, m) => Math.max(m, PESO9[id] || 1);
