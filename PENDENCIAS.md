@@ -1048,3 +1048,9 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 **18h15:** ele prefere os corpos desta conversa e quer que corrijamos as criaturas publicadas pela outra. Proposta feita: máquina pequena em São Paulo só para os arquivos das criaturas (a partir de US$ 7,50/mês); aguardando o sim. Amigo sugeriu Meshy; ele recusou.
 **18h20:** o Evandro escolheu trabalhar com o Meshy (conector https://mcp.meshy.ai/mcp; plano Pro US$ 20/mês). Corpos da Tencent NÃO vão ao ar. Refazer Orc e Goblin pelo Meshy com a arte /tmp/w/copia e a nossa pintura. Próximo: explosões e golpes de espada (item 139).
 **FEITO 18h45:** item 139 — explosões (src/estouro9.js: bola de fogo, gelo, meteoro, cataclismo), onda no chão e corte de espada novos. Falta: 114, 115 (outras magias).
+
+## Pedidos de 30/12 às 18h55
+142. Vampiros, vampiras e ghouls (mortos-vivos). Criaturas novas.
+143. Fantasmas novos, que atravessam as paredes.
+144. Aranhas saem de tocas no topo das paredes das criptas e descem.
+145. Árvores com movimento e flores.
