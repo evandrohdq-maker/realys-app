@@ -8,3 +8,4 @@ dist/
 .DS_Store
 server/data/
 server/.env
+__pycache__/
