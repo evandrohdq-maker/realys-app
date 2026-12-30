@@ -902,3 +902,7 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 24. **Terra dos Gigantes**: o herói fica pequeno (móveis do tamanho de casas, pegada vira lago, chão treme); esconder e fugir tanto quanto lutar; nível alto, último reino.
     Leão = raríssimo, 7% (perto do dragão), majestoso; tigre fica 20%.
     Leão domado: armadura dourada, sela real, juba com brilho de luz e brasas douradas ao correr, cena quando aceita o dono.
+25. **Revoada de Fadas** (montaria do Druida): nuvem de luz e pétalas, fadinhas de asas transparentes em volta e na frente, puxando por fitas de luz; par da nuvem de almas.
+26. **Aluguel no tratador**: cavalo simples (uma pessoa) e carroça (equipe inteira: um conduz, os outros vão sentados atrás), por tempo, barato. Também **carruagem nobre** (fechada, brasão, lampiões, veludo, dois cavalos de armadura) para comprar ou da guild.
+27. **Rastro das montarias** (1 a 2 quadros, piscando, ficando para trás), conforme o estilo: dragão sombra + verde, unicórnio luz dourada, fênix brasa, tapete estrelas, almas névoa, galho pétalas, cavalos poeira.
+28. Cavalos mais de guerra (cabeça, crina de fios, equipamento) e dragão com couro de escama, rosto, orelhas, asas e cauda detalhados.
