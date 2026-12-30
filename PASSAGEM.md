@@ -82,3 +82,5 @@ Guerreiro 01a2c906-ace1-715c-915f-192069266afc · Mago 01a2c906-b681-723e-b7cd-5
 Faltam: monge (sem pintura do Evandro), raças restantes e versões femininas.
 Mestiço PRONTO (pintado): 01a2c90c-e9d7-7044-a2e8-7df8b01ff6e8. Rosto com focinho claro de gato, capa com listras de tigre. As imagens de anime do Evandro se perderam: toda imagem de exemplo que ele mandar deve ser guardada em jogos3d/arte_herois ou arte_criaturas.
 Raças em criação (19h29): elfo verde 01a2c911-cfec-70e9-8417-05f55b077222 (corpo do arqueiro pintado de verde) · corpos: humano 01a2c911-d8f3-7113-beef-bea9ac594048 · anão 01a2c911-e2b1-775b-86fe-c8a7c23a4940 · orc 01a2c911-ec8c-72e1-9ffd-15a096ac9f84 · pequenino 01a2c911-f8ec-7083-83e4-21d6655fab53
+
+Regra do Evandro (19h29): **aproveitar tudo**. Um esqueleto só para todos os de duas pernas (mesmo modelo de esqueleto no Meshy), movimentos feitos uma vez e usados em heróis, moradores e criaturas; variar estatura, largura e cor no jogo, sem gastar crédito.
