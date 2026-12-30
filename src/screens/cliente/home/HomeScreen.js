@@ -37,7 +37,7 @@ import LivesTab from './LivesTab';
 import TrendsTab from './TrendsTab';
 import NewsTab from './NewsTab';
 import StreamTab from './StreamTab';
-import { JogoDoDia } from '../../../components/Jogos';
+import { JogoDestaque, JogoDoDia } from '../../../components/Jogos';
 import { StationLogo } from '../../../components/RadioKit';
 import { StationPostPlayer } from '../../../components/StationProfile';
 import { openStation } from '../../../streamCats';
@@ -1033,6 +1033,7 @@ function CommunityTab({ top, homeTick, seg, setSeg, convs, contactOf, onChat, on
           <ServerPendingTestimonials pending={srvDeps.pending} />
           {/* Dica de uma vez só: arrastar para os lados abre Trends e Reels. */}
           <DicaArrastar />
+          <JogoDestaque onTodos={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'home', top: 'stream', stream: 'jogos' } })} />
           <JogoDoDia onTodos={() => dispatch({ type: 'NAV_REQUEST', go: { tab: 'home', top: 'stream', stream: 'jogos' } })} />
           {/* Feed vazio (conta nova, sem amigos ainda): convite para publicar e achar pessoas. */}
           {!feed.length ? (

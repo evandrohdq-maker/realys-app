@@ -208,3 +208,6 @@
 - **Magia de perto só com criatura ao alcance:** `PERTO9` em `lendas.js`, vale também no AUTO.
 - **Efeitos do Monge e do Ladrão:** `src/estilo9.js`, por cima do golpe de cada magia.
 - **Íris:** camponesa que anda perdida (`anda9` em `socorro.js`, sem usar `mas.rumo`, que é das criaturas). A estante abre uma janela com o pergaminho e a comida (`S.ceia9`, uma vez por andar).
+- **Cobras:** `cobra9.js` (serpente, esgoto, víbora do deserto e basilisco), tudo em código. O corpo é refeito a cada quadro ao longo de uma curva. `bancada9.js` monta uma página só para fotografar criatura (npx esbuild e `foto([...])`).
+- **Mortos do Necromante:** `morto9.js` por cima de qualquer criatura (`sombra: 'morto'`). +25% de ataque, 15% de crítico em dobro, 60 a 90 segundos.
+- **F5:** dentro do jogo recarrega só o jogo. Se a página inteira recarregar, `JogoDestaque` (src/components/Jogos.js) reabre o jogo que estava aberto.
