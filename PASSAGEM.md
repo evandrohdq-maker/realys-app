@@ -73,3 +73,6 @@ Heróis 1.500 · armas e armaduras 1.300 · casas 900 · pets 500 · criaturas e
 **Necromante pronto** a partir da pintura: 01a2c8ff-bc42-701e-911a-219767ec478e (pintado, pose aberta). Não repetir. Servir de padrão para os outros heróis.
 
 Criaturas: cerca de 42 créditos cada (corpo pintado 30 + movimentos 12). 40 previstas = 1.680. Chefes: uns 10 principais com corpo próprio; os outros usam o corpo da criatura com armadura, coroa, arma e poderes próprios feitos no jogo (nunca só cor e tamanho). Ordem: heróis, armas, criaturas.
+
+### Heróis criados às 19h15 (corpo; a pintura só depois de olhar)
+Sombrio (o necromante de chifres com pintura nova) 01a2c904-ff7c-72b9-a967-6d7361b319e8 · guerreiro 01a2c905-0bf9-70ed-a132-ef4f53cbd15c · mago 01a2c905-14c9-7068-99ff-bceee8ab002c · arqueiro 01a2c905-1fcd-71e8-804b-c5d13824d624 · druida 01a2c905-2b1c-764f-8536-81d75625cb93 · paladino 01a2c905-3581-7166-b658-45c4a076fc4b · assassino 01a2c905-4076-737a-a782-20a1e31a7fc7 · ladrão 01a2c905-4a14-7650-bb5b-00bf5aef4533
