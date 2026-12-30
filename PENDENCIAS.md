@@ -1065,3 +1065,20 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 155. (19h44) **Floresta dos Elfos** refeita: hoje está densa embaixo e o herói some entre as folhagens. Árvores ALTAS, chão limpo para andar e caçar, folhagem lá em cima, casas nas árvores e pontes de uma para outra.
 Ordem combinada: heróis novos no jogo; mar + Cidade Perdida + mapa-múndi; Floresta dos Elfos; pirâmides e mosteiro.
 156. (19h48) **Criptas profundas no fundo do mar com bolsão de ar**: o herói nada até a entrada, passa a barreira de água e lá dentro batalha FORA da água. Última cripta: Rainha Afogada do Abismo. Lulas gigantes no mar.
+157. (19h48) Áreas de caçada DENTRO da água: tritões, sereias do mal, tubarões e outros, cada um no seu lugar.
+158. (19h49) Pular na água e nadar (superfície e mergulho). 159. Barcos que NAVEGAM sobre as águas com os heróis dentro (um pilota, a equipe vai junto).
+Pulo na água = BICO de verdade: corrida, impulso, corpo no ar de braços à frente, entra de cabeça, respingo e bolhas, some e volta à tona (item 158).
+160. **Triângulo das Bermudas = o VERDADEIRO final do jogo, em segredo** (30/12, 19:51). O jogador acha que o jogo acaba ao vencer a parte infernal. Só depois de vencê-la aparece a novidade: o triângulo surge no mapa-múndi e o barco consegue ir até lá. Antes disso: nada no mapa, no Diário, em missão ou aviso que entregue o segredo. Lugar: neblina, redemoinho, navios e tesouros perdidos, bússola enlouquecida. No fundo: a Rainha Afogada do Abismo (a mais temida), chefe final. Depende do mar pronto (barco, mergulho, mapa-múndi).
+    **(19:52) Liga com a trama da subida aos céus (linha 829):** vencida a parte infernal, é no Triângulo das Bermudas que SE ABRE O PORTAL que leva aos céus, para a última guerra entre o céu e o inferno. Ordem: parte infernal → surge o Triângulo → navegar até lá → descer e vencer a Rainha Afogada, que guarda o portal → o portal se abre → subida aos céus e final.
+    **(19:52) Portal por 24 horas:** ninguém é teletransportado ao vencer. O portal fica ABERTO por 24 horas de relógio (contagem à vista de quem venceu) para o jogador se preparar, chamar os aliados e ir com eles fazer o final. Entra andando pelo portal, quando quiser, dentro desse prazo.
+    **(19:53) Distância:** o Triângulo fica MUITO longe do último chefe infernal, no outro extremo do mapa-múndi. A viagem de barco faz parte do desafio e gasta parte das 24 horas (acertar o tempo para dar para ir, com folga para reunir os aliados).
+161. (30/12, 19:54) **Estilizar a Grande Muralha das Geleiras** (no gelo, extremo sul): muralha altíssima de gelo e pedra, torres, passarela para andar em cima, portão gigante, tochas azuis, estátuas de guardiões, bandeiras rasgadas, neve caindo e estalactites.
+162. (30/12, 19:54) **Gigantes** que moram nas geleiras, junto da Grande Muralha: guerreiro gigante do gelo, e o Rei dos Gigantes (chefe). Muito maiores que o herói, passo pesado que treme o chão, acampamento e salão de gigantes com móveis no tamanho deles.
+163. (20:05) NPC atendendo em TODO barco e ponto de aluguel (barqueiro, tratador de lobos, piloto do navio voador). O trenó estava escondido atrás do pinheiro: agora tem abrigo, placa alta, trenó e lobos à vista.
+164. (20:07) Trenó passa por dentro de pontes, criaturas e coisas: seguir a estrada, subir na ponte, desviar, criaturas saem da frente.
+165. (20:07) **Reis das cidades**: um rei ou rainha por cidade, do povo dela, com trono e sala.
+166. (20:10) Toca de coelho nasce dentro do rio congelado: não pode nascer em rio, ponte, lago nem mar.
+167. (20:10) Pescadores no gelo: banquinho, buraco redondo no gelo, vara, peixes ao lado, de vez em quando puxam um peixe.
+168. (20:10) Pescar na LAVA: bichos próprios (peixe-brasa, enguia de lava, piranha de magma, salamandra de fogo, raro: filhote de serpente de magma que sai e luta).
+169. (20:11) Tocas de saída das criaturas: várias não têm estilo próprio. Cada tipo com a sua (aranha, lobo, goblin/orc, mortos, demônio, gelo, areia, troll/ogro, fera).
+170. (20:12) Janela de informação da masmorra (e as outras) sem barra de rolagem: cabe na tela sozinha.

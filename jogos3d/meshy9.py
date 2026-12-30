@@ -31,11 +31,27 @@ def gira(a, b):
     a = a / np.linalg.norm(a); b = b / np.linalg.norm(b); v = np.cross(a, b); c = a @ b
     if np.linalg.norm(v) < 1e-7: return np.eye(3)
     K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + c)
+# cabeça que sai (ou entra) na troca de raça: cabelo e barba soltos no peito vão junto. (altura do osso da cabeça quando o Meshy errou, regra por cor e lugar)
+def _lum(c): return c.mean(1)
+CAB = {
+ 'anao': (1.62, lambda q, c: (abs(q[:, 0]) < .19) & (q[:, 1] > 1.17) & (c[:, 0] > 1.7 * c[:, 2] + 8) & (c[:, 0] > 48) | (abs(q[:, 0]) < .15) & (q[:, 1] > 1.6)),
+ 'sombrio': (1.64, lambda q, c: (abs(q[:, 0]) < .14) & (q[:, 1] > 1.25) & (_lum(c) > 105) & (c[:, 0] < c[:, 2] + 28) | (abs(q[:, 0]) < .17) & (q[:, 1] > 1.6)),
+ 'orc': (None, lambda q, c: (abs(q[:, 0]) < .14) & (q[:, 1] > 1.36) & (_lum(c) < 42) | (abs(q[:, 0]) < .12) & (q[:, 1] > 1.58)),
+ 'mestico': (None, lambda q, c: (abs(q[:, 0] - .1) < .19) & (q[:, 1] > 1.49) & (c[:, 0] > 1.5 * c[:, 2]) & (c[:, 0] > 50)),
+ 'elfo': (None, lambda q, c: (abs(q[:, 0]) < .12) & (q[:, 1] > 1.36) & (_lum(c) > 125)),
+ 'humano': (None, lambda q, c: (abs(q[:, 0]) < .08) & (q[:, 1] > 1.59)), 'pequenino': (None, lambda q, c: (abs(q[:, 0]) < .09) & (q[:, 1] > 1.58) & (c[:, 0] > 90)),
+ 'mago': (None, lambda q, c: (abs(q[:, 0]) < .12) & (q[:, 1] > 1.38) & (_lum(c) > 95) & (q[:, 2] < .02) | (abs(q[:, 0]) < .17) & (q[:, 1] > 1.655)),
+ 'necro': (None, lambda q, c: (abs(q[:, 0]) < .11) & (q[:, 1] > 1.5) & (_lum(c) < 34) | (abs(q[:, 0]) < .08) & (q[:, 1] > 1.6)),
+ 'arqueiro': (None, lambda q, c: (abs(q[:, 0]) < .12) & (q[:, 1] > 1.42) & (c[:, 0] > c[:, 2] + 26) & (c[:, 0] > 70)),
+ 'druida': (None, lambda q, c: (abs(q[:, 0]) < .15) & (q[:, 1] > 1.64)), 'ladrao': (None, lambda q, c: (abs(q[:, 0]) < .08) & (q[:, 1] > 1.6) & (c[:, 0] > 90)) }
 def corpo(nome, rig, tex=None, faces=0, tam=1024):
     j, d = le(rig); N = j['nodes']; par = {c: i for i, x in enumerate(N) for c in x.get('children', [])}
     pr = [p for m in j['meshes'] for p in m['primitives']][0]; A = pr['attributes']
     p, no, uv = ac(j, d, A['POSITION']), ac(j, d, A['NORMAL']), ac(j, d, A['TEXCOORD_0']); J, W = ac(j, d, A['JOINTS_0']), ac(j, d, A['WEIGHTS_0']); ix = ac(j, d, pr['indices']).reshape(-1, 3)
     if j['accessors'][A['WEIGHTS_0']]['componentType'] == 5121: W = W / 255.
+    if tex: # a pintura nova vem com outro corte da pele: usa a malha dela e copia os ossos do ponto mais próximo
+        from scipy.spatial import cKDTree; jt, dt = le(tex); pt = jt['meshes'][0]['primitives'][0]; At = pt['attributes']; p2 = ac(jt, dt, At['POSITION']); lo, hi = p.min(0), p.max(0); l2, h2 = p2.min(0), p2.max(0); p2 = (p2 - l2) / (h2 - l2) * (hi - lo) + lo
+        _, z = cKDTree(p).query(p2); J, W = J[z], W[z]; p, no, uv, ix = p2, ac(jt, dt, At['NORMAL']), ac(jt, dt, At['TEXCOORD_0']), ac(jt, dt, pt['indices']).reshape(-1, 3)
     sk = j['skins'][0]; ib = ac(j, d, sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); jp = np.linalg.inv(ib)[:, :3, 3]
     vira = np.array([-1, 1, -1.]); p, no, jp = p * vira, no * vira, jp * vira
     if '-frente' in sys.argv: pass
@@ -84,6 +100,10 @@ def corpo(nome, rig, tex=None, faces=0, tam=1024):
     w[:, ib9['C_Hips']] -= peso
     for s, f in (('L_', 1 - lado), ('R_', lado)):
         w[:, ib9[s+'UpperLeg']] += peso * f * (1 - fundo); w[:, ib9[s+'LowerLeg']] += peso * f * fundo
+    ch = CAB.get(nome, (None,))[0]
+    if ch: # osso da cabeça no lugar certo e o peso da cabeça refeito pela altura
+        src['C_Head'] = src['C_Neck'] + [0, ch - NP['C_Neck'][1], 0]; NP['C_Head'] = NP['C_Neck'] + [0, ch - NP['C_Neck'][1], 0]; R['C_Head'] = np.eye(3)
+        f = np.clip((p[:, 1] - src['C_Head'][1] + .02) / .05, 0, 1) * (abs(p[:, 0] - src['C_Head'][0]) < .18); w *= (1 - f)[:, None]; w[:, ib9['C_Head']] += f
     si = np.argsort(-w, 1)[:, :4]; sw = np.take_along_axis(w, si, 1); sw /= sw.sum(1, keepdims=True)
     q = np.zeros_like(p); nn = np.zeros_like(no)
     for k in range(4):
@@ -100,7 +120,11 @@ def corpo(nome, rig, tex=None, faces=0, tam=1024):
     img(pb['baseColorTexture']).resize((tam, tam), 1).save(sai + '_c.jpg', quality=86)
     if 'metallicRoughnessTexture' in pb: img(pb['metallicRoughnessTexture']).resize((tam // 2, tam // 2), 1).save(sai + '_r.jpg', quality=80)
     if 'normalTexture' in M: img(M['normalTexture']).resize((tam // 2, tam // 2), 1).save(sai + '_n.jpg', quality=84)
-    cab = json.dumps({'nv': len(q), 'nt': len(ix), 'o': nm, 'p': [[round(float(x), 5) for x in NP[k]] for k in nm], 'alt': round(float(q[:, 1].max()), 4)}, separators=(',', ':')).encode(); cab += b' ' * (-len(cab) % 4)
+    cb = {}
+    if nome in CAB:
+        import base64; im = np.array(img(pb['baseColorTexture']).resize((1024, 1024), 1)).astype(float); c = im[np.clip(uv[:, 1] % 1.0001 * 1023, 0, 1023).astype(int), np.clip(uv[:, 0] % 1.0001 * 1023, 0, 1023).astype(int)]
+        m = CAB[nome][1](q, c) | (((si == nm.index('C_Head')) * sw).sum(1) > .5); cb = {'cb': base64.b64encode(np.packbits(m, bitorder='little').tobytes()).decode()}; print('  cabeça', int(m.sum()))
+    cab = json.dumps({'nv': len(q), 'nt': len(ix), 'o': nm, 'p': [[round(float(x), 5) for x in NP[k]] for k in nm], 'alt': round(float(q[:, 1].max()), 4), **cb}, separators=(',', ':')).encode(); cab += b' ' * (-len(cab) % 4)
     with open(sai + '.bin', 'wb') as f:
         f.write(struct.pack('<I', len(cab))); f.write(cab)
         for x in (np.round(np.clip(q, -2.7, 2.7) * 12000).astype('<i2'), np.round(nn * 127).astype('i1'), np.round((uv % 1.0000001) * 65535).astype('<u2'), si.astype('u1'), np.round(sw * 255).astype('u1'), ix.astype('<u2')): b = x.tobytes(); f.write(b + b'\0' * (-len(b) % 4))
