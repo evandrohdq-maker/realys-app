@@ -1054,3 +1054,4 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 143. Fantasmas novos, que atravessam as paredes.
 144. Aranhas saem de tocas no topo das paredes das criptas e descem.
 145. Árvores com movimento e flores.
+146. Esqueletos vermelhos (Demon Skeleton), bruxas bonitas, bruxas moradoras diferentes andando na cidade, moradores totalmente estilizados. (conversa do Orc/Goblin)

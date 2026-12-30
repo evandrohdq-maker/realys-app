@@ -1,7 +1,11 @@
 # Passagem de trabalho — Realyz Lendas (30/12/2026, 19h)
 
-O Evandro pediu para juntar tudo **numa conversa só: "Heróis Novos mexe"**. Este arquivo é o resumo do que foi pedido e feito na outra. A outra conversa parou de mexer no jogo.
+O Evandro pediu para juntar tudo **numa conversa só: "Heróis Novos mexe"**. Este arquivo é o resumo do que foi pedido e feito na outra. A outra conversa só faz o que está em "Dividido".
 Lista completa, com número: `PENDENCIAS.md` (itens 99 a 145). Responder em português simples, sem termo técnico, curto. Enviar foto só quando estiver bom.
+
+## Dividido (30/12, 19h) — para ninguém fazer duas vezes
+- **Conversa do Orc/Goblin (a outra) faz:** esqueletos vermelhos (Demon Skeleton), bruxas inimigas, bruxas moradoras da cidade e moradores estilizados. No Meshy, os pedidos dela começam com "Realyz:".
+- **Heróis Novos mexe faz:** todo o resto deste arquivo.
 
 ## Já está no ar (main e9336e8)
 - AUTO usa a magia conforme o número de criaturas; elite vale 3; com chefe, todas (`PESO9` em `src/runas.js`).
