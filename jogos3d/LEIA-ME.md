@@ -256,3 +256,12 @@
 - **Domar:** `CACA9.urso` e `CACA9.leao` (`dom`, `id`), `doma9`/`ferasAnda` em `lendas.js`, `S.laco` e `S.domF`. Montarias 201 e 212, corpo das formas do Druida (`feraM`).
 - **Revoada de Fadas:** `fadas9.js`, montarias 170 a 172.
 - Golpe em `bate(nome)` precisa existir em `GOL`: nome que não existe derruba o quadro inteiro.
+
+### Régua das criaturas (Evandro, 30/12/2026): nada entra sem isto
+1. Corpo próprio: a silhueta diz que bicho é, mesmo em sombra. Não copiar outro bicho e trocar a cor.
+2. Anatomia certa: músculos, cintura, patas, focinho e cabeça da espécie; cores vivas (juba de leão nunca preta).
+3. Bicho solto não usa armadura nem sela; montaria usa sela, sem espinho onde o herói senta.
+4. Movimento próprio: passo, corrida e parado da espécie; olha em volta, vira, anda para os lados.
+5. Pé no chão: conferir na ladeira (`ladeira9`), sem flutuar nem afundar. Enfeites também acompanham o terreno.
+6. Fotos de quatro lados e uma dentro do jogo, olhadas antes de publicar.
+7. Bicho raro de montaria: lugar e hora certos (`lugaresR`, `janelaR`); nunca mostrar a chance.
