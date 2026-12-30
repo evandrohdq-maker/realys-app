@@ -8,6 +8,7 @@
 import { fail, now } from '../http.js';
 import { makeLendasPremium } from '../lendasPremium.js';
 import { makeRanking } from '../lendasRanking.js';
+import { makeFotos } from '../lendasFotos.js';
 import { chaveL, chegou, entrega, herois, juntaLendas, marcaL } from '../lendasJunta.js';
 
 const JOGOS = new Set(['guardiao', 'corrida', 'lendas', 'forte', 'blocos']); // blocos: fase 1, moedas = pontos do recorde
@@ -43,6 +44,7 @@ export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
   // Realyz Lendas: o personagem vai junto com a conta. Entre dois aparelhos os heróis se juntam
   // (lendasJunta.js): do mesmo herói fica o que andou mais. Quando houver mercado e troca entre jogadores,
   // ouro e itens precisam ser contados aqui no servidor, e não vir prontos do aparelho.
+  const fotos = makeFotos(db);
   const lerLenda = (id) => db.prepare('SELECT criado, xp_total, dados FROM jogos_lendas WHERE user_id = ?').get(id);
   // Cópia de segurança de cada herói (itens, depósito, casas, ouro), uma por dia, dos últimos 14 dias em que jogou.
   // Herói apagado: a cópia de como ele estava também fica.
@@ -61,15 +63,16 @@ export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
   };
   r.get('/jogos/lendas', ({ user }) => {
     const l = lerLenda(user.id);
-    return { dono: user.id, conta: user.username || '', dados: l ? entrega(JSON.parse(l.dados)) : null, premium: premium.estado(user.id) };
+    return { dono: user.id, conta: user.username || '', dados: l ? entrega(fotos.saiu(user.id, JSON.parse(l.dados))) : null, premium: premium.estado(user.id) };
   });
   r.post('/jogos/lendas', ({ body, user }) => {
     const d = body && body.dados;
     const txt = d && typeof d === 'object' && !Array.isArray(d) ? JSON.stringify(d) : '';
     if (!txt || txt.length > 900000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 1000) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5) || (d.troca !== undefined && !inteiro(d.troca, 1, now() + 864e5))) fail(400, 'Personagem inválido.');
     // a conta pode ter vários heróis (d.reserva): os dos dois aparelhos ficam, e nenhum apaga o outro
-    const a = lerLenda(user.id), antes = a ? JSON.parse(a.dados) : null, j = chegou(juntaLendas(antes, d), d);
-    if (antes && marcaL(j) === marcaL(antes) && (chaveL(antes) > chaveL(d) || antes.xpT > d.xpT)) return { ok: true, guardado: false };
+    const a = lerLenda(user.id), antes = a ? JSON.parse(a.dados) : null, j = chegou(juntaLendas(antes, fotos.chegou(user.id, antes, d)), d);
+    const fim = (r) => { try { fotos.guardou(user.id, d); } catch (e) { console.error('Lendas: fotos', e.message); } return r; };
+    if (antes && marcaL(j) === marcaL(antes) && (chaveL(antes) > chaveL(d) || antes.xpT > d.xpT)) return fim({ ok: true, guardado: false });
     const junto = JSON.stringify(j);
     if (junto.length > 900000) fail(400, 'Heróis demais nesta conta.');
     db.prepare(`INSERT INTO jogos_lendas (user_id, criado, xp_total, nivel, dados, updated_at) VALUES (?,?,?,?,?,?)
@@ -80,7 +83,7 @@ export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
     } catch (e) {
       console.error('Lendas: conferir itens', e.message); // nunca impede o herói de ser salvo
     }
-    return { ok: true, guardado: true };
+    return fim({ ok: true, guardado: true });
   });
 
   // Jogar com outras pessoas: bilhete para a página do jogo abrir a conexão ao vivo (src/lendasVivo.js).

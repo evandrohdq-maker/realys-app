@@ -1,27 +1,13 @@
 // Lendas: habilidades que sobem com o uso (no jeito dos RPGs clássicos), vida e mana de cada profissão, comida e invocações.
 // Aqui só há regras e contas; nada de desenho.
 import { ARMAS, armaDe } from './armas.js';
+// as contas de nível e de treino moram em server/src/lendasContas.js: o servidor usa as mesmas para somar dois aparelhos
+import { habsDe, minHab, habNv, pedeHab, pedeMagia, alvoHab, cacas, pedeArma } from '../../server/src/lendasContas.js'; export { habsDe, minHab, habNv, pedeHab, pedeMagia, alvoHab, cacas, pedeArma };
 export const HAB = { punho: ['Punho', 'Batendo com os punhos ou com o bastão'], espada: ['Espada', 'Batendo com espada, lança ou adaga'], machado: ['Machado', 'Batendo com machado'], clava: ['Clava', 'Batendo com clava ou martelo'], escudo: ['Escudo', 'Levando golpe com o escudo na mão'], dist: ['Distância', 'Acertando flechas'], magia: ['Nível mágico', 'Gastando mana em magias'] };
 const CLAVAS = /^(estrela|montanha|alvorada|sol|porrete|maca|malho|flange|mangual|ossuda|dragomalho|meteoro|lirio|martir|juizo)$/, MACHADOS = /^(machado|lenhador|machadinha|carrasco|barbaro|rachador|barbada|duplolua|minotauro|infernal)$/;
 export const tipoArmaDe = (a) => (ARMAS[a] || [])[1] === 'monge' ? 'punho' : CLAVAS.test(a) ? 'clava' : MACHADOS.test(a) ? 'machado' : ({ elfo: 'dist', mago: 'magia', necro: 'magia', druida: 'magia' })[(ARMAS[a] || [])[1]] || 'espada';
 // o que a pessoa está treinando agora, pela arma na mão
 export const treinoDe = (S) => S.classe === 'paladino' && S.arco ? 'dist' : S.eq && S.eq.arma ? tipoArmaDe(armaDe(S.eq.arma, S.classe)) : ({ elfo: 'dist', mago: 'magia', necro: 'magia', druida: 'magia', monge: 'punho' })[S.classe] || 'espada';
-// quanto mais perto de 1, mais rápido a profissão aprende (cada nível pede essa vez a mais do que o anterior)
-const JEITO = { guerreiro: { espada: 1.1, machado: 1.1, clava: 1.1, escudo: 1.1, dist: 1.4, magia: 2.4 }, paladino: { espada: 1.14, machado: 1.14, clava: 1.14, escudo: 1.1, dist: 1.12, magia: 1.4 }, elfo: { dist: 1.1, escudo: 1.2, magia: 1.4 }, ladrao: { espada: 1.1, escudo: 1.3, magia: 1.5 }, assassino: { espada: 1.1, escudo: 1.35, magia: 1.5 }, mago: { magia: 1.1 }, necro: { magia: 1.1 }, druida: { magia: 1.1 }, monge: { punho: 1.1, magia: 1.35 } };
-const BASE = { punho: 40, espada: 40, machado: 40, clava: 40, dist: 35, escudo: 30, magia: 130 };
-export const habsDe = (c) => Object.keys(JEITO[c] || {}), minHab = (k) => k === 'magia' ? 0 : 10;
-export const habNv = (S, k) => (S.sk && S.sk[k] ? S.sk[k][0] : minHab(k)), pedeHab = (S, k) => k === 'magia' && PURO.test(S.classe) ? Math.round(pedeMagia(S.nivel || 0, habNv(S, k))) : principal(S, k) ? Math.round(pedeArma(S, k, habNv(S, k))) : Math.round(BASE[k] * ((JEITO[S.classe] || {})[k] || 1.6) ** (habNv(S, k) - minHab(k)));
-// Nível mágico (Mago, Necromante e Druida): caçando no nível dele, a pessoa chega perto de nível mágico 90 no nível 100.
-// Quem ficou para trás do ritmo sobe mais fácil, quem passou à frente sobe mais difícil, e depois do 100 a dificuldade cresce bastante.
-const PURO = /^(mago|necro|druida)$/, ritmoM = (L) => L < 100 ? 1600 * (1 - Math.exp(-L / 16)) : 2300 + (L - 100) * 70;
-export const pedeMagia = (nivel, ml) => { const x = ml - alvoHab(nivel, true); return Math.max(60, ritmoM(Math.min(ml, 140) / .9) / .9) * (x < 0 ? Math.max(.35, 1 + x * .04) : 1.07 ** x); };
-// onde a habilidade principal deve estar em cada nível (Evandro, 29/12/2026): perto de 90 no nível 100 e de 200 no nível 1000. Atrás disso sobe até 3 vezes mais rápido; na frente, cada vez mais devagar.
-export const alvoHab = (nv, magia) => { const b = magia ? nv * .9 : 10 + nv * .8; return nv <= 100 ? b : 90 + 110 * Math.min(1.2, (nv - 100) / 900) ** .75; };
-export const cacas = (n) => n < 100 ? 3 + n * .7 : 73 + (n - 100) * .165;
-// Armas, escudo e distância no mesmo ritmo: a habilidade principal da profissão chega perto de 90 no nível 100, caçando.
-// Treinar leva mais longe; depois do 100 fica bem mais difícil. Golpes por criatura: quantos acertos a profissão costuma dar em cada uma.
-const GOLPES = { guerreiro: 4, paladino: 4, ladrao: 5, assassino: 5, elfo: 6, monge: 6 }, principal = (S, k) => k !== 'magia' && ((JEITO[S.classe] || {})[k] || 9) <= 1.14;
-export const pedeArma = (S, k, sk) => { const nv = S.nivel || 0, x = sk - alvoHab(nv), L = Math.min(100, Math.max(0, (sk - 10) / .8)); return Math.max(8, cacas(L) * (k === 'escudo' ? 2.5 : GOLPES[S.classe] || 4) / .8) * (x < 0 ? Math.max(.35, 1 + x * .04) : 1.07 ** x); };
 // Free e Premium: quem diz é o servidor (lendasPremium.js). Sem resposta dele, vale o Free de recuperação e o jogo segue igual.
 export const plano = { premium: true, teste: true }, VEL_PREM = 10, XP_PREM = 1.1, REC_FREE = .7;
 export const parteHab = (S, k) => S.sk && S.sk[k] ? Math.min(1, S.sk[k][1] / pedeHab(S, k)) : 0;
