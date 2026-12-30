@@ -1,6 +1,6 @@
 // Vida nas cidades (Evandro, 30/12/2026): monges treinando com o mestre, soldados no boneco, arqueiros no alvo, magos praticando, plebeus com compras,
 // crianças brincando e, de vez em quando, carroça e foguetes. O relógio é o de verdade: todo mundo vê a mesma cena na mesma hora.
-import * as T from 'three';
+import * as T from 'three'; import { espetaculo } from './circo9.js';
 const S = Math.sin, C = Math.cos, PI = Math.PI, H = (i) => { const s = S(i * 127.1 + 3.7) * 43758.5; return s - Math.floor(s); }, agora = () => Date.now() / 1000 + (globalThis.__rel9 || 0), vis = (pele, cabelo, pano, metal = 0, corte = 0) => ({ pele, cabelo: cabelo % 4, pano, metal, corte, olho: 0 });
 const esp = (p) => Object.fromEntries(Object.entries(p).map(([k, [x, y, z]]) => [k.replace(/^[LR]_/, (s) => s === 'L_' ? 'R_' : 'L_'), [x, -y, -z]])), punhos = { R_UpperArm: [0, .5, -.9], R_LowerArm: [0, 1.7, 0], L_UpperArm: [0, -.6, .9], L_LowerArm: [0, -1.8, 0] };
 const PO = {
@@ -26,9 +26,10 @@ export function criaCenas(K) { const luz9 = []; const G = K.GOL, L = [], fila = 
   const ator = (npc, x, z, rot = 0, o = {}) => ({ npc, x, z, rot, hx: x, hz: z, hr: rot, y9: 0, ...o }), vira = (a, r, d, f = 7) => { a.rot += Math.atan2(S(r - a.rot), C(r - a.rot)) * Math.min(1, d * f); };
   // anda até o ponto; devolve verdadeiro quando chegou
   const vai = (a, x, z, d, v = 1.7) => { const dx = x - a.x, dz = z - a.z, q = Math.hypot(dx, dz); if (q < .09) { a.and = 0; return true; } const p = Math.min(q, v * d); a.x += dx / q * p; a.z += dz / q * p; vira(a, Math.atan2(dx, dz), d, 10); a.and = v > 2.6 ? 2 : 1; return false; };
-  const mostra = (a, d, P, po, forca = 14) => { const m = a.m; if (!m) return; const lo = Math.hypot(a.x - P.x, a.z - P.z), v = lo < 58; m.raiz.visible = m.panos.visible = v; if (!v) return; m.estado(a.and === 2 ? 'run' : a.and ? 'walk' : 'idle'); m.raiz.position.set(a.x, K.alto(a.x, a.z) + a.y9, a.z); m.raiz.rotation.y = a.rot; m.pose(po || null, forca); m.tique(d, lo); };
+  const mostra = (a, d, P, po, forca = 14) => { const m = a.m; if (!m) return; const lo = Math.hypot(a.x - P.x, a.z - P.z), v = lo < 58; m.raiz.visible = m.panos.visible = v; if (!v) return; m.estado(a.and === 2 ? 'run' : a.and ? 'walk' : 'idle'); m.raiz.position.set(a.x, K.alto(a.x, a.z) + a.y9, a.z); m.raiz.rotation.y = a.rot; if (a.rx != null) { /* mortal: gira em volta da barriga */ const o = m.raiz, an = a.rx; o.rotation.order = 'YXZ'; o.rotation.x = an; o.position.y += .95 * (1 - C(an)); o.position.x -= S(a.rot) * S(an) * .95; o.position.z -= C(a.rot) * S(an) * .95; } m.pose(po || null, forca); m.tique(d, lo); };
   const golpe = (n, k) => k < 0 || k > 1 ? PO.guarda : G[n][k < .42 ? 0 : 1];
   const cena = (x, z, atores, f) => L.push({ x, z, atores, f, t: 0, ped: false });
+  if (K.circo) espetaculo({ K, ator, vai, vira, mostra, cena, PO, G, agora, vis, H });
   // ───── monges: o mestre mostra, a turma repete; mais de dois minutos sem repetir cena, e a ordem muda a cada volta
   const monges = (v) => { const p = v.p, a0 = p.a, em = (dx, dz) => [p.x + S(a0) * dz + C(a0) * dx, p.z + C(a0) * dz - S(a0) * dx], n = K.leve ? 4 : 6, col = n / 2, tz = a0 + PI; const [mx, mz] = em(0, -2.7), mest = ator(['monge', { ...vis(2, 3, 6, 2), sem: 1 }], mx, mz, a0), al = Array.from({ length: n }, (_, i) => { const [x, z] = em((i % col - (col - 1) / 2) * 1.75, i < col ? .1 : 2); return ator(['monge', { ...vis(1 + i % 5, i, [2, 5, 7][i % 3], 0, i % 2), sem: 1 }], x, z, tz, { i }); }), T0 = [['reverencia', 6], ['aquece', 15], ['socos', 16], ['chutes', 18], ['postura', 17], ['duplas', 30], ['suave', 15], ['medita', 16]], tot = T0.reduce((a, q) => a + q[1], 0);
     const LUTA = ['soco1', 'chutepe', 'soco2', 'chute', 'chutecabE', 'palma', 'chuteE', 'chutecab', 'voadora'];
