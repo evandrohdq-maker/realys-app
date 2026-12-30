@@ -1056,3 +1056,5 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 145. Árvores com movimento e flores.
 146. Esqueletos vermelhos (Demon Skeleton), bruxas bonitas, bruxas moradoras diferentes andando na cidade, moradores totalmente estilizados. (conversa do Orc/Goblin)
 147. Moradores novos dos povos: anões, elfos, esquimós, bárbaros dos barcos. (conversa do Orc/Goblin)
+148. Criaturas do mar: sereias, tritão, tubarões, baleias, kraken, serpente marinha, caranguejo gigante (País das Águas, alto-mar, portos).
+149. Barcos, carruagens e outros meios de transporte refeitos no Meshy (lista na PASSAGEM.md).
