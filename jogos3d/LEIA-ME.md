@@ -227,3 +227,5 @@
 - Livro de magia: `livro3.js` (`arma3` separa as capas, `flutua` move; `raiz.userData.mag9` = quando a magia saiu).
 
 **30/12/2026.** `movimento9.js`: `e.dm`/`e.q` podem faltar no convidado; nunca deixar NaN chegar ao corpo. Equipe: `semSinal(o)`, `paraSala`, recados do servidor `venceu`/`pegou`/`premio` (`lendasVivo.js`), `S.pr9` = masmorras já pagas. `encantos9.js`: forças 3 a 5 são as da primeira ilha. `povoados9.js`: vilas dos Pequeninos, Mestiços e Monges. `chao9.js`: golpes que saem do chão (ossos e rochas). Ping: recado `pi` (`rede.js`, `msAgora`). `S.cfg9`: configurações do herói. `REC9` em `classes.js`: recargas em segundos reais. Nunca ler LINK_STATUS de programa que ainda não terminou: congela a página.
+
+**Montarias e loot (30/12/2026).** `montarias9.js`: modelo, animação e `postura` de quem monta; `J.mt9` é a montaria em uso, `S.mt9` as compradas, `S.mtA` a escolhida; no recado `j` vai `w` = qualidade + 1. Loot: `ajudei9(e)` diz se a pessoa ajudou; `J.ajD` guarda em quem ela bateu.
