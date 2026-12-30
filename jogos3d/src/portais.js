@@ -1,6 +1,6 @@
 // Entradas das masmorras: cada uma com a cara de quem mora lá dentro. A porta fica em z = 0, virada para +z, com 3 de largura e 4,6 de altura.
 // O volume cabe sempre no mesmo lugar (até uns 9 para trás e 8 para cada lado), então os bloqueios em mundo3.js valem para todas.
-import * as T from 'three'; import { S as L, PC, pc, cx, cil, mv, junta, pedraG, torreG } from './medieval.js';
+import * as T from 'three'; import { tabela9, enfeita9 } from './entrada9.js'; import { FASES } from './classes.js'; import { S as L, PC, pc, cx, cil, mv, junta, pedraG, torreG } from './medieval.js';
 const V = T.Vector3, P2 = Math.PI * 2;
 // tubo que afina: chifre, pata, raiz, corpo de serpente
 function tubo(pts, r0, r1, lay, cor, esc = 1.4, seg = 14, lados = 8) { const c = new T.CatmullRomCurve3(pts.map((q) => new V(...q))), g = new T.TubeGeometry(c, seg, 1, lados), p = g.attributes.position, m = new V; for (let i = 0; i <= seg; i++) { c.getPointAt(i / seg, m); const r = typeof r1 === 'function' ? r1(i / seg) : r0 + (r1 - r0) * i / seg; for (let k = 0; k <= lados; k++) { const n = i * (lados + 1) + k; p.setXYZ(n, m.x + (p.getX(n) - m.x) * r, m.y + (p.getY(n) - m.y) * r, m.z + (p.getZ(n) - m.z) * r); } } g.computeVertexNormals(); return pc(g, lay, esc, cor); }
@@ -84,4 +84,4 @@ const QUAL = ('cripta teia castelo gelo forja raiz castelo serpente vulcao draga
   'gelo gelo gelo gelo gelo gelo gelo gelo ' +
   'piramide areia areia piramide areia piramide areia areia piramide piramide:a07868').split(' ');
 export const TIPOS_ENTRADA = Object.keys(E);
-export function entradaG(num, cor, tipo) { const [t, tinta] = (tipo || QUAL[num - 1] || 'cripta').split(':'); return junta(E[t](cor, num, tinta ? parseInt(tinta, 16) : undefined)); }
+export function entradaG(num, cor, tipo) { const [t, tinta] = (tipo || QUAL[num - 1] || 'cripta').split(':'); const l = E[t](cor, num, tinta ? parseInt(tinta, 16) : undefined); if (!tipo && num <= QUAL.length) { tabela9(QUAL.map((q, i) => [q.split(':')[0], (FASES[i] || {}).chefe ? FASES[i].chefe[1] : ''])); l.push(...enfeita9(num, cor, l)); } return junta(l); }
