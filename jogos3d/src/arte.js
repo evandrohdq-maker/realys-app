@@ -1,39 +1,9 @@
-// Pinturas dos heróis (feitas para o Realyz), recortadas para os cartões de raça e profissão.
-import r_anao from '../mod/arte_r_anao.webp';
-import r_orc from '../mod/arte_r_orc.webp';
-import r_humano from '../mod/arte_r_humano.webp';
-import r_elfo from '../mod/arte_r_elfo.webp';
-import r_pequenino from '../mod/arte_r_pequenino.webp';
-import c_mago from '../mod/arte_c_mago.webp';
-import c_necro from '../mod/arte_c_necro.webp';
-import c_druida from '../mod/arte_c_druida.webp';
-import c_ladrao from '../mod/arte_c_ladrao.webp';
-import c_assassino from '../mod/arte_c_assassino.webp';
-import c_monge from '../mod/arte_c_monge.webp';
-import c_guerreiro from '../mod/arte_c_guerreiro.webp';
-import c_paladino from '../mod/arte_c_paladino.webp';
-import par_r_anao from '../mod/par_r_anao.webp';
-import par_r_orc from '../mod/par_r_orc.webp';
-import par_r_humano from '../mod/par_r_humano.webp';
-import par_r_elfo from '../mod/par_r_elfo.webp';
-import par_r_pequenino from '../mod/par_r_pequenino.webp';
-import par_c_mago from '../mod/par_c_mago.webp';
-import par_c_necro from '../mod/par_c_necro.webp';
-import par_c_druida from '../mod/par_c_druida.webp';
-import par_c_ladrao from '../mod/par_c_ladrao.webp';
-import par_c_guerreiro from '../mod/par_c_guerreiro.webp';
-import par_c_paladino from '../mod/par_c_paladino.webp';
-import r_sombrio from '../mod/arte_r_sombrio.webp';
-import c_elfo from '../mod/arte_c_elfo.webp';
-import rf_anao from '../mod/arte_rf_anao.webp';
-import rf_orc from '../mod/arte_rf_orc.webp';
-import rf_humano from '../mod/arte_rf_humano.webp';
-import rf_elfo from '../mod/arte_rf_elfo.webp';
-import rf_pequenino from '../mod/arte_rf_pequenino.webp';
-import rf_sombrio from '../mod/arte_rf_sombrio.webp';
-import r_mestico from '../mod/arte_r_mestico.webp';
-import rf_mestico from '../mod/arte_rf_mestico.webp';
-const B = { r_mestico, rf_mestico, r_sombrio, c_elfo, rf_anao, rf_orc, rf_humano, rf_elfo, rf_pequenino, rf_sombrio, r_anao, r_orc, r_humano, r_elfo, r_pequenino, c_mago, c_necro, c_druida, c_ladrao, c_assassino, c_monge, c_guerreiro, c_paladino, par_r_anao, par_r_orc, par_r_humano, par_r_elfo, par_r_pequenino, par_c_mago, par_c_necro, par_c_druida, par_c_ladrao, par_c_guerreiro, par_c_paladino }, U = {};
-export const arte = (k) => B[k] && (U[k] || (U[k] = URL.createObjectURL(new Blob([B[k]], { type: 'image/webp' }))));
-export const cartao = (k, nome, ic) => { const u = arte(k); return `<i class="art"${u ? ` style="background-image:url(${u})"` : ''}>${u ? '' : ic || nome[0]}</i><b>${nome}</b>`; };
-export const par = (k) => { const u = arte('par_' + k); return u ? `<img class="par" src="${u}" alt="">` : ''; };
+// Criaturas copiadas da arte (copia_arte.py): o desenho é a pele do corpo. mod/a_<nome>.bin = corpo com ossos; .webp = frente e costas
+import * as T from 'three'; import ARTE from '../mod/arte.json'; import B_orc from '../mod/a_orc.bin'; import P_orc from '../mod/a_orc.webp'; export { ARTE };
+const BIN = { orc: [B_orc, P_orc] }, G = {}, X = {};
+function geo(n) { if (G[n]) return G[n]; const u8 = BIN[n][0].slice(), d = new DataView(u8.buffer), nv = d.getUint32(0, true), nt = d.getUint32(4, true); let o = 8; const p = new Int16Array(u8.buffer, o, nv * 3), P = new Float32Array(nv * 3); for (let i = 0; i < nv * 3; i++) P[i] = p[i] / 12000; o += nv * 6; const u = new Uint16Array(u8.buffer, o, nv * 2); o += nv * 4; const ld = new Uint8Array(u8.buffer, o, nv); o += nv + nv % 2; const ix = new Uint16Array(u8.buffer, o, nt); o += nt * 2; const N = new Int8Array(u8.buffer, o, nv * 3); o += nv * 3; const si = new Uint8Array(u8.buffer, o, nv * 4); o += nv * 4; const sw = new Uint8Array(u8.buffer, o, nv * 4); const g = new T.BufferGeometry; g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(u, 2, true)); g.setAttribute('lado', new T.BufferAttribute(ld, 1, true)); g.setAttribute('normal', new T.BufferAttribute(N, 3, true)); g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4, true)); g.setIndex(new T.BufferAttribute(ix, 1)); return G[n] = g; }
+function pele(n) { if (X[n]) return X[n]; const t = new T.Texture; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const im = new Image; im.onload = () => { t.image = im; t.needsUpdate = true; URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(new Blob([BIN[n][1]], { type: 'image/webp' })); return X[n] = t; }
+/** a luz do desenho já está na pintura; a do jogo entra mais leve por cima, para o desenho não mudar de cara */
+export function corpoArte(n, dor, cor) { const m = new T.MeshStandardMaterial({ map: pele(n), roughness: .78, metalness: 0, envMapIntensity: .9, side: T.FrontSide }); if (cor) m.color.set(cor); m.onBeforeCompile = (s) => { s.uniforms.dor9 = dor; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lado; varying float vL; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = lado; vP = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform float dor9; varying float vL; varying vec3 vP; float h9(vec3 p) { p = fract(p * vec3(.1031, .1130, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float n9(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h9(i), h9(i + vec3(1,0,0)), f.x), mix(h9(i + vec3(0,1,0)), h9(i + vec3(1,1,0)), f.x), f.y), mix(mix(h9(i + vec3(0,0,1)), h9(i + vec3(1,0,1)), f.x), mix(h9(i + vec3(0,1,1)), h9(i + vec3(1,1,1)), f.x), f.y), f.z); }`).replace('#include <map_fragment>', 'vec4 sampledDiffuseColor = texture2D(map, vMapUv, vL * 3.2); { /* lado do corpo: a faixa de cor dá a volta e ganha grão, risco e mancha, para emendar com a pintura */ float a = n9(vP * vec3(60., 34., 60.)), b = n9(vP * vec3(15., 11., 15.)), c = n9(vec3(vP.x * 150., vP.y * 40., vP.z * 150.)); sampledDiffuseColor.rgb *= mix(1., .55 + a * .42 + b * .38 + c * .22, vL); } diffuseColor *= sampledDiffuseColor;\ndiffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.14, 1.2, 1.12), vec3(1., .3, .25), dor9 * .4);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .16;'); }; m.customProgramCacheKey = () => 'arte9'; const s = new T.SkinnedMesh(geo(n), m); s.frustumCulled = false; s.castShadow = true; return s; }
