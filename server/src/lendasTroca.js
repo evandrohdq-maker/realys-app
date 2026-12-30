@@ -14,7 +14,7 @@ const LUGARES = new Set(['arma', 'arm', 'anel', 'bota', 'elmo', 'calca', 'escudo
 const CAMPOS = new Set(['id', 's', 'r', 'lv', 'n', 'b', 'a', 'c', 'esc', 't', 'en']);
 // encanto da encantadora, preso no item (jogos3d/src/encantos9.js): vai junto quando o item troca de dono
 const ENCANTO = new Set(['vida', 'mana', 'crit', 'def', 'vel', 'arte', 'mente']);
-const limpaEn = (e) => (e && typeof e === 'object' && (ENCANTO.has(e.k) || ehEl(e.k)) && inteiro(e.n, 0, 2) && Number.isFinite(e.s) && e.s > 0 && e.s <= 86400 ? { k: e.k, n: e.n, s: Math.round(e.s) } : null);
+const limpaEn = (e) => (e && typeof e === 'object' && (ENCANTO.has(e.k) || ehEl(e.k)) && inteiro(e.n, 0, 5) && Number.isFinite(e.s) && e.s > 0 && e.s <= 86400 ? { k: e.k, n: e.n, s: Math.round(e.s) } : null);
 const ATR = new Set(['atq', 'vida', 'def', 'mana', 'crit', 'vel', 'magia', 'cura', 'ouro9', 'rmana']);
 const PORCENTO = new Set(['crit', 'vel', 'magia', 'cura', 'ouro9', 'rmana']);
 export const ehEl = (k) => /^[dp](fogo|gelo|morte|terra|selva|energia|sagrado)$/.test(k); // dano (d) e proteção (p) de elemento

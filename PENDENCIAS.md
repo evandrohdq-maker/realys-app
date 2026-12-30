@@ -859,3 +859,7 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 - [ ] Rios entre as cidades para os barcos navegarem, com pontes onde o rio corta o caminho das caçadas.
 - [x] A parte dos demônios só abre depois do deserto.
 - [x] Pirâmide no fim do gelo e outra no fim do deserto, com um portal que liga as duas (o único teletransporte).
+
+## Lendas · 30/12/2026 (madrugada)
+- Feito: chefe e especiais invisíveis para quem não é o anfitrião (o recado do golpe vinha sem `q`, a conta do balanço do corpo dava número inválido); ninguém fica trancado fora da sala do chefe; quem cai volta para a equipe e, se ela vencer sem ele, recebe loot no depósito, ouro, XP e vai para a cidade; loot do chefe à vista de todos; encantos da primeira ilha (preço ÷200, metade do bônus); três vilas nos campos; 2.500 de ouro para a equipe (até 03/01).
+- A fazer: espinhos dos esqueletos menores e diferentes; rochas do elemental de pedra; entrada no portal andando e moldura por classe; estantes e objetos com loot; magias do Ladrão; entradas das masmorras com a cara das criaturas; ataque por cajado e efeito por grimório; criaturas voadoras, campos e estradas; masmorras do mundo reverso.
