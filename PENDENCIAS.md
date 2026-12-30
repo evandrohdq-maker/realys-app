@@ -983,3 +983,21 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 87. (5h56) Plebeus carregando frutas e compras para casa; casas de plebeus com gente; casas à venda = casas dos heróis (aparência melhor). **FEITO (casas de herói com varanda, floreira e placa À venda).**
 88. (5h57) Bandeira do herói na frente da casa: formato, cores e símbolo; estilos ganhos vencendo masmorras. **FEITO (src/bandeira9.js).**
 89. (5h57) Masmorra com informação antes de entrar: historinha em tom de boato (portadores de itens lendários, armas perdidas do nosso exército, materiais que ajudam os nossos armamentos), criaturas, chefe, o que pode cair e chance de lendário. Boato sempre verdadeiro, ligado ao que cai. **FEITO (página da masmorra).**
+
+## Pedidos de 30/12/2026, das 10h30 às 11h30
+90. Estamina com a conta das horas que sobram no dia; recupera offline, no treino (mais devagar), no templo, na Casa de Repouso, na barraca e no Abrigo do Druida; poção por ouro do jogo. **FEITO (src/estamina9.js, src/repouso9.js).**
+91. Acampamento: mochila sai das costas e fica no chão, botão de desmontar, pergunta ao sair da área segura, área segura, opção na mochila (I), no Menu e na tecla O. **FEITO.** Cozinhar na fogueira (carne seca, espeto, peixe na folha, ensopado). **FEITO (src/cozinha9.js).**
+92. Leão refeito (juba dourada, musculoso, sela, passo de felino); não mostrar chance; bichos raros com lugar e hora. **FEITO (esculpe_leao.py, `lugaresR`/`janelaR`).**
+93. Criaturas acompanham a ladeira; enfeites, túmulos e baús nivelados com o chão. **FEITO (`ladeira9`, `incl9`).**
+94. Mochila do mago sem livro aberto; penduricalhos: mago pedras, necromante caveirinhas e aranhas, druida flores. **FEITO.** Falta: detalhes nas mochilas das outras profissões.
+95. Criaturas passeiam (lado, trás, olham em volta) e saem de tocas. **FEITO.**
+96. Escaravelhos refeitos ("estamos matando um pão"). **FEITO (areias.js).**
+97. Rodinha do mouse sem menu aberto: olha para cima e para baixo. **FEITO.**
+98. Vida e mana por profissão, e pontos de atributo que rendem de verdade, com comparação antes/depois na ficha. **FEITO (`RENDE9`, `NUM9`, `comp9`).** Falta: revisar o dano de cada habilidade, uma por uma, por profissão.
+99. **33 criaturas com desenho antigo** para refazer pela régua do LEIA-ME: orc, troll, goblin, xamã, berserker, lobos, aranhas, esqueletos, elfos negros, bruxa, harpia, ciclope, minotauro, medusa, zumbis, espectro, súcubo, cão do inferno, nômade, servo do dragão, cavaleiro morto, vulto, guardião.
+100. **[feito 30/12 à tarde]** Campo de Treino fora da cidade (4 bonecos diferentes, 3 alvos, círculo dos magos, mestre de armas); bonecos saíram da praça.
+101. **[feito 30/12 à tarde]** Bairros na capital: Rua dos Ferreiros, Beco dos Magos, Feira, Rua do Ouro. Falta fazer nas outras ilhas.
+102. **[feito 30/12 à tarde]** Praça da Fonte (chafariz de três bacias, bancos, canteiros, pombos), lampiões de ferro trabalhado, idosos sentados. Falta: praças menores com fonte em outros pontos.
+103. **[feito 30/12 à tarde]** Moradores, meninos e meninas todos diferentes, com carga, brinquedos e caminhos próprios; magos dos fogos um de cada vez, com caminho sorteado.
+104. **[feito 30/12 à tarde]** Leão e urso refeitos, pegadas, ponto e hora de aparecer; tocas de pedra e covas com lápide; tudo inclinado com o terreno.
+105. A fazer: conferir o dano de cada golpe por classe; penduricalhos nas mochilas das outras classes.
