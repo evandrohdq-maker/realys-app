@@ -891,3 +891,14 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 16. **Magias de nível 300**: uma suprema por profissão, com cena própria; mostrar a lista antes de fazer.
 17. **Projéteis de verdade**: fogo dos chefes = labareda com cauda, fumaça, fagulhas e queimado no chão (nada redondo); Ladrão e Assassino = adagas e shurikens enormes girando, com rastro, cravam no alvo.
 18. **Servidor do jogo em São Paulo** (ping hoje ~280 ms): pesquisar opções e preço quando o Evandro disser sim.
+19. **Mundo maior e com lógica**: nada de tenda de mercador ou vila colada na cidade/castelo. Em volta da cidade só fazendas; tavernas e mercadores nas encruzilhadas longe; cada povo na sua terra distante; Monges, Elfos, Entes e Floresta Sombria no fim do mundo. Aumentar o território.
+20. **Mercadores no lugar da caçada** (não só poção na beira da estrada): escondidos na mata e nas áreas de caça, combinando com as criaturas: herborista nas aranhas, caçador nos lobos, coveiro no cemitério, ferreiro foragido nos orcs, bruxa no pântano, acampamento na neve, explorador nas ruínas; compram melhor o que cai ali.
+21. **Terra dos Anões** nas montanhas: portão de pedra, descer ANDANDO (não é masmorra) por minas com casas de anões, forjas, trilhos, pontes. Missão no fundo: dragão gigante de armadura de ouro deitado no tesouro, com sela antiga (já foi montado). Só quem derrota ele (`S.drg9`) pode comprar o dragão; o Necromante já pode, faz parte da história dele.
+22. **História de cada classe**: cada uma com a sua e um privilégio próprio.
+    Dragão Morto-Vivo = só Necromante (ele reergue o morto). Dragão VIVO = outras classes, não se compra: vencer o dragão dos anões sem matar, ganhar o respeito, virar Montador de Dragões, depois achar um dragão que aceite.
+23. **Domar criaturas**: utensílios de convencer (item) com chance de dar certo e de quebrar. Proposta: pantera/lobo 30%, tigre/leão 20%, elefante/rinoceronte 15%, mamute 10%, dragão vivo 4%; falhou = 50% de quebrar e a criatura ataca; cada falha soma chance na próxima; enfraquecer antes ajuda.
+    Domar vale também para voadores (águia gigante, grifo, morcego gigante, corvo): antes precisa fazer pousar (isca ou rede).
+    Deserto: camelo (mais bagagem) e dromedário (corre mais na areia), 40% de chance.
+24. **Terra dos Gigantes**: o herói fica pequeno (móveis do tamanho de casas, pegada vira lago, chão treme); esconder e fugir tanto quanto lutar; nível alto, último reino.
+    Leão = raríssimo, 7% (perto do dragão), majestoso; tigre fica 20%.
+    Leão domado: armadura dourada, sela real, juba com brilho de luz e brasas douradas ao correr, cena quando aceita o dono.
