@@ -23,7 +23,7 @@ if (Platform.OS !== 'web') {
 
 export const JOGOS = [
   { k: 'ascensao', nome: 'Realyz Ascensão', d3: true, online: true, txt: 'Crie seu herói, suba do nível 0 em masmorras e na Torre e lute ao lado de outras pessoas. Dragão, equipe, conversa, troca e mercado.', img: require('../../assets/jogos/ascensao.jpg') },
-  { k: 'lendas', nome: 'Realyz Lendas', d3: true, masmorra: true, txt: 'Um mundo medieval para explorar: cidade murada, cavernas, minas, esgotos e 40 masmorras cheias de caminhos e ilhas para explorar de barco. Sozinho ou em equipe.', img: require('../../assets/jogos/lendas.jpg') },
+  { k: 'lendas', nome: 'Realyz Lendas', d3: true, masmorra: true, txt: 'Um mundo medieval para explorar: cidades, cavernas, florestas e mais de 100 masmorras, com ilhas para explorar de barco. Sozinho ou em equipe.', img: require('../../assets/jogos/lendas.jpg') },
   { k: 'guardiao', nome: 'Realyz Guardião', d3: true, txt: 'Lance o gancho nos prédios dos dois lados, desvie dos espinhos e chute os vilões em 3D.', img: require('../../assets/jogos/guardiao.jpg') },
   { k: 'corrida', nome: 'Realyz Corrida', d3: true, txt: 'Corra em 3D com o Zás: salte carros e telhados, junte moedas e use a super velocidade.', img: require('../../assets/jogos/corrida.jpg') },
   { k: 'blocos', nome: 'Realyz Blocos', txt: 'Encaixe as peças e complete linhas para limpar o tabuleiro.', img: require('../../assets/jogos/blocos.jpg') },
@@ -454,8 +454,32 @@ function JogoAberto({ jogo, onClose }) {
     </View>
   );
 }
+// No computador: qual jogo está aberto nesta aba. Se a página for recarregada (F5), o Realyz abre direto nele de novo.
+const ABERTO = 'realyz_jogo_aberto';
+function anotaAberto(k) {
+  if (Platform.OS !== 'web') return;
+  try {
+    if (k) window.sessionStorage.setItem(ABERTO, k);
+    else window.sessionStorage.removeItem(ABERTO);
+  } catch (e) {}
+}
+function jogoRecarregado() {
+  if (Platform.OS !== 'web') return null;
+  try {
+    const n = window.performance.getEntriesByType('navigation')[0];
+    const k = window.sessionStorage.getItem(ABERTO);
+    return n && n.type === 'reload' && k ? JOGOS.find((j) => j.k === k) || null : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 export function JanelaJogo({ jogo, onClose: fechar }) {
+  useEffect(() => {
+    if (jogo) anotaAberto(jogo.k);
+  }, [jogo]);
   const onClose = () => {
+    anotaAberto(null);
     telaCheia(false);
     fechar();
   };
@@ -551,11 +575,50 @@ export function JogosTab() {
   );
 }
 
-// Cartão pequeno no alto do Início.
+// Jogo em destaque: cartão grande, fixo no alto do Início, acima das publicações (pedido do Evandro, 29/12/2026).
+let voltou = false; // reabrir o jogo depois do F5 acontece uma vez só
+export function JogoDestaque({ onTodos }) {
+  const j = JOGOS.find((x) => x.k === 'lendas');
+  const [aberto, setAberto] = useState(null);
+  const jogar = () => {
+    telaCheia(true);
+    setAberto(j);
+  };
+  useEffect(() => {
+    if (voltou) return;
+    voltou = true;
+    const r = jogoRecarregado();
+    if (r) setAberto(r);
+  }, []);
+  return (
+    <View style={styles.dest}>
+      <TouchableOpacity onPress={jogar} activeOpacity={0.92} accessibilityLabel="Jogar Realyz Lendas, o jogo em destaque">
+        <Image source={j.img} style={styles.destImg} resizeMode="cover" />
+        <View style={styles.selo}>
+          <Text style={styles.seloTxt}>Jogo em destaque</Text>
+        </View>
+      </TouchableOpacity>
+      <View style={styles.destPe}>
+        <View style={{ flex: 1, minWidth: 0, marginRight: 10 }}>
+          <Text numberOfLines={1} style={styles.nome}>{j.nome}</Text>
+          <Text style={styles.txt}>Crie seu herói, chame os amigos e explore mais de 100 masmorras.</Text>
+          <TouchableOpacity onPress={onTodos} hitSlop={8} accessibilityLabel="Ver todos os jogos">
+            <Text style={styles.diaTodos}>Ver todos os jogos</Text>
+          </TouchableOpacity>
+        </View>
+        <Jogar nome={j.nome} onPress={jogar} />
+      </View>
+      <JanelaJogo jogo={aberto} onClose={() => setAberto(null)} />
+    </View>
+  );
+}
+
+// Cartão pequeno no alto do Início. No dia do Lendas não aparece: ele já está no destaque.
 export function JogoDoDia({ onTodos }) {
   const [aberto, setAberto] = useState(null);
   useRecordes();
   const j = jogoDoDia();
+  if (j.k === 'lendas') return null;
   return (
     <View style={styles.dia}>
       <TouchableOpacity onPress={() => { telaCheia(true); setAberto(j); }} activeOpacity={0.9} accessibilityLabel={`Jogo do dia: ${j.nome}`}>
@@ -628,6 +691,9 @@ const styles = StyleSheet.create({
   rkInfo: { fontSize: 12, fontWeight: '400', color: colors.muted, marginTop: 1 },
   rkMoedas: { fontSize: 16, fontWeight: '800', color: colors.primaryDark, marginLeft: 8 },
   rkAviso: { textAlign: 'center', fontSize: 15, color: colors.muted, marginTop: 40, paddingHorizontal: 20 },
+  dest: { backgroundColor: '#FFFFFF', borderRadius: 20, overflow: 'hidden', marginBottom: 12 },
+  destImg: { width: '100%', aspectRatio: 2, maxHeight: 340 },
+  destPe: { flexDirection: 'row', alignItems: 'center', padding: 13 },
   dia: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 18, padding: 9, marginBottom: 12 },
   diaImg: { width: 92, height: 56, borderRadius: 12 },
   diaRot: { fontSize: 12, fontWeight: '700', color: colors.accent },
