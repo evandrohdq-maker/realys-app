@@ -152,6 +152,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     } else j.mapa = gente.get(g.lider).mapa;
     g.membros.push(j.id);
     j.grupo = g.id;
+    if (r.l === true && agora() - nasceu < RETOMA) g.lider = j.id; // depois da atualização do servidor, a liderança volta para quem tinha
   }
   function lerFicha(p) {
     p = p && typeof p === 'object' ? p : {};
@@ -342,6 +343,14 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       const g = grupos.get(j.grupo);
       const o = gente.get(m.id);
       if (g && o && g.lider === j.id && o !== j && o.grupo === g.id) saiDoGrupo(o);
+    },
+    // O líder passa a vez: quem lidera carrega o loot da equipe.
+    lider(j, m) {
+      const g = grupos.get(j.grupo);
+      const o = gente.get(m.id);
+      if (!g || g.lider !== j.id || !o || o === j || o.grupo !== g.id || o.ausente) return;
+      g.lider = o.id;
+      contaGrupo(g);
     },
     // Alguém da equipe chegou na porta: todos recebem o chamado com o mesmo desenho de masmorra (semente).
     vai(j, m) {

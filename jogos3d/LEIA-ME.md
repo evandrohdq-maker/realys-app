@@ -185,8 +185,24 @@
 - **Magias:** `src/magias9.js`. `EST` são os 12 efeitos (a cor é a chave, inclusive pela rede), `FORMA` o golpe, `VOA` o que voa, `LIVRO` os três golpes de cada chefe, `COMUM` o efeito dos golpes simples. Efeito que brilha: cor abaixo de 1,3, senão cega a tela.
 - **Movimento:** `src/movimento9.js`. `vidaHeroi` e `vidaChefe` somam por cima da animação; `GESTO` são os gestos de cada raça na criação.
 - **Antes de publicar:** fotografar dentro do jogo e mostrar ao Evandro.
-- **Socorro dos novatos (29/12/2026):** `src/socorro.js`, só na primeira ilha (`!S.saiu`). A Íris também está perdida e dá a dica; em cada andar há uma estante com o pergaminho de saída (15 de ouro, ou o que a pessoa tiver). Ele fica em `S.sc9` = {f, s}, só vale naquela masmorra e some ao sair de qualquer jeito. A ferramenta 3 em 1 vem com todo herói (`novo` e `migra` em `classes.js`) e saiu da loja.
+- **Socorro dos novatos (29/12/2026):** `src/socorro.js`, só na primeira ilha (`!S.saiu`). A Íris fica escondida num lugar só da masmorra (`esconde`), não muda de andar e não aparece no mapa; quem acha tem as estantes marcadas. Em cada andar há uma estante com o pergaminho de saída (15 de ouro, ou o que a pessoa tiver). Ele fica em `S.sc9` = {f, s}, só vale naquela masmorra e some ao sair de qualquer jeito. A ferramenta 3 em 1 vem com todo herói (`novo` e `migra` em `classes.js`) e saiu da loja.
 - **Experiência das masmorras (29/12/2026):** `limiteXp(n)` = nível que cada uma ensina (10 na primeira, 68 na vigésima, 1000 na mais forte); `chegaXp`/`verbaXp` = nível de chegada e XP da masmorra inteira. `reparteXp` divide 75% entre as criaturas e 25% no chefe; na primeira vitória, `abreArca` completa o que faltou. Vale só dentro da masmorra; o campo continua como era.
+
+- **Limite de nível por masmorra (29/12/2026):** `limiteXp(n)` em `classes.js` (criaturas + 25% + 10, e sempre o bastante para a próxima). Passou, só itens e ouro. Vale só dentro da masmorra (`ganhaXp`). Teste: o maior limite das anteriores tem de alcançar o `lvMin` da seguinte.
+
+## Lendas: cidades, catedral e ruas (29/12/2026)
+- Lugares na cidade são ditos pela bússola: `pol(graus, metros)` em `mundo3.js` (0 = norte, 90 = leste). Nada pode ficar em cima das ruas que saem do poço até os portões.
+- `CASAS` (primeira cidade) e `casas8` (as outras): a ordem da lista é o número da casa salvo no herói que comprou. Só acrescente no fim.
+- Tamanho das outras cidades: `MURO` e `CIDADE` em `vaiPara` (44 com muralha, 38 nas terras compridas). O porto acompanha pelo `DP`.
+- Catedral: `catedralG(parte)` e `catedralB` (bloqueios) em `medieval.js`; lugar em `IGREJA`; o telhado some com o herói lá dentro. `TEMPLO` é a frente da porta.
+
+## Lendas: loot, voz, corpo no ar e Monge (29/12/2026)
+- **Loot em equipe:** `reparte` (quem cuida das criaturas sorteia uma vez só) manda tudo para `quemLeva` (o líder; se ele está longe, o aliado mais perto). Mensagem `lo`, lista `d`. Liderança: ação `lider` no servidor.
+- **Baú do chefe:** `abreArca`. Dois itens por campeão, da profissão da masmorra (`profDe`, conferido: todas as ilhas têm as 9). Tabela em `CHANCE9` (`classes.js`): 5% Lendário, 20% Épico, 55% Raro. O segundo item nunca passa de Raro.
+- **Queda da internet no campo:** quem volta recebe o mapa de quem cuida das criaturas. O recado `ad` leva só o dano que ele deu; nada volta à vida.
+- **Voz:** `voz_quer` = estava na conversa e não saiu por vontade própria; `voltaVoz` entra de novo. `religa` cuida de quem ficou sem som. `ruido.js` limpa o microfone (RNNoise em `mod/ruido.bin` + distância do microfone).
+- **Corpo no ar:** `corpo9.js`. Rolagem, mortais e o giro no bastão giram em volta do meio do corpo, nunca dos pés; `assenta` não deixa nada abaixo do chão. Rolando, o herói desvia da criatura, não atravessa.
+- **Monge:** `rajada` = Sequência de Chutes, `chutegiro` = Giro do Bastão, `ruyi9` = o golpe grande do nível 100. Os nomes internos ficaram iguais por causa dos heróis salvos.
 - **Jeito de lutar das criaturas (29/12/2026):** `src/criaturas9.js`. Papel de cada uma em `DE`; ritmo, dano, defesa contra arma e contra magia e habilidades em `P`. `golpe9` faz os golpes (combo, bote, pancada, giro, peste, tiro triplo, leque, chuva...).
 - **Equilíbrio das profissões:** `EQ9` no fim de `criaturas9.js` = [golpe comum, magias]. Ritmo das habilidades: `alvoHab` em `treino.js` (90 no nível 100, 200 no 1000).
 - **Magia de perto só com criatura ao alcance:** `PERTO9` em `lendas.js`, vale também no AUTO.

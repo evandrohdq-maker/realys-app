@@ -4,6 +4,12 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 
 ## Realyz Lendas e Estúdio Vitrine (27/12/2026)
 
+- [ ] Criaturas e campo (Evandro, 29/12/2026, noite), nesta ordem: 1) cobras do campo refeitas; 2) voadoras com mira um pouco acima (flecha, magia e arma de perto até onde alcança), borboletas sombrias e fadas de outro mundo; 3) aranhas que descem das paredes; 4) no campo, fora das masmorras: milharais, florestas negras e assombradas, entes e druidas, corvos em volta dos cemitérios, águias nas árvores, peçonhentos, enxames pequenos que machucam pela quantidade, morcegos enormes em cavernas, tocas de onde saem os ursos.
+- [ ] Necromante: criatura convencida com cara de morta-viva, +25% de ataque, 15% de chance de crítico, dura no máximo 1 minuto e meio.
+- [ ] Mundo reverso, primeira parte (Evandro, 29/12/2026): em cada ilha, uma masmorra por profissão com os heróis do mundo reverso como inimigos (ex.: druidas reversos na ilha do gelo, magos reversos na dos necromantes). Os itens por profissão já caem.
+- [ ] Fechar 100 masmorras depois da ilha inicial (hoje são 96) e encher os mapas de criaturas.
+- [ ] Golpes diferentes para chefes da mesma família (hoje 43 livros para 116 chefes).
+- [ ] Criaturas novas no estilo do orc: urso, troll, medusa, goblins, esqueletos e os outros chefes.
 - [x] Modo AUTO, cura de um amigo, runas em área, treino, teclas à escolha, magias novas, nível até 1000, roda até o 500 e segunda até o 1000.
 - [ ] Preços dos Cristais e do Premium (server/src/lendasPremium.js): o Evandro aprova e então `LENDAS_VENDA=true` no `.env`. Até lá, todos têm o Premium de graça.
 - [ ] Conferir jogando: tempo para subir de nível, força dos bichos, cura do Druida em equipe.

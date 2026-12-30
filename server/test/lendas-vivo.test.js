@@ -421,3 +421,19 @@ test('F5 sozinho na masmorra: a ficha enviada de novo não cria uma cópia na ci
   n.diz(ficha(5));
   assert.ok(veBeto(n.id), 'voltou para a cidade: aparece de novo');
 });
+
+test('líder passa a liderança; quem não é líder não consegue, e só para alguém da equipe', () => {
+  const { v, nova } = mesa();
+  const a = nova('u1', 'Ana'), b = nova('u2', 'Beto', 'elfo', 3), c = nova('u3', 'Caio', 'mago', 3);
+  a.diz({ t: 'convida', id: b.id });
+  b.diz({ t: 'responde', de: a.id, sim: true });
+  const lider = () => a.ult('grupo').g.lider;
+  const era = lider(), outro = era === a.id ? b : a, eu = era === a.id ? a : b;
+  outro.diz({ t: 'lider', id: outro.id });
+  assert.equal(lider(), era);
+  eu.diz({ t: 'lider', id: c.id });
+  assert.equal(lider(), era);
+  eu.diz({ t: 'lider', id: outro.id });
+  assert.equal(lider(), outro.id);
+  assert.ok(v);
+});
