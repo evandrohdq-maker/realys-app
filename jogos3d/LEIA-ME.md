@@ -220,3 +220,5 @@
 - Dividir loot e ouro: `divide9.js` e página `racha`. `S.cac9` marca o ouro e os itens que vieram pela equipe; vende só Comum, Incomum e Raro sem encanto, na cidade; o ouro vai por `TR.envia`.
 - Portal da cidade: `vaiCidade`/`chegaCidade`/`prtAnda` (pergaminho, portal na frente, saída de outro portal).
 - Mãos de osso: `maos9.js` (juntas dobradas na placa de vídeo), usadas no efeito `prata` dos chefes.
+- Assassino: `sombra9.js` (vultos, rasgos, rastro, adaga, fumaça); poses `estoca9`, `girofaca`, `adagax` e `mergulho` em `GOL` e `corpo9.js`.
+- Criaturas conjuradas: `magiaAli` usa o livro de magias do chefe copiado (`F9A`) ou a habilidade da criatura comum (`G9A`); o dano vai para os inimigos.
