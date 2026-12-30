@@ -74,6 +74,7 @@ import veiculosRoutes from './routes/veiculos.js';
 import reelsRoutes from './routes/reels.js';
 import jogosRoutes from './routes/jogos.js';
 import { ajustaLendas } from './lendasAjustes.js';
+import { aChegar, entrega } from './lendasJunta.js';
 import { makeLendasItens } from './lendasItens.js';
 import { makeMercado } from './lendasMercado.js';
 import { makeRanking } from './lendasRanking.js';
@@ -151,7 +152,7 @@ export function createApp(cfg) {
     ice: (id) => iceDe(cfg, id),
     herois: (id) => {
       const l = db.prepare('SELECT dados FROM jogos_lendas WHERE user_id = ?').get(id), u = db.prepare('SELECT username FROM users WHERE id = ?').get(id);
-      return { dono: id, conta: (u && u.username) || '', dados: l ? JSON.parse(l.dados) : null };
+      return { dono: id, conta: (u && u.username) || '', dados: l ? entrega(JSON.parse(l.dados)) : null, recomeca: !!l && aChegar(JSON.parse(l.dados)) };
     },
     amigos: amigosJogo,
     denunciar: (de, alvo, motivo) => db.prepare('INSERT INTO reports (id, from_id, target_kind, target_id, reason, created_at) VALUES (?,?,?,?,?,?)').run('rp_' + randomBytes(9).toString('hex'), de, 'user', alvo, motivo, Date.now()),
@@ -471,7 +472,10 @@ export function createApp(cfg) {
     if (Date.now() - ajusteEm < 600000) return; // ao ligar e, enquanto faltar algum, a cada 10 minutos
     ajusteEm = Date.now();
     try {
-      ajustaLendas(db);
+      for (const id of ajustaLendas(db)) {
+        const a = db.prepare('SELECT user_id FROM jogos_ajustes WHERE id = ?').get(id);
+        if (a && id.includes('-zera-')) hub.lendas.recomeca(a.user_id); // se está jogando agora, volta para a escolha de herói
+      }
     } catch (e) {
       console.error('Lendas: ajuste', e.message);
     }

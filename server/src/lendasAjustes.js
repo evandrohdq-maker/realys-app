@@ -11,11 +11,26 @@ export const AJUSTES = [
   { id: '2026-12-28-nsd-angel', heroi: 'nsd angel', igualaA: 'birinha', ate: Date.parse('2026-12-30T12:00:00-03:00') },
   // ficou preso na primeira masmorra depois do F5: ela conta como vencida e ele volta para a cidade (Evandro, 29/12/2026)
   { id: '2026-12-29-overlordblack', usuario: 'overlordblack', vence: 1, ate: Date.parse('2027-01-05T12:00:00-03:00') },
+  // recomeçam do nível 0, como herói criado agora, com o mesmo nome, profissão, raça e aparência (Evandro, 29/12/2026)
+  { id: '2026-12-29-zera-nsd-fuinha', heroi: 'nsd fuinha', zera: true, ate: Date.parse('2027-01-05T12:00:00-03:00') },
+  { id: '2026-12-29-zera-rei-macaco', heroi: 'rei macaco', zera: true, ate: Date.parse('2027-01-05T12:00:00-03:00') },
 ];
 // XP somada do nível 0 ao 200 (soma de `precisa` em jogos3d/src/classes.js). Entre dois aparelhos fica o herói com mais XP,
 // então sem ela a cópia antiga do celular voltaria por cima.
 const XP_ATE = { 200: 15693172 };
 const NV_ILHA1 = 20; // masmorras 1 a 20: ilha de iniciante
+// a primeira arma de cada profissão; o herói novo é igual ao `novo` de jogos3d/src/classes.js
+const ARMA0 = { guerreiro: ['porrete', 'Porrete de Ferro'], elfo: ['caca', 'Arco de Caça'], mago: ['aprendiz', 'Cajado do Aprendiz'], necro: ['vigilia', 'Cajado da Vigília'], druida: ['cogumelo', 'Cajado do Cogumelo'], paladino: ['escudeiro', 'Espada do Escudeiro'], ladrao: ['faca', 'Faca de Bolso'], assassino: ['gemeas', 'Adagas Gêmeas'], monge: ['bambu', 'Bastão de Bambu'] };
+export function heroiNovo(h, t) {
+  const arma = (a, n, k) => ({ id: `${t.toString(36)}${k}`, s: 'arma', r: 0, lv: 0, a, n, b: { atq: 4 }, c: h.classe });
+  return {
+    v: 1, xp9: 1, mp9: 2, criado: t, nome: h.nome, classe: h.classe, raca: h.raca, cor: h.cor, nivel: 0, xp: 0, xpT: 0, ouro: 40, pts: 0,
+    atr: { forca: 0, vigor: 0, guarda: 0, agil: 0, mente: 0, sorte: 0 },
+    ...(h.classe === 'paladino' ? { duas9: 1, arm9: arma('curto', 'Arco Curto', 'z1') } : {}),
+    eq: { arma: arma(...ARMA0[h.classe], 'z0'), arm: null, anel: null, bota: null },
+    itens: [], corda: true, poc: 50, pocm: 50, com: { pao: 3, maca: 3 }, fed: 300, sk: {}, ilha: 0, casas: [], fase: 1, almas: [], mortos: 0, chefes: 0, bau: 0, feitas: 0, loja: null, depo: [], mini: 0, seg: {}, roda: [0, 0, 0], pena: 1, fecha: h.classe === 'ladrao' ? 10 : 0, venc: [], torre: 0,
+  };
+}
 const nome = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
 const vencidas = (h) => (Array.isArray(h.venc) ? h.venc.filter((n) => Number.isInteger(n) && n > 0) : []);
 
@@ -57,6 +72,26 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
   };
   for (const a of falta) {
     if (agora() > (a.ate || Infinity)) continue;
+    if (a.zera) {
+      const q = acha(a.heroi);
+      if (!q || !ARMA0[q.h.classe]) {
+        console.log(`Lendas: ajuste ${a.id} esperando (herói não achado ou nome repetido).`);
+        continue;
+      }
+      // o herói recomeçado nasce com outra data de criação: assim a cópia adiantada do aparelho não volta por cima (lendasJunta.js)
+      const todosD = herois(q.d);
+      const t = Math.max(agora(), ...todosD.map((x) => x.criado + 1));
+      const n = { ...heroiNovo(q.h, t), zera9: q.h.criado, zeraP: 1 };
+      const [ativo, ...reserva] = todosD.map((x) => (x.criado === q.h.criado ? n : x));
+      const d = { ...ativo, reserva, apagados: [...(q.d.apagados || []), q.h.criado].slice(-60), troca: Math.max(t, (q.d.troca || 0) + 1) };
+      guarda(a.id, q.conta, d, q.h, agora());
+      for (const x of todos) if (x.conta === q.conta) x.d = d; // os dois podem ser da mesma conta
+      const i = todos.findIndex((x) => x.conta === q.conta && x.h.criado === q.h.criado);
+      todos[i] = { ...todos[i], h: n };
+      console.log(`Lendas: ajuste ${a.id} feito (recomeçou do nível 0).`);
+      feitos.push(a.id);
+      continue;
+    }
     if (a.vence) {
       // a conta pelo nome de usuário; sem ela, o herói com esse nome exato, se for um só. Na conta com vários heróis, vale o que tem o mesmo nome, depois o que está na masmorra, depois o que está em jogo
       let l = todos.filter((x) => nome(contas(x.conta)) === nome(a.usuario));

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { ajustaLendas as ajusta, AJUSTES } from '../src/lendasAjustes.js';
-import { juntaLendas } from '../src/lendasJunta.js';
+import { aChegar, chegou, entrega, juntaLendas } from '../src/lendasJunta.js';
 
 const ajustaLendas = (db, o) => ajusta(db, { lista: [{ ...AJUSTES[0], ate: undefined }], ...o });
 const nova = () => {
@@ -123,4 +123,45 @@ test('preso na masmorra: a conta pelo nome de usuário, masmorra vencida, volta 
   assert.deepEqual(ajusta(a.db, { lista }), [], 'uma vez só');
   const b2 = nova();
   assert.deepEqual(ajusta(b2.db, { lista }), [], 'conta que não existe: espera');
+});
+
+test('recomeçar do zero: dois heróis (até na mesma conta), mantém profissão e aparência, e a cópia do aparelho não volta', () => {
+  const { db, poe, le } = nova();
+  const lista = AJUSTES.filter((a) => a.zera).map((a) => ({ ...a, ate: undefined }));
+  assert.equal(lista.length, 2);
+  const cor = { pele: 2, sexo: 1 };
+  const f = h('NSD Fuinha', 10, { classe: 'ladrao', raca: 'humano', cor, nivel: 80, xpT: 5e6 });
+  const m = h('Rei Macaco', 20, { classe: 'monge', raca: 'humano', cor, nivel: 90, xpT: 6e6, casas: ['0:1'] });
+  const o = h('Outro', 30, { raca: 'humano', cor });
+  poe('u1', { ...f, reserva: [m, o], troca: 40 });
+  poe('u2', h('Mais Um', 50));
+  assert.equal(ajusta(db, { lista, agora: () => 1000 }).length, 2);
+  const d = le('u1');
+  const l = [d, ...d.reserva];
+  assert.deepEqual(l.map((x) => [x.nome, x.classe, x.nivel, x.xpT]), [['NSD Fuinha', 'ladrao', 0, 0], ['Rei Macaco', 'monge', 0, 0], ['Outro', 'mago', 40, 90000]]);
+  for (const x of l.slice(0, 2)) {
+    assert.deepEqual(x.cor, cor);
+    assert.deepEqual([x.itens, x.depo, x.casas, x.venc, x.ouro, x.fase], [[], [], [], [], 40, 1]);
+  }
+  assert.equal(new Set(l.map((x) => x.criado)).size, 3);
+  assert.deepEqual(db.prepare('SELECT antes FROM jogos_ajustes ORDER BY id').all().map((x) => JSON.parse(x.antes).nivel), [80, 90]);
+  assert.equal(le('u2').nivel, 40);
+  // o aparelho continuou jogando com o antigo, e até trocou de herói depois: não volta
+  for (const local of [{ ...f, xpT: 9e6, troca: 9999, reserva: [m, o] }, { ...m, xpT: 9e6, troca: 9999, reserva: [f, o] }]) {
+    for (const j of [juntaLendas(d, local), juntaLendas(local, d)]) {
+      const k = [j, ...j.reserva];
+      assert.equal(k.length, 3);
+      assert.equal(j.nome, local.nome);
+      assert.deepEqual(k.filter((x) => x.nome !== 'Outro').map((x) => x.nivel), [0, 0]);
+    }
+  }
+  // o jogo aberto na versão de antes não conhece o recomeço: o conjunto da conta chega com a data mais nova e o antigo sai
+  const e = entrega(d, 50000);
+  assert.ok(e.troca > 50000 && aChegar(e));
+  assert.ok(aChegar(chegou(juntaLendas(d, { ...f, troca: 9999, reserva: [d, m, o] }), { ...f, reserva: [d, m, o] })), 'o aparelho ainda tem o antigo');
+  assert.ok(!aChegar(chegou(juntaLendas(d, e), e)), 'chegou no aparelho');
+  // e o que ele jogar com o novo fica
+  const joga = { ...d, nivel: 3, xpT: 500, mexeu: 5000 };
+  assert.equal(juntaLendas(d, joga).nivel, 3);
+  assert.deepEqual(ajusta(db, { lista }), []);
 });
