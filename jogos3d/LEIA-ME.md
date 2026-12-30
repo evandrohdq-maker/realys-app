@@ -187,3 +187,8 @@
 - **Antes de publicar:** fotografar dentro do jogo e mostrar ao Evandro.
 - **Socorro dos novatos (29/12/2026):** `src/socorro.js`, só na primeira ilha (`!S.saiu`). A Íris também está perdida e dá a dica; em cada andar há uma estante com o pergaminho de saída (15 de ouro, ou o que a pessoa tiver). Ele fica em `S.sc9` = {f, s}, só vale naquela masmorra e some ao sair de qualquer jeito. A ferramenta 3 em 1 vem com todo herói (`novo` e `migra` em `classes.js`) e saiu da loja.
 - **Experiência das masmorras (29/12/2026):** `limiteXp(n)` = nível que cada uma ensina (10 na primeira, 68 na vigésima, 1000 na mais forte); `chegaXp`/`verbaXp` = nível de chegada e XP da masmorra inteira. `reparteXp` divide 75% entre as criaturas e 25% no chefe; na primeira vitória, `abreArca` completa o que faltou. Vale só dentro da masmorra; o campo continua como era.
+- **Jeito de lutar das criaturas (29/12/2026):** `src/criaturas9.js`. Papel de cada uma em `DE`; ritmo, dano, defesa contra arma e contra magia e habilidades em `P`. `golpe9` faz os golpes (combo, bote, pancada, giro, peste, tiro triplo, leque, chuva...).
+- **Equilíbrio das profissões:** `EQ9` no fim de `criaturas9.js` = [golpe comum, magias]. Ritmo das habilidades: `alvoHab` em `treino.js` (90 no nível 100, 200 no 1000).
+- **Magia de perto só com criatura ao alcance:** `PERTO9` em `lendas.js`, vale também no AUTO.
+- **Efeitos do Monge e do Ladrão:** `src/estilo9.js`, por cima do golpe de cada magia.
+- **Íris:** camponesa que anda perdida (`anda9` em `socorro.js`, sem usar `mas.rumo`, que é das criaturas). A estante abre uma janela com o pergaminho e a comida (`S.ceia9`, uma vez por andar).
