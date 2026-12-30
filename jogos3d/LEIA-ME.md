@@ -222,3 +222,6 @@
 - Mãos de osso: `maos9.js` (juntas dobradas na placa de vídeo), usadas no efeito `prata` dos chefes.
 - Assassino: `sombra9.js` (vultos, rasgos, rastro, adaga, fumaça); poses `estoca9`, `girofaca`, `adagax` e `mergulho` em `GOL` e `corpo9.js`.
 - Criaturas conjuradas: `magiaAli` usa o livro de magias do chefe copiado (`F9A`) ou a habilidade da criatura comum (`G9A`); o dano vai para os inimigos.
+- Item certo para a pessoa certa: `destino9`/`ganho9` em `divide9.js`, `reparteItens` em `lendas.js`; cada um conta à equipe a força do que veste (`fq`).
+- Alcance das magias: `PERTO9` e `alcM9` (medida própria, ou a da mira em `mira.js`). Sem criatura dentro dela, a magia não sai e não gasta mana. Cura e reforço são livres.
+- Livro de magia: `livro3.js` (`arma3` separa as capas, `flutua` move; `raiz.userData.mag9` = quando a magia saiu).

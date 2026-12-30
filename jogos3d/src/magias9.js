@@ -32,6 +32,8 @@ void main(){float r=length(v),a=atan(v.y,v.x),q=n(v*4.+k*1.5)*.6+n(v*9.)*.4,ab=s
 /** ferramentas do jogo: { ef, solta, Y, R, onda } */
 export function pincel({ ef, solta, Y, R, onda }) { const mt = {}, maos = criaMaos({ ef, solta, Y, R }); return {
   de: (cor) => NOME[cor] || null,
+  // mãos que sobem e agarram logo em seguida (Legião dos Mortos)
+  maos(x, z, r) { maos.cria(x, z, r, .42); },
   // o projétil: devolve a peça pronta para tiro()
   tiro(cor) { const k = NOME[cor]; if (!k) return null; return { g: voa(k), m: mt[k] || (mt[k] = material(k)) }; },
   // caindo do alto no último instante (golpe de chefe não pinta o chão)
