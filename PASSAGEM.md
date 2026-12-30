@@ -87,3 +87,7 @@ Regra do Evandro (19h29): **aproveitar tudo**. Um esqueleto só para todos os de
 ### Raças PRONTAS (pintadas, 19h32)
 Humano 01a2c913-9d2c-7223-a529-0757c8e03100 · Elfo 01a2c911-cfec-70e9-8417-05f55b077222 · Orc 01a2c913-b461-76bd-bc41-5ab8c9edf592 · Anão 01a2c913-a75a-707d-b660-218b53eb6c5e · Pequenino 01a2c913-c257-7300-b4b5-1704da6a48fb · Mestiço e Sombrio acima.
 Estaturas: humano 1 · elfo 1,04 · orc 1,12 · mestiço 1,02 · sombrio 1,05 · anão 0,74 · pequenino 0,62.
+
+### Barcos e meios de transporte no Meshy (pedido do Evandro, 19h34): 300 créditos, tirados da parte das armas (armas ficam com 1.000)
+10 peças a 30: barco viking grande · barca de rio · barco pequeno de pesca · navio voador do deserto · tapete voador · carroça de carga · carroça da equipe · carruagem nobre (itens 15, 26, 123) · trenó de lobos · carruagem sombria dos necromantes. Rodas, remos, velas e cavalos separados ou feitos no jogo, para terem movimento. Os cavalos já existem (`mod/m_cavalo.bin`).
+Ladrão: o de capuz (01a2c906-e5b3-767b-ae98-8b33ab71ffa8) virou BANDIDO/inimigo, porque parecia o assassino. Ladrão novo, malandro sem capuz: corpo 01a2c916-9e30-760c-9fc8-34c4c819dfda.
