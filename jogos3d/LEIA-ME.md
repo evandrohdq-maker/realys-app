@@ -234,3 +234,18 @@
 - **Projéteis e elemento (30/12/2026):** `projeteis9.js` (fogo, shuriken, adaga, `cravadas`), `espiritos9.js` (`tiroEl`: caveira, gelo, pedra, raio; `espirito9` com alvo), `elVis()`/`toqueEl()`/`estadoEl()` em `lendas.js` (o elemento que aparece no golpe e o estado que a arma deixa). Rastro das montarias: `rastro9.js`.
 - **Cervos (30/12/2026):** `esculpe_mont.py cervo sombrio` (leva ~2 min); 183 = Celestial, 193 = Sombrio; ter um tranca o outro; bônus para todas as profissões em `classes.js`. Quem voa passa por cima de pedra e árvore: `passa9` em `mundo3.js` (altura e copa vão no 4º e 5º valor de `bloq`).
 - **Força das ilhas:** `pisoNv`/`pisoCampo` em `classes.js`. Teto do submundo: `u.teto` em `ceu9.js`. Lava: `fazLava` em `masmorra.js`. Mar com ondas: `mar` em `mundo3.js` (lê a distância até a areia numa textura).
+
+## Lendas: pacote da manhã de 30/12/2026
+- **Lista de heróis:** `giraH`/`giraLista` em `lendas.js`: 24 fotos numa tira (guardadas por aparência em `GIRA9`), feitas aos poucos para não travar.
+- **Caça mansa:** `caca9.js` + `esculpe_caca.py` → `mod/caca.bin`. Fica em `caca9.l`, FORA de `J.ini` (não é inimigo, não pesa na rede, o AUTO ignora). `comCaca()` junta as duas listas só para levar golpe. Conta golpes, não dano. Comidas novas em `SO_CACA` (a Rosa não vende).
+- **Bandeira e casas:** `bandeira9.js` (`S.band`, formatos e símbolos ganhos por masmorra em `S.venc`), `casasAnda` põe o mastro nas casas do herói e a placa nas outras. Casa caprichada: `nobre` em `medieval.js casa()`.
+- **Aparência:** `S.look = { elmo, arm, calca, bota }` com o código do desenho (-1 = cabeça descoberta); `veste9` usa por cima do que está vestido.
+- **Chapéus de mago:** `est` em `chapeuNobre` (`nobre.js`): 0 clássico, 1 caracol, 2 aba dobrada na esquerda, 3 baixo e quebrado, 4 ponta caída com pingente. Sai do código do item (`S9 % 5`).
+- **Ceifador:** `esculpe_morte.py` → `mod/morte.bin` (crânio, queixo, capuz), usado em `ceifa.js`; golpes `some`, `ceifada`, `sentenca` em `criaturas9.js` (papel `ceifa`), `G9.some` faz a troca de lugar.
+- **Diário:** `diario9.js` (textos por ilha) e página `diario`. Só mostra o que está em `S.venc`.
+- **Mercado de Montarias:** `feira9.js`, só na primeira ilha, fora do muro a leste. `povoEm` devolve a feira como lugar de paz; nada nasce em `naFeira`. As montarias à mostra carregam uma a uma em `feiraAnda`.
+- **Acampamento:** `acampa9.js`, `acampa9`/`campAnda`; recados `acp` e `acd` para a equipe. Sentado = `J.sen9` (0 a 1), pose do tapete.
+- **Virada do ano:** `virada9` em `cenas9.js` (23h de 31/12 às 2h; dez minutos de queima à meia-noite, sempre noite), recado em `anoNovo9`. `globalThis.__rel9` adianta o relógio nos testes.
+- **Circo:** `circo9.js`: `montaCirco` (cenário) e `espetaculo` (6 números, 156 s, pelo relógio), chamado em `cenas9.js`. `a.rx` = mortal em volta da barriga.
+- **Criaturas cercam:** em `pensa`, quem acha outra na frente dá a volta (`e.gx9`).
+- **Pescaria:** `pesca9.js` (`cenaPesca`), `pesca9`/`pescaAnda`/`guardaPesca` em `lendas.js`. O aviso de peso usa `J.pesH`; antes dividia `J.pes9` com a pesca e travava a vara.
