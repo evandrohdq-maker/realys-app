@@ -84,3 +84,6 @@ Mestiço PRONTO (pintado): 01a2c90c-e9d7-7044-a2e8-7df8b01ff6e8. Rosto com focin
 Raças em criação (19h29): elfo verde 01a2c911-cfec-70e9-8417-05f55b077222 (corpo do arqueiro pintado de verde) · corpos: humano 01a2c911-d8f3-7113-beef-bea9ac594048 · anão 01a2c911-e2b1-775b-86fe-c8a7c23a4940 · orc 01a2c911-ec8c-72e1-9ffd-15a096ac9f84 · pequenino 01a2c911-f8ec-7083-83e4-21d6655fab53
 
 Regra do Evandro (19h29): **aproveitar tudo**. Um esqueleto só para todos os de duas pernas (mesmo modelo de esqueleto no Meshy), movimentos feitos uma vez e usados em heróis, moradores e criaturas; variar estatura, largura e cor no jogo, sem gastar crédito.
+### Raças PRONTAS (pintadas, 19h32)
+Humano 01a2c913-9d2c-7223-a529-0757c8e03100 · Elfo 01a2c911-cfec-70e9-8417-05f55b077222 · Orc 01a2c913-b461-76bd-bc41-5ab8c9edf592 · Anão 01a2c913-a75a-707d-b660-218b53eb6c5e · Pequenino 01a2c913-c257-7300-b4b5-1704da6a48fb · Mestiço e Sombrio acima.
+Estaturas: humano 1 · elfo 1,04 · orc 1,12 · mestiço 1,02 · sombrio 1,05 · anão 0,74 · pequenino 0,62.
