@@ -1006,3 +1006,27 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 108. **Medusa** bem mais assustadora: cobras vivas na cabeça, rosto de monstro, garras, corpo de serpente. Evandro pode mandar imagens de referência do ChatGPT (lista das 33 enviada).
 109. **Criaturas a partir da arte** (30/12): corpo inteiro pelo TripoSR (licença MIT; `corpo_triposr.py` + `corpo_arte.py`), frente = desenho. Orc feito; falta acertar costas da mão e da perna, bochecha do lado direito e dobra do ombro no golpe. Depois as outras 11.
 110. **Heróis** pelo mesmo caminho, se o Orc for aprovado (pedido do Evandro, 13h55).
+
+## Pedidos de 30/12 às 16h (lista do Bloco de Notas e mensagens)
+111. Magias no automático conforme o número de criaturas (1 bicho = magia pequena; bando = área; chefe libera todas).
+112. Criaturas não saem de buraco: casinhas de bruxa, bocas de caverna para ursos, grutas com entrada de gruta, tocas próprias; casas para as criaturas mais inteligentes.
+113. Criança da bola: não jogar sozinha com a bola voltando; jogar com outra.
+114. Efeito do livro: magia não pode ter a mesma animação do ataque básico; efeito que sai do livro diferente por magia e por classe (o de gelo também muda).
+115. Magias em T dos magos com desenho muito simples: refazer; bola de fogo tem que queimar o alvo.
+116. Borboletas e abelhas nas flores; mosquitos em volta de criaturas mortas (floresta sombria).
+117. Aves: ele ainda não vê; vários tipos, bem diferentes (nossa fauna). Voam perto das árvores, dão um giro, sobem e somem no céu.
+118. Faunos, centauros e outros seres: pesquisar e fazer.
+119. NPC atravessando paredes e poços.
+120. NPC e atiradores com arco ou besta: ficar em posição de tiro ao mirar.
+121. Pequenino: boleadeiras com efeito de corrente nos alvos, nas magias.
+122. Portos e praias estilizados; lava com movimento também nas costas; ondas maiores quebrando ao fundo no mar.
+123. Ampliar cidades e quadras, muito mais casas; carroças circulando; NPC guerreiros e magos entram pela porta da loja da profissão (e somem lá dentro).
+124. Casas para morar de verdade: colocar móveis e itens; vender mesas de trabalho no estilo da profissão.
+125. Todas as raças circulando em todas as cidades; músicos com violão, harpa e instrumentos da época, com lugar próprio.
+126. Flores: campos de rosas, girassóis, lírios, copos-de-leite, flores azuis; lótus só em campos raros.
+127. Caixas de abelha penduradas nas árvores, ursos em volta tentando subir.
+128. Todas as criaturas e heróis no caminho novo (arte -> corpo -> pintura), inclusive melhorar as que já estão boas.
+129. **PRIORIDADE — casas das cidades**: de perto dá para ver dentro pela janela; de longe aparece a sacada, itens colocados e coisas penduradas na parede. Junto com 123 e 124.
+130. Troféu: cabeça de chefe, com chance de cair (nem sempre). Só um do grupo recebe: sorteio entre quem deu mais dano, quem bloqueou mais e quem curou mais. Pendura na parede da casa ou vende no market.
+131. Líderes e fadas também no padrão novo (arte -> corpo -> pintura). Mensagem das fadas veio cortada ("Fadas a gente precisa...").
+132. Fadinhas: casinha nas árvores, voam pelas flores deixando rastro de purpurina colorida e voltam para casa.
