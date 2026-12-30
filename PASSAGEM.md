@@ -69,4 +69,4 @@ Armas ficam separadas do corpo, porque a arma na mão muda conforme o item.
 
 ## Divisão nova dos créditos (vale no lugar da anterior; saldo 6.175 às 19h04)
 Heróis 1.500 · armas e armaduras 1.300 · casas 900 · pets 500 · criaturas e moradores 1.975.
-Teste em andamento na conversa do Orc/Goblin: **Necromante** a partir da pintura (30 créditos). Não repetir.
+**Necromante pronto** a partir da pintura: 01a2c8ff-bc42-701e-911a-219767ec478e (pintado, pose aberta). Não repetir. Servir de padrão para os outros heróis.
