@@ -21,6 +21,37 @@ def incha(m,c=3.): # altura arredondada a partir do contorno
     for dy,dx in ((0,1),(0,-1),(1,0),(-1,0)):
         yy,xx=np.clip(y+dy,0,m.shape[0]-1),np.clip(x+dx,0,m.shape[1]-1);j=idx[yy,xx];o=j>=0;R.append(np.where(o)[0]);C.append(j[o]);V.append(np.full(o.sum(),-1.))
     u=spsolve(csr_matrix((np.concatenate(V),(np.concatenate(R),np.concatenate(C))),shape=(n,n)),np.full(n,c));h=np.zeros(m.shape);h[m]=np.sqrt(np.maximum(u,0));return h
+def quilt(a,n=256,b=84,o=30,seed=3,forca=1.): # costura de retalhos pelo caminho de menor diferença: textura nova, sem repetir desenho
+    a=a.astype(np.float32);r=np.random.default_rng(seed);h,w=a.shape[:2];f=max(1.,(b+6)/min(h,w));a=cv2.resize(a,None,fx=f,fy=f,interpolation=cv2.INTER_CUBIC) if f>1 else a;ba=cv2.GaussianBlur(a,(0,0),min(a.shape[:2])/3);a=(a-ba)*forca+np.median(a,(0,1))*(.62+.38*forca);h,w=a.shape[:2];N=n+o;p=b-o;m9=int(np.ceil(N/p));O=np.zeros((m9*p+o,m9*p+o,3),np.float32)
+    def corte(e): # programação dinâmica, de cima para baixo
+        c=e.copy()
+        for y in range(1,len(c)): l=np.pad(c[y-1],1,constant_values=1e9);c[y]+=np.minimum(np.minimum(l[:-2],l[1:-1]),l[2:])
+        x=int(c[-1].argmin());P=[x]
+        for y in range(len(c)-2,-1,-1): z=slice(max(0,x-1),x+2);x=max(0,x-1)+int(c[y][z].argmin());P.append(x)
+        return P[::-1]
+    for i in range(m9):
+        for j in range(m9):
+            Y,X=i*p,j*p;best=None
+            for _ in range(60):
+                y,x=r.integers(h-b+1),r.integers(w-b+1);t=a[y:y+b,x:x+b];e=0
+                if j: e+=((t[:,:o]-O[Y:Y+b,X:X+o])**2).sum()
+                if i: e+=((t[:o]-O[Y:Y+o,X:X+b])**2).sum()
+                if best is None or e<best[0]: best=(e,t)
+            t=best[1];M=np.ones((b,b),np.float32)
+            if j:
+                for y,c in enumerate(corte(((t[:,:o]-O[Y:Y+b,X:X+o])**2).sum(2))): M[y,:c]=0
+            if i:
+                for x,c in enumerate(corte(((t[:o]-O[Y:Y+o,X:X+b])**2).sum(2).T)): M[:c,x]=0
+            M=cv2.GaussianBlur(M,(0,0),1.2)[...,None] if i or j else M[...,None];O[Y:Y+b,X:X+b]=O[Y:Y+b,X:X+b]*(1-M)+t*M
+    O=O[:N,:N];w9=np.linspace(0,1,o)[:,None,None];O[:o]=O[:o]*w9+O[n:n+o]*(1-w9);O[:,:o]=O[:,:o]*w9.transpose(1,0,2)+O[:,n:n+o]*(1-w9.transpose(1,0,2));return np.clip(O[:n,:n],0,255).astype(np.uint8)
+def materiais(I,m,k):
+    f=cv2.GaussianBlur(I,(0,0),2).astype(np.float32);b,g,r=f[...,0],f[...,1],f[...,2];lum=.11*b+.59*g+.3*r;mx,mn=f.max(2),f.min(2);sat=(mx-mn)/(mx+1);H9=k.get('pele_e',lambda b,g,r:(g>r*.98)&(g>b*1.18))
+    pele=H9(b,g,r)&(lum>26);couro=~pele&(r>b*1.32)&(lum>24);pano=~pele&~couro&(lum<k.get('pano_l',34));ferro=~pele&~couro&~pano;cab=np.zeros_like(pele)
+    for p in k.get('cabelo',[]): q=np.zeros(m.shape,np.uint8);cv2.fillPoly(q,[A(p)],1);cab|=(q>0)&~pele
+    for q in (pele,couro,pano,ferro): q&=~cab
+    C=np.stack([q&m for q in(pele,ferro,couro,pano,cab)],-1).astype(np.float32);C=cv2.GaussianBlur(C,(0,0),k.get('mancha',11));C=C**3;C/=C.sum(2,keepdims=True)+1e-9;f1=cv2.erode(m.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(61,61)))>0;f2=cv2.erode(m.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(27,27)))>0;al=f1|(f2&(cv2.dilate(f1.astype(np.uint8),np.ones((67,67),np.uint8))==0));_,(iy,ix)=nd.distance_transform_edt(~al,return_indices=True);D=C[iy,ix];D=cv2.GaussianBlur(D,(0,0),7);D=D**2.5;D/=D.sum(2,keepdims=True)+1e-9
+    for poly,q in k.get('mat',[]): z=np.zeros(m.shape,np.uint8);cv2.fillPoly(z,[A(poly)],1);D[z>0]=np.eye(5,dtype=np.float32)[q]
+    return D,None
 def copia(nome,k,pasta,JS):
     I=cv2.imread(f'{pasta}/{nome}_4x.png');H,W=I.shape[:2];m=mascara(I,k);ys,xs=np.where(m);y1=ys.max();y0=ys.min();esc=2./(y1-y0);cx=k['cx']
     g=k.get('g',8);mg=cv2.resize(m.astype(np.float32),(W//g,H//g),interpolation=cv2.INTER_AREA);h9=mg>.5;nh,nw=h9.shape
@@ -39,15 +70,8 @@ def copia(nome,k,pasta,JS):
     yy,xx=np.where(bordo);idv=-np.ones(bordo.shape,int);n=len(yy);idv[yy,xx]=np.arange(n);px=(xx+.5)*g;py=(yy+.5)*g
     # a borda do corpo encosta certinho no contorno do desenho; a cor da borda vem de um pouco mais para dentro
     dt,(cyy,cxx)=nd.distance_transform_edt(~m,return_indices=True);qy,qx=np.clip(py.astype(int),0,H-1),np.clip(px.astype(int),0,W-1);fora=~h9[yy,xx];px=np.where(fora,cxx[qy,qx],px);py=np.where(fora,cyy[qy,qx],py);den=cv2.erode(m.astype(np.uint8),np.ones((9,9),np.uint8))>0;_,(dyy,dxx)=nd.distance_transform_edt(~den,return_indices=True);qy,qx=np.clip(py.astype(int),0,H-1),np.clip(px.astype(int),0,W-1);ux,uy=dxx[qy,qx].astype(float),dyy[qy,qx].astype(float)
-    # lado do corpo: em vez de esticar a última linha do desenho, a pintura volta espelhada, no tamanho certo
-    hs9=nd.gaussian_filter(h,.8);gy,gx=np.gradient(hs9/(g*esc));gn=np.hypot(gx,gy)+1e-6;lim=k.get('lado',1.5);P0=np.stack([yy,xx],1).astype(float);PP=P0.copy();viva=np.ones(n:=len(yy),bool);dirs=np.zeros((n,2))
-    for _ in range(14):
-        cy9,cx9=np.clip(PP[:,0].round().astype(int),0,nh-1),np.clip(PP[:,1].round().astype(int),0,nw-1);viva&=(gn[cy9,cx9]>lim)|~h9[cy9,cx9];d9=np.stack([gy[cy9,cx9]/gn[cy9,cx9],gx[cy9,cx9]/gn[cy9,cx9]],1);sm9=~h9[cy9,cx9]
-        if sm9.any(): e9=nd.distance_transform_edt(~h9,return_distances=False,return_indices=True);q9=np.stack([e9[0][cy9,cx9]-cy9,e9[1][cy9,cx9]-cx9],1).astype(float);q9/=np.linalg.norm(q9,axis=1,keepdims=True)+1e-6;d9=np.where(sm9[:,None],q9,d9)
-        dirs[viva]=d9[viva];PP[viva]+=d9[viva]
-    lado=np.linalg.norm(PP-P0,axis=1)>.5;dz=np.clip((h[tuple(np.clip(PP.round().astype(int),0,[nh-1,nw-1]).T)]-h[yy,xx])/esc,0,None)
-    fnd=cv2.erode(m.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(35,35)))>0;fm=cv2.erode(m.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(17,17)))>0;alvo=fnd|(fm&(cv2.dilate(fnd.astype(np.uint8),np.ones((41,41),np.uint8))==0))|(den&(cv2.dilate(fm.astype(np.uint8),np.ones((25,25),np.uint8))==0));_,(ayy,axx)=nd.distance_transform_edt(~alvo,return_indices=True)
-    fx=np.clip(px.astype(int),0,W-1);fy=np.clip(py.astype(int),0,H-1);tx,ty=axx[fy,fx].astype(float),ayy[fy,fx].astype(float);pl=np.clip(dz*g*esc/ (hs9.max()*.22),0,1);ux=np.where(lado,ux+(tx-ux)*np.minimum(1,pl*3),ux);uy=np.where(lado,uy+(ty-uy)*np.minimum(1,pl*3),uy);LD=np.where(lado,pl,0.)
+    MT,mats=materiais(I,m,k) # o que é pele, ferro, couro, pano e cabelo em cada ponto do desenho
+    LD=np.zeros(len(yy));lado=np.zeros(len(yy),bool);n=len(yy);PP=np.stack([yy,xx],1).astype(float);P0=PP;dirs=np.zeros((n,2));dz=np.zeros(n)
     X=(px-cx)*esc;Y=(y1-py)*esc
     V=np.concatenate([np.stack([X,Y,fr[yy,xx]],1),np.stack([X,Y,tr[yy,xx]],1)]);T=[]
     for y in range(nh-1):
@@ -57,9 +81,6 @@ def copia(nome,k,pasta,JS):
                 if not(h9[y,x]|h9[y,x+1]|h9[y+1,x]|h9[y+1,x+1]): continue
                 T+=[[a,c,b],[b,c,d]] if (x+y)%2 else [[a,c,d],[a,d,b]]
     T=A(T);T=np.concatenate([T,T[:,::-1]+n]) # frente e costas
-    # rosto virado: a bochecha que o desenho não mostra usa pele e cabelo pintados AO LADO da cabeça (ext), nunca o olho repetido
-    for e in k.get('ext',[]):
-        li=lab.copy();li[~h9]=lab[ii[0],ii[1]][~h9];sel=lado&(li[yy,xx]==nomes.index(e.get('osso','cabeca')))&(dirs[:,1]*e['lado']<-.25)&(py>e['y'][0])&(py<e['y'][1]);tr9=np.linalg.norm(PP-P0,axis=1)*g;ex=np.clip(dz*.75-tr9*.3,0,e.get('max',95));ux=np.where(sel,np.clip(px+e['lado']*ex,2,W-3),ux);uy=np.where(sel,py,uy);LD=np.where(sel,LD*.25,LD)
     # normais juntas na borda para fechar redondo
     N=np.zeros_like(V);u=V[T];c=np.cross(u[:,1]-u[:,0],u[:,2]-u[:,0]);[np.add.at(N,T[:,q],c) for q in range(3)];N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9;fo=~h9[yy,xx];md=(N[:n]+N[n:]);sx=np.stack([nd.sobel(nd.gaussian_filter(mm,1.5),1)[yy,xx]*-1,nd.sobel(nd.gaussian_filter(mm,1.5),0)[yy,xx],np.zeros(n)],1);sx/=np.linalg.norm(sx,axis=1,keepdims=True)+1e-9;N[:n][fo]=sx[fo];N[n:][fo]=sx[fo]
     wt=Wt[:,yy,xx].T;i4=np.argsort(-wt,1)[:,:4];w4=np.take_along_axis(wt,i4,1);w4/=w4.sum(1,keepdims=True)
@@ -85,8 +106,10 @@ def copia(nome,k,pasta,JS):
     for tp,poly,ref in k.get('atras',[]):
         q=np.zeros((H,W),np.uint8);cv2.fillPoly(q,[A(poly)],255);bx,by,bw,bh=cv2.boundingRect(A(poly));ti=np.clip(telha(ref,bw,bh,tp>10),0,255).astype(np.uint8);pa=Bk.copy();pa[by:by+bh,bx:bx+bw]=ti;a=cv2.GaussianBlur(q.astype(np.float32)/255,(0,0),tp)[...,None];Bk=(Bk*(1-a)+pa*a).astype(np.uint8)
     Bk=(Bk*(.86+.14*np.exp(-nd.distance_transform_edt(m)/30.))[...,None]).astype(np.uint8);cob=np.zeros(m.shape,np.uint8);t=k.get('tex',720);r=t/max(H,W);tw,th=int(W*r),int(H*r);R=lambda q:cv2.resize(q,(tw,th),interpolation=cv2.INTER_AREA);atl=np.zeros((th,tw*2,3),np.uint8);atl[:,:tw,:3]=R(F);atl[:,tw:,:3]=R(Bk);cv2.imwrite(f'mod/a_{nome}.webp',atl,[cv2.IMWRITE_WEBP_QUALITY,88])
+    mq=np.stack([MT[np.clip(uy.astype(int),0,H-1),np.clip(ux.astype(int),0,W-1),q] for q in range(4)],1);mats9=(np.clip(mq,0,1)*255).round().astype('u1')
     uv=np.concatenate([np.stack([ux/W/2,1-uy/H],1),np.stack([.5+ux/W/2,1-uy/H],1)]);nv=len(V);i8=np.concatenate([i4,i4]).astype('u1');w8=(np.concatenate([w4,w4])*255).round().astype('u1')
-    o=struct.pack('<II',nv,len(T)*3)+(V*12000).round().astype('<i2').tobytes()+(uv*65535).round().clip(0,65535).astype('<u2').tobytes()+np.concatenate([LD,LD]).__mul__(255).round().astype('u1').tobytes()+(b'\0' if nv%2 else b'')+T.astype('<u2').tobytes()+(N*127).round().astype('i1').tobytes()+i8.tobytes()+w8.tobytes();open(f'mod/a_{nome}.bin','wb').write(o)
+    o=struct.pack('<II',nv,len(T)*3)+(V*12000).round().astype('<i2').tobytes()+(uv*65535).round().clip(0,65535).astype('<u2').tobytes()+np.concatenate([mats9,mats9]).tobytes()+T.astype('<u2').tobytes()+(N*127).round().astype('i1').tobytes()+i8.tobytes()+w8.tobytes();open(f'mod/a_{nome}.bin','wb').write(o)
+    cv2.imwrite(f'mod/a_{nome}_m.webp',np.concatenate([quilt(I[t9[1]:t9[3],t9[0]:t9[2]],seed=3+q,forca=(.8,.62,.8,.8,.55)[q]) for q,t9 in enumerate(k['tiras'])],0),[cv2.IMWRITE_WEBP_QUALITY,86])
     J=lambda n:[round((B[n][1][0]-cx)*esc,3),round((y1-B[n][1][1])*esc,3),round(float(zb[nomes.index(n)]),3)];JS[nome]=dict(ossos=[[n,J(n),nomes.index(B[n][0]) if B[n][0] else -1] for n in nomes],olhos=[[round((x-cx)*esc,3),round((y1-y)*esc,3),round(float(fr[min(int(y/g),nh-1),min(int(x/g),nw-1)]),3)] for x,y in k.get('olhos',[])]);print(nome,I.shape,'pontos',nv,'KB',len(o)//1024,os.path.getsize(f'mod/a_{nome}.webp')//1024)
     if 1: v=I.copy();v[~m]=(255,0,255);co=np.random.default_rng(1).integers(60,255,(len(B)+1,3));lb=cv2.resize((lab+1).astype(np.uint8),(W,H),interpolation=0);v2=(I*.4+co[lb]*.6).astype(np.uint8);[cv2.line(v2,tuple(map(int,B[n][1])),tuple(map(int,B[n][2])),(255,255,255),5) for n in nomes];cv2.imwrite(f'/tmp/w/copia/{nome}_ver.png',cv2.resize(np.hstack([v,v2]),None,fx=.6,fy=.6))
 # osso: (pai, junta, ponta, alcance, frente/trás)
@@ -94,7 +117,7 @@ def bipede(q,cb,pt,bc,ba,ma,cx,ca,pe): # lado E = esquerda da tela (x menor)
     o={'quadril':('',q[0],q[1],q[2],0),'peito':('quadril',pt[0],pt[1],pt[2],.02),'cabeca':('peito',cb[0],cb[1],cb[2],cb[3])}
     for l,i in (('E',0),('D',1)): o['bc'+l]=('peito',*bc[i]);o['ba'+l]=('bc'+l,*ba[i]);o['ma'+l]=('ba'+l,*ma[i]);o['cx'+l]=('quadril',*cx[i]);o['ca'+l]=('cx'+l,*ca[i]);o['pe'+l]=('ca'+l,*pe[i])
     return o
-CR={'orc':dict(cx=610,chao=1246,ossos=bipede(((610,700),(610,640),150),((720,330),(750,130),120,.12),((620,590),(640,400),190),
+CR={'orc':dict(tiras=[(855,325,975,465),(290,250,460,370),(425,650,600,705),(385,780,560,890),(655,88,705,145)],mat=[([(835,235),(1010,235),(1010,570),(900,640),(835,520)],0),([(960,640),(1190,560),(1190,840),(1000,790)],1),([(995,840),(1190,860),(1190,1030),(1000,1030)],0),([(80,850),(310,850),(310,1060),(80,1060)],0),([(780,60),(860,60),(860,150),(780,150)],4),([(780,165),(870,165),(870,340),(780,340)],0),([(200,840),(560,840),(560,1240),(200,1240)],3),([(700,840),(1000,840),(1000,1240),(700,1240)],3),([(330,690),(500,690),(480,860),(330,860)],2),([(790,690),(920,690),(920,840),(800,840)],2)],cabelo=[[(520,190),(620,60),(720,15),(830,60),(835,140),(790,95),(720,90),(690,170),(640,130)]],cx=610,chao=1246,ossos=bipede(((610,700),(610,640),150),((720,330),(750,130),120,.12),((620,590),(640,400),190),
   (((370,400),(260,540),120,.08),((900,370),(945,560),95,-.04)),(((250,570),(170,740),110,.14),((960,600),(1060,730),95,.02)),(((180,830),(200,980),90,.2),((1075,800),(1090,960),85,.08)),
   (((520,760),(450,900),105,.02),((760,760),(840,890),100,-.02)),(((430,960),(370,1100),95,.06),((880,960),(840,1090),90,.0)),(((350,1150),(310,1220),90,.08),((840,1140),(890,1210),90,.04))),olhos=[(742,202),(826,204)],ext=[dict(lado=1,x=(800,960),y=(30,300),pele=(690,235,722,300),pelo=(655,92,702,142),corte=110,desce=1.3)],tira=[[(291,955),(300,955),(345,1010),(335,1015)]],
   dorso=[dict(poly=[(455,470),(560,240),(640,200),(860,230),(985,330),(985,470),(880,500),(820,560),(800,625),(430,618),(440,540)],pele=(890,330,975,440),coluna=((690,250),(615,620)),larg=250,fica=[[(520,250),(575,270),(800,570),(775,610),(700,560),(540,370)],[(430,540),(520,240),(560,330),(520,420),(440,480)]])],
