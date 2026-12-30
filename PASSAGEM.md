@@ -4,7 +4,7 @@ O Evandro pediu para juntar tudo **numa conversa só: "Heróis Novos mexe"**. Es
 Lista completa, com número: `PENDENCIAS.md` (itens 99 a 145). Responder em português simples, sem termo técnico, curto. Enviar foto só quando estiver bom.
 
 ## Dividido (30/12, 19h) — para ninguém fazer duas vezes
-- **Conversa do Orc/Goblin (a outra) faz:** esqueletos vermelhos (Demon Skeleton), bruxas inimigas, bruxas moradoras da cidade e moradores estilizados. No Meshy, os pedidos dela começam com "Realyz:".
+- **Conversa do Orc/Goblin (a outra) faz:** esqueletos vermelhos (Demon Skeleton), bruxas inimigas, bruxas moradoras da cidade, moradores estilizados, anões, elfos, esquimós e bárbaros dos barcos (só moradores; os heróis são da Heróis Novos). No Meshy, os pedidos dela começam com "Realyz:".
 - **Heróis Novos mexe faz:** todo o resto deste arquivo.
 
 ## Já está no ar (main e9336e8)

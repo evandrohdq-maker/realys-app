@@ -1055,3 +1055,4 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 144. Aranhas saem de tocas no topo das paredes das criptas e descem.
 145. Árvores com movimento e flores.
 146. Esqueletos vermelhos (Demon Skeleton), bruxas bonitas, bruxas moradoras diferentes andando na cidade, moradores totalmente estilizados. (conversa do Orc/Goblin)
+147. Moradores novos dos povos: anões, elfos, esquimós, bárbaros dos barcos. (conversa do Orc/Goblin)
