@@ -21,7 +21,7 @@ const RETOMA = 600000; // servidor recém-ligado: por 10 minutos as equipes pode
 // cores escolhidas pelo jogador, parte por parte (só #rrggbb)
 const PARTES_COR = ['cabelo', 'pele', 'olho', 'roupa', 'capa', 'chapeu', 'metal', 'detalhe', 'couro'];
 const coresLivres = (x) => { const o = x && typeof x === 'object' ? PARTES_COR.filter((k) => typeof x[k] === 'string' && /^#[0-9a-f]{6}$/i.test(x[k])).map((k) => [k, x[k]]) : []; return o.length ? [['x', Object.fromEntries(o)]] : []; };
-export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8, sexo: 2 };
+export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8, sexo: 2, moch: 8 };
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
 
@@ -233,6 +233,12 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       if (agora() - (j.falou || 0) < 1500) return;
       j.falou = agora();
       gente.forEach((o) => o !== j && ((j.dentro && o.grupo === j.grupo && j.grupo) || (!j.dentro && !o.dentro && !j.longe && !o.longe && o.mapa === j.mapa && Math.hypot(o.x - j.x, o.z - j.z) < PERTO)) && manda(o, { t: 'fala', id: j.id, i }));
+    },
+    // Sinal no mapa: pisca só para a equipe que está na mesma ilha.
+    sinal(j, m) {
+      if (!j.grupo || agora() - (j.sinalou || 0) < 800) return;
+      j.sinalou = agora();
+      gente.forEach((o) => o !== j && o.grupo === j.grupo && o.mapa === j.mapa && manda(o, { t: 'sinal', id: j.id, nome: j.p.nome, x: num(m.x, -2000, 2000), z: num(m.z, -2000, 2000) }));
     },
     // Conversa: com quem está perto no mapa ou só com a equipe. Passa pelo filtro de ofensa, golpe e contato.
     chat(j, m) {
