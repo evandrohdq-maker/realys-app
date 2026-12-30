@@ -1030,3 +1030,4 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 130. Troféu: cabeça de chefe, com chance de cair (nem sempre). Só um do grupo recebe: sorteio entre quem deu mais dano, quem bloqueou mais e quem curou mais. Pendura na parede da casa ou vende no market.
 131. Líderes e fadas também no padrão novo (arte -> corpo -> pintura). Mensagem das fadas veio cortada ("Fadas a gente precisa...").
 132. Fadinhas: casinha nas árvores, voam pelas flores deixando rastro de purpurina colorida e voltam para casa.
+**Licença dos corpos novos (30/12, 16h40):** corpos do Orc e do Goblin saíram do Hunyuan3D (Tencent): resultado não pode ser usado/mostrado na UE, Reino Unido e Coreia do Sul. NÃO publicar nem subir no GitHub até o Evandro escolher: (1) alugar placa de vídeo e refazer com TRELLIS.2 (MIT) ou (2) usar o da Tencent com bloqueio de países. Arquivos em /home/claude/guardado.
