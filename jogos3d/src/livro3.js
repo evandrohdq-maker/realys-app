@@ -1,7 +1,7 @@
 // O livro de magia que flutua ao lado do Mago, do Necromante e do Druida abre quando eles soltam uma magia (Evandro, 30/12/2026):
 // vai para a frente, as capas abrem na lombada, as folhas viram depressa, runas giram e sai um facho de luz na cor da magia; depois fecha e volta a flutuar.
 import * as T from 'three';
-const S = Math.sin, C = Math.cos, suave = (x) => x * x * (3 - 2 * x);
+const eF = new T.Euler, qA = new T.Quaternion, qB = new T.Quaternion, S = Math.sin, C = Math.cos, suave = (x) => x * x * (3 - 2 * x);
 /** separa as peças do livro: 'c' = lombada e soltas, 'f' = metade da frente (+z), 'b' = metade de trás (-z) */
 export function metade(g, L) { g.computeBoundingBox(); const b = g.boundingBox, x = (b.min.x + b.max.x) / 2; if (x < -L * .95) return 'c'; if (b.min.z > -.0025) return 'f'; if (b.max.z < .0025) return 'b'; return x > L * .8 && b.max.x - b.min.x < L ? 'f' : 'c'; }
 export function arma3(G, F, B, L, H, E) { const giro = (g) => { const p = new T.Group; p.position.x = -L; g.position.x = L; p.add(g); G.add(p); return p; }, pf = giro(F), pb = giro(B);
@@ -19,4 +19,5 @@ export function arma3(G, F, B, L, H, E) { const giro = (g) => { const p = new T.
   return G; }
 /** posição e giro do livro em cada instante. h.mag9 = quando a magia saiu (performance.now); h.magC = cor */
 export function flutua(g, h, d, y0) { const u9 = h.raiz.userData, t = performance.now() / 1000, m = u9.mag9 ? t - u9.mag9 / 1000 : 9, a = m < 0 || m > 1.6 ? 0 : m < .2 ? suave(m / .2) : m < 1.15 ? 1 : suave(Math.max(0, 1 - (m - 1.15) / .45));
-  g.position.set(d * (.52 - a * .1), y0 + S(t * 1.6) * .035 + a * .26 + S(m * 9) * .012 * a, .02 + S(t * .9) * .02 - a * .22); g.rotation.set(-.1 + S(t * 1.1) * .05 - a * .5, (-d * .32 + S(t * .8) * .16) * (1 - a) - a * 1.571, S(t * 1.3) * .05 * (1 - a), 'XYZ'); g.scale.setScalar(.82 * (1 + a * .22)); if (g.userData.abre) g.userData.abre(a, m, u9.magC); g.updateMatrixWorld(true); }
+  // aberto, o livro fica deitado e reto na frente do herói, com as páginas para cima: o facho sobe (Evandro, 30/12/2026)
+  g.position.set(d * (.52 - a * .16), y0 + S(t * 1.6) * .035 + a * .06 + S(m * 9) * .01 * a, .02 + S(t * .9) * .02 + a * .3); eF.set(-.1 + S(t * 1.1) * .05, -d * .32 + S(t * .8) * .16, S(t * 1.3) * .05); g.quaternion.setFromEuler(eF); if (a > 0) { qA.set(.5, .5, .5, .5); qB.setFromEuler(eF.set(S(t * 2.1) * .03, 0, S(t * 1.7) * .03)); g.quaternion.slerp(qB.multiply(qA), a); } g.scale.setScalar(.82 * (1 + a * .22)); if (g.userData.abre) g.userData.abre(a, m, u9.magC); g.updateMatrixWorld(true); }
