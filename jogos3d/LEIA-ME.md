@@ -249,3 +249,10 @@
 - **Circo:** `circo9.js`: `montaCirco` (cenário) e `espetaculo` (6 números, 156 s, pelo relógio), chamado em `cenas9.js`. `a.rx` = mortal em volta da barriga.
 - **Criaturas cercam:** em `pensa`, quem acha outra na frente dá a volta (`e.gx9`).
 - **Pescaria:** `pesca9.js` (`cenaPesca`), `pesca9`/`pescaAnda`/`guardaPesca` em `lendas.js`. O aviso de peso usa `J.pesH`; antes dividia `J.pes9` com a pesca e travava a vara.
+
+## Lendas: pacote do meio-dia de 30/12/2026
+- **Porto e estaleiro:** `porto9.js` (`montaPorto`, `vidaPorto`), só na primeira ilha; terreno achatado em `lisoP`; lugar de paz em `povoEm`. `emP(x, z)` = medida do porto (z cresce para o mar).
+- **Entradas únicas:** `entrada9.js`: guardião + coroa + caminho por cima do desenho de cada povo (`portais.js`). `tabela9` garante que nenhum trio se repete; mudar a ordem de `QUAL` muda as combinações.
+- **Domar:** `CACA9.urso` e `CACA9.leao` (`dom`, `id`), `doma9`/`ferasAnda` em `lendas.js`, `S.laco` e `S.domF`. Montarias 201 e 212, corpo das formas do Druida (`feraM`).
+- **Revoada de Fadas:** `fadas9.js`, montarias 170 a 172.
+- Golpe em `bate(nome)` precisa existir em `GOL`: nome que não existe derruba o quadro inteiro.
