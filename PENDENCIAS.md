@@ -906,7 +906,7 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 26. **Aluguel no tratador**: cavalo simples (uma pessoa) e carroça (equipe inteira: um conduz, os outros vão sentados atrás), por tempo, barato. Também **carruagem nobre** (fechada, brasão, lampiões, veludo, dois cavalos de armadura) para comprar ou da guild.
 27. **Rastro das montarias** (1 a 2 quadros, piscando, ficando para trás), conforme o estilo: dragão sombra + verde, unicórnio luz dourada, fênix brasa, tapete estrelas, almas névoa, galho pétalas, cavalos poeira.
 28. Cavalos mais de guerra (cabeça, crina de fios, equipamento) e dragão com couro de escama, rosto, orelhas, asas e cauda detalhados.
-29. **Pescaria com cena**: escora as armas, abre a mochila no chão, tira vara e isca, senta de pernas cruzadas na beira, lança a linha, boia mexe, no fim guarda tudo e pega as armas.
+29. **Pescaria com cena**: escora as armas, abre a mochila no chão, tira vara e isca, senta de pernas cruzadas na beira, lança a linha, boia mexe, no fim guarda tudo e pega as armas. **FEITO (src/pesca9.js).**
 30. **Mochila visível** em cada herói, no estilo da classe, mais cheia conforme o loot, níveis de mochila (cabe mais e mais bonita), opção de esconder.
 31. **Estábulo do Ravi** perto da praça (hoje em 30,3, escondido no leste): estábulo de verdade com os cavalos à vista e o aluguel.
 32. Mochila do Mago flutua e é invocada com magia (abre sozinha, itens voam); Necromante com mãozinha de osso. Mochila muda com o rank.

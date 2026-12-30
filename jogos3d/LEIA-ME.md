@@ -248,3 +248,4 @@
 - **Virada do ano:** `virada9` em `cenas9.js` (23h de 31/12 às 2h; dez minutos de queima à meia-noite, sempre noite), recado em `anoNovo9`. `globalThis.__rel9` adianta o relógio nos testes.
 - **Circo:** `circo9.js`: `montaCirco` (cenário) e `espetaculo` (6 números, 156 s, pelo relógio), chamado em `cenas9.js`. `a.rx` = mortal em volta da barriga.
 - **Criaturas cercam:** em `pensa`, quem acha outra na frente dá a volta (`e.gx9`).
+- **Pescaria:** `pesca9.js` (`cenaPesca`), `pesca9`/`pescaAnda`/`guardaPesca` em `lendas.js`. O aviso de peso usa `J.pesH`; antes dividia `J.pes9` com a pesca e travava a vara.
