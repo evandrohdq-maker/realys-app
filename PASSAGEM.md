@@ -90,4 +90,4 @@ Estaturas: humano 1 · elfo 1,04 · orc 1,12 · mestiço 1,02 · sombrio 1,05 ·
 
 ### Barcos e meios de transporte no Meshy (pedido do Evandro, 19h34): 300 créditos, tirados da parte das armas (armas ficam com 1.000)
 10 peças a 30: barco viking grande · barca de rio · barco pequeno de pesca · navio voador do deserto · tapete voador · carroça de carga · carroça da equipe · carruagem nobre (itens 15, 26, 123) · trenó de lobos · carruagem sombria dos necromantes. Rodas, remos, velas e cavalos separados ou feitos no jogo, para terem movimento. Os cavalos já existem (`mod/m_cavalo.bin`).
-Ladrão: o de capuz (01a2c906-e5b3-767b-ae98-8b33ab71ffa8) virou BANDIDO/inimigo, porque parecia o assassino. Ladrão novo, malandro sem capuz: corpo 01a2c916-9e30-760c-9fc8-34c4c819dfda.
+Ladrão: o de capuz (01a2c906-e5b3-767b-ae98-8b33ab71ffa8) virou BANDIDO/inimigo, porque parecia o assassino. Ladrão novo, malandro sem capuz: PRONTO e pintado 01a2c917-dcec-76fe-9162-c36c50d8790e.
