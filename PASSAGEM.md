@@ -52,3 +52,21 @@ Saldo na hora: 6.175. **Não gastar abaixo de 1.400 com heróis, criaturas ou mo
 - **Casas: 900** = 30 peças a 30: fachadas por tipo e por povo (luxo, simples, grande, pequena, elfos na árvore, anões, bruxa, neve, barcos, pirâmide), sacada, móveis, mesas de trabalho, troféus.
   Seguir os itens 16, 123, 124, 129, 130, 134 e 136 das pendências. Casa do Meshy vem maciça: paredes, janela com vista para dentro e porta ficam feitas no jogo; do Meshy vêm os enfeites, móveis e fachadas.
 - **Pets: 500** = os 5 já desenhados no ramo lendas-teleporte-moveis-pets (item 135), cerca de 50 cada com movimentos, mais folga para outros 5.
+
+## Heróis: seguir as pinturas do Evandro (30/12, 19h06)
+Prioridade nº 1 do jogo. As pinturas originais estão em `jogos3d/arte_herois/` (as de `jogos3d/mod/arte_c_*` hoje são fotos do jogo, NÃO usar). c_ = profissão, r_ = raça homem, rf_ = raça mulher. Monge não tem pintura dele.
+Cara de herói: rosto adulto e bonito, olhar firme, queixo marcado, postura orgulhosa, ombros largos, roupa rica em detalhes dourados ou de metal. Nada de cara de criança nem de boneco.
+- Assassino: capuz preto forrado de vermelho, máscara, cachecol vermelho, couro preto em placas, lâmina vermelha brilhante.
+- Druida: coroa de galhos com chifres de cervo, barba castanha, manto verde musgo com barra dourada e pele, luvas de couro, esfera verde.
+- Arqueiro elfo: cabelo loiro liso comprido, orelhas longas, manto azul-escuro com bordado dourado, arco.
+- Guerreiro: elmo fechado de aço com crista de plumas vermelhas, armadura pesada escura com filetes dourados, pano vermelho.
+- Ladrão: capuz e máscara cinza-escuros, couro marrom em camadas, braceletes com fivelas, duas adagas curvas.
+- Mago: capuz azul com bordado dourado, barba grisalha comprida, rosto sábio e sério, cinto com medalhão, magia azul na mão.
+- Necromante: cabelo preto comprido, rosto pálido e severo, gola de pele cinza, manto preto em camadas com caveiras no peito, crânio com fogo verde.
+- Paladino: elmo dourado com crista, armadura branca e dourada, peitoral branco com cruz dourada.
+- Raças: anão ruivo de trança; elfo loiro de manto verde; humano moreno de barba curta, armadura e capa vermelha; mestiço com orelhas, cauda e olhos amarelos de gato, capa verde-azulada; orc verde atlético, tranças pretas, colar de presas; pequenino de cabelo cacheado e manto verde; sombrio de pele roxo-acinzentada, cabelo branco, olhos vermelhos, manto roxo com dourado.
+Armas ficam separadas do corpo, porque a arma na mão muda conforme o item.
+
+## Divisão nova dos créditos (vale no lugar da anterior; saldo 6.175 às 19h04)
+Heróis 1.500 · armas e armaduras 1.300 · casas 900 · pets 500 · criaturas e moradores 1.975.
+Teste em andamento na conversa do Orc/Goblin: **Necromante** a partir da pintura (30 créditos). Não repetir.
