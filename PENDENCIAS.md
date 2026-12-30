@@ -1058,3 +1058,9 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 147. Moradores novos dos povos: anões, elfos, esquimós, bárbaros dos barcos. (conversa do Orc/Goblin)
 148. Criaturas do mar: sereias, tritão, tubarões, baleias, kraken, serpente marinha, caranguejo gigante (País das Águas, alto-mar, portos).
 149. Barcos, carruagens e outros meios de transporte refeitos no Meshy (lista na PASSAGEM.md).
+150. (19h42) **Fundo do mar de verdade**: o herói NÃO fica só dentro da água; nada, sobe e desce, se movimenta no fundo. País das Águas. Tematizado e bonito: navios afundados, ossos de baleia, corais nas encostas, cardumes de peixes se movimentando, recifes, abismo. Criaturas do mar do Meshy lá dentro. Chega pelo controle da mana (nível ~400) e bocal respiratório.
+151. **Cidade Perdida** submersa, no fundo do mar.
+152. **Mapa-múndi**: página do mapa mostrando todas as terras e o mar.
+153. **Pirâmides maravilhosas**. 154. **Mosteiro dos Monges** (sem deuses nem Buda).
+155. (19h44) **Floresta dos Elfos** refeita: hoje está densa embaixo e o herói some entre as folhagens. Árvores ALTAS, chão limpo para andar e caçar, folhagem lá em cima, casas nas árvores e pontes de uma para outra.
+Ordem combinada: heróis novos no jogo; mar + Cidade Perdida + mapa-múndi; Floresta dos Elfos; pirâmides e mosteiro.
