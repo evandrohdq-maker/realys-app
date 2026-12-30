@@ -203,3 +203,8 @@
 - **Voz:** `voz_quer` = estava na conversa e não saiu por vontade própria; `voltaVoz` entra de novo. `religa` cuida de quem ficou sem som. `ruido.js` limpa o microfone (RNNoise em `mod/ruido.bin` + distância do microfone).
 - **Corpo no ar:** `corpo9.js`. Rolagem, mortais e o giro no bastão giram em volta do meio do corpo, nunca dos pés; `assenta` não deixa nada abaixo do chão. Rolando, o herói desvia da criatura, não atravessa.
 - **Monge:** `rajada` = Sequência de Chutes, `chutegiro` = Giro do Bastão, `ruyi9` = o golpe grande do nível 100. Os nomes internos ficaram iguais por causa dos heróis salvos.
+- **Jeito de lutar das criaturas (29/12/2026):** `src/criaturas9.js`. Papel de cada uma em `DE`; ritmo, dano, defesa contra arma e contra magia e habilidades em `P`. `golpe9` faz os golpes (combo, bote, pancada, giro, peste, tiro triplo, leque, chuva...).
+- **Equilíbrio das profissões:** `EQ9` no fim de `criaturas9.js` = [golpe comum, magias]. Ritmo das habilidades: `alvoHab` em `treino.js` (90 no nível 100, 200 no 1000).
+- **Magia de perto só com criatura ao alcance:** `PERTO9` em `lendas.js`, vale também no AUTO.
+- **Efeitos do Monge e do Ladrão:** `src/estilo9.js`, por cima do golpe de cada magia.
+- **Íris:** camponesa que anda perdida (`anda9` em `socorro.js`, sem usar `mas.rumo`, que é das criaturas). A estante abre uma janela com o pergaminho e a comida (`S.ceia9`, uma vez por andar).

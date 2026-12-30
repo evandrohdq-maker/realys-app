@@ -14,12 +14,14 @@ export const habNv = (S, k) => (S.sk && S.sk[k] ? S.sk[k][0] : minHab(k)), pedeH
 // Nível mágico (Mago, Necromante e Druida): caçando no nível dele, a pessoa chega perto de nível mágico 90 no nível 100.
 // Quem ficou para trás do ritmo sobe mais fácil, quem passou à frente sobe mais difícil, e depois do 100 a dificuldade cresce bastante.
 const PURO = /^(mago|necro|druida)$/, ritmoM = (L) => L < 100 ? 1600 * (1 - Math.exp(-L / 16)) : 2300 + (L - 100) * 70;
-export const pedeMagia = (nivel, ml) => { const x = ml - nivel * .9; return Math.max(60, ritmoM(ml / .9) / .9) * (x < 0 ? Math.max(.35, 1 + x * .04) : 1.07 ** x) * (ml > 100 ? 1.09 ** (ml - 100) : 1); };
+export const pedeMagia = (nivel, ml) => { const x = ml - alvoHab(nivel, true); return Math.max(60, ritmoM(Math.min(ml, 140) / .9) / .9) * (x < 0 ? Math.max(.35, 1 + x * .04) : 1.07 ** x); };
+// onde a habilidade principal deve estar em cada nível (Evandro, 29/12/2026): perto de 90 no nível 100 e de 200 no nível 1000. Atrás disso sobe até 3 vezes mais rápido; na frente, cada vez mais devagar.
+export const alvoHab = (nv, magia) => { const b = magia ? nv * .9 : 10 + nv * .8; return nv <= 100 ? b : 90 + 110 * Math.min(1.2, (nv - 100) / 900) ** .75; };
 export const cacas = (n) => n < 100 ? 3 + n * .7 : 73 + (n - 100) * .165;
 // Armas, escudo e distância no mesmo ritmo: a habilidade principal da profissão chega perto de 90 no nível 100, caçando.
 // Treinar leva mais longe; depois do 100 fica bem mais difícil. Golpes por criatura: quantos acertos a profissão costuma dar em cada uma.
 const GOLPES = { guerreiro: 4, paladino: 4, ladrao: 5, assassino: 5, elfo: 6, monge: 6 }, principal = (S, k) => k !== 'magia' && ((JEITO[S.classe] || {})[k] || 9) <= 1.14;
-export const pedeArma = (S, k, sk) => { const nv = S.nivel || 0, x = sk - 10 - nv * .8, L = Math.max(0, (sk - 10) / .8); return Math.max(8, cacas(L) * (k === 'escudo' ? 2.5 : GOLPES[S.classe] || 4) / .8) * (x < 0 ? Math.max(.35, 1 + x * .04) : 1.07 ** x) * (sk > 100 ? 1.09 ** (sk - 100) : 1); };
+export const pedeArma = (S, k, sk) => { const nv = S.nivel || 0, x = sk - alvoHab(nv), L = Math.min(100, Math.max(0, (sk - 10) / .8)); return Math.max(8, cacas(L) * (k === 'escudo' ? 2.5 : GOLPES[S.classe] || 4) / .8) * (x < 0 ? Math.max(.35, 1 + x * .04) : 1.07 ** x); };
 // Free e Premium: quem diz é o servidor (lendasPremium.js). Sem resposta dele, vale o Free de recuperação e o jogo segue igual.
 export const plano = { premium: true, teste: true }, VEL_PREM = 10, XP_PREM = 1.1, REC_FREE = .7;
 export const parteHab = (S, k) => S.sk && S.sk[k] ? Math.min(1, S.sk[k][1] / pedeHab(S, k)) : 0;
