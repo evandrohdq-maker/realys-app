@@ -887,3 +887,7 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 13. **Terra dos Entes**: árvores gigantes; à noite, entrando no meio delas, os entes cantam (música criada do zero, cresce de perto). Faz divisa com a Floresta Sombria: de um lado viva, do outro morta, com faixa de transição.
 14. **Música no jogo**: botão pequeno no menu ao lado do AUTO, com as playlists do Realyz da pessoa e as rádios, volume separado. Ouvir sozinho ou com a equipe (mesma música junto, cada um pode sair).
 15. **Barco**: barco bem melhor (viking caprichado), cena do herói subindo nele, e a tela de viagem/carregando refeita com imagens do próprio jogo e animação melhor.
+    Navio voador do deserto, trenó e barca já existem: refazer com o mesmo capricho e NPCs a bordo (capitão, remadores, músico, viajantes).
+16. **Magias de nível 300**: uma suprema por profissão, com cena própria; mostrar a lista antes de fazer.
+17. **Projéteis de verdade**: fogo dos chefes = labareda com cauda, fumaça, fagulhas e queimado no chão (nada redondo); Ladrão e Assassino = adagas e shurikens enormes girando, com rastro, cravam no alvo.
+18. **Servidor do jogo em São Paulo** (ping hoje ~280 ms): pesquisar opções e preço quando o Evandro disser sim.
