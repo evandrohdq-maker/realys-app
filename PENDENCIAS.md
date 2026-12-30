@@ -43,6 +43,8 @@ Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro 
 - [ ] Conferir com o Evandro: distância até as masmorras, quantidade de criaturas no caminho e se os campos de caça abertos também devem ter masmorras.
 - [x] Caçar em equipe no mapa aberto (campos e ilhas) vendo as MESMAS criaturas.
 - [ ] Ilhas do 500 ao 1000 com versões maiores das criaturas.
+- [x] XP das masmorras refeita (29/12/2026): 0 ao 100 na primeira ilha, 100 ao 1000 no mar, 4 vitórias por masmorra e 12 horas fechada; equipe de 5; magias em área miram o grupo maior.
+- [ ] Terra dos Pequeninos, Terra dos Mestiços e Montanhas dos Monges nos mapas (também na primeira ilha), com ponto seguro, mercador de potes e milharal.
 - [x] Azrakar, o Senhor do Abismo (arte do Evandro, 28/12/2026): corpo 3D novo e quatro poderes (explosão de lava, invocação, fogo infernal e corrupção) no Trono do Senhor Demônio.
 - [ ] Azrakar como Chefe Mundial: aparece em horário marcado no mapa aberto, vida única guardada no servidor, todos os jogadores batem no mesmo e o prêmio vai para quem participou.
 - [x] Prêmio do Azrakar: uma peça Épica ou Lendária "do Abismo" por vitória.

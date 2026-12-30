@@ -186,9 +186,7 @@
 - **Movimento:** `src/movimento9.js`. `vidaHeroi` e `vidaChefe` somam por cima da animação; `GESTO` são os gestos de cada raça na criação.
 - **Antes de publicar:** fotografar dentro do jogo e mostrar ao Evandro.
 - **Socorro dos novatos (29/12/2026):** `src/socorro.js`, só na primeira ilha (`!S.saiu`). A Íris fica escondida num lugar só da masmorra (`esconde`), não muda de andar e não aparece no mapa; quem acha tem as estantes marcadas. Em cada andar há uma estante com o pergaminho de saída (15 de ouro, ou o que a pessoa tiver). Ele fica em `S.sc9` = {f, s}, só vale naquela masmorra e some ao sair de qualquer jeito. A ferramenta 3 em 1 vem com todo herói (`novo` e `migra` em `classes.js`) e saiu da loja.
-- **Experiência das masmorras (29/12/2026):** `limiteXp(n)` = nível que cada uma ensina (10 na primeira, 68 na vigésima, 1000 na mais forte); `chegaXp`/`verbaXp` = nível de chegada e XP da masmorra inteira. `reparteXp` divide 75% entre as criaturas e 25% no chefe; na primeira vitória, `abreArca` completa o que faltou. Vale só dentro da masmorra; o campo continua como era.
 
-- **Limite de nível por masmorra (29/12/2026):** `limiteXp(n)` em `classes.js` (criaturas + 25% + 10, e sempre o bastante para a próxima). Passou, só itens e ouro. Vale só dentro da masmorra (`ganhaXp`). Teste: o maior limite das anteriores tem de alcançar o `lvMin` da seguinte.
 
 ## Lendas: cidades, catedral e ruas (29/12/2026)
 - Lugares na cidade são ditos pela bússola: `pol(graus, metros)` em `mundo3.js` (0 = norte, 90 = leste). Nada pode ficar em cima das ruas que saem do poço até os portões.
@@ -211,3 +209,10 @@
 - **Cobras:** `cobra9.js` (serpente, esgoto, víbora do deserto e basilisco), tudo em código. O corpo é refeito a cada quadro ao longo de uma curva. `bancada9.js` monta uma página só para fotografar criatura (npx esbuild e `foto([...])`).
 - **Mortos do Necromante:** `morto9.js` por cima de qualquer criatura (`sombra: 'morto'`). +25% de ataque, 15% de crítico em dobro, 60 a 90 segundos.
 - **F5:** dentro do jogo recarrega só o jogo. Se a página inteira recarregar, `JogoDestaque` (src/components/Jogos.js) reabre o jogo que estava aberto.
+
+## Lendas: experiência, segunda versão (29/12/2026, noite)
+- `limiteXp(n)`: primeira ilha do 0 ao 100 (20 masmorras); ilhas do mar do 100 ao 1000, a mesma quantia em cada uma (96 masmorras). Cada masmorra pode ser vencida `VEZES9` (4) vezes e depois fecha por 12 horas (`S.pas9`, `S.esp9`, `contaVez9`). São 464 vitórias do 0 ao 1000, uns 2 níveis e meio por vitória no mar.
+- `verbaXp(n, nv)` = XP de uma vitória; `PARTE9`: 40% nas criaturas (`e.fx`, some quando a verba acaba: `J.xpG`), 10% no chefe, 50% ao abrir o baú do chefe (inteiro para cada um da equipe).
+- Campo e grutas: `criaturasNv(nv)` = quantas criaturas, no mínimo, para um nível (240 do nível 250 em diante, uns 15 minutos).
+- Masmorra é para equipe de 4 ou 5 (`EQUIPE_MAX` = 5): criaturas e chefes mais fortes em `poeIni`; na primeira ilha as criaturas acompanham o herói até `nvAte`.
+- Mira automática das magias em área: `grupo9` em `mira.js` (toque rápido = onde há mais criaturas juntas; segurar ou arrastar = o jogador mira). No AUTO, magia em área não sai numa criatura só quando a regra pede mais.

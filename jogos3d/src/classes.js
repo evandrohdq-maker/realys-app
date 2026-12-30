@@ -123,7 +123,7 @@ const PESOS = { arma: [8, 1.75], arm: [30, 5], calca: [28, 4], elmo: [10, 2], es
 export const PESO_POC = .2, CAPAC = { guerreiro: [250, 30], paladino: [230, 26], ladrao: [200, 20], assassino: [190, 18], elfo: [200, 20], druida: [180, 16], mago: [160, 13], necro: [160, 13], monge: [215, 23] }, peso = (i) => { const p = PESOS[i.s] || [5, 0]; return u1((p[0] + p[1] * i.r) * (i.s === 'arma' ? LEVES[i.c] || 1 : 1)); };
 export const DEPO_MAX = 100, MOCHILA_MAX = 120, carga = (S) => u1([...S.itens, S.arm9, ...Object.values(S.eq)].reduce((a, i) => a + (i ? peso(i) : 0), 0) + pesoPotes(S) + pesoComida(S) + pesoRunas(S) + pesoM(S)), cargaMax = (S) => { const [a, b] = CAPAC[S.classe]; return a + S.nivel * b + S.atr.forca * 2; }, cabe = (S, i) => S.itens.length < MOCHILA_MAX && carga(S) + peso(i) <= cargaMax(S), cabemPoc = (S, p = PESO_POC) => Math.max(0, Math.floor((cargaMax(S) - carga(S)) / p + .001));
 // XP em equipe: 4 profissões diferentes ganham como se estivessem sozinhas; com menos variedade, menos XP.
-export const partilha = (classes) => classes.length < 2 ? 1 : [0, .5, .7, .85, 1][new Set(classes).size];
+export const partilha = (classes) => classes.length < 2 ? 1 : [0, .5, .7, .85, 1][Math.min(4, new Set(classes).size)];
 // Monstros: vida e ataque no nível 0
 export const MONSTROS = {
   osso: { nome: 'Ossudo', mod: 'esqueleto', vida: 34, atq: 8, vel: 2.7, alc: 1.7, xp: 9, esc: .92 },
@@ -333,14 +333,23 @@ export const faseDe = (n) => { if (n >= 900) return EXTRAS[n - 900] || EXTRAS[0]
 // chefes: a força sobe em cada masmorra, desde a primeira, e acompanha o nível dela. Devolve [vida, ataque]
 export const forcaChefe = (n) => { const f = n >= 900 ? 0 : n > TOTAL ? n - TOTAL + INICIO : ordem(n); return f < 1 ? [1, 1] : f < 10 ? [1.3 + f * .16, 1.1 + f * .065] : [2.9 + (Math.min(f, 45) - 10) * .3, 1.75 + Math.min(40, f - 10) * .045]; };
 export const nivelFase = (n) => n >= 900 ? (EXTRAS[n - 900] || EXTRAS[0]).lv : nvCovil(n) ? Math.round(nvCovil(n)[0] + nvCovil(n)[1] * 8) : n > INICIO && n <= TOTAL ? Math.round(NV_MAR + (ordem(n) - INICIO - 1) * 2.4) : Math.round(((n > TOTAL ? n - TOTAL + INICIO : n) - 1) * 2.4);
-// até que nível cada masmorra ensina (Evandro, 29/12/2026). Primeira ilha: 25% acima das criaturas dela e mais 10 (10 na primeira, 68 na vigésima).
-// Nas ilhas do mar, da mais fraca à mais forte, cada uma ensina um pouco mais que a anterior, e a última chega ao nível 1000. Passou disso, só itens e ouro.
+// até que nível cada masmorra ensina (Evandro, 29/12/2026, segunda versão). Primeira ilha: do 0 ao 100 nas 20 masmorras, subindo mais depressa no começo.
+// Nas ilhas do mar, da mais fraca à mais forte, a mesma quantia de níveis em cada uma, do 100 ao 1000. Cada masmorra pode ser vencida VEZES9 vezes; depois fecha por 12 horas.
 export const NV_FINAL = 1000; let fila9 = null; const filaMar = () => fila9 || (fila9 = Array.from({ length: TOTAL - INICIO }, (_, i) => INICIO + 1 + i).sort((a, b) => nivelFase(a) - nivelFase(b) || lvMin(a) - lvMin(b) || a - b));
-export const limiteXp = (n) => { const b = (k) => Math.round(nivelFase(k) * 1.25 + 10); if (n <= INICIO || n > TOTAL) return b(n); const f = filaMar(), i = f.indexOf(n) + 1; return Math.round(b(INICIO) * (NV_FINAL / b(INICIO)) ** (i / f.length)); };
+export const NV_ILHA1 = 100, VEZES9 = 4;
+export const limiteXp = (n) => { if (n <= INICIO) return Math.round(NV_ILHA1 * (Math.max(1, n) / INICIO) ** .8); if (n > TOTAL) return Math.round(nivelFase(n) * 1.25 + 10); const f = filaMar(); return Math.round(NV_ILHA1 + (NV_FINAL - NV_ILHA1) * (f.indexOf(n) + 1) / f.length); };
 // quanto de XP uma masmorra inteira dá (Evandro, 29/12/2026): quem faz na ordem, uma vez cada, chega nela no nível que a anterior ensina (chegaXp) e sai no nível que ela ensina (limiteXp).
 export const somaXp = (de, ate) => { let t = 0; for (let k = Math.max(0, de); k < ate; k++) t += precisa(k); return t; };
+/** quantas criaturas comuns, no mínimo, para subir um nível: do 250 em diante, uns 15 minutos de caça em ritmo forte */
+export const criaturasNv = (nv) => Math.round(40 + 200 * Math.min(1, nv / 250) ** 1.6);
 export const chegaXp = (n) => { const l = limiteXp(n); if (n > TOTAL) return l - 3; let m = n > INICIO ? Math.min(limiteXp(INICIO), l - 3) : 0; for (let k = n > INICIO ? INICIO + 1 : 1; k <= (n > INICIO ? TOTAL : INICIO); k++) { const v = limiteXp(k); if (v < l && v > m) m = v; } return m; };
-export const verbaXp = (n) => n >= 900 ? 0 : somaXp(chegaXp(n), limiteXp(n));
+/** quantos níveis cada vitória dá: a distância entre a masmorra anterior e esta, dividida pelas quatro vezes */
+export const niveisVez = (n) => n >= 900 ? 0 : (limiteXp(n) - chegaXp(n)) / (n > TOTAL ? 1 : VEZES9) * 1.04;
+/** XP de uma vitória inteira para um herói do nível nv: PARTE9 vem das criaturas, do chefe e do fim da masmorra */
+export const verbaXp = (n, nv) => n >= 900 ? 0 : niveisVez(n) * precisa(Math.max(0, Math.min(nv, limiteXp(n) - 1)));
+export const PARTE9 = { cria: .4, chefe: .1, fim: .5 };
+/** até onde as criaturas da primeira ilha acompanham um herói mais forte que elas */
+export const nvAte = (n) => n <= INICIO ? Math.round(chegaXp(n) * .9) : 0;
 export const MISSOES = [['mortos', 15, 'Vença 15 inimigos', 60], ['chefes', 1, 'Vença um chefe', 80], ['nivel', 3, 'Chegue ao nível 3', 100], ['mortos', 60, 'Vença 60 inimigos', 150], ['chefes', 3, 'Vença 3 chefes', 220], ['bau', 5, 'Abra 5 baús', 240], ['nivel', 10, 'Chegue ao nível 10', 350], ['mortos', 200, 'Vença 200 inimigos', 420], ['chefes', 8, 'Vença 8 chefes', 600], ['nivel', 20, 'Chegue ao nível 20', 900], ['chefes', 10, 'Vença 10 chefes', 1200], ['mortos', 800, 'Vença 800 inimigos', 1500], ['chefes', 20, 'Vença 20 chefes', 2200], ['nivel', 35, 'Chegue ao nível 35', 2500], ['mortos', 2500, 'Vença 2.500 inimigos', 4000], ['nivel', 50, 'Chegue ao nível 50', 6000], ['chefes', 40, 'Vença 40 chefes', 8000], ['nivel', 75, 'Chegue ao nível 75', 15000]];
 
 // fechaduras: a habilidade do Ladrão sobe a cada uma que ele abre; acima da dificuldade, abre sozinha
