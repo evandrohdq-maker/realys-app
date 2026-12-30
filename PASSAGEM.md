@@ -46,3 +46,9 @@ Todos em pose aberta, prontos para ganhar esqueleto. Pintados:
 - Bárbaro dos barcos 01a2c8f9-fd01-779b-8fc0-4f3ae371c77a
 Só corpo, sem pintura: elfo 01a2c8f7-d68a-72ff-bd4f-8a712379f311, esquimó 01a2c8f7-e0d9-73f7-aa90-d3fbb145bd51.
 Regra do Evandro: 30 créditos por personagem, descrever bem antes, não jogar corpo fora.
+
+## Créditos do Meshy: reserva pedida pelo Evandro (30/12, 19h04) — vale para as duas conversas
+Saldo na hora: 6.175. **Não gastar abaixo de 1.400 com heróis, criaturas ou moradores**: essa parte é das casas e dos pets.
+- **Casas: 900** = 30 peças a 30: fachadas por tipo e por povo (luxo, simples, grande, pequena, elfos na árvore, anões, bruxa, neve, barcos, pirâmide), sacada, móveis, mesas de trabalho, troféus.
+  Seguir os itens 16, 123, 124, 129, 130, 134 e 136 das pendências. Casa do Meshy vem maciça: paredes, janela com vista para dentro e porta ficam feitas no jogo; do Meshy vêm os enfeites, móveis e fachadas.
+- **Pets: 500** = os 5 já desenhados no ramo lendas-teleporte-moveis-pets (item 135), cerca de 50 cada com movimentos, mais folga para outros 5.
