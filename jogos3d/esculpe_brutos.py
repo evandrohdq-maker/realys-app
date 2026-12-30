@@ -43,10 +43,10 @@ def bruto(nome,k):
         z=p[...,2]-Z(p[...,1]);r=np.stack([p[...,0],p[...,1],z],-1);a=np.stack([q[...,0],q[...,1],z],-1);w=W
         d=eli(r,(0,.97,0),(.2*w,.14,.15));d=su(d,cap(r,(0,1.0,0),(0,1.3,-.01),.165*w+.03*Bl,.18*w),.06);d=su(d,eli(r,(0,1.36,-.02),(.285*w,.24,.2)),.07);d=su(d,eli(r,(0,1.52,-.07),(.27*w,.15,.16)),.07)
         if Bl: d=su(d,eli(r,(0,1.12,.08),(.21*w,.17,.15*Bl+.06)),.07)
-        d=su(d,eli(a,(.125*w,1.44,.13),(.125*w,.095,.075)),.022);d=su(d,eli(a,(.215*w,1.34,-.06),(.075*w,.17,.11)),.045);d=su(d,cap(a,(.05,1.66,-.06),(ox-.02,oy+.07,-.03),.08,.075),.05)
+        d=su(d,eli(a,(.125*w,1.44,.13),(.125*w,.095,.075)),.022);d=su(d,eli(a,(.215*w,1.34,-.06),(.075*w,.17,.11)),.045);d=su(d,cap(a,(.05,1.66,-.06),(ox-.02,oy+.07,-.03),.08,.075),.05);d=su(d,eli(r,(0,1.58,-.1),(.17*w,.15,.13)),.06) # fecha as costas, embaixo da nuca
         for i in range(4): d=su(d,eli(a,(.05*w,1.07+i*.075,.155+.012*i+(.05*Bl)),(.044*w,.034,.028)),.012)
         for i in range(3): d=su(d,eli(a,(.17*w,1.17+i*.07,.09),(.03,.022,.075)),.014) # serrátil e costela
-        d=su(d,eli(a,(.12*w,.93,-.09),(.11*w,.12,.09)),.03);d=ss(d,cap(r,(0,1.55,.21),(0,1.05,.175+.05*Bl),.011,.008),.018);d=ss(d,cap(r,(0,1.62,-.22),(0,1.0,-.16),.014,.012),.03)
+        d=su(d,eli(a,(.12*w,.93,-.09),(.11*w,.12,.09)),.03);d=ss(d,cap(r,(0,1.55,.21),(0,1.05,.175+.05*Bl),.011,.008),.018);pass
         d=su(d,cap(p,(0,1.56,float(Z(1.56))-.02),tuple(cb+A([0,-.05*hs,-.03])),.115*k.get('pesc',1.),.085*k.get('pesc',1.)),.05);return d
     rel=k.get('relevo',0)
     def pele(p):
@@ -119,7 +119,7 @@ def bruto(nome,k):
     if 'extra' in k: k['extra'](P,O,M,S,dict(pele=pele,ox=ox,oy=oy,zo=zo,px=px,py=py,Mo=Mo,cb=cb,hs=hs,Z=Z,tinta=tinta,W=W))
     pais={'peito':'quadril','cabeca':'peito',**{a+l:b+(l if b not in('peito','quadril') else '') for l in 'ED' for a,b in (('bc','peito'),('ba','bc'),('ma','ba'),('cx','quadril'),('ca','cx'),('pe','ca'))}};grava0(nome,[P,O,M]+([PL] if k.get('pelo') else []),S,pais)
 def grava0(nome,ps,S,pais):
-    o=b''.join(p.sai() for p in ps);open(f'mod/g_{nome}.bin','wb').write(o);nm=[s[0] for s in S];JS[nome]=[[s[0],[round(float(q),3) for q in s[1]],nm.index(pais[s[0]]) if s[0] in pais else -1] for s in S];print(nome,len(o)//1024,'KB',[p.k for p in ps])
+    o=b''.join(p.sai() for p in ps);open(f"mod/g_{'orcb' if nome=='orc' else nome}.bin",'wb').write(o);nm=[s[0] for s in S];JS[nome]=[[s[0],[round(float(q),3) for q in s[1]],nm.index(pais[s[0]]) if s[0] in pais else -1] for s in S];print(nome,len(o)//1024,'KB',[p.k for p in ps])
 def rosto(P,O,M,S,u,hs,tinta,h,olhos,cores=None,m=.0122,lim=(.34,.26,.3)):
     f=lambda p:(lambda w:h(np.stack([np.abs(w[...,0]),w[...,1],w[...,2]],-1),w)*hs)((p-u)/hs)
     v,n,t,ao=malha(f,tuple(u-A(lim)*hs),tuple(u+A(lim)*hs),m*hs**.6);w=(v-u)/hs;c=tinta(v,n,ao)

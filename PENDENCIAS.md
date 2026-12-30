@@ -1031,3 +1031,9 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 131. Líderes e fadas também no padrão novo (arte -> corpo -> pintura). Mensagem das fadas veio cortada ("Fadas a gente precisa...").
 132. Fadinhas: casinha nas árvores, voam pelas flores deixando rastro de purpurina colorida e voltam para casa.
 **Licença dos corpos novos (30/12, 16h40):** corpos do Orc e do Goblin saíram do Hunyuan3D (Tencent): resultado não pode ser usado/mostrado na UE, Reino Unido e Coreia do Sul. NÃO publicar nem subir no GitHub até o Evandro escolher: (1) alugar placa de vídeo e refazer com TRELLIS.2 (MIT) ou (2) usar o da Tencent com bloqueio de países. Arquivos em /home/claude/guardado.
+
+## Pedidos de 30/12 às 17h50
+133. **PRIORIDADE: teleporte**: área própria na cidade; nunca chegar em cima de outra pessoa (o próximo chega ao lado); o herói tem que ENTRAR no portal (o corpo some ao passar), hoje parece que só atravessa.
+134. Móveis das casas com utensílios de enfeite, à venda nas lojinhas; gavetas e armários que guardam itens e armaduras. Junto com 124 e 129.
+135. Pets: nível mínimo 500; vivem em lugares especiais só deles, não são caçados (o jogador convence o pet a ser aliado); poder especial e bênção na caçada, sozinho ou em equipe de caça, nunca entre jogadores; muito caro. Cada casa com lugar para o pet descansar.
+136. Casas estão baratas demais: subir os preços.

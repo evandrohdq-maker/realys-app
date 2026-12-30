@@ -1,16 +1,39 @@
-// Criaturas copiadas da arte (copia_arte.py): o desenho é a pele do corpo. mod/a_<nome>.bin = corpo com ossos; .webp = frente e costas
-import * as T from 'three'; import ARTE from '../mod/arte.json'; import B_orc from '../mod/a_orc.bin'; import P_orc from '../mod/a_orc.webp'; import M_orc from '../mod/a_orc_m.webp'; export { ARTE };
-const BIN = { orc: [B_orc, P_orc, M_orc] }, G = {}, X = {};
-function geo(n) { if (G[n]) return G[n]; const u8 = BIN[n][0].slice(), d = new DataView(u8.buffer), nv = d.getUint32(0, true), nt = d.getUint32(4, true); let o = 8; const p = new Int16Array(u8.buffer, o, nv * 3), P = new Float32Array(nv * 3); for (let i = 0; i < nv * 3; i++) P[i] = p[i] / 12000; o += nv * 6; const u = new Uint16Array(u8.buffer, o, nv * 2); o += nv * 4; const ld = new Uint8Array(u8.buffer, o, nv * 4); o += nv * 4; const co = new Uint8Array(u8.buffer, o, nv * 4); o += nv * 4; const ix = new Uint16Array(u8.buffer, o, nt); o += nt * 2; const N = new Int8Array(u8.buffer, o, nv * 3); o += nv * 3; const si = new Uint8Array(u8.buffer, o, nv * 4); o += nv * 4; const sw = new Uint8Array(u8.buffer, o, nv * 4); const g = new T.BufferGeometry; g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', new T.BufferAttribute(u, 2, true)); g.setAttribute('lado', new T.BufferAttribute(ld, 4, true)); g.setAttribute('cor9', new T.BufferAttribute(co, 4, true)); g.setAttribute('normal', new T.BufferAttribute(N, 3, true)); g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4, true)); g.setIndex(new T.BufferAttribute(ix, 1)); return G[n] = g; }
-function pele(n) { if (X[n]) return X[n]; const t = new T.Texture; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const im = new Image; im.onload = () => { t.image = im; t.needsUpdate = true; URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(new Blob([BIN[n][1]], { type: 'image/webp' })); return X[n] = t; }
-const Y = {}; function mater(n) { if (Y[n]) return Y[n]; const t = new T.DataArrayTexture(new Uint8Array(256 * 256 * 4 * 5).fill(90), 256, 256, 5); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; const im = new Image; im.onload = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 1280; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); t.image.data.set(x.getImageData(0, 0, 256, 1280).data); t.needsUpdate = true; URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(new Blob([BIN[n][2]], { type: 'image/webp' })); return Y[n] = t; }
-/** Frente: o próprio desenho. Lados e costas: a cor do corpo inteiro com o grão dos materiais tirados do desenho */
-export function corpoArte(n, dor, cor) { const m = new T.MeshStandardMaterial({ map: pele(n), roughness: .74, metalness: 0, envMapIntensity: .9 }), tm = { value: mater(n) }; if (cor) m.color.set(cor); m.onBeforeCompile = (s) => { s.uniforms.dor9 = dor; s.uniforms.tm9 = tm; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 lado, cor9; varying vec4 vM, vC; varying vec3 vP, vN9;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = lado; vC = cor9; vP = position; vN9 = normal;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform float dor9; uniform mediump sampler2DArray tm9; varying vec4 vM, vC; varying vec3 vP, vN9; float al9 = .5, sd9 = 0.; float h9(vec3 p) { p = fract(p * vec3(.1031, .1130, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
-float n9(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h9(i), h9(i + vec3(1,0,0)), f.x), mix(h9(i + vec3(0,1,0)), h9(i + vec3(1,1,0)), f.x), f.y), mix(mix(h9(i + vec3(0,0,1)), h9(i + vec3(1,0,1)), f.x), mix(h9(i + vec3(0,1,1)), h9(i + vec3(1,1,1)), f.x), f.y), f.z); }
-vec3 tri9(float k, vec3 p, vec3 w) { return texture(tm9, vec3(p.zy, k)).rgb * w.x + texture(tm9, vec3(p.xz, k)).rgb * w.y + texture(tm9, vec3(p.xy, k)).rgb * w.z; }`).replace('#include <map_fragment>', `vec4 desenho = texture2D(map, vMapUv); { vec3 an = abs(normalize(vN9)); float gr = n9(vP * 30.) * .6 + n9(vP * 70.) * .4; sd9 = 1. - smoothstep(.3, .62, vC.a + (gr - .5) * .25);
- if (sd9 > .002) { vec3 w = pow(an, vec3(4.)); w /= w.x + w.y + w.z; vec3 p = vP / .5; float q[5]; q[0] = vM.x; q[1] = vM.y; q[2] = vM.z; q[3] = vM.w; q[4] = max(0., 1. - vM.x - vM.y - vM.z - vM.w); vec3 c = vec3(0.); float s9 = 0., mai = 0., seg = 0.; for (int i = 0; i < 5; i++) { float k = q[i]; if (k > mai) { seg = mai; mai = k; } else seg = max(seg, k); if (k > .04) { float z = pow(k, 5.); c += tri9(float(i), p, w) * z; s9 += z; } } c /= max(s9, 1e-5);
- vec3 b = pow(vC.rgb, vec3(2.2)); float lc = dot(c, vec3(.3, .59, .11)), lb = dot(b, vec3(.3, .59, .11)); al9 = sqrt(lc); vec3 mat = c * clamp((lb + .012) / (lc + .012), .25, 3.), gra = b * clamp(.35 + lc / .11, .5, 2.1); c = mix(gra, mat, .45); c *= .72 + n9(vP * vec3(9., 7., 9.)) * .56; desenho.rgb = mix(desenho.rgb, c, sd9); } } diffuseColor *= desenho;
-diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.14, 1.2, 1.12), vec3(1., .3, .25), dor9 * .4);`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{ float f9 = al9 * sd9; vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1); vec3 g = sign(dt) * (dFdx(f9) * r1 + dFdy(f9) * r2) * .02; normal = normalize(abs(dt) * normal - g); }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .16;'); }; m.customProgramCacheKey = () => 'arte9c'; const s = new T.SkinnedMesh(geo(n), m); s.frustumCulled = false; s.castShadow = true; return s; }
+// Pinturas dos heróis (feitas para o Realyz), recortadas para os cartões de raça e profissão.
+import r_anao from '../mod/arte_r_anao.webp';
+import r_orc from '../mod/arte_r_orc.webp';
+import r_humano from '../mod/arte_r_humano.webp';
+import r_elfo from '../mod/arte_r_elfo.webp';
+import r_pequenino from '../mod/arte_r_pequenino.webp';
+import c_mago from '../mod/arte_c_mago.webp';
+import c_necro from '../mod/arte_c_necro.webp';
+import c_druida from '../mod/arte_c_druida.webp';
+import c_ladrao from '../mod/arte_c_ladrao.webp';
+import c_assassino from '../mod/arte_c_assassino.webp';
+import c_monge from '../mod/arte_c_monge.webp';
+import c_guerreiro from '../mod/arte_c_guerreiro.webp';
+import c_paladino from '../mod/arte_c_paladino.webp';
+import par_r_anao from '../mod/par_r_anao.webp';
+import par_r_orc from '../mod/par_r_orc.webp';
+import par_r_humano from '../mod/par_r_humano.webp';
+import par_r_elfo from '../mod/par_r_elfo.webp';
+import par_r_pequenino from '../mod/par_r_pequenino.webp';
+import par_c_mago from '../mod/par_c_mago.webp';
+import par_c_necro from '../mod/par_c_necro.webp';
+import par_c_druida from '../mod/par_c_druida.webp';
+import par_c_ladrao from '../mod/par_c_ladrao.webp';
+import par_c_guerreiro from '../mod/par_c_guerreiro.webp';
+import par_c_paladino from '../mod/par_c_paladino.webp';
+import r_sombrio from '../mod/arte_r_sombrio.webp';
+import c_elfo from '../mod/arte_c_elfo.webp';
+import rf_anao from '../mod/arte_rf_anao.webp';
+import rf_orc from '../mod/arte_rf_orc.webp';
+import rf_humano from '../mod/arte_rf_humano.webp';
+import rf_elfo from '../mod/arte_rf_elfo.webp';
+import rf_pequenino from '../mod/arte_rf_pequenino.webp';
+import rf_sombrio from '../mod/arte_rf_sombrio.webp';
+import r_mestico from '../mod/arte_r_mestico.webp';
+import rf_mestico from '../mod/arte_rf_mestico.webp';
+const B = { r_mestico, rf_mestico, r_sombrio, c_elfo, rf_anao, rf_orc, rf_humano, rf_elfo, rf_pequenino, rf_sombrio, r_anao, r_orc, r_humano, r_elfo, r_pequenino, c_mago, c_necro, c_druida, c_ladrao, c_assassino, c_monge, c_guerreiro, c_paladino, par_r_anao, par_r_orc, par_r_humano, par_r_elfo, par_r_pequenino, par_c_mago, par_c_necro, par_c_druida, par_c_ladrao, par_c_guerreiro, par_c_paladino }, U = {};
+export const arte = (k) => B[k] && (U[k] || (U[k] = URL.createObjectURL(new Blob([B[k]], { type: 'image/webp' }))));
+export const cartao = (k, nome, ic) => { const u = arte(k); return `<i class="art"${u ? ` style="background-image:url(${u})"` : ''}>${u ? '' : ic || nome[0]}</i><b>${nome}</b>`; };
+export const par = (k) => { const u = arte('par_' + k); return u ? `<img class="par" src="${u}" alt="">` : ''; };
