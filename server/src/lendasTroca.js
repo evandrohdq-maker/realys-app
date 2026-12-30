@@ -4,7 +4,7 @@
 // recebe confirma cada entrega pelo número ("peguei"). Caiu a conexão no meio: o jogo pergunta como ficou ("como").
 import { randomBytes } from 'node:crypto';
 
-const COMIDAS = new Set(['maca', 'cogu', 'pao', 'queijo', 'peixe', 'carne']);
+const COMIDAS = new Set(['maca', 'cogu', 'pao', 'queijo', 'peixe', 'carne', 'ave', 'coelho', 'cervo', 'javali']);
 const RUNAS = new Set(['fogo', 'gelo', 'energia', 'terra', 'selva', 'morte', 'sagrado', 'muro', 'desint', 'bfogo', 'bveneno', 'benergia']);
 // materiais das masmorras e o que os ofícios fabricam (jogos3d/src/oficios.js)
 export const OFICIO = new Set(['ferro', 'mola', 'erva', 'cristal', 'cogm', 'frasco', 'luz', 'seda', 'sombra', 'pena', 'couro', 'almav', 'gazua', 'mini', 'mana9', 'vida9', 'bencao', 'tempera', 'leveza', 'esquiva', 'sumico', 'almas', 'seiva', 'fonte']);
