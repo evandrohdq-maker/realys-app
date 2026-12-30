@@ -34,3 +34,15 @@ Lista completa, com número: `PENDENCIAS.md` (itens 99 a 145). Responder em port
 - Método que ele aprovou (em `jogos3d/ferramentas_criaturas/`): achar o ângulo da arte sobre o corpo (`camera.py`), colar a arte na frente, espelhar o rosto, pintar o resto por material e igualar o tom na emenda (`final.py`, `mats.py`); ossos e arquivo leve (`corpo_novo.py` e `artecorpo-novo.js.txt`, formato novo). Serve em cima do corpo do Meshy.
 - O jogo está com 35 MB: tirar corpos antigos que ficarem sem uso.
 - Sempre `git fetch` antes de publicar; dizer "cervo"; nunca publicar `jogos3d/lendas.html`.
+
+## Meshy: personagens dos povos já pagos (não gerar de novo)
+Todos em pose aberta, prontos para ganhar esqueleto. Pintados:
+- Esqueleto vermelho 01a2c8f8-35c4-737d-985a-fd5ad0e5347f (costelas saíram pretas: avermelhar no jogo)
+- Bruxa inimiga 01a2c8f8-4005-7275-9f85-ea52a6954369 (a pintura pôs um bigode: apagar no desenho da pele, sem pagar outra)
+- Bruxa da Lua 01a2c8f8-4f5f-72dd-8ad3-e9c029b17f3f
+- Bruxa das Ervas 01a2c8f8-5cd4-71f3-8b4e-23dd8bd88938
+- Vovó das Poções 01a2c8f8-66ca-7440-a72d-8a128f91b8bd
+- Anão ferreiro 01a2c8f9-f33a-7277-aaaf-40efb033ca45
+- Bárbaro dos barcos 01a2c8f9-fd01-779b-8fc0-4f3ae371c77a
+Só corpo, sem pintura: elfo 01a2c8f7-d68a-72ff-bd4f-8a712379f311, esquimó 01a2c8f7-e0d9-73f7-aa90-d3fbb145bd51.
+Regra do Evandro: 30 créditos por personagem, descrever bem antes, não jogar corpo fora.
