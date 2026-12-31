@@ -1266,3 +1266,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
      Junto (13h22): janelas também nos fundos e nas laterais das casas, combinando com o que se vê por dentro.
 325. (31/12, 13h15 a 13h26) FEITO: casa abre para onde o herói olha, uma por vez, só por lado com janela; afastando sobe para os andares de cima; sem olhinho e sem placa flutuante; "Espiar" só na janela; casa vendida é de um dono só, "Bater à porta"; porta da mansão; fontes com água correndo; ícone da comida; esquiva fora da barra do computador; profissões medidas de novo.
 326. (31/12, 13h28) Menu de criação do personagem numa tela só, sem rolar, tudo à vista.
+
+327. (31/12, 13h36) AUTORIZAÇÃO DO EVANDRO PARA HOJE, O DIA INTEIRO: publicar tudo que for ficando pronto, sem pedir ordem, seguindo a lista toda (mapas, cidades, mar, criaturas, peças). REGRA: quem está em masmorra NÃO pode ser atualizado no meio; só depois que sair dela.
