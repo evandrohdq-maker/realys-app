@@ -1184,8 +1184,13 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 249. (31/12, 03h01) Carroças passando. A FAZER (mais vezes e saindo pela estrada).
 250. (31/12, 03h02 e 03h13) Música eletrônica melódica para jogar curtindo (clima de Monolink e Jan Blomqvist, composição própria) e sons das criaturas mais baixos e bem diferentes, sem parecer tiroteio de pingue-pongue. FEITO: `musica-viagem.py` → `public/musica-viagem.mp3`, escolha em Pausa → Música; `som.soco(mod)`, `som.voz(mod)` e volume próprio dos efeitos em `som.js`.
 251. (31/12, 03h04) Elmo do guerreiro que mostra o rosto, com escolha entre rosto à mostra e elmo fechado. A FAZER.
-252. (31/12, 03h15) Chefes na sequência, com corpo, estilo e golpes próprios: **Rei sem Coroa** FEITO (montante, "Besteiros, fogo!" com passagem entre as flechas, corrente "Pague a sua dívida!"). Corpos prontos para entrar: Bruxa do Inverno, Colosso de Brasa, Mãe das Teias. Depois: Rainha do Musgo, Cavaleiro do Trovão, Oráculo Afogado, Guardião das Cinzas, Auraz, Capitão Ossário...
+252. (31/12, 03h15) Chefes na sequência, com corpo, estilo e golpes próprios: **Rei sem Coroa** FEITO (montante, "Besteiros, fogo!" com passagem entre as flechas, corrente "Pague a sua dívida!"). **Bruxa do Inverno**, **Colosso de Brasa** e **Mãe das Teias** FEITOS. Depois: Rainha do Musgo, Cavaleiro do Trovão, Oráculo Afogado, Guardião das Cinzas, Auraz, Capitão Ossário...
 253. (31/12, 03h19) Cozinhar: menu fecha, quadrinho pequeno embaixo à esquerda com a carne assando e cena do herói na fogueira virando o espeto, com a câmera de lado. FEITO.
 254. (31/12, 03h20) Botões do acampamento pequenos no canto, sem tampar a cena; menus com transparência. FEITO.
 255. (31/12, 03h20) Esc fecha primeiro o menu aberto; só sem menu ele sai da tela cheia. Já era assim onde o navegador deixa; onde não deixa, a tela cheia volta sozinha no próximo clique. FEITO.
 
+256. (31/12, 03h33) A música eletrônica em todo o jogo e mais músicas no mesmo clima. FEITO: 5 faixas em sequência (`musica-viagem.py`), lista em `public/musica-lista.json` (música nova entra sozinha, sem atualizar o jogo).
+257. (31/12, 03h34) Colocar as músicas do jogo também na galeria de Músicas do Realyz. FICA PARA DEPOIS (pedido dele).
+258. (31/12, 03h33) A barraca do acampamento tem que proteger da chuva. FEITO: lona que abre sozinha (`toldo` em `acampa9.js`) e a chuva para nela (`tetos` em `clima9.js`).
+259. (31/12, 03h36) O herói andava com uma perna colada na outra. FEITO: pernas afastadas no andar e na corrida (`ABRE9` em `heroi.js`).
+260. (31/12, 03h40) Atualizações entrarem sem clicar, sem atrapalhar quem joga (03h42). FEITO: só parado no campo ou na cidade, sozinho e fora de luta (`soAtl9`); não baixa durante o jogo.
