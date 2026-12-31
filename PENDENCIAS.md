@@ -1254,4 +1254,9 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 317. (31/12, 12h20) Puxadinho aberto, itens maiores e inclinados.
 318. (31/12, 12h21) Casa abre a frente para quem passa perto e mostra todos os andares; de longe só a casa enfeitada. Ao vivo: andar dos outros jogadores, móveis e itens à mostra (servidor: coluna `itens`, aviso `mudou`).
 319. (31/12, 12h25) Subterrâneo aberto para visita nas casas à venda.
-320. (31/12, 12h24) FAZENDO: casas ~20% maiores e mais altas (herói parece grande dentro).
+320. (31/12, 12h45) FEITO: casas 20% maiores e mais altas (`KC9`), muralha de 104 para 118 m; 69 portas conferidas.
+321. (31/12, 12h37) DEPOIS DAS CASAS: estilizar todas as armaduras, armas, botas, elmos, amuletos e anéis e encaixar cada peça no corpo dos heróis (todas as profissões e raças).
+     Junto com a 321 (12h37): efeitos novos nas peças e golpes: crítico, fogo, gelo, morte ('DET', confirmar com ele).
+     E também: hemorragia (sangramento) e veneno (poison) nas armas.
+322. (31/12, 12h38) Magias que drenam vida: efeito na criatura como se a vida estivesse sendo sugada (fio de vida saindo dela e indo até o herói).
+     Cada magia tem o SEU efeito, diferente das outras (12h38).
