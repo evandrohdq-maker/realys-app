@@ -171,7 +171,9 @@ const nT = () => J.time && N.g ? Math.max(1, N.g.dentro.length) : 1; const anf =
 // criaturas das ilhas do mar: à altura de quem tem nível 50 e as três rodas, e crescem com o nível. Os chefes partem da força deles (forcaChefe) e sobem 1,5 na vida e 2 no ataque.
 const DANO_CHEFE = 3; // todos os golpes e poderes de todos os chefes (Evandro, 28/12/2026: +20% e depois 2,5 vezes)
 // o chefe NÃO fica mais forte por causa da armadura de quem joga: armadura boa vale inteira (Evandro, 28/12/2026)
-const atqChefe = (fase, lv, mar) => 17 * forcaChefe(fase)[1] * DANO_CHEFE * atqNv(lv) * (1 + Math.min(AGRESSAO[0], lv * AGRESSAO[1])) * (mar ? 2 : 1);
+// primeira ilha (Evandro, 31/12/2026, 11h12: um golpe de 19% o pote curava inteiro): 1,35 na primeira masmorra e 1,6 da quinta em diante. Golpe comum no Guerreiro do mesmo nível: 26% -> 40%; no Mago, até perto de 100%
+const PRIM9 = (fase) => 1.35 + .25 * Math.min(1, Math.max(0, forcaChefe(fase)[1] - 1.165) / .26);
+const atqChefe = (fase, lv, mar) => 17 * forcaChefe(fase)[1] * DANO_CHEFE * atqNv(lv) * (1 + Math.min(AGRESSAO[0], lv * AGRESSAO[1])) * (mar ? 2 : PRIM9(fase));
 // luta justa = inimigo até 25% (mais 10) acima do nível do herói. Só nela vale o fôlego de `levou`
 const justa9 = (lv) => lv <= S.nivel * 1.25 + 10;
 // aviso antes de entrar: quanto um golpe do chefe tira deste herói, com a armadura que ele está usando
