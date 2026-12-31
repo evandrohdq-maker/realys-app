@@ -7,6 +7,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { moderateText } from './moderacaoTexto.js';
 import { filtroJogo } from './amigosJogo.js';
 import { makeTroca } from './lendasTroca.js';
+import { CASA } from './lendasCasas.js';
 
 export const EQUIPE_MAX = 5;
 const RACAS = new Set(['humano', 'elfo', 'anao', 'orc', 'pequenino', 'sombrio', 'mestico']);
@@ -195,6 +196,11 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     cs(j, m) {
       const r = casas && casas.pedido(j, m);
       if (r) manda(j, r);
+      // arrumou a casa: quem está por perto na rua vê na hora
+      if (casas && (m.a === 'poe' || m.a === 'tira') && typeof m.c === 'string' && CASA.test(m.c) && agora() - (j.casaT || 0) > 300) {
+        j.casaT = agora();
+        for (const o of gente.values()) if (o !== j && o.pronto && !o.dentro && !o.longe && o.mapa === j.mapa && Math.hypot(o.x - j.x, o.z - j.z) < PERTO) manda(o, { t: 'cs', a: 'mudou', c: m.c });
+      }
     },
     // Saiu do jogo, mas continua na sala de voz da equipe (public/voz.html): guarda o lugar na equipe e não aparece no mapa.
     sala(j, m) {
@@ -231,7 +237,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       const v = Array.isArray(m.v) ? m.v : [];
       j.x = num(v[0], -40000, 40000); // cada ilha do Lendas fica a 2000 da outra
       j.z = num(v[1], -40000, 40000);
-      j.v = [j.x, j.z, num(v[2], -20, 20), int(v[3], 0, 9)];
+      j.v = [j.x, j.z, num(v[2], -20, 20), int(v[3], 0, 9), ...(Number.isFinite(v[4]) ? [num(v[4], -99, 90)] : [])]; // v[4] = altura de quem está num andar de casa ou castelo
     },
     fala(j, m) {
       const i = int(m.i, 0, FRASES - 1);

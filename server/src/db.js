@@ -2910,6 +2910,8 @@ const MIGRATIONS = [
     PRIMARY KEY (user_id, casa)
   );
   CREATE INDEX IF NOT EXISTS idx_lendas_casa ON jogos_lendas_casa (casa, em);`,
+  // Realyz Lendas: os itens que o dono deixa à mostra na galeria da casa (só para ver; não saem do herói).
+  `ALTER TABLE jogos_lendas_casa ADD COLUMN itens TEXT NOT NULL DEFAULT '[]';`,
 ];
 
 export function openDb(file) {
