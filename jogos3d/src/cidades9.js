@@ -118,6 +118,35 @@ export const CID9 = {
     [39.3, 10.19, 10.68, 9.0, 3.3, 3.4, 74, undefined, 1.317, 1, 'b'],
     [-40.23, 5.45, 10.68, 9.0, 3.3, 3.4, 77, undefined, -1.436, 1, 'b'],
     [9.8, 39.4, 10.68, 9.0, 3.3, 3.4, 80, undefined, 0.244, 1, 'b']] },
+  5: { CIDADE: 74, MURO: 78, tema: 'dragoes', castelo: [-30.50, -52.83, 0.524], igreja: [142, 31, 1.08], aneis: [[52]], casa: 'd', portao: pecaE9('d', 'portao'), cast: pecaE9('d', 'castelo'), lug: { mercado: [284, 14.5] }, CASAS: [
+    [-18.8, -10.42, 7.2, 5.8, 2.8, 2.5, 31, 'arma', 1.065],
+    [19.79, -8.4, 7, 5.8, 2.8, 2.6, 33, 'arm', -1.169],
+    [-9.76, 19.16, 7, 5.6, 2.7, 2.5, 35, 'poc', 2.67],
+    [-19.93, 8.05, 6.8, 5.6, 2.7, 2.7, 37, 'anel', 1.955],
+    [12.94, -17.17, 6.8, 5.6, 2.7, 2.5, 39, 'depo', -0.646],
+    [12.14, -66.1, 10.68, 9.0, 3.3, 3.4, 11, undefined, -0.182, 1, 'd'],
+    [-60.6, 27.62, 12.36, 11.04, 3.3, 4.4, 14, undefined, 1.998, 2, 'd'],
+    [67.1, 3.63, 10.68, 9.0, 3.3, 3.4, 17, undefined, -1.625, 1, 'd'],
+    [-12.37, -66.05, 10.68, 9.0, 3.3, 3.4, 20, undefined, 0.185, 1, 'd'],
+    [15.41, 64.79, 12.36, 11.04, 3.3, 4.4, 23, undefined, -2.908, 2, 'd'],
+    [38.05, -54.66, 12.36, 11.04, 3.3, 4.4, 26, undefined, -0.608, 2, 'd'],
+    [-66.44, 10.11, 10.68, 9.0, 3.3, 3.4, 29, undefined, 1.722, 1, 'd'],
+    [62.88, 23.71, 10.68, 9.0, 3.3, 3.4, 32, undefined, -1.931, 1, 'd'],
+    [52.23, -41.32, 12.36, 11.04, 3.3, 4.4, 35, undefined, -0.901, 2, 'd'],
+    [-56.51, -35.62, 20.52, 11.28, 3.3, 4.6, 38, undefined, 1.008, 3, 'd'],
+    [-47.13, 47.34, 20.52, 11.28, 3.3, 4.6, 41, undefined, 2.358, 3, 'd'],
+    [50.92, 43.24, 20.52, 11.28, 3.3, 4.6, 44, undefined, -2.275, 3, 'd'],
+    [-28.2, 61.0, 10.68, 9.0, 3.3, 3.4, 47, undefined, 2.708, 1, 'd'],
+    [61.95, -24.46, 12.36, 11.04, 3.3, 4.4, 50, undefined, -1.195, 2, 'd'],
+    [-11.13, 66.27, 10.68, 9.0, 3.3, 3.4, 53, undefined, 2.975, 1, 'd'],
+    [33.02, 58.53, 10.68, 9.0, 3.3, 3.4, 56, undefined, -2.628, 1, 'd'],
+    [15.36, -37.58, 10.68, 9.0, 3.3, 3.4, 59, undefined, 2.754, 1, 'd'],
+    [-34.16, 21.95, 10.68, 9.0, 3.3, 3.4, 62, undefined, -1.0, 1, 'd'],
+    [39.33, 10.06, 10.68, 9.0, 3.3, 3.4, 65, undefined, 1.32, 1, 'd'],
+    [-28.22, -29.19, 10.68, 9.0, 3.3, 3.4, 68, undefined, -2.373, 1, 'd'],
+    [-14.04, 38.1, 10.68, 9.0, 3.3, 3.4, 71, undefined, -0.353, 1, 'd'],
+    [29.81, -27.56, 10.68, 9.0, 3.3, 3.4, 74, undefined, 2.317, 1, 'd'],
+    [-40.23, 5.45, 10.68, 9.0, 3.3, 3.4, 77, undefined, -1.436, 1, 'd']] },
 };
 import * as T from 'three';
 const S = Math.sin, C = Math.cos;
@@ -148,8 +177,17 @@ function pracaB9(K) { const { ob, bloq, fogo, junta, pc, cx, cil, L } = K, l = [
   for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + .45, x = S(a) * 8.6, z = C(a) * 8.6; ob(junta(cogG(K, i)), x, z, a, .8, 1.25); }
   for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + .785, x = S(a) * 5.6, z = C(a) * 5.6; ob(junta(i % 2 ? aboG(K, i) : [pc(cil(.3, .34, .5, 10), L.casca, 1.2, 0x8a6444), pc(cil(.3, .3, .04, 12, 0, .5, 0), L.madeira, 1, 0xd8b080), ...[0, 1, 2].map((q) => pc(cil(.05, .08, .22, 8, S(q * 2.1) * .15, .54, C(q * 2.1) * .15), L.luz, 1, [0xff5a78, 0x5ad8ff, 0xc06aff][q]))]), x, z, a, .7); }
   for (const s of [-1, 1]) { const x = s * 7.4, z = -7.2; ob(junta(estG(K, s > 0 ? 0x6a2a8a : 0x3a6a3a)), x, z, Math.atan2(-x, -z)); bloq(x, z, .4); } }
+/** ovo de dragão: casca de escamas, com rachaduras de brasa */
+const ovoG = ({ pc, L }, e = 1, cor = 0xc8702a, k = 0) => { const g = new T.SphereGeometry(.62, 22, 18), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getX(i), p.getZ(i)), q = 1 + .035 * Math.abs(S(a * 7 + Math.floor(y * 9) * .45)) - (y > 0 ? y * .22 : 0); p.setXYZ(i, p.getX(i) * q, y * 1.35, p.getZ(i) * q); } g.computeVertexNormals(); const l = [pc(g.translate(0, .8, 0).scale(e, e, e), L.neve, 1, cor)]; for (let i = 0; i < 6; i++) { const a = i * 1.05 + k; l.push(pc(new T.BoxGeometry(.035, .42, .05).rotateZ(S(i * 3) * .7).translate(0, .85 + (i % 3) * .24, .6 - (i % 3) * .07).rotateY(a).scale(e, e, e), L.luz, 1, 0xffa030)); } return l; };
+/** coluna com garra de dragão segurando fogo */
+const garraG = ({ pc, L, cil }) => { const l = [pc(cil(.42, .52, .4, 8), L.rocha, 1.2, 0x6a5a58), pc(cil(.26, .34, 2.4, 9, 0, .3, 0), L.muro, 1.2, 0xe8c890), pc(cil(.38, .28, .3, 9, 0, 2.6, 0), L.ouro, 1, 0xe0a848)]; for (let i = 0; i < 5; i++) { const c = new T.CatmullRomCurve3([[0, 0, .3], [0, .5, .62], [0, 1, .42]].map((q) => new T.Vector3(...q))); l.push(pc(new T.TubeGeometry(c, 8, .075, 6).translate(0, 2.85, 0).rotateY(i * 1.257), L.ouro, 1, 0xc08838)); } l.push(pc(new T.SphereGeometry(.32, 12, 9).translate(0, 3.25, 0), L.luz, 1, 0xff8a28)); return l; };
+/** praça dos dragões: o ninho sagrado, com os três ovos, garras com fogo e bandeiras de ouro */
+function pracaD9(K) { const { ob, bloq, fogo, junta, pc, cx, cil, L, pedraG } = K, l = []; for (const [r, h, y, c] of [[3.5, .24, .12, 0xd8b078], [2.8, .24, .36, 0xe8c890], [2.1, .24, .6, 0xf0d8a8]]) l.push(pc(new T.CylinderGeometry(r, r + .1, h, 32).translate(0, y, 0), L.muro, 1.4, c)); for (let i = 0; i < 34; i++) { const a = i * 2.4, r = 1.35 + (i % 4) * .13; l.push(pc(cil(.05, .08, 1.5, 6).rotateZ(1.35 + S(i) * .15).translate(.7, 0, 0).rotateY(a).translate(S(a) * r * .55, .74 + (i % 5) * .1, C(a) * r * .55), L.casca, 1.1, i % 3 ? 0x8a6444 : 0x6a4a34)); } l.push(...ovoG(K, 1.35, 0xc8482a).map((g) => g.translate(0, .75, -.3)), ...ovoG(K, 1.05, 0xd8a030, 1).map((g) => g.translate(.85, .75, .45)), ...ovoG(K, .95, 0x3a8a7a, 2).map((g) => g.translate(-.8, .75, .5))); ob(junta(l), 0, 0); bloq(0, 0, 3.2); fogo(0, 1.1, 1.6, .8);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .52, x = S(a) * 8.6, z = C(a) * 8.6; ob(junta(garraG(K)), x, z, a, .7); fogo(x, 3.5, z, 1.5); }
+  for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + .785, x = S(a) * 5.7, z = C(a) * 5.7; ob(junta([pc(cx(2, .14, .6, 0, .48, 0), L.muro, 1, 0xf0d8a8), ...[-.75, .75].map((s) => pc(cil(.18, .24, .48, 6, s, 0, 0), L.rocha, 1.1, 0x7a6660))]), x, z, a, .75); }
+  for (const s of [-1, 1]) { const x = s * 7.4, z = -7.2; ob(junta(estG(K, s > 0 ? 0xb8242a : 0xc88a20)), x, z, Math.atan2(-x, -z)); bloq(x, z, .4); } }
 /** a praça do povo desta cidade */
-export const praca9c = (tema, K) => ({ trolls: pracaT9, orcs: pracaO9, elfos: pracaE9, bruxas: pracaB9 }[tema] || pracaT9)(K);
+export const praca9c = (tema, K) => ({ trolls: pracaT9, orcs: pracaO9, elfos: pracaE9, bruxas: pracaB9, dragoes: pracaD9 }[tema] || pracaT9)(K);
 /** a praça dos trolls: fogueira grande no meio, roda de pedras de runas, bancos de tronco, totens e o caldeirão da festa */
 function pracaT9(K) { const { ob, bloq, fogo, junta, pc, cx, cil, L, pedraG } = K, l = []; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; l.push(pc(pedraG(.46 + (i % 3) * .1, i + 1).scale(1, .8, 1).translate(S(a) * 2.15, .16, C(a) * 2.15), L.rocha, 1.5, 0xaab2bc, 1)); } l.push(pc(new T.CylinderGeometry(1.95, 1.95, .08, 24).translate(0, .06, 0), L.cinza || L.rocha, 1.2, 0x2c2622)); for (let i = 0; i < 7; i++) { const a = i * .9; l.push(pc(cil(.14, .17, 2.3, 7).rotateZ(1.05).translate(1.02, .1, 0).rotateY(a), L.casca, 1.2, 0x6a4a34)); } for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .3 + (i % 5) * .28; l.push(pc(new T.IcosahedronGeometry(.13, 0).translate(S(a) * r, .14, C(a) * r), L.luz, 1, i % 3 ? 0xff5a18 : 0xffb040)); } for (const [x, y, z, h, c] of [[0, .2, 0, 2.1, 0xffb040], [.45, .15, .2, 1.4, 0xff7a20], [-.4, .15, .3, 1.5, 0xff8a28], [.1, .15, -.5, 1.3, 0xff6a18]]) l.push(pc(new T.ConeGeometry(.42, h, 7, 3).translate(x, y + h / 2, z), L.luz, 1, c));
   ob(junta(l), 0, 0); bloq(0, 0, 2.5); fogo(0, 1.4, 0, 3.2); fogo(.5, .9, .4, 2); fogo(-.6, .9, -.3, 2);
@@ -159,5 +197,5 @@ function pracaT9(K) { const { ob, bloq, fogo, junta, pc, cx, cil, L, pedraG } = 
 }
 /** árvores, pedras e tochas nos cantos livres da cidade, sem tampar rua nem casa */
 export function bosque9(o) { const { tema, ci, vg9, bloq, lamp, pinheiroG, arvoreG, pedraG, junta, pc, cx, cil, L, MURO } = o, K = { pc, L, cx, cil, pedraG }, fe = []; let n = 0; const pd = (c) => [0, 1].map((k) => junta([0, 1, 2].map((i) => pc(pedraG(.55 - i * .12, k * 4 + i, 1).translate(i * .6 - .5, .2, (i % 2) * .5), L.rocha, 1.6, c, 1)))), J = (l) => l.map((q) => junta(q)); /* cada povo com as suas árvores, marcos e pedras */
-  const D = { trolls: () => ({ arv: [pinheiroG(0xffffff, 0), pinheiroG(0xe8f4ea, 1)], marco: J([0, 1, 2].map((k) => runaG(k + 7, K, [0x5ad8ff, 0x9affc0, 0xffd070][k]))), alto: J([totemG(3, K)]), pedra: pd(0xb0b8c0) }), orcs: () => ({ arv: [arvoreG(1, 0xffffff, true, 0), arvoreG(3, 0xffffff, true, 1)], marco: J([[presaG(K, 3.4)], cavG(K, 1.1), [0, 1, 2, 3, 4].map((i) => pc(cil(.03, .13, 1.7, 6).rotateX(.35).rotateY(i * 1.3).translate(S(i * 1.3) * .3, 0, C(i * 1.3) * .3), L.madeira, 1.2, 0x9a6a40))]), alto: J([estG(K, 0xb02a20, 1), estG(K, 0x3a3430, 1)]), pedra: pd(0xc08a70) }), elfos: () => ({ arv: [arvoreG(1, 0xd8a0ff, false, 0), arvoreG(2, 0x9ab8ff, false, 1)], marco: J([criG(K, 1), criG(K, 4, 0xd890ff), cogG(K, 2, 0x7ae8ff)]), alto: J([estG(K, 0x4a3a9a, 2), estG(K, 0x2a5a7a, 2)]), pedra: pd(0xa8a0c0) }), bruxas: () => ({ arv: [arvoreG(2, 0xffffff, true, 0), arvoreG(4, 0xd8c090, false, 1)], marco: J([cogG(K, 1), aboG(K, 2), caldG(K, .55, 0xc06aff), cogG(K, 5)]), alto: J([estG(K, 0x6a2a8a), estG(K, 0x3a6a3a)]), pedra: pd(0xa0a890) }) }[tema](); const p = D.arv, r9 = D.marco, tt = D.alto, pdr = D.pedra; const livre = (x, z, f) => vg9(x, z, f) && Math.hypot(x, z) < MURO - 3.4 && Math.hypot(x, z) > 13 && !fe.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + f);
+  const D = { trolls: () => ({ arv: [pinheiroG(0xffffff, 0), pinheiroG(0xe8f4ea, 1)], marco: J([0, 1, 2].map((k) => runaG(k + 7, K, [0x5ad8ff, 0x9affc0, 0xffd070][k]))), alto: J([totemG(3, K)]), pedra: pd(0xb0b8c0) }), orcs: () => ({ arv: [arvoreG(1, 0xffffff, true, 0), arvoreG(3, 0xffffff, true, 1)], marco: J([[presaG(K, 3.4)], cavG(K, 1.1), [0, 1, 2, 3, 4].map((i) => pc(cil(.03, .13, 1.7, 6).rotateX(.35).rotateY(i * 1.3).translate(S(i * 1.3) * .3, 0, C(i * 1.3) * .3), L.madeira, 1.2, 0x9a6a40))]), alto: J([estG(K, 0xb02a20, 1), estG(K, 0x3a3430, 1)]), pedra: pd(0xc08a70) }), elfos: () => ({ arv: [arvoreG(1, 0xd8a0ff, false, 0), arvoreG(2, 0x9ab8ff, false, 1)], marco: J([criG(K, 1), criG(K, 4, 0xd890ff), cogG(K, 2, 0x7ae8ff)]), alto: J([estG(K, 0x4a3a9a, 2), estG(K, 0x2a5a7a, 2)]), pedra: pd(0xa8a0c0) }), bruxas: () => ({ arv: [arvoreG(2, 0xffffff, true, 0), arvoreG(4, 0xd8c090, false, 1)], marco: J([cogG(K, 1), aboG(K, 2), caldG(K, .55, 0xc06aff), cogG(K, 5)]), alto: J([estG(K, 0x6a2a8a), estG(K, 0x3a6a3a)]), pedra: pd(0xa0a890) }), dragoes: () => ({ arv: [arvoreG(1, 0xffb868, false, 0), arvoreG(3, 0xff9a58, false, 1)], marco: J([ovoG(K, 1, 0xc8482a), garraG(K), ovoG(K, .85, 0x3a8a7a, 2), criG(K, 3, 0xffa040)]), alto: J([estG(K, 0xb8242a), estG(K, 0xc88a20)]), pedra: pd(0xa88868) }) }[tema](); const p = D.arv, r9 = D.marco, tt = D.alto, pdr = D.pedra; const livre = (x, z, f) => vg9(x, z, f) && Math.hypot(x, z) < MURO - 3.4 && Math.hypot(x, z) > 13 && !fe.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + f);
   for (let t = 0; t < 900 && n < 74; t++) { const a = t * 2.39996, r = 13 + (MURO - 17) * Math.sqrt((t * .618034) % 1), x = S(a) * r, z = C(a) * r, k = n % 9; if (!livre(x, z, k < 5 ? 1.5 : 1)) continue; const e = .7 + ((t * 7) % 10) * .055; if (k < 5) { ci.poe(p[n % 2], x, 0, z, t, e); bloq(x, z, .5); fe.push([x, z, 2.2]); } else if (k === 5) { ci.poe(r9[n % r9.length], x, 0, z, Math.atan2(-x, -z), 1); bloq(x, z, .7); fe.push([x, z, 2]); } else if (k === 6) { lamp(x, z, t); fe.push([x, z, 5]); } else if (k === 7) { ci.poe(tt[n % tt.length], x, 0, z, Math.atan2(-x, -z), .85); bloq(x, z, .6); fe.push([x, z, 3]); } else { ci.poe(pdr[n % 2], x, 0, z, t, e * 1.3); bloq(x, z, .7); fe.push([x, z, 2]); } n++; } }

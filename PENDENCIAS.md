@@ -1285,3 +1285,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 336. (31/12, 14h35) FEITO: F5 desligado durante o jogo; só volta a valer se a tela parar por mais de 4 segundos.
 337. (31/12, 14h38) FEITO: esconderijos nas masmorras (`src/refugio9.js`), três por andar, no fundo dos becos: criatura não nasce, não entra e não fere; o combate termina em 5 segundos; quem ataca de dentro perde a proteção por 5 segundos. Aparecem no mapa.
 338. (31/12, 14h53) FEITO: voz dos amigos por cima da música. Em conversa a música cai para menos da metade e quase some enquanto alguém fala, mesmo baixinho; voz mais forte; desligar o som do jogo não enfraquece mais a voz.
+
+340. (31/12, 15h15) Cidade dos Dragões (ilha 5): FEITA. Castelo com dragão verde na torre, portões com dragão vermelho deitado em cima, casas com telhado de escama e asas, praça com o ninho dos três ovos. Meshy: 200 créditos (50 numa versão econômica que não serviu). Faltam: Necromantes, Demônios, Povo da Neve, Deserto, Monges.

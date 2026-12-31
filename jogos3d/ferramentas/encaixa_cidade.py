@@ -9,7 +9,7 @@ W=[(8.4,6.4),(10.4,7.4),(15.2,6.2)];F=[2.2,3.15,.6];OX=[.1,-.4,0];BASE=[12,15.24
 for i,n in enumerate(['casap','casam','casag']):
     m={**M[nome+n],**X.get(n,{})};w=W[i][0]*K+.7;dp=W[i][1]*K+.5;hx=w/(2*m['hw']);h=m.get('h') or max(BASE[i],round(math.sqrt(hx*BASE[i]),1));fr=max(m['frente'],m['porta']) if m['porta']-m['frente']<.05 else m['frente']
     hz=min(dp/(fr-m['tras']),h*1.5,hx*1.35);hz=max(hz,h*.8);oz=F[i]*K+.1-m['porta']*hz;ox=OX[i]*K-m['cx']*hx
-    casas.append({'du':OX[i],'y':round(max(.15,m['soleira']*h/K),2),'deg':round(max(.8,min(4.4,(m['fim']-m['porta'])*hz/K)),2)});alts[n]=h
+    casas.append({'du':round(OX[i]+m.get('px',0)*hx/K,2),'y':round(max(.15,m['soleira']*h/K),2),'deg':round(max(.8,min(4.4,(m['fim']-m['porta'])*hz/K)),2)});alts[n]=h
     tar.append(['predio9.py',est+n,pre+n+'.glb',str([4500,5000,7000][i]),str([1024,1024,1280][i]),f'{hx/h:.4f},{hz/h:.4f},{ox/h:.4f},{oz/h:.4f}'])
 m={**M[nome+'castelo'],**X.get('castelo',{})};hx=25/(2*m['hw']);h=m.get('h') or min(42,max(32,4.66/max(m['soleira'],.05)));dy=4.66-m['soleira']*h;hz=min(10.3/(m['porta']-m['tras']),7.8/(m['fim']-m['porta']));oz=1.3-m['porta']*hz;alts['castelo']=round(h,1)
 tar.append(['predio9.py',est+'castelo',pre+'castelo.glb','14000','2048',f'{hx/h:.4f},{hz/h:.4f},{-m["cx"]*hx/h:.4f},{oz/h:.4f},{dy/h:.4f}'])
