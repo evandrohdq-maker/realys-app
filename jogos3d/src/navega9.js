@@ -29,5 +29,5 @@ export function navega9(K) { const { J } = K; let meu = null;
     const n = no(), a = K.batalha(); if (t && t.mar) t.mar.renderOrder = (n || a.eu || {}).po ? 10 : 0; if (!J.mundo || !t) return K.tripa.poe(d, null, null, 99);
     let m = null, b = 1e9; const ve = (x, z, f) => { const q = Math.hypot(x - J.x, z - J.z); if (q < b) { b = q; m = f; } }; for (const o of a.todos) if (o.n9) ve(o.x, o.z, () => o.n9.g.matrixWorld);
     if (!K.semNavio()) for (const u of [t.nau, t.nau2]) if (u) { const [x, z] = bercoDe(u); u.visible = !(meu && meu.nau === u) && !a.todos.some((o) => o.nau === u || Math.hypot(o.x - x, o.z - z) < 12); if (u.visible) ve(x, z, () => { u.updateMatrixWorld(); return mB.multiplyMatrices(u.matrixWorld, mA); }); }
-    if (n) return K.tripa.poe(d, n.b.g.matrixWorld, n, 0); if (a.eu && a.b.n9) return K.tripa.poe(d, a.b.n9.g.matrixWorld, a.eu, 0); K.tripa.poe(d, m && m(), null, b); }
+    if (n) return K.tripa.poe(d, n.b.g.matrixWorld, n, 0); if (a.eu && a.b.n9) return K.tripa.poe(d, a.b.n9.g.matrixWorld, a.eu, 0, a.b.fim ? null : a.b.fu); K.tripa.poe(d, m && m(), null, b); }
   return { no, anda, acao, porao, praia, parte, chega, cuida, tMar, luz, lugarSalvo: () => { const n = no(); return n ? n.terra : null; }, get meu() { return meu; } }; }
