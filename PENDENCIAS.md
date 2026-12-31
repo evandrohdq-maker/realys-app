@@ -1100,3 +1100,13 @@ Ossos (Meshy, 20:51): orc 01a2c95c-f736-7787-a4c6-1b16b7c16754 · goblin …faec
 174. Nos heróis novos (Meshy), a armadura vestida NÃO aparece mais: `vesteM9` esconde tudo e só a arma muda. Voltar a diferença de elmo, peito, luva e bota por item e raridade. Ladrão com cara mais brava.
 175. Realyz Lendas com o celular virado: a tela gira sozinha dentro do jogo (`gira` em `src/components/Jogos.js`, módulo expo-screen-orientation); fora do jogo o aplicativo continua em pé. Precisa do APK novo. **FEITO (30/12, 22h15), falta testar no celular.**
 176. (= 133) Área de teleporte: **Círculo dos Viajantes** em cada cidade (`src/pouso9.js`), em lugar livre achado sozinho, com 4 vagas lado a lado; quem chega pega a vaga livre. Quem abre o jogo sem lugar guardado, cria herói ou usa o pergaminho chega ali (antes era fixo em cima de um banco da praça). O corpo some no instante em que passa pelo portal. Aparece no mapa como Teleporte. **FEITO.**
+
+## Lista do Evandro (a partir de 30/12/2026, 22h38): tudo que ele falar entra aqui; fazer no tempo livre; PUBLICAR SÓ QUANDO ELE MANDAR
+177. Chefe que não aparecia para um da equipe: com a conexão lenta o corpo dele não baixava e ficava um esqueleto comum no lugar; ou o aparelho dava o chefe como morto. Agora quem cuida das criaturas repete o recado, o aparelho conserta sozinho e o corpo certo entra no meio da luta (`repete9`, `corpos9`, `falta9`). **FEITO** (testado imitando a falha; falta com 2 celulares).
+178. Morreu e voltou para o templo: sai do combate na hora e pode trocar de herói (`templo`). **FEITO.**
+179. Conde Corvane (Mansão sem Janelas): corpo novo de conde vampiro (Meshy, `mconde`).
+180. Magias em T do Mago, Necromante e Druida refeitas, cada elemento com a sua forma (`src/ondas9.js`); bola que rola e meteoro também. **FEITO.** Falta: estilizar as outras magias de ataque e as que saem do livro.
+181. Druida (e Mago, Necromante) sempre com livro: quem estava sem põe o da mochila ou ganha um simples (`livroIni`). **FEITO.**
+182. Celular deitado: mapa em cima à direita, embaixo do som e do pause, mais transparente; um toque aumenta, outro volta; "Mapa inteiro" abre o grande. **FEITO.**
+183. Ladrão com roupa mais sombria, nada de mocinho (Meshy, `ladrao`). O antigo está no histórico do git.
+184. Árvores flutuando nos morros: agora seguem o chão que aparece na tela. **FEITO** (falta conferir em mais ilhas).

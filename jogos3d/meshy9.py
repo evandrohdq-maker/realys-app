@@ -43,7 +43,7 @@ CAB = {
  'mago': (None, lambda q, c: (abs(q[:, 0]) < .12) & (q[:, 1] > 1.38) & (_lum(c) > 95) & (q[:, 2] < .02) | (abs(q[:, 0]) < .17) & (q[:, 1] > 1.655)),
  'necro': (None, lambda q, c: (abs(q[:, 0]) < .11) & (q[:, 1] > 1.5) & (_lum(c) < 34) | (abs(q[:, 0]) < .08) & (q[:, 1] > 1.6)),
  'arqueiro': (None, lambda q, c: (abs(q[:, 0]) < .12) & (q[:, 1] > 1.42) & (c[:, 0] > c[:, 2] + 26) & (c[:, 0] > 70)),
- 'druida': (None, lambda q, c: (abs(q[:, 0]) < .15) & (q[:, 1] > 1.64)), 'ladrao': (None, lambda q, c: (abs(q[:, 0]) < .08) & (q[:, 1] > 1.6) & (c[:, 0] > 90)) }
+ 'druida': (None, lambda q, c: (abs(q[:, 0]) < .15) & (q[:, 1] > 1.64)), 'ladrao': (None, lambda q, c: (abs(q[:, 0]) < .12) & (q[:, 1] > 1.63)) }
 def corpo(nome, rig, tex=None, faces=0, tam=1024):
     j, d = le(rig); N = j['nodes']; par = {c: i for i, x in enumerate(N) for c in x.get('children', [])}
     pr = [p for m in j['meshes'] for p in m['primitives']][0]; A = pr['attributes']

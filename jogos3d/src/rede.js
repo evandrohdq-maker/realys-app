@@ -15,7 +15,7 @@ setInterval(() => { if (!ws || ws.readyState !== 1 || !N.on || document.hidden &
 export const manda = (m) => { if (ws && ws.readyState === 1 && N.on) ws.send(JSON.stringify(m)); };
 // recados da masmorra: juntam por uns instantes e vão de uma vez
 // morte, loot, criatura nova e dano nunca se perdem; na luta pesada só some desenho (tiro, brilho, posição velha)
-const VALE = new Set(['fa', 'mo', 'lo', 'n', 'h', 'bv', 'ad', 'b', 'cu']);
+const VALE = new Set(['s', 'fa', 'mo', 'lo', 'n', 'h', 'bv', 'ad', 'b', 'cu']);
 export const junto = (m) => { saco.push(m); if (saco.length > 90) { const i = saco.findIndex((q) => !VALE.has(q.k)); if (i >= 0) saco.splice(i, 1); else if (saco.length > 400) saco.shift(); } };
 let uV = 0; // no máximo 25 envios por segundo: acima do limite do servidor os recados eram jogados fora
 export function vaza() { const a = performance.now(); if (saco.length && a - uV >= 38) { uV = a; const l = saco; saco = []; while (l.length) manda({ t: N.campo9 ? 'dc' : 'd', l: l.splice(0, 24) }); } }
