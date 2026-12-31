@@ -1155,5 +1155,5 @@ Armas (Meshy, pintadas; começo do número): esp-recruta 01a2ca26-1100 · esp-pr
 224. (31/12, 01h31) "Publica tudo que tu tem": leva 219 a 222 e 225 publicada.
 225. (31/12, 01h39) AUTO: magia certa pelo número de criaturas perto. Faltavam magias na regra (as grandes do Paladino, Meteoro, Giro, Leque...) e a conta pegava criatura fora do alcance. **FEITO (`PESO9`, `serveMagia9`, `ordemLuta9` em `runas.js`): em volta conta até 6,5 m; na mirada, quantas ela pega juntas; com bando, área vem antes.**
 226. (31/12, 01h41) Força aparece também na janelinha "Status na tela". **FEITO.**
-227. (31/12, 01h42) Botão de trocar arma do Paladino (parecia guarda-chuva): símbolo cortado ao meio, perto de um lado e longe do outro.
-228. (31/12, 01h42) Estilizar os símbolos das magias de todos os heróis.
+227. (31/12, 01h42) Botão de trocar arma do Paladino (parecia guarda-chuva): símbolo cortado ao meio, perto de um lado e longe do outro. **FEITO (`troca9`).**
+228. (31/12, 01h42) Estilizar os símbolos das magias de todos os heróis. **FEITO (`src/simbolos9.js`, 54 desenhos; no Mago a cor segue o elemento).**
