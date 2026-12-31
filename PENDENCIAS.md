@@ -1202,3 +1202,4 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 266. (31/12, 03h52) Guerreiro Ncon recomeça do nível 0, sem masmorras (`lendasAjustes.js`; a cópia de antes fica guardada em `jogos_ajustes`). FEITO.
 267. (31/12, 03h58) Músicas em ordem sorteada, sem começar sempre pela mesma. FEITO.
 268. (31/12, 04h01) O recomeço do Ncon não podia tirar a espada e os equipamentos. FEITO: `devolve` em `lendasAjustes.js` (volta tudo o que é coisa dele; ficam zerados só nível, pontos e masmorras).
+269. (31/12, 03h30) Chefes novos em sequência, desde o começo: Capitão Ossário (1ª masmorra) FEITO: corpo novo (`mossario`), chama a tropa, "Formação, avançar!" (fileiras de ossos com passagem) e "Carga!". Próximos: Rainha do Musgo, Cavaleiro do Trovão, Oráculo Afogado, Guardião das Cinzas, Auraz.

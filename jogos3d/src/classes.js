@@ -179,7 +179,7 @@ export const MONSTROS = {
 };
 const f = (nome, chefe, txt, c) => ({ nome, chefe, txt, ...c });
 export const FASES = [
-  f('Cripta dos Esquecidos', ['Capitão Ossário', 'esqforte', 1.35], 'A Torre Partida acordou e levou o sol das vilas. São vinte Chamas, uma no fundo de cada masmorra da ilha. A mais perto está na cripta, e os mortos não querem devolver.', { tipo: 'cripta', chao: 0xb9c2d8, luz: 0xffa64d, nev: 0x33406b, m: ['osso', 'osso', 'osso', 'brutamonte'] }),
+  f('Cripta dos Esquecidos', ['Capitão Ossário', 'ossario', 1], 'A Torre Partida acordou e levou o sol das vilas. São vinte Chamas, uma no fundo de cada masmorra da ilha. A mais perto está na cripta, e os mortos não querem devolver.', { tipo: 'cripta', chao: 0xb9c2d8, luz: 0xffa64d, nev: 0x33406b, m: ['osso', 'osso', 'osso', 'brutamonte'] }),
   f('Ninho das Sombras', ['Mãe das Teias', 'maeteia', 1], 'Na beira da selva tem um ninho. As teias tremem quando alguém pisa, e alguma coisa grande está ouvindo.', { tipo: 'caverna', chao: 0xb4a4cf, luz: 0xc07bff, nev: 0x3a2b5c, m: ['aranha', 'aranha', 'osso'] }),
   f('Salão dos Besteiros', ['Rei sem Coroa', 'rei', 1], 'Um rei vendeu a própria coroa por mais um dia de vida. Já faz mil anos que ele espera alguém para culpar.', { tipo: 'cripta', chao: 0xd8c4a0, luz: 0xffc257, nev: 0x5a4630, m: ['besteiro', 'osso', 'brutamonte'] }),
   f('Biblioteca Gelada', ['Bruxa do Inverno', 'inverno', 1], 'Os livros congelaram abertos na mesma página: "Quem subir até o fim vai ter que escolher".', { tipo: 'cripta', chao: 0xa9d4ee, luz: 0x6fd0ff, nev: 0x3a6a94, m: ['bruxo', 'osso', 'besteiro'] }),
