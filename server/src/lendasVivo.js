@@ -21,7 +21,7 @@ const RETOMA = 600000; // servidor recém-ligado: por 10 minutos as equipes pode
 // cores escolhidas pelo jogador, parte por parte (só #rrggbb)
 const PARTES_COR = ['cabelo', 'pele', 'olho', 'roupa', 'capa', 'chapeu', 'metal', 'detalhe', 'couro'];
 const coresLivres = (x) => { const o = x && typeof x === 'object' ? PARTES_COR.filter((k) => typeof x[k] === 'string' && /^#[0-9a-f]{6}$/i.test(x[k])).map((k) => [k, x[k]]) : []; return o.length ? [['x', Object.fromEntries(o)]] : []; };
-export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8, sexo: 2, moch: 8 };
+export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8, sexo: 2, moch: 30 };
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
 

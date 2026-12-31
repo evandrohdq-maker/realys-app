@@ -1,7 +1,7 @@
 // O que o herói veste aparece no corpo: armadura, capacete (ou chapéu e capuz), calça, botas e escudo.
 // Cada item tem um código de 1 a 15 (raridade x 3 + final do nome); 0 = nada equipado. O código dá as cores e o desenho, então vale também nos aliados.
 // As peças são moldadas em cima do corpo pronto: medimos a roupa em volta de cada osso e pomos a placa um pouco para fora. Serve em qualquer raça.
-import { flutua } from './livro3.js'; import * as T from 'three'; import { codigo, nivel9, usaLivro, elLivro, codColar, COL9, COLK } from './nomes9.js';  import { capuz } from './gente.js'; import { FIGURA } from './bustos.js'; import { pecas, lamina, junta9, livro9, colar9, escudo9, DOM9, JOIA } from './pecas.js';
+import { flutua } from './livro3.js'; import { livroM9, livroG9, temG9, prontaG9, carregaG9 } from './guerra9.js'; import * as T from 'three'; import { codigo, nivel9, usaLivro, elLivro, ELES, codColar, COL9, COLK } from './nomes9.js';  import { capuz } from './gente.js'; import { FIGURA } from './bustos.js'; import { pecas, lamina, junta9, livro9, colar9, escudo9, DOM9, JOIA } from './pecas.js';
 const V = T.Vector3;
 export const CORCOL = {}; export const LUGV = ['arm', 'elmo', 'calca', 'bota', 'escudo'];
 export { codigo };
@@ -29,6 +29,10 @@ function pontos(h) { const O = h.osso, nome = new Map(Object.entries(O).map(([k,
 export function pintaEscudo(g, s) { if (!g || !g.esc) return g; const v = g.esc.children[0], cod = veste9(s)[4]; if (cod === 13) return g; const m = escudo9(cod, PALV, s.classe === 'paladino'); m.scale.setScalar(1.02); m.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); m.position.y = .085; g.esc.remove(v); g.esc.add(m); return g; }
 const eixos = (d, f) => { const D = new V(...d), F = new V(...f); return [D, F, new V().crossVectors(D, F)]; };
 
+/** livro de magia: flutua do lado de fora do braço que não segura o cajado (vale nos corpos antigos e nos novos) */
+export function poeLivro9(h, s) {
+  const c4 = veste9(s)[4]; if (!c4 || !usaLivro(s.classe) || !h.osso.C_Hips) return; h.raiz.updateMatrixWorld(true); const loc = (n) => h.raiz.worldToLocal(h.osso[n].getWorldPosition(new V)), hq = loc('C_Hips'); const el9 = elLivro(s.classe, c4), cor9 = s.lvC9 || (ELES[el9] || ['', '#ffd890'])[1], fo9 = Math.min(1.6, .75 + nivel9(c4) * .14 + (s.lvC9 ? .4 : 0)), n9 = livroG9(s.classe); let g = prontaG9(n9) ? livroM9(s.classe, cor9, s.lvE9 || el9, fo9) : livro9(c4, PALV, s.classe, el9); if (temG9(n9) && !prontaG9(n9)) carregaG9(n9).then((ok) => { if (!ok || !fora.parent) return; const v = g; g = livroM9(s.classe, cor9, s.lvE9 || el9, fo9); v.removeFromParent(); prende(); }); const d = Math.sign(loc('L_UpperArm').x) || 1, fora = new T.Group; const y0 = hq.y + .18, mexe = () => flutua(g, h, d, y0), prende = () => { g.userData.livro9 = fora.userData.gira9 = g.userData.gira9 = 1; fora.add(g); h.livro9 = g; g.scale.setScalar(.82); mexe(); const o = g.children[0]; let u = 0; o.onBeforeRender = () => { const t = performance.now(); if (t - u > 14) { u = t; mexe(); } }; }; h.raiz.add(fora); prende(); 
+}
 export function equipa(h, s, nome) {
   if (!h.pessoa) return; const a = veste9(s); if (!a.some(Boolean)) return; const O = h.osso, fam = FAM(s.classe), PT = pontos(h), W = (n) => O[n].getWorldPosition(new V), inv = {}, C = (c) => new T.Color(c), nivel = (i) => a[i] ? nivel9(a[i]) : -1;
   const mats = new Map, mt = (c, tipo, br = 0) => { const k = c + tipo + br; if (!mats.has(k)) mats.set(k, new T.MeshStandardMaterial({ color: tipo === 'm' ? C(c).multiplyScalar(.8) : C(c), vertexColors: true, side: T.DoubleSide, metalness: tipo === 'm' ? .9 : tipo === 'g' ? .1 : .05, roughness: tipo === 'm' ? .36 : tipo === 'g' ? .2 : .72, envMapIntensity: tipo === 'm' ? 1.15 : .7, ...(br ? { emissive: C(c), emissiveIntensity: br } : {}) })); return mats.get(k); };
@@ -78,7 +82,7 @@ export function equipa(h, s, nome) {
   // pingente do colar no peito
   if (a[5]) { const c = a[5] - 1, t = COLK[Math.floor(c / 5)], r = c % 5; if (t) { const L = [...(PT.C_UpperChest || []), ...(PT.C_Neck || [])]; let z = 9; for (let i = 0; i < L.length; i += 3) if (Math.abs(L[i]) < .05 && Math.abs(L[i + 1] - (nk.y - .06)) < .035 && L[i + 2] < z) z = L[i + 2]; if (z > 8) z = nk.z - .1; const g = colar9(COL9[t], CORCOL[t] || '#ffd060', r, true); for (const o of g.children) { const q = o.geometry; q.rotateY(Math.PI); q.scale(.62, .62, .62); q.translate(0, nk.y - .035, z - (a[0] ? .045 : .022)); poe(q, o.material, 'C_UpperChest'); } } }
   // livro de magia: flutua do lado de fora do braço que não segura o cajado
-  if (a[4] && usaLivro(s.classe)) { const g = livro9(a[4], PALV, s.classe, elLivro(s.classe, a[4])), d = Math.sign(W('L_UpperArm').x) || 1, fora = new T.Group; g.userData.livro9 = fora.userData.gira9 = g.userData.gira9 = 1; fora.add(g); h.raiz.add(fora); h.livro9 = g; const y0 = hq.y + .18, mexe = () => flutua(g, h, d, y0); g.scale.setScalar(.82); mexe(); const o = g.children[0]; let u = 0; o.onBeforeRender = () => { const t = performance.now(); if (t - u > 14) { u = t; mexe(); } }; }
+  poeLivro9(h, s);
   // junta as peças do mesmo osso e do mesmo material: o jogo desenha poucas de uma vez
   for (const [osso, m, l] of LOTE.values()) { const g = junta9(l); l.forEach((q) => q.dispose()); const o = new T.Mesh(g, m); o.castShadow = g.attributes.position.count > 700; o.receiveShadow = true; o.frustumCulled = false; o.userData.it9 = 1; (CL[osso] || O[osso]).add(o); }
 }

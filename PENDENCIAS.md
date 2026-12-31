@@ -1118,5 +1118,18 @@ Ossos (Meshy, 20:51): orc 01a2c95c-f736-7787-a4c6-1b16b7c16754 · goblin …faec
 190. (22h50) Dragões voando no céu em alguns lugares bacanas (Ilha dos Dragões, cânions do deserto, montanhas dos anões, geleiras): longe, grandes, planando e às vezes soltando fogo.
 191. (22h51) **Itens que mudam o visual nos corpos novos (completa a 174, prioridade):** ombreira, peitoral, luva, bota, cinto, elmo ou chapéu feitos sob medida para cada corpo do Meshy, presos nos ossos (acompanham o movimento, sem soltar nem atravessar). Modelo muda conforme a peça e acabamento conforme a raridade. NUNCA esconder o que marca o personagem (rosto, cabelo, barba, chifres, capuz, caveiras). Armas na proporção certa, sem tapar o herói. Estilizar tudo.
     (22h53) Colares e anéis entram junto: colar no pescoço, por cima da roupa, com a pedra do item; anel no dedo com brilho da cor do elemento e da raridade.
-192. (22h58, com foto do Modo AUTO) **Nenhum menu pode ter barra de rolagem:** tudo se ajusta ao tamanho do computador e do celular.
-193. (22h59) Ainda há moradores atravessando fontes e paredes: todos precisam contornar.
+192. (22h58, com foto do Modo AUTO) **Nenhum menu pode ter barra de rolagem:** tudo se ajusta ao tamanho do computador e do celular. **FEITO.**
+193. (22h59) Ainda há moradores atravessando fontes e paredes: todos precisam contornar. **FEITO.**
+194. (23h05) **Cores escolhidas valem no corpo novo**: pele (negra, parda, clara), cabelo e capa, inclusive em quem já tinha escolhido (`cores9.py`, `mod/h_*_k.jpg`). Falta a cor dos olhos. **FEITO.**
+195. (23h07 e 23h10) **Mochilas de guerra** feitas no Meshy, estilizadas com a cara de cada personagem, presas nas costas e com movimento (asas, fitas, correntes, boca do baú). Nada com jeito de mochila de escola. **FEITO.**
+196. (23h13) O barulho do pulo não está legal: refazer. **FEITO.**
+197. (23h13) A música do mundo e a das masmorras não estão legais: refazer.
+198. (23h13) Puxar músicas para a equipe ouvir junta, pelo canal da equipe, com volume suave (e cada um pode baixar o seu).
+199. (23h20) Mochila do druida: águia, não cervo. O Totem do Cervo fica guardado e à venda. **FEITO.**
+200. (23h14) Mochilas antigas guardadas e à venda, cada uma na cidade da sua raça ou profissão (`ANTIGAS9`). **FEITO.**
+201. (23h20) **Montaria de cervo** com o rosto e a galhada no estilo do Totem do Cervo, bem maiores (referência em `jogos3d/arte_criaturas/cervo-montaria-galhada-ref.jpg`).
+202. (23h21) Livro do druida: também estilizado e visível, no nível das mochilas de guerra.
+203. (23h21) Livros do mago, do druida e do necromante estilizados (Meshy), abrindo ao soltar magia. (23h22) Livro encantado ou com bônus **brilha na cor do bônus**. **FEITO.**
+204. (23h24) Moradoras (não só a ruiva) torcendo o braço para trás ao gesticular na praça: cotovelo dobrava ao contrário na pose de apontar. **FEITO.**
+205. (23h27) **PRÓXIMA GRANDE ETAPA: fundo do mar + Cidade Perdida, JUNTOS.** Cavernas marinhas. (23h28) A cidade fica **dentro de um domo** que a protege da água: lá dentro as pessoas circulam normalmente.
+206. (23h28) **Entradas maravilhosas nas cidades, castelos enormes para os reis e casas lindas** (junta com 123, 124, 129 e 134). **Casas GRANDES, à venda para os jogadores, em TODAS as cidades.** Vem depois do mar.
