@@ -66,6 +66,10 @@ def corpo(nome, rig, tex=None, faces=0, tam=1024):
     src = {}
     for q, (i, n) in enumerate(zip(sk['joints'], dono)):
         if not extra[q]: src[n] = jp[q]
+    for s_ in 'LR': # corpo de manto comprido vem sem perna: inventa os ossos dela, para a barra do pano andar
+        x_ = (1 if P[s_+'_UpperLeg'][0] > 0 else -1) * .09; h_ = src['C_Hips']
+        for n_, f_ in (('UpperLeg', .93), ('LowerLeg', .5), ('Foot', .07)):
+            if s_+'_'+n_ not in src: src[s_+'_'+n_] = np.array([h_[0] + x_, p[:, 1].min() + (h_[1] - p[:, 1].min()) * f_, h_[2]])
     nm = [n for n in P if n in src]
     esc = (P['C_Neck'][1] - .02) / src['C_Neck'][1] if 'C_Neck' in src else 1
     p *= esc; src = {k: v * esc for k, v in src.items()}; chao = p[:, 1].min(); p[:, 1] -= chao

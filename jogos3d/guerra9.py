@@ -13,8 +13,10 @@ C = {'guerreiro': (.86, .27, .03, 9000, None, .67, None, (35, 65, .6, .55)), 'pa
 LV = {'l_mago': (.40, 9000, (185, 225, .5, .55)), 'l_druida': (.40, 9000, (85, 125, .45, .62)), 'l_necro': (.40, 9000, (95, 160, .45, .35))}
 # portões dos chefes: altura 1, frente +z, folhas separadas no meio (x = 0)
 PT = {'p_demonio': (1, 12000, (8, 50, .7, .6)), 'p_ossos': (1, 13000, (85, 160, .45, .45)), 'p_fera': (1, 12000, (28, 62, .72, .7))}
+# elmos abertos do paladino (elmo9.js põe na cabeça): altura, faces, brilho
+EL = {'e_alado': (1, 9000, None), 'e_crista': (1, 15000, None), 'e_cruzado': (1, 17000, None), 'e_anjo': (1, 9000, (190, 235, .55, .5))}
 def faz(n, a):
-    lv = LV.get(n) or PT.get(n); alt, fu, sobe, faces, asa, pend, boca, br = (lv[0], 1, 0, lv[1], None, 9, None, lv[2]) if lv else C[n]; j, d = le(a); pr = j['meshes'][0]['primitives'][0]; at = pr['attributes']; p = ac(j, d, at['POSITION']).astype(float); uv = ac(j, d, at['TEXCOORD_0']).astype(float); ix = ac(j, d, pr['indices']).reshape(-1, 3).astype(int)
+    lv = LV.get(n) or PT.get(n) or EL.get(n); alt, fu, sobe, faces, asa, pend, boca, br = (lv[0], 1, 0, lv[1], None, 9, None, lv[2]) if lv else C[n]; j, d = le(a); pr = j['meshes'][0]['primitives'][0]; at = pr['attributes']; p = ac(j, d, at['POSITION']).astype(float); uv = ac(j, d, at['TEXCOORD_0']).astype(float); ix = ac(j, d, pr['indices']).reshape(-1, 3).astype(int)
     Mt = j['materials'][0]; pb = Mt['pbrMetallicRoughness']
     def img(t): v = j['bufferViews'][j['images'][j['textures'][t['index']]['source']]['bufferView']]; o = v.get('byteOffset', 0); return np.array(Image.open(io.BytesIO(d[o:o + v['byteLength']])).convert('RGB')).astype(float)
     mr = pb.get('metallicRoughnessTexture'); I = [img(pb['baseColorTexture']), img(mr) if mr else None]
@@ -28,9 +30,11 @@ def faz(n, a):
     g = np.array(Image.fromarray((G * 255).astype('u1')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1))); r = I[1] if I[1] is not None else np.zeros((1024, 1024, 3)) + [0, 190, 0]; r = np.stack([g, r[..., 1], r[..., 2]], -1).astype('u1')
     c.save(M + n + '_c.jpg', quality=86); Image.fromarray(r).resize((512, 512), 1).save(M + n + '_r.jpg', quality=86, subsampling=0)
     cab = json.dumps({'nv': len(q), 'nt': len(T), 'sobe': sobe, 'alt': alt, 'bo': round(alt * (.5 - boca), 4) if boca else 0, 'xa': round(float(np.quantile(abs(q[:, 0]), .999)) * asa[0], 4) if asa else 0, 'yp': round(alt * (.5 - pend), 4), 'l': round(float(np.quantile(abs(q[:, 0]), .97)), 4)}, separators=(',', ':')).encode(); cab += b' ' * (-len(cab) % 4)
+    ze = np.linalg.norm(nn, axis=1) < .5; nn[ze] = q[ze] / (np.linalg.norm(q[ze], axis=1, keepdims=True) + 1e-6); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9 # ponto sem direção de luz vira pixel preto
+    print('sem luz', int(ze.sum()))
     with open(M + n + '.bin', 'wb') as o:
         o.write(struct.pack('<I', len(cab))); o.write(cab)
         for x in (np.round(q * 20000).astype('<i2'), np.round(nn * 127).astype('i1'), np.round(U * 65535).astype('<u2'), np.round(m * 255).astype('u1'), T.astype('<u2')): b = x.tobytes(); o.write(b + b'\0' * (-len(b) % 4))
     print(n, len(q), len(T), 'larg', np.ptp(q[:, 0]).round(2), 'fundo', q[:, 2].max().round(2), 'brilho', int((g > 128).sum()), flush=True)
 if __name__ == '__main__':
-    for n in sys.argv[2:] or [*C, *LV, *PT]: faz(n, f'{sys.argv[1]}/{n}.glb')
+    for n in sys.argv[2:] or [*C, *LV, *PT, *EL]: faz(n, f'{sys.argv[1]}/{n}.glb')
