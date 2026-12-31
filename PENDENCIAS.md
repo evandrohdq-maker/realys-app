@@ -1260,3 +1260,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
      E também: hemorragia (sangramento) e veneno (poison) nas armas.
 322. (31/12, 12h38) Magias que drenam vida: efeito na criatura como se a vida estivesse sendo sugada (fio de vida saindo dela e indo até o herói).
      Cada magia tem o SEU efeito, diferente das outras (12h38).
+323. (31/12, 12h47) FEITO: casa que não é sua fica trancada; à venda abre só pela visita no botão; paredes inteiras (só entra pela porta); na porta aparece a fachada, um pouco afastado vê por dentro.
+     321/322 FEITO EM PARTE: `toque9.js` com faísca, crítico, fogo, gelo, veneno, sangue, morte e vida sugada (Sugar Vida, Corrente de Almas, itens que roubam vida). FALTA: peças encaixadas no corpo (armaduras, botas, elmos, amuletos, anéis) e um efeito próprio para cada magia.
