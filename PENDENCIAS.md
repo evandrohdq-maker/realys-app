@@ -1182,5 +1182,10 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 247. (31/12, 03h00) Um ano do jogo = 1 mês de verdade; dia de 24 horas, dia e noite nesse ciclo; rotina dos moradores por horário. A FAZER.
 248. (31/12, 03h00) Guerreiros e heróis de todas as raças circulando, conversando e contando vitórias, saindo pelo portão e sumindo na estrada ou na primeira taverna. A FAZER.
 249. (31/12, 03h01) Carroças passando. A FAZER (mais vezes e saindo pela estrada).
-250. (31/12, 03h02 e 03h13) Música eletrônica melódica para jogar curtindo (clima de Monolink e Jan Blomqvist, composição própria) e sons das criaturas mais baixos e bem diferentes, sem parecer tiroteio de pingue-pongue. A FAZER.
+250. (31/12, 03h02 e 03h13) Música eletrônica melódica para jogar curtindo (clima de Monolink e Jan Blomqvist, composição própria) e sons das criaturas mais baixos e bem diferentes, sem parecer tiroteio de pingue-pongue. FEITO: `musica-viagem.py` → `public/musica-viagem.mp3`, escolha em Pausa → Música; `som.soco(mod)`, `som.voz(mod)` e volume próprio dos efeitos em `som.js`.
 251. (31/12, 03h04) Elmo do guerreiro que mostra o rosto, com escolha entre rosto à mostra e elmo fechado. A FAZER.
+252. (31/12, 03h15) Chefes na sequência, com corpo, estilo e golpes próprios: **Rei sem Coroa** FEITO (montante, "Besteiros, fogo!" com passagem entre as flechas, corrente "Pague a sua dívida!"). Corpos prontos para entrar: Bruxa do Inverno, Colosso de Brasa, Mãe das Teias. Depois: Rainha do Musgo, Cavaleiro do Trovão, Oráculo Afogado, Guardião das Cinzas, Auraz, Capitão Ossário...
+253. (31/12, 03h19) Cozinhar: menu fecha, quadrinho pequeno embaixo à esquerda com a carne assando e cena do herói na fogueira virando o espeto, com a câmera de lado. FEITO.
+254. (31/12, 03h20) Botões do acampamento pequenos no canto, sem tampar a cena; menus com transparência. FEITO.
+255. (31/12, 03h20) Esc fecha primeiro o menu aberto; só sem menu ele sai da tela cheia. Já era assim onde o navegador deixa; onde não deixa, a tela cheia volta sozinha no próximo clique. FEITO.
+
