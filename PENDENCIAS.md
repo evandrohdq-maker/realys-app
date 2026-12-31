@@ -1234,3 +1234,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 298. [FEITO 31/12, pacote das 10h] (31/12, 05h48) ESPIAR PELA JANELA: chegando perto da janela, ver a sala do primeiro andar com os móveis do dono.
 299. [FEITO 31/12, pacote das 10h] (31/12, 05h49) Dentro da casa e à vista pela janela: a parede de cabeças (troféus) e um MURAL DE ESTRELAS das missões e masmorras vencidas.
 300. (31/12, 05h50) Publicar nos horários combinados: pacotes às 10h e ao meio-dia (agendados).
+301. [PRONTO, sai ao meio-dia de 31/12] (31/12, 10h40) O calendário do jogo (item 247) começa AMANHÃ, 01/01/2027 à meia-noite de Brasília = 1º dia do Ano 1. Hoje, 31/12, é virada de ano no jogo.
+302. [PRONTO, sai ao meio-dia de 31/12] (31/12, 10h42) Bonecos de treino DA CIDADE muito feios: trocar pelos novos (bonecos9.js).
+303. [PRONTO, sai ao meio-dia de 31/12] (31/12, 10h43) MAPA: tirar as bolinhas amarelas das casas; só os pontos comerciais e os NPCs com função, cada um com o seu símbolo e nome para saber quem é quem.
+304. [PRONTO, sai ao meio-dia de 31/12] (31/12, 10h44, foto) O mapinha aberto em tamanho grande tem que fechar com o Esc.

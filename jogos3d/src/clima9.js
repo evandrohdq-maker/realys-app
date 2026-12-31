@@ -1,6 +1,6 @@
 // Clima do Realyz Lendas (Evandro, 31/12/2026): nuvens, sol, chuva, tempestade, neve e vento de areia, com a temperatura de cada terra.
-// Sai do relógio de verdade, então todo mundo na mesma terra vê o mesmo tempo. Um dia do jogo = 16 minutos; as horas esquentam e esfriam, e cada dia tem o seu jeito.
-import * as T from 'three';
+// Sai do relógio de verdade, então todo mundo na mesma terra vê o mesmo tempo. As horas vêm do calendário (calend9.js); as horas esquentam e esfriam, e cada dia tem o seu jeito.
+import * as T from 'three'; import { estacao9 } from './calend9.js';
 export const DIA9 = 960; const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const k = cl((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 const H = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }, vn = (x, s) => { const i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return H(i, s) * (1 - k) + H(i + 1, s) * k; };
 /** cada terra: [madrugada, tarde, umidade, vento, nome, número] */
@@ -10,7 +10,7 @@ const curva = (h) => h < 5 ? .12 - h * .024 : h < 14.5 ? sm(5, 14.5, h) : 1 - sm
 /** o tempo em t segundos; reg2/f = terra vizinha e quanto dela já se sente (muda aos poucos nas divisas) */
 export function tempo9(reg, t, reg2 = '', f = 0, h = null) { const A = TERRA9[reg] || TERRA9.campo, B = TERRA9[reg2] || A, m = (i) => A[i] + (B[i] - A[i]) * f, s = A[5], dia = Math.floor(t / DIA9), hr = horaDe(t, h), um = m(2);
   const front = vn(t / DIA9 * .8, 40 + s) - .5, c = vn(t / 330, s) * .6 + vn(t / 120, s + 20) * .18 + vn(dia * .73 + 5, s + 60) * .22, v = c + (um - .5) * .62, nub = sm(.3, .66, v), agua = sm(.58, .8, v) * (um < .1 ? 0 : 1), vento = cl(m(3) * .7 + vn(t / 200, s + 90) * .7 - .15 + agua * .2);
-  const temp = m(0) + (m(1) - m(0)) * curva(hr) + front * 9 - nub * (hr > 7 && hr < 19 ? 3 : -2) - agua * 3, gela = sm(2.5, .5, temp), chu = agua * (1 - gela), nev = agua * gela, areia = um < .3 ? sm(.62, .85, vento) * (1 - agua) * (reg === 'deserto' ? 1 : .45) : 0, raio = sm(.8, .97, chu) * (temp > 12 ? 1 : 0) * sm(.5, .62, vn(t / 260, s + 130)), noite = hr >= 18.5 || hr < 6;
+  const temp = estacao9(t * 1000) + m(0) + (m(1) - m(0)) * curva(hr) + front * 9 - nub * (hr > 7 && hr < 19 ? 3 : -2) - agua * 3, gela = sm(2.5, .5, temp), chu = agua * (1 - gela), nev = agua * gela, areia = um < .3 ? sm(.62, .85, vento) * (1 - agua) * (reg === 'deserto' ? 1 : .45) : 0, raio = sm(.8, .97, chu) * (temp > 12 ? 1 : 0) * sm(.5, .62, vn(t / 260, s + 130)), noite = hr >= 18.5 || hr < 6;
   const [nome, ic] = raio > .3 ? ['Tempestade', 'raio'] : chu > .55 ? ['Chuva forte', 'chuva'] : chu > .12 ? ['Chuva fina', 'chuva'] : nev > .6 ? ['Nevasca', 'neve'] : nev > .12 ? ['Neve', 'neve'] : areia > .3 ? [reg === 'deserto' ? 'Vento de areia' : 'Vento de cinza', 'vento'] : nub > .75 ? ['Nublado', 'nuvem'] : nub > .3 ? [noite ? 'Noite com nuvens' : 'Sol e nuvens', noite ? 'luaN' : 'solN'] : [noite ? 'Noite limpa' : 'Ensolarado', noite ? 'lua' : 'sol'];
   return { temp: Math.round(temp), nub, chu, nev, areia, raio, vento, hr, nome, ic }; }
 /** média do mundo todo, terra por terra, ao longo do dia de hoje */
