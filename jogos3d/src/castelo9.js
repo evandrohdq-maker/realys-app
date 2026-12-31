@@ -10,6 +10,7 @@ export const TEMAS9 = { amanhecer: { pano: 0x8a1f2c, ouro: 0xffe49a, pedra: 0xff
 const perfil = (v) => { if (v >= 8) return 0; for (let i = 1; i < PERFIL.length; i++) { const [a, h] = PERFIL[i - 1], [b, k] = PERFIL[i]; if (v >= b) return h + (k - h) * (a - v) / (a - b); } return H1; };
 export class Castelo9 {
   constructor(c, y0 = 0) { [this.x, this.z, this.a] = c; this.y0 = y0; this.s = Math.sin(this.a); this.c = Math.cos(this.a); this.n = 0; this.u = this.v = 99; }
+  perto(x, z) { return Math.hypot(x - this.x, z - this.z) < 18; }
   uv(x, z) { const p = x - this.x, q = z - this.z; return [this.c * p - this.s * q, this.s * p + this.c * q]; }
   xz(u, v) { return [this.x + this.c * u + this.s * v, this.z - this.s * u + this.c * v]; }
   /** altura do chão nesse ponto, no andar em que o herói está; null = fora do castelo */
