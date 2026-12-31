@@ -28,7 +28,7 @@ export function vesteM9(s, h) {
   h.pessoa = []; const poe = (g, m, sk) => { if (!g.attributes.rp) g.setAttribute('rp', g.attributes.position); const o = new T.SkinnedMesh(g, m); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; pai.add(o); o.bind(sk, new T.Matrix4); h.pessoa.push(o); return o; };
   let g = ca ? parte(co, false) : A.g, op = {}; const tom = ca && PELE[ca.replace(/f$/, '')]; if (tom && /^(mago|druida|arqueiro|ladrao)/.test(co)) { g = g.clone(); const n = A.nv, cl = new Float32Array(n * 3).fill(1), si = A.g.attributes.skinIndex.array, mao = A.o.map((x) => /Hand|Index|Middle|Ring|Little|Thumb/.test(x)); for (let i = 0; i < n; i++) if (mao[si[i * 4]]) for (let z = 0; z < 3; z++) cl[i * 3 + z] = tom[z]; g.setAttribute('color', new T.BufferAttribute(cl, 3)); op.vertexColors = true; }
   poe(g, mat(A, op), esqueleto(A)); if (ca) { const B = G.get(ca), hb = new V(...B.p[B.o.indexOf('C_Head')]), de = mundo.C_Head.clone().sub(hb), sk = new T.Skeleton(B.o.map((n) => O[n] || O.C_Head), B.o.map((n) => { const m = mundo[n] || mundo.C_Head; return new T.Matrix4().makeTranslation(-m.x, -m.y, -m.z); })); /* tudo da cabeça nova presa na cabeça e no pescoço */ poe(parte(ca, true, de), mat(B), sk); }
-  h.m9 = { ded };
+  h.m9 = { ded }; h.alt9 = A.alt;
 }
 
 export const temM9 = (n) => !!LISTA[n];

@@ -111,17 +111,22 @@ def corpo(nome, rig, tex=None, faces=0, tam=1024):
             m = si[:, k] == b
             if m.any(): f = sw[m, k:k+1]; q[m] += f * ((p[m] - src[nmx]) @ R[nmx].T + NP[nmx]); nn[m] += f * (no[m] @ R[nmx].T)
     nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
-    if faces and len(ix) > faces: q, nn, uv, si, sw, ix = simples(q, nn, uv, si, sw, ix, faces)
     # imagens
     jt, dt = le(tex) if tex else (j, d); M = jt['materials'][0]; pb = M['pbrMetallicRoughness']
     def img(t):
         v = jt['bufferViews'][jt['images'][jt['textures'][t['index']]['source']]['bufferView']]; o = v.get('byteOffset', 0); return Image.open(io.BytesIO(dt[o:o+v['byteLength']])).convert('RGB')
     sai = AQ + '/mod/h_' + nome
-    img(pb['baseColorTexture']).resize((tam, tam), 1).save(sai + '_c.jpg', quality=86)
+    if faces and len(ix) > faces: # criatura: corpo leve, com a pele recortada de novo
+        from leve9 import leve; I = [np.array(img(pb['baseColorTexture'])).astype(float), np.array(img(pb['metallicRoughnessTexture'])).astype(float) if 'metallicRoughnessTexture' in pb else None]; I[0] = lava(q, nn, uv, ix, I[0]) if '-lava' in sys.argv else I[0]; q, nn, uv, ix, I, z = leve(q, uv, ix, faces, I, tam); si, sw = si[z], sw[z]
+        Image.fromarray(I[0]).save(sai + '_c.jpg', quality=87)
+        if I[1] is not None: Image.fromarray(I[1]).resize((tam // 2, tam // 2), 1).save(sai + '_r.jpg', quality=80)
+        if os.path.exists(sai + '_n.jpg'): os.remove(sai + '_n.jpg')
+        pb = {}; M = {}
+    if pb: img(pb['baseColorTexture']).resize((tam, tam), 1).save(sai + '_c.jpg', quality=86)
     if 'metallicRoughnessTexture' in pb: img(pb['metallicRoughnessTexture']).resize((tam // 2, tam // 2), 1).save(sai + '_r.jpg', quality=80)
     if 'normalTexture' in M: img(M['normalTexture']).resize((tam // 2, tam // 2), 1).save(sai + '_n.jpg', quality=84)
     cb = {}
-    if nome in CAB:
+    if nome in CAB and pb:
         import base64; im = np.array(img(pb['baseColorTexture']).resize((1024, 1024), 1)).astype(float); c = im[np.clip(uv[:, 1] % 1.0001 * 1023, 0, 1023).astype(int), np.clip(uv[:, 0] % 1.0001 * 1023, 0, 1023).astype(int)]
         m = CAB[nome][1](q, c) | (((si == nm.index('C_Head')) * sw).sum(1) > .5); cb = {'cb': base64.b64encode(np.packbits(m, bitorder='little').tobytes()).decode()}; print('  cabeça', int(m.sum()))
     cab = json.dumps({'nv': len(q), 'nt': len(ix), 'o': nm, 'p': [[round(float(x), 5) for x in NP[k]] for k in nm], 'alt': round(float(q[:, 1].max()), 4), **cb}, separators=(',', ':')).encode(); cab += b' ' * (-len(cab) % 4)
@@ -129,19 +134,12 @@ def corpo(nome, rig, tex=None, faces=0, tam=1024):
         f.write(struct.pack('<I', len(cab))); f.write(cab)
         for x in (np.round(np.clip(q, -2.7, 2.7) * 12000).astype('<i2'), np.round(nn * 127).astype('i1'), np.round((uv % 1.0000001) * 65535).astype('<u2'), si.astype('u1'), np.round(sw * 255).astype('u1'), ix.astype('<u2')): b = x.tobytes(); f.write(b + b'\0' * (-len(b) % 4))
     print(nome, 'pontos', len(q), 'faces', len(ix), 'alto', round(float(q[:, 1].max()), 2), 'quadril', round(float(NP['C_Hips'][1]), 3), 'esc', round(float(esc), 3))
+def lava(q, nn, uv, ix, im):
+    """acende as rachaduras: onde a pedra afunda em relação à vizinhança, a pintura vira lava"""
+    from scipy.spatial import cKDTree; from PIL import ImageDraw; u, inv = np.unique(np.round(q, 5), axis=0, return_inverse=True); inv = inv.ravel(); n = np.zeros_like(u); np.add.at(n, inv, nn); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; _, v = cKDTree(u).query(u, k=26); f = ((u[v].mean(1) - u) * n).sum(1); f = f[v[:, :7]].mean(1); t = np.quantile(f, .80), np.quantile(f, .95); g = np.clip((f - t[0]) / (t[1] - t[0]), 0, 1)[inv]
+    h, w = im.shape[:2]; m = Image.new('F', (w, h)); d = ImageDraw.Draw(m); X = uv * [w, h]
+    for a in ix: k = g[a].mean(); d.polygon([tuple(X[i]) for i in a], fill=float(k), outline=float(k))
+    m = np.array(m)[:, :, None]; c = np.array([190, 28, 4.]) * (1 - m) + np.array([255, 170, 40.]) * m; k = np.clip(m * 1.7, 0, 1); return im * (1 - k) + c * k
 def re_dedo(o): return any(o.startswith(x) for x in ('Index', 'Middle', 'Ring', 'Little', 'Thumb', 'Hand'))
-def simples(q, nn, uv, si, sw, ix, faces):
-    import fast_simplification as fs; from scipy.spatial import cKDTree
-    # junta os pontos repetidos nas costuras, simplifica e devolve a costura pela face original mais próxima
-    P = np.round(q, 5); u, inv = np.unique(P, axis=0, return_inverse=True); inv = inv.ravel(); f = inv[ix]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
-    v, t = fs.simplify(u.astype('f4'), f.astype('i4'), target_count=int(faces)); cen = q[ix].mean(1); K = cKDTree(cen); c2 = v[t].mean(1); _, near = K.query(c2, k=6)
-    nf = np.cross(q[ix][:, 1] - q[ix][:, 0], q[ix][:, 2] - q[ix][:, 0]); nf /= np.linalg.norm(nf, axis=1, keepdims=True) + 1e-12; n2 = np.cross(v[t][:, 1] - v[t][:, 0], v[t][:, 2] - v[t][:, 0]); n2 /= np.linalg.norm(n2, axis=1, keepdims=True) + 1e-12
-    sc = np.einsum('ikj,ij->ik', nf[near], n2); face = near[np.arange(len(t)), sc.argmax(1)]
-    T3 = ix[face]; A, B, C = q[T3[:, 0]], q[T3[:, 1]], q[T3[:, 2]]; U = []; I = []
-    for k in range(3):
-        x = v[t[:, k]]; e0, e1, e2 = B - A, C - A, x - A; d00 = (e0*e0).sum(1); d01 = (e0*e1).sum(1); d11 = (e1*e1).sum(1); d20 = (e2*e0).sum(1); d21 = (e2*e1).sum(1); dn = d00*d11 - d01*d01 + 1e-15
-        b = (d11*d20 - d01*d21) / dn; c = (d00*d21 - d01*d20) / dn; bc = np.clip(np.stack([1-b-c, b, c], 1), -.6, 1.6); U.append((uv[T3] * bc[:, :, None]).sum(1)); I.append(t[:, k])
-    U = np.concatenate(U); I = np.concatenate(I); ch = np.concatenate([I[:, None], np.round(U * 700).astype(int)], 1); _, a, b = np.unique(ch, axis=0, return_index=True, return_inverse=True); b = b.ravel(); m = len(t); T = np.stack([b[:m], b[m:2*m], b[2*m:]], 1)
-    vv = v[I[a]]; _, z = cKDTree(q).query(vv); return vv, nn[z], np.clip(U[a], 0, 1), si[z], sw[z], T
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('-')]; corpo(a[0], a[1], a[2] if len(a) > 2 and a[2].endswith('.glb') else None, int(a[-1]) if a[-1].isdigit() else 0)
