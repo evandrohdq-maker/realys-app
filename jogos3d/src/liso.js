@@ -17,16 +17,18 @@ export function confere9(E, desenha, aoCortar) {
   const { rend, comp, bloom } = E, g = rend.getContext(), px = new Uint8Array(4), preta = () => { rend.setRenderTarget(null); const w = g.drawingBufferWidth, h = g.drawingBufferHeight; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { g.readPixels(Math.floor(w * (i + .5) / 5), Math.floor(h * (j + .5) / 5), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (px[0] + px[1] + px[2] > 9) return false; } return true; };
   if (E.qual < 1 || g.isContextLost() || !preta()) return; const de = corta.v; for (const v of [3, 1, 2]) { corta.v = de | v; aplicaNivel(E.qual, E); rend.shadowMap.needsUpdate = true; desenha(.016); const p = preta(); if (v === 3 && p) { corta.v = de; aplicaNivel(E.qual, E); return; } /* está escuro de verdade */ if (v !== 3 && !p) { aoCortar(corta.v); return; } } corta.v = 3; aplicaNivel(E.qual, E); aoCortar(3);
 }
+/* alisamento das bordas: na cidade gastava dois terços do tempo de desenho (medido em 31/12/2026, 15h27). No automático começa em 2 e é a primeira coisa que sai se o aparelho sofrer; no modo bonito é 4 */
+export const alisa = { v: 2 };
 export function aplicaNivel(q, { rend, comp, bloom, sol }) {
   bloom.enabled = q > 0 && !(corta.v & 2); const t = q > 1 ? 2048 : 1024; if (sol.shadow.mapSize.x !== t) { sol.shadow.mapSize.set(t, t); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } } sol.shadow.needsUpdate = true;
-  const s = corta.v & 1 ? 0 : [0, 2, 4][q]; for (const a of [comp.renderTarget1, comp.renderTarget2]) if (a.samples !== s) { a.samples = s; a.dispose(); }
+  const s = corta.v & 1 ? 0 : q ? alisa.v : 0; for (const a of [comp.renderTarget1, comp.renderTarget2]) if (a.samples !== s) { a.samples = s; a.dispose(); }
 }
 export function prepara({ rend, bloom, sol }) { rend.shadowMap.autoUpdate = false; const f = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => f(Math.ceil(w / 2), Math.ceil(h / 2)); }
 let n = 0; export const sombras = (rend) => { if (++n % 2) rend.shadowMap.needsUpdate = true; };
 // tempo do quadro sem tremedeira
 let m = 0; export function suave(d) { if (!m || Math.abs(d - m) > .012) m = d; else m += (d - m) * .15; return m; }
 let l = [], pulo = 1.5; export const descansa = () => { l = []; pulo = 1.2; };
-export function pesado(d) { if (document.hidden || window.SEMVIGIA) return false; if (pulo > 0) { pulo -= d; return false; } l.push(d); if (l.length < 90) return false; const o = [...l].sort((a, b) => a - b); l = []; return o[45] > .0205 || o[80] > .03; }
+export function pesado(d) { if (document.hidden || window.SEMVIGIA) return false; if (pulo > 0) { pulo -= d; return false; } l.push(d); if (l.length < 60) { /* muito lento: não espera a conta toda */ if (l.length < 20 || l.slice(-20).some((v) => v < .045)) return false; l = []; return 2; } const o = [...l].sort((a, b) => a - b); l = []; return o[30] > .034 ? 2 : o[30] > .0205 || o[53] > .03 ? 1 : 0; }
 // desenha uma vez cada tipo de objeto na frente da câmera, para o celular não preparar no meio do jogo
 export function aquece(mundo, cam, comp, extra = []) {
   const M = new Matrix4; cam.position.set(0, 3, 6); cam.lookAt(0, 2, -10); cam.updateMatrixWorld(); for (const k in mundo.lote) { M.makeTranslation(0, 1, -12); mundo.lote[k].n = 0; mundo.poe(k, M); } mundo.fecha();
