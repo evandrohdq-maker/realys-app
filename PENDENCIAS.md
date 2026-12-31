@@ -1279,6 +1279,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 
 339. (31/12, 15h) Cidades dos Orcs, Elfos Negros e Bruxas: FEITAS (src/cidades9.js, encaixe em src/encaixe9.json, ferramentas em jogos3d/ferramentas). Orcs: fortaleza na rocha com presas, roda de luta. Elfos Negros: castelo violeta com árvores vivas, casa na árvore, poço da lua. Bruxas: castelo torto, casas de chapéu de bruxa, caldeirão gigante. Testado: 3 castelos andáveis até o terraço, casas abrem e trancam, todos os portões e lojas alcançáveis. Meshy: 450 créditos (saldo cerca de 630). Faltam: Dragões, Necromantes, Demônios, Povo da Neve, Deserto, Monges.
 332. (31/12, 14h29) FEITO: tela escura e travada ao abrir ou recarregar o jogo já dentro da masmorra (defeito da conta da câmera das casas, publicado às 13h29). Quem estava preso com o Fala a Senha acorda na cidade, uma vez só (`resgata9`).
+332. (31/12, 14h29) FEITO: tela escura e travada ao abrir ou recarregar o jogo já dentro da masmorra (defeito da conta da câmera das casas, publicado às 13h29). O resgate do Fala a Senha para a cidade (uma vez só) já foi usado e saiu do código às 15h08.
 333. (31/12, 14h31) FEITO: na primeira ilha toda criatura dá experiência, sem acabar, até o nível que a masmorra ensina (`xpIni9` em `classes.js`: 3,5x nas masmorras 1 a 5 e 2x nas outras). Na 1ª sobe uns 4 níveis antes do chefe e na 2ª uns 3.
 334. (31/12, 14h33) FEITO: "Meus heróis" aparece sempre no menu, com o nome do herói; na masmorra só avisa que não dá para trocar.
 335. (31/12, 14h34) FEITO: um menu só (`menuUm` em `lendas.js`): abas Herói, Equipe, Mundo e Ajustes, com Continuar e Sair da masmorra (ou Ir para a cidade) sempre em cima. O botão de pausa saiu da tela.
@@ -1289,3 +1290,11 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 340. (31/12, 15h15) Cidade dos Dragões (ilha 5): FEITA. Castelo com dragão verde na torre, portões com dragão vermelho deitado em cima, casas com telhado de escama e asas, praça com o ninho dos três ovos. Meshy: 200 créditos (50 numa versão econômica que não serviu). Faltam: Necromantes, Demônios, Povo da Neve, Deserto, Monges.
 
 341. (31/12, 15h30) Item 324, janelas nos fundos e nas laterais: FEITO em todas as casas das 6 cidades (src/janelas9.js), no mesmo lugar por dentro e por fora; quem passa por trás também vê a casa por dentro. Do lado de fora da muralha não se vê. Continua faltando: salas em L no formato do prédio.
+339. (31/12, 14h54) FEITO: mapas conhecidos salvos no herói (`src/mapas9.js`, `S.map9`), andar por andar, com o que a equipe abriu. Para isso cada masmorra passa a ter sempre o mesmo desenho, a partir das 15h25 de 31/12 (`INICIO9`).
+340. (31/12, 14h56) FALTA: otimizar conexão e velocidade para não travar.
+341. (31/12, 14h57) FEITO: portal de saída nasce ao lado do baú, nunca em cima, e o aviso "Teleporte: sair da masmorra" some enquanto o herói usa o portal.
+342. (31/12, 15h01) FEITO: música repetia porque, quando a internet falhava, o jogo caía sempre na primeira da lista. Agora sorteia outra e lembra das que já tocaram, mesmo fechando o jogo.
+343. (31/12, 15h03) FEITO: Onda de Raízes (magia 2 do Druida): vai para onde há mais criaturas, mesmo batendo junto; sai em menos da metade do tempo; joga as criaturas para cima e deixa tontas; no AUTO espera elas entrarem no meio do alcance.
+344. (31/12, 15h06) FEITO: tocar em "Equipar" usa o item na hora, mesmo atacando.
+345. (31/12, 15h07) FEITO: estantes das masmorras sempre encostadas na parede e sem excesso; pergaminho de saída custa 1.000 de ouro, só é usado quando a pessoa toca no botão e some ao sair da masmorra.
+346. (31/12, 15h14) FEITO: ao sair da masmorra não aparece mais a cidade por um instante; o herói entra direto na porta dela.
