@@ -24,6 +24,10 @@ const gira = (e, A) => { e.rot = Math.atan2(A.x - e.x, A.z - e.z); }, treme = (f
 /** quem usa o quê: elemento e três golpes [desenho, fala, elemento diferente?]; quarto valor = quem ele chama para ajudar */
 const D = (c, a, b, d, ajuda) => ({ c, l: [a, b, d].map((s) => s.split('|')), ajuda });
 export const CHEFE9 = {
+  // Fundo do mar
+  'Almirante Coralino': D('gelo', 'faixas|Bombordo, estibordo, fogo!', 'investe|Abordagem!', 'cruz|A rosa dos ventos!|prata', ['Marujos!', 'tritao', 'tritao']),
+  'Mãe das Lulas': D('veneno', 'espiral|Tinta!|sombra', 'cerca|Oito braços, um abraço!', 'pocas|O fundo borbulha!'),
+  'Rainha Afogada do Abismo': D('gelo', 'parede|A maré obedece a mim!', 'refugio|Afoguem-se comigo!', 'metade|Este lado é do mar!|sombra', ['Levantem, minha corte!', 'sereia', 'tritao']),
   // Ilha 1 e subida
   'Avó das Aranhas': D('teia', 'cerca|Fiquem para o jantar!', 'pocas|Meus ovos estão com fome!|veneno', 'some|Do teto eu vejo tudo!', ['Acordem, netinhas!', 'aranha', 'aranha']),
   'Coveiro Mudo': D('sombra', 'faixas|Cinco covas abertas.', 'caca|A pá já sabe o seu nome.', 'some|Shhh...', ['De pé, meus vizinhos.', 'osso', 'osso']),

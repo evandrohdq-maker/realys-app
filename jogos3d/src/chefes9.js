@@ -2,11 +2,11 @@
 // Todo golpe acerta quem está COLADO na frente. Cor 1 e 2 em avisaChao = pancada do corpo (sem bola caindo, sem magia); a 2 também empurra.
 import * as T from 'three'; import { padrao9 } from './padroes9.js';
 /** chefes de corpo novo: [largura do corpo, passos por segundo] */
-export const NOVOS9 = { rei: [.95, 4], inverno: [.75, 3.8], colosso: [1.5, 2.9], maeteia: [.95, 4.7], ossario: [.8, 3.7], musgo: [.8, 3.6], trovao: [.85, 3.9], oraculo: [.8, 3.6], gcinza: [1.4, 2.8] };
+export const NOVOS9 = { rainhamar: [.95, 4.2], rei: [.95, 4], inverno: [.75, 3.8], colosso: [1.5, 2.9], maeteia: [.95, 4.7], ossario: [.8, 3.7], musgo: [.8, 3.6], trovao: [.85, 3.9], oraculo: [.8, 3.6], gcinza: [1.4, 2.8] };
 export const CORPO9 = 1, JOGA9 = 2, S = Math.sin, C = Math.cos;
 /** golpes novos → o mais parecido nos corpos antigos que não têm pose própria */
 export const VELHO9 = { soco: 'forte', soco2: 'forte', giroc: 'gira', puxa: 'ataca', uivo: 'ri', terremoto: 'forte', investe: 'corre', rabada: 'forte' };
-export const GIGANTE = /^(rei|oraculo|gcinza|trovao|ossario|musgo|colosso|maeteia|hrungir|hati|dovre|skade|gorzag|golem|golemmagma|troll|trollgelo|trollrei|ciclope|minotauro|gigante|reigigante|yeti|demonegro|zumbigordo|orcg|orcfera|epedra|eterra)$/, DRAGAO = /^dragao|^jade$/;
+export const GIGANTE = /^(rainhamar|rei|oraculo|gcinza|trovao|ossario|musgo|colosso|maeteia|hrungir|hati|dovre|skade|gorzag|golem|golemmagma|troll|trollgelo|trollrei|ciclope|minotauro|gigante|reigigante|yeti|demonegro|zumbigordo|orcg|orcfera|epedra|eterra)$/, DRAGAO = /^dragao|^jade$/;
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** quanto o corpo inteiro gira agora, somado à direção para onde ele olha */
 export function giro9(e) { if (e.est !== 'mira' || e.morto) return 0; const p = e.t / Math.max(.1, e.dm || 1), q = e.q || .55;
