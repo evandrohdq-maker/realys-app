@@ -3,7 +3,7 @@
 // Medidas (18h42: um barco só, o navio de navio9.js): s = lado, f = para a frente, a partir do MEIO do navio. O leme fica no castelo, em f = -8.65.
 import * as T from 'three'; import { S as L, pc, cx, cil, junta } from './medieval.js'; import { larg, piso, cabe, HL } from './navio9.js';
 const C = Math.cos, S = Math.sin, PI = Math.PI, cl = (x, a, b) => x < a ? a : x > b ? b : x, dif = (a, b) => Math.atan2(S(a - b), C(a - b));
-export const LEME = [0, -8.65], PILHA = [1.45, 1.15], SERRA = [-1.35, 2.5]; /* pontas e lados do casco, para saber onde ele encosta */ export const BEIRAS = [[0, 14], [0, 9], [3, 7], [-3, 7], [3.8, 0], [-3.8, 0], [3.6, -7], [-3.6, -7], [2.6, -13], [-2.6, -13]];
+/** de onde saem os tiros: quatro portinholas do casco e o canhão do meio */ export const PORTI = [-1.38, 1.26, 2.6, 3.9, 6.54]; export const LEME = [0, -8.65], PILHA = [1.45, 1.15], SERRA = [-1.35, 2.5]; /* pontas e lados do casco, para saber onde ele encosta */ export const BEIRAS = [[0, 14], [0, 9], [3, 7], [-3, 7], [3.8, 0], [-3.8, 0], [3.6, -7], [-3.6, -7], [2.6, -13], [-2.6, -13]];
 export const piso9 = piso; const V9 = new T.Vector3; /** altura no mundo de um ponto do barco; po = porão */ export const altura = (b, s, f, po = 0) => b.n9 ? V9.set(s, piso(s, f, po), f).applyMatrix4(b.n9.g.matrixWorld).y : -.42 + piso(s, f, po);
 /** meia largura do casco na altura f */ export const meiaL = (f, folga = 0) => { const k = f / (HL + folga); return Math.abs(k) >= 1 ? 0 : larg(k * HL, .9) + folga; };
 export const local = (b, x, z) => { const p = x - b.x, q = z - b.z; return [p * C(b.r) - q * S(b.r), p * S(b.r) + q * C(b.r)]; }, mundoB = (b, s, f) => [b.x + s * C(b.r) + f * S(b.r), b.z - s * S(b.r) + f * C(b.r)];
