@@ -1276,3 +1276,8 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 330. (31/12, 15h) Item 322, cada magia com o seu efeito: FEITO. As 53 magias têm símbolo próprio no chão e reação própria no corpo atingido; quem joga junto também vê. Vida sugada também em Maré de Almas, Legião e Eclipse de Sangue. Ondas não são mais cortadas pela ladeira; colunas de luz macias.
 
 331. (31/12, 14h50) Item 313, Cidade dos Trolls: FEITA (src/cidades9.js). Quase o dobro do tamanho, castelo de granito aberto com 4 andares, portões com rosto de troll, 25 casas de entrar (tronco com grama no telhado, 3 mansões), praça com fogueira, pedras de runas e totens. Quem já tinha casa lá continua dono. Meshy: 150 créditos (saldo 1230 -> 1080): tcastelo, tportao, tcasap, tcasam, tcasag. Próxima: Orcs.
+332. (31/12, 14h29) FEITO: tela escura e travada ao abrir ou recarregar o jogo já dentro da masmorra (defeito da conta da câmera das casas, publicado às 13h29). Quem estava preso com o Fala a Senha acorda na cidade, uma vez só (`resgata9`).
+333. (31/12, 14h31) FEITO: na primeira ilha toda criatura dá experiência, sem acabar, até o nível que a masmorra ensina (`xpIni9` em `classes.js`: 3,5x nas masmorras 1 a 5 e 2x nas outras). Na 1ª sobe uns 4 níveis antes do chefe e na 2ª uns 3.
+334. (31/12, 14h33) FEITO: "Meus heróis" aparece sempre no menu, com o nome do herói; na masmorra só avisa que não dá para trocar.
+335. (31/12, 14h34) FALTA: juntar os menus do jogo (Pausa e o de três risquinhos) num menu só, inteligente.
+336. (31/12, 14h35) FEITO: F5 desligado durante o jogo; só volta a valer se a tela parar por mais de 4 segundos.

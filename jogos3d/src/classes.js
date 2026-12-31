@@ -376,6 +376,8 @@ export const niveisVez = (n) => n >= 900 ? 0 : (limiteXp(n) - chegaXp(n)) / (n >
 /** XP de uma vitória inteira para um herói do nível nv: PARTE9 vem das criaturas, do chefe e do fim da masmorra */
 export const verbaXp = (n, nv) => n >= 900 ? 0 : niveisVez(n) * precisa(Math.max(0, Math.min(nv, limiteXp(n) - 1)));
 export const PARTE9 = { cria: .4, chefe: .1, fim: .5 };
+/** quanto mais as criaturas da primeira ilha ensinam (Evandro, 31/12/2026): dá para subir uns 3 níveis antes do chefe nas primeiras; 0 = segue a verba da masmorra */
+export const xpIni9 = (n) => n <= 5 ? 3.5 : n <= INICIO ? 2 : 0;
 /** até onde as criaturas da primeira ilha acompanham um herói mais forte que elas */
 export const nvAte = (n) => n <= INICIO ? Math.round(chegaXp(n) * .9) : 0;
 export const MISSOES = [['mortos', 15, 'Vença 15 inimigos', 60], ['chefes', 1, 'Vença um chefe', 80], ['nivel', 3, 'Chegue ao nível 3', 100], ['mortos', 60, 'Vença 60 inimigos', 150], ['chefes', 3, 'Vença 3 chefes', 220], ['bau', 5, 'Abra 5 baús', 240], ['nivel', 10, 'Chegue ao nível 10', 350], ['mortos', 200, 'Vença 200 inimigos', 420], ['chefes', 8, 'Vença 8 chefes', 600], ['nivel', 20, 'Chegue ao nível 20', 900], ['chefes', 10, 'Vença 10 chefes', 1200], ['mortos', 800, 'Vença 800 inimigos', 1500], ['chefes', 20, 'Vença 20 chefes', 2200], ['nivel', 35, 'Chegue ao nível 35', 2500], ['mortos', 2500, 'Vença 2.500 inimigos', 4000], ['nivel', 50, 'Chegue ao nível 50', 6000], ['chefes', 40, 'Vença 40 chefes', 8000], ['nivel', 75, 'Chegue ao nível 75', 15000]];
