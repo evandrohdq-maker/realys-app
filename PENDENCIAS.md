@@ -1098,3 +1098,4 @@ Ossos (Meshy, 20:51): orc 01a2c95c-f736-7787-a4c6-1b16b7c16754 · goblin …faec
 172. Aviso de nível no canto esquerdo, embaixo do dinheiro e da equipe, sem tapar a luta. Mapinha mais transparente. **FEITO.**
 173. Menu > "Status na tela": desligado, só status, ou status e itens, em janelinha transparente. **FEITO.**
 174. Nos heróis novos (Meshy), a armadura vestida NÃO aparece mais: `vesteM9` esconde tudo e só a arma muda. Voltar a diferença de elmo, peito, luva e bota por item e raridade. Ladrão com cara mais brava.
+175. Realyz Lendas com o celular virado: a tela gira sozinha dentro do jogo (`gira` em `src/components/Jogos.js`, módulo expo-screen-orientation); fora do jogo o aplicativo continua em pé. Precisa do APK novo. **FEITO (30/12, 22h15), falta testar no celular.**

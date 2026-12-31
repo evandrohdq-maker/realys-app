@@ -36,6 +36,7 @@
     "expo-notifications": "*",
     "expo-print": "*",
     "expo-screen-capture": "*",
+    "expo-screen-orientation": "*",
     "expo-secure-store": "*",
     "expo-sensors": "*",
     "expo-sharing": "*",

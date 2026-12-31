@@ -13,6 +13,7 @@ const WEB = {
   'expo-intent-launcher': shim('intent-launcher.js'),
   'expo-local-authentication': shim('local-authentication.js'),
   'expo-screen-capture': shim('screen-capture.js'),
+  'expo-screen-orientation': shim('empty.js'), // no site quem gira é o navegador
   'expo-secure-store': shim('secure-store.js'),
   'expo-notifications': shim('notifications.js'), // avisos no site chegam pelo WebSocket
   'react-native-webview': shim('empty.js'), // no site o player do console é um <iframe> (ConsolePlayer.js)

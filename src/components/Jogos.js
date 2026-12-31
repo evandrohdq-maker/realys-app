@@ -21,6 +21,20 @@ if (Platform.OS !== 'web') {
   } catch (e) {}
 }
 
+// O aplicativo fica sempre em pé. Dentro do Realyz Lendas a tela gira junto com o celular, mesmo com o giro do aparelho
+// desligado; ao sair do jogo, volta a ficar em pé (Evandro, 30/12/2026).
+let Giro = null;
+if (Platform.OS !== 'web') {
+  try {
+    Giro = require('expo-screen-orientation');
+  } catch (e) {}
+}
+const gira = (on) => {
+  try {
+    if (Giro && Giro.lockAsync) Giro.lockAsync(on ? Giro.OrientationLock.ALL : Giro.OrientationLock.PORTRAIT_UP).catch(() => {});
+  } catch (e) {}
+};
+
 export const JOGOS = [
   { k: 'ascensao', nome: 'Realyz Ascensão', d3: true, online: true, txt: 'Crie seu herói, suba do nível 0 em masmorras e na Torre e lute ao lado de outras pessoas. Dragão, equipe, conversa, troca e mercado.', img: require('../../assets/jogos/ascensao.jpg') },
   { k: 'lendas', nome: 'Realyz Lendas', d3: true, masmorra: true, txt: 'Um mundo medieval para explorar: cidades, cavernas, florestas e mais de 100 masmorras, com ilhas para explorar de barco. Sozinho ou em equipe.', img: require('../../assets/jogos/lendas.jpg') },
@@ -234,12 +248,17 @@ function telaCheia(on) {
     const r = on
       ? !cheia && window.matchMedia('(pointer:coarse)').matches && el.requestFullscreen && el.requestFullscreen({ navigationUI: 'hide' })
       : cheia && (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-    if (r && r.catch) r.catch(() => {});
+    if (r && r.catch) r.then(() => on && window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('any')).catch(() => {});
   } catch (e) {}
 }
 
 function JogoAberto({ jogo, onClose }) {
   const insets = useSafeAreaInsets();
+  useEffect(() => {
+    if (jogo.k !== 'lendas') return undefined;
+    gira(true);
+    return () => gira(false);
+  }, []);
   const frame = useRef(null);
   const web = useRef(null);
   const [abriu] = useState(() => Math.floor(Date.now() / 3e5)); // o celular pega sempre a página mais nova do jogo
@@ -413,7 +432,7 @@ function JogoAberto({ jogo, onClose }) {
     return () => window.removeEventListener('message', ouvir);
   }, []);
   return (
-    <View style={[styles.tela, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View style={[styles.tela, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
       {Platform.OS !== 'web' ? <StatusBar hidden /> : null}
       {Platform.OS === 'web' ? (
         React.createElement('iframe', { ref: frame, src: enderecoDe(jogo).replace('#', `?t=${abriu}#`), title: jogo.nome, allow: 'autoplay; fullscreen; microphone', allowFullScreen: true, style: { border: 0, width: '100%', height: '100%' }, onLoad: () => frame.current && frame.current.focus() })
