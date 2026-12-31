@@ -61,6 +61,10 @@ export const elDe = (S, id, caminho) => { const v = S.el9 && S.el9[id]; return (
 
 /* AUTO: magia do tamanho da luta (Evandro, 30/12/2026). Quantas criaturas precisam estar em volta para cada magia grande sair; quem não está aqui sai com 1.
    Criatura de elite vale por 3. Com chefe por perto a regra não vale: todas saem. O número que a pessoa escolheu só vale se for maior. */
-export const PESO9 = { nova: 2, chuva: 2, avalanche: 2, raios: 2, peste: 2, roda9: 2, lua: 2, titan: 3, milflechas: 3, cataclismo: 3, ceifador: 3, arvore: 3, asas: 3, noite9: 3, ruyi9: 3, furacao: 4, fenix9: 4, apocalipse: 4, legiao: 4, tormenta9: 4, reino9: 4, eclipse9: 4, clones9: 4 };
+export const PESO9 = { giro: 2, leque: 2, cometa: 2, meteoro: 2, sugar: 2, danca: 2, chutegiro: 2, palma: 2, oracao: 2, julgamento: 3, ceu9: 4, nova: 2, chuva: 2, avalanche: 2, raios: 2, peste: 2, roda9: 2, lua: 2, titan: 3, milflechas: 3, cataclismo: 3, ceifador: 3, arvore: 3, asas: 3, noite9: 3, ruyi9: 3, furacao: 4, fenix9: 4, apocalipse: 4, legiao: 4, tormenta9: 4, reino9: 4, eclipse9: 4, clones9: 4 };
 export const quantas9 = (l) => l.some((e) => e.chefe) ? 99 : l.reduce((n, e) => n + (e.elite ? 3 : 1), 0);
+/** a magia i serve para esta luta? volta = criaturas em volta do herói (até 6,5 m); pega = quantas a mira da magia alcança juntas (só nas miradas). Com chefe, tudo serve (Evandro, 31/12/2026) */
+export const serveMagia9 = (id, m, perto, volta, pega) => perto >= 99 || (pega == null ? volta : pega) >= minMagia9(id, m);
+/** com bando por perto, as magias de área vêm antes das de um alvo só; dentro de cada grupo vale a ordem da pessoa */
+export const ordemLuta9 = (l, n, id) => n < 2 || n >= 99 ? l : [...l.filter((q) => (PESO9[id(q)] || 1) > 1), ...l.filter((q) => (PESO9[id(q)] || 1) < 2)];
 export const minMagia9 = (id, m) => Math.max(m, PESO9[id] || 1);

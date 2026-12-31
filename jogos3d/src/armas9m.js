@@ -1,5 +1,5 @@
 // Armas novas feitas no Meshy (Evandro, 31/12/2026: "estiliza as armas"): 31 moldes. Cada arma usa o molde do seu tipo, com o brilho na cor dela e o metal da raridade. Arquivos: armas9.py → mod/b_w_*
-import * as T from 'three'; import { carregaG9, prontaG9, dadosG9, temG9 } from './guerra9.js';
+import * as T from 'three'; import { carregaG9, prontaG9, dadosG9, temG9 } from './guerra9.js'; import { afina9, corda9, CABO9 } from './arco9.js';
 const F = { esp_recruta: 'treino gladio escudeiro fiel', esp_presa: 'portao lobo norte rachada', esp_dragao: 'chama draco serpe sede', esp_runa: 'runica titan abissal lua', esp_santa: 'juramento aureola serafim cruzada', esp_cimitarra: 'corsaria',
   machado: 'lenhador machadinha rachador barbada', machado_duplo: 'machado duplolua carrasco minotauro barbaro infernal', maca_fera: 'porrete maca flange estrela ossuda mangual', martelo_dragao: 'malho montanha dragomalho meteoro', maca_santa: 'alvorada sol lirio martir juizo',
   lanca: 'peregrino inverno tridente', alabarda: 'guardia', escudo: 'escleao', arco_chifre: 'caca curto teixo selva chifrudo', arco_asa: 'arcosol falcao corvo lunar geada', arco_dragao: 'vazio fenix dracone', besta: 'besta',
@@ -17,7 +17,7 @@ float q9=texture2D(roughnessMap,vRoughnessMapUv).r;{vec3 a=diffuseColor.rgb;floa
   const o = new T.Mesh(B.g, m), g = new T.Group; o.scale.setScalar(len); o.castShadow = true; o.frustumCulled = false; o.onBeforeRender = () => { tp.value = performance.now() / 1000 % 3600; };
   const l = B.H.l; if (f === 'escudo') { o.position.y = -len / 2; const h = new T.Group; h.add(o); h.rotation.x = -Math.PI / 2; g.add(h); } // a frente do leão olha para +y, como o escudo antigo
   else if (f === 'besta') { o.rotation.set(-Math.PI / 2, 0, 0); o.position.set(0, .02, len * .3); g.add(o); }
-  else if (arco) { o.position.set(-(l[0] + .045) * len, -len / 2, 0); const h = new T.Group; h.add(o); h.rotation.y = -Math.PI / 2; g.add(h); }
+  else if (arco) { const c = CABO9[f]; afina9(f, B.g); o.position.set(-c[0] * len, -c[1] * len, -c[2] * len); const h = new T.Group; h.add(o); h.rotation.y = -Math.PI / 2; g.add(h, corda9(f, len, cor)); }
   else { o.position.y = -(PEGA[f] ?? p) * len; const h = new T.Group; if (VIRA.has(f)) o.rotation.y = Math.PI, o.position.x = 0; h.add(o); h.rotation.x = -Math.PI / 2; g.add(h); }
   return g; }
 /** monta com o molde novo; enquanto ele não chegou, mostra o desenho antigo e troca sozinho */
