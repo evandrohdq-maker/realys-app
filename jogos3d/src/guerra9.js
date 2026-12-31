@@ -3,7 +3,7 @@ import * as T from 'three'; import { arma3 } from './livro3.js'; import LISTA fr
 const G = new Map, vindo = new Map, tp = { value: 0 }, V = T.Vector3;
 // [asa: força, ritmo] [boca] cor da luz
 const JEITO = { demonio: [.32, 2.2], elfica: [.42, 2.6], dragao: [.5, 1.9], druida: [.46, 2.1], assassino: [.16, 1.1] };
-export const temG9 = (n) => !!LISTA[n], prontaG9 = (n) => G.has(n);
+export const temG9 = (n) => !!LISTA[n], prontaG9 = (n) => G.has(n), dadosG9 = (n) => G.get(n);
 export function carregaG9(n) { if (G.has(n)) return Promise.resolve(true); if (!LISTA[n]) return Promise.resolve(false); if (!vindo.has(n)) vindo.set(n, (async () => { try { const u = '/jogos/' + LISTA[n]; let c = null, r = null; try { c = await caches.open('realyz-jogos'); r = await c.match(u); } catch (e) {} if (!r) { r = await fetch(u); if (!r.ok || /html/.test(r.headers.get('content-type') || '')) throw 0; const g = await r.arrayBuffer(); r = new Response(g); try { if (c) { for (const o of await c.keys()) if (new URL(o.url).pathname.startsWith(`/jogos/p-b_${n}-`)) await c.delete(o); await c.put(u, new Response(g)); } } catch (e) {} }
   let q = new Uint8Array(await r.arrayBuffer()); if (q[0] === 31 && q[1] === 139) q = new Uint8Array(await new Response(new Blob([q]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); const P = []; for (let i = 0; i + 4 <= q.length;) { const k = new DataView(q.buffer, q.byteOffset + i, 4).getUint32(0, true); i += 4; P.push(q.slice(i, i + k)); i += k; }
   const [b, cor, br] = P, nc = new DataView(b.buffer).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + nc))), N = H.nv; let i = 4 + nc; const pega = (k) => { const s = b.buffer.slice(i, i + k); i += k + (-k & 3); return s; };

@@ -11,8 +11,10 @@ C = {'guerreiro': (.86, .27, .03, 9000, None, .67, None, (35, 65, .6, .55)), 'pa
      'demonio': (.72, .36, .03, 10000, (.42, .8), .9, None, (12, 55, .7, .65)), 'elfica': (.86, .16, .03, 9000, (.17, .9), .68, None, (170, 205, .45, .6)), 'dragao': (1.02, .32, .04, 10000, (.27, .7), .7, None, (10, 45, .75, .7)), 'anao': (.86, .33, .05, 10000, None, .82, None, (8, 50, .7, .55)), 'gelo': (.88, .33, .08, 10000, None, .74, None, (175, 200, .45, .75))}
 # livros de magia: altura, faces, brilho (a pedra e as folhas não: só a pedra ganha a cor do bônus)
 LV = {'l_mago': (.40, 9000, (185, 225, .5, .55)), 'l_druida': (.40, 9000, (85, 125, .45, .62)), 'l_necro': (.40, 9000, (95, 160, .45, .35))}
+# portões dos chefes: altura 1, frente +z, folhas separadas no meio (x = 0)
+PT = {'p_demonio': (1, 12000, (8, 50, .7, .6)), 'p_ossos': (1, 13000, (85, 160, .45, .45)), 'p_fera': (1, 12000, (28, 62, .72, .7))}
 def faz(n, a):
-    lv = LV.get(n); alt, fu, sobe, faces, asa, pend, boca, br = (lv[0], 1, 0, lv[1], None, 9, None, lv[2]) if lv else C[n]; j, d = le(a); pr = j['meshes'][0]['primitives'][0]; at = pr['attributes']; p = ac(j, d, at['POSITION']).astype(float); uv = ac(j, d, at['TEXCOORD_0']).astype(float); ix = ac(j, d, pr['indices']).reshape(-1, 3).astype(int)
+    lv = LV.get(n) or PT.get(n); alt, fu, sobe, faces, asa, pend, boca, br = (lv[0], 1, 0, lv[1], None, 9, None, lv[2]) if lv else C[n]; j, d = le(a); pr = j['meshes'][0]['primitives'][0]; at = pr['attributes']; p = ac(j, d, at['POSITION']).astype(float); uv = ac(j, d, at['TEXCOORD_0']).astype(float); ix = ac(j, d, pr['indices']).reshape(-1, 3).astype(int)
     Mt = j['materials'][0]; pb = Mt['pbrMetallicRoughness']
     def img(t): v = j['bufferViews'][j['images'][j['textures'][t['index']]['source']]['bufferView']]; o = v.get('byteOffset', 0); return np.array(Image.open(io.BytesIO(d[o:o + v['byteLength']])).convert('RGB')).astype(float)
     mr = pb.get('metallicRoughnessTexture'); I = [img(pb['baseColorTexture']), img(mr) if mr else None]
@@ -31,4 +33,4 @@ def faz(n, a):
         for x in (np.round(q * 20000).astype('<i2'), np.round(nn * 127).astype('i1'), np.round(U * 65535).astype('<u2'), np.round(m * 255).astype('u1'), T.astype('<u2')): b = x.tobytes(); o.write(b + b'\0' * (-len(b) % 4))
     print(n, len(q), len(T), 'larg', np.ptp(q[:, 0]).round(2), 'fundo', q[:, 2].max().round(2), 'brilho', int((g > 128).sum()), flush=True)
 if __name__ == '__main__':
-    for n in sys.argv[2:] or [*C, *LV]: faz(n, f'{sys.argv[1]}/{n}.glb')
+    for n in sys.argv[2:] or [*C, *LV, *PT]: faz(n, f'{sys.argv[1]}/{n}.glb')
