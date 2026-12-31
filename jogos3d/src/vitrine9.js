@@ -2,8 +2,8 @@
 // Painel de veludo para pendurar armas, manequim para armadura e balcão de vidro para o resto (Meshy, desenhos nossos: mod/b_c_vpai, b_c_vman, b_c_vbal).
 import * as T from 'three'; import { predio9 } from './predios9.js'; import { arma9m, molde9, trazArma } from './armas9m.js'; import { ARMAS } from './armas.js';
 /** lugares na frente de cada tamanho de casa, a partir do centro: [esquerda, direita, janela], cada um [para o lado, para a frente] */
-export const LUGV9 = [null, [[-3.05, 1.5], [3.05, 1.5], [-1.3, 2.3]], [[-3.5, 1.7], [2.95, 1.9], [1.25, 2.5]], [[3.35, 3.1], [5.0, 3.1], [2.25, 2.9]]];
-const roda = (h, a, [u, v]) => [h[0] + Math.cos(a) * u + Math.sin(a) * v, h[1] - Math.sin(a) * u + Math.cos(a) * v]; export const lugV9 = (h, a, k) => roda(h, a, LUGV9[h[9]][k]);
+export const LUGV9 = [null, [[-3.05, 1.5], [3.05, 1.5], [-1.3, 2.3], null], [[-3.5, 1.7], [2.95, 1.9], [1.25, 2.5], [-1.3, 2.5]], [[3.35, 3.1], [5.0, 3.1], [2.25, 2.9], [-2.6, 3.1]]];
+const roda = (h, a, [u, v]) => [h[0] + Math.cos(a) * u + Math.sin(a) * v, h[1] - Math.sin(a) * u + Math.cos(a) * v]; export const lugV9 = (h, a, k) => LUGV9[h[9]][k] && roda(h, a, LUGV9[h[9]][k]);
 let hal = null; const halo = () => { if (!hal) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.45, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); hal = new T.CanvasTexture(c); } return hal; };
 const folhas = new Map, folhaI = (u) => { if (!folhas.has(u)) folhas.set(u, new Promise((r) => { const i = new Image; i.onload = () => r(i); i.onerror = () => { folhas.delete(u); r(null); }; i.src = u; })); return folhas.get(u); };
 /** a mesma foto do menu (um pedaço da folha de ícones, ou um desenho) vira uma placa que fica em pé */
