@@ -1,6 +1,6 @@
 // Realyz Lendas: profissões, poderes, itens, missões, masmorras e contas do jogo (sem desenho nenhum aqui).
 import { vidaNv, precisaV, precisa } from '../../server/src/lendasContas.js'; export { vidaNv, precisa };
-import { DE, BOTAS9, codigo, elNome, elLivro, ehEl, ELES, usaLivro, PROT9, ANEL9, DANO9, MAGIA9, RMANA9, poePedra, pedraDe, JOIA } from './nomes9.js'; export { usaLivro }; import { efeitos as efRoda, RODA } from './roda.js'; import { armasDe, ARMAS, sorteiaArma, armaDe } from './armas.js';
+import { MAR9, DE, BOTAS9, codigo, elNome, elLivro, ehEl, ELES, usaLivro, PROT9, ANEL9, DANO9, MAGIA9, RMANA9, poePedra, pedraDe, JOIA } from './nomes9.js'; export { usaLivro }; import { efeitos as efRoda, RODA } from './roda.js'; import { armasDe, ARMAS, sorteiaArma, armaDe } from './armas.js';
 import { cacas, CORPO, ganhoArma, ganhoMagia, ganhoEscudo, pesoComida, comecaHab, maxInvoca, velNivel, pesoPotes, plano, VEL_PREM } from './treino.js';
 import { pesoRunas } from './runas.js'; import { somaEnc, pesoM } from './oficios.js'; import { somaEn, textoEn } from './encantos9.js';
 // roda de habilidades + efeito fixo da arma que está na mão
@@ -56,7 +56,7 @@ export const NOMEC = { mago: { arm: 'Túnica', elmo: 'Chapéu', escudo: 'Grimór
 export const SLOTS = [['arma', 'Arma'], ['arm', 'Armadura'], ['anel', 'Anel'], ['bota', 'Botas'], ['elmo', 'Capacete'], ['calca', 'Calça'], ['escudo', 'Escudo'], ['amuleto', 'Amuleto'], ['colar', 'Colar']]; export const usaEscudo = (c) => c === 'guerreiro' || c === 'paladino';
 let seq = Math.floor(Math.random() * 46656) * 1296; /* começo sorteado: dois jogadores nunca criam o mesmo número de item */ const velBota = (r) => 6 + r * 4; // botas: de 6% a 22% mais velocidade; das raras para cima, esquiva mais longa
 // DROP.farto: itens caindo bastante, com Épico e Lendário já na primeira ilha. Desligado em 27/12/2026, a pedido do Evandro (ele e os amigos terminaram as 20 masmorras).
-export const DROP = { farto: false };
+export const DROP = { farto: false, mar: false };
 // teto: raridade máxima. Na primeira ilha é 2 (Raro); Épico e Lendário só existem nas ilhas do mar. sorte aumenta a chance, sem garantir.
 // Colares: caem das criaturas e dos baús, servem para qualquer profissão e ficam num lugar só deles (o Amuleto da Guarda continua no dele).
 // Cada um tem a sua característica. v = valor que cresce com o nível do item; r = raridade (0 a 4).
@@ -78,8 +78,8 @@ export function novoItem(classe, lv, sorte = 0, s = null, r = null, teto = 4) {
   const lg9 = s === 'arco' || s !== 'perto' && classe === 'paladino' && R() < .5; if (s === 'arco' || s === 'perto') s = 'arma'; // paladino usa duas armas: metade das que caem é de longe
   s = s || (R() < CHANCE_COLAR ? 'colar' : SLOTS[Math.floor(R() * (usaEscudo(classe) || usaLivro(classe) ? 7 : 6))][0]); if (r == null && DROP.farto) { const x = R() - sorte; r = x < .012 ? 4 : x < .06 ? 3 : x < .2 ? 2 : x < .5 ? 1 : 0; } else if (r == null) { const x = R() / (1 + sorte * 3); r = teto < 3 ? (x < .04 ? 2 : x < .28 ? 1 : 0) : x < .003 ? 4 : x < .018 ? 3 : x < .09 ? 2 : x < .38 ? 1 : 0; } r = Math.min(r, teto);
   const f = RARO[r][2] * (1 + lv * .14) * (.9 + R() * .2), v = (n) => Math.max(1, Math.round(n * f)); if (s === 'colar') { const ks = Object.keys(COLARES), t = ks[Math.floor(R() * ks.length)]; return { id: Date.now().toString(36) + (seq++).toString(36), s, r, lv, t, n: `Colar ${COLARES[t][0]}`, b: COLARES[t][2](v, r) }; } const b = s === 'arma' ? { atq: v(4) } : s === 'arm' ? { vida: v(20), def: v(1.6) } : s === 'anel' ? { atq: v(1.6), crit: Math.min(12, v(1.5)) } : s === 'elmo' ? { vida: v(8), def: v(.8) } : s === 'calca' ? { vida: v(10), def: v(.9) } : s === 'escudo' ? usaLivro(classe) ? { magia: MAGIA9[r], mana: v(5), rmana: RMANA9[r] } : { def: v(1.8) } : { vida: v(9), vel: velBota(r) };
-  if (s === 'arma') { const a = sorteiaArma(lg9 ? 'elfo' : classe, r); return { id: Date.now().toString(36) + (seq++).toString(36), s, r, lv, a, n: ARMAS[a][0], b, c: classe }; }
-  const nm = (NOMEC[classe] || {})[s] || NOMES[s], fem = /^(Túnica|Máscara|Armadura|Botas|Calça)/.test(nm), pl = nm === 'Botas'; let de = DE[r][Math.floor(R() * 6)]; if (s === 'bota' && BOTAS9[r] && R() < .3) { de = BOTAS9[r][0]; b.vel = BOTAS9[r][1]; }
+  if (s === 'arma') { const a = sorteiaArma(lg9 ? 'elfo' : classe, r, DROP.mar); return { id: Date.now().toString(36) + (seq++).toString(36), s, r, lv, a, n: ARMAS[a][0], b, c: classe }; }
+  const nm = (NOMEC[classe] || {})[s] || NOMES[s], fem = /^(Túnica|Máscara|Armadura|Botas|Calça)/.test(nm), pl = nm === 'Botas'; let de = DE[r][Math.floor(R() * 6)]; if (DROP.mar && MAR9[r] && R() < .6) de = MAR9[r][Math.floor(R() * 2)]; if (s === 'bota' && BOTAS9[r] && R() < .3) { de = BOTAS9[r][0]; b.vel = BOTAS9[r][1]; }
   const adj = /^(Gasto|Remendado|Rústico)$/.test(de) && fem ? de.slice(0, -1) + 'a' : de, fim = pl && /^(Gasta|Remendada|Rústica|Firme)$/.test(adj) ? adj + 's' : adj;
   { const cod = codigo({ n: `${nm} ${fim}`, r }), el = elNome(cod); if (s === 'escudo' && usaLivro(classe)) b['d' + elLivro(classe, cod)] = DANO9[r]; else if (el && s === 'anel') b['d' + el] = ANEL9[r]; else if (el && s !== 'anel') b['p' + el] = PROT9[r]; }
   return poePedra({ id: Date.now().toString(36) + (seq++).toString(36), s, r, lv, n: `${nm} ${fim}`, b, c: classe, ...(s === 'escudo' && !usaLivro(classe) ? { esc: 1 } : {}) });

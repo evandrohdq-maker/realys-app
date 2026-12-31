@@ -140,9 +140,30 @@ export const ARMAS = {
   jade: ['Punhos de Jade', 'monge', 3, .3, .5, { regen: .005 }, ['cura', .16, .03], 'Sua vida volta sozinha, e o soco cura a equipe', 0x5affb0],
   ruyi: ['Bastão do Rei Macaco', 'monge', 4, 2.0, .42, { crit: 7 }, ['tremor', .36, .85], '7% mais críticos, e o chão treme em volta', 0xffc040],
   trovejante: ['Punhos do Trovão', 'monge', 4, .3, .5, { ritmo: .08 }, ['raio', .42, .7, 3], 'Soca 8% mais rápido, e o raio salta para mais três', 0x8ad8ff],
+  // tesouros do mar (31/12/2026): só caem no País das Águas
+  mr_tridente: ['Tridente do Rei Tritão', 'guerreiro', 4, 1.9, .34, { crit: 5 }, ['gelo', .3, 1], '5% mais críticos, e quase 1 em cada 3 golpes congela', 0x4af0ff],
+  mr_ancora: ['Martelo do Naufrágio', 'guerreiro', 3, 1.5, .2, {}, ['tremor', .3, .8], '1 em cada 3 golpes faz o chão tremer em volta', 0x6ab8c8],
+  mr_machado: ['Machado do Recife Negro', 'guerreiro', 4, 1.45, .3, { exec: .5 }, null, '50% mais dano em quem está com pouca vida', 0x5affd0],
+  mr_sabre: ['Sabre do Capitão Afundado', 'guerreiro', 3, 1.4, .13, { ritmo: .1 }, null, 'Ataca 10% mais rápido', 0xffd890],
+  mr_concha: ['Maça da Grande Pérola', 'paladino', 4, 1.35, .2, { rec: .06 }, ['cura', .28, .045], '1 em cada 4 golpes cura você e a equipe', 0xfff0ff],
+  mr_barbatana: ['Lâmina de Barbatana', 'paladino', 3, 1.42, .13, {}, ['sangra', .4, .3], 'Quase metade dos golpes faz sangrar', 0xff6a5a],
+  mr_baleia: ['Arco de Costela de Baleia', 'elfo', 4, 1.5, .5, { crit: 7 }, ['gelo', .3, 1], '7% mais críticos, e quase 1 em cada 3 flechas congela', 0x9af0ff],
+  mr_coral: ['Arco de Coral Vivo', 'elfo', 3, 1.42, .5, {}, ['veneno', .38, .28], 'Mais de 1 em cada 3 flechas envenena', 0xff8a7a],
+  mr_marsem: ['Cajado do Mar Sem Fundo', 'mago', 4, 1.9, .42, { pod: .14 }, ['gelo', .32, 1], 'Poderes 14% mais fortes, e 1 em cada 3 tiros congela', 0x3ae0f0],
+  mr_farol: ['Cajado do Farol Apagado', 'mago', 3, 1.85, .42, {}, ['raio', .36, .6, 2], '1 em cada 3 tiros solta um raio que salta para mais dois', 0xffe08a],
+  mr_afogados: ['Foice dos Afogados', 'necro', 4, 1.9, .42, { pod: .12 }, ['praga', .36, .34], 'Poderes 12% mais fortes, e joga praga', 0x5affd0],
+  mr_lula: ['Cajado de Tinta de Lula', 'necro', 3, 1.8, .42, {}, ['veneno', .4, .3], '2 em cada 5 tiros envenenam', 0x8a6aff],
+  mr_recife: ['Cajado do Recife', 'druida', 4, 1.85, .42, { rec: .08 }, ['cura', .32, .05], '1 em cada 3 tiros cura você e a equipe', 0xff9a8a],
+  mr_alga: ['Galho de Alga Rainha', 'druida', 3, 1.8, .42, { regen: .005 }, ['veneno', .34, .28], 'Sua vida volta sozinha, e 1 em cada 3 tiros envenena', 0x7ae06a],
+  mr_barracuda: ['Dente de Barracuda', 'ladrao', 4, .95, .15, { crit: 8 }, ['sangra', .45, .32], '8% mais críticos, e quase metade dos golpes faz sangrar', 0xc8e8f8],
+  mr_corsario: ['Adaga do Corsário Afundado', 'ladrao', 3, .86, .15, { ouro: .4 }, null, '40% mais ouro', 0xffd04a],
+  mr_medusa: ['Ferrões de Água-viva', 'assassino', 4, .95, .15, { ritmo: .1 }, ['raio', .34, .6, 2], 'Atacam 10% mais rápido, e o choque salta', 0xd88aff],
+  mr_moreia: ['Presas da Moreia', 'assassino', 3, .88, .16, { exec: .3 }, null, '30% mais dano em quem está fraco', 0x9ad85a],
+  mr_garras: ['Garras do Caranguejo Rei', 'monge', 4, .3, .5, { crit: 6 }, ['tonto', .3, .7], '6% mais críticos, e 1 em cada 3 socos deixa tonto', 0xff7a4a],
+  mr_mares: ['Punhos das Marés', 'monge', 3, .3, .5, { ritmo: .08 }, ['gelo', .3, .9], 'Soca 8% mais rápido, e quase 1 em cada 3 socos congela', 0x4ad8ff],
 };
 // armas que usam o desenho de outra (cada tipo existe em todas as raridades, para o guerreiro treinar o que quiser)
-export const DESENHO = {};
-export const armasDe = (classe, r) => Object.keys(ARMAS).filter((k) => ARMAS[k][1] === classe && ARMAS[k][2] === r);
-export const sorteiaArma = (classe, r) => { const l = armasDe(classe, r); return l[Math.floor(Math.random() * l.length)]; };
+export const DESENHO = { mr_tridente: 'tridente', mr_ancora: 'dragomalho', mr_machado: 'duplolua', mr_sabre: 'corsaria', mr_concha: 'lirio', mr_barbatana: 'lobo', mr_baleia: 'chifrudo', mr_coral: 'corvo', mr_marsem: 'mare', mr_farol: 'dracon', mr_afogados: 'gadanha', mr_lula: 'lich', mr_recife: 'coracao', mr_alga: 'mata', mr_barracuda: 'navalha', mr_corsario: 'tesouro', mr_medusa: 'sombria', mr_moreia: 'presa', mr_garras: 'tigre', mr_mares: 'trovejante' };
+/** as do mar ficam fora do sorteio comum e da loja */ export const doMar = (k) => k.startsWith('mr_'); export const armasDe = (classe, r) => Object.keys(ARMAS).filter((k) => ARMAS[k][1] === classe && ARMAS[k][2] === r && !doMar(k));
+export const sorteiaArma = (classe, r, mar = false) => { let l = armasDe(classe, r); if (mar && Math.random() < .6) { const m = Object.keys(ARMAS).filter((k) => doMar(k) && ARMAS[k][1] === classe && ARMAS[k][2] === r); if (m.length) l = m; } return l[Math.floor(Math.random() * l.length)]; };
 export const armaDe = (i, classe) => i && i.s === 'arma' ? ARMAS[i.a] && i.a || armasDe(classe || i.c, i.r)[0] : null;
