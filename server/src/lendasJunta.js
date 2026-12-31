@@ -25,7 +25,7 @@ export function juntaLendas(a, b) {
   const fora = [...new Set([...(velho.apagados || []), ...(novo.apagados || [])])].slice(-60);
   // herói recomeçado do zero pelo administrador (lendasAjustes.js): o de antes não volta, nem se for o que está em jogo no aparelho
   const todos = [...herois(novo), ...herois(velho)];
-  const recomeco = new Map(todos.filter((h) => h.zera9).map((h) => [h.zera9, h.criado]));
+  const recomeco = new Map(todos.filter((h) => h.zera9).flatMap((h) => [h.zera9, ...(Array.isArray(h.zeraA) ? h.zeraA : [])].map((k) => [k, h.criado])));
   const emJogo = recomeco.get(novo.criado) || novo.criado;
   const m = new Map();
   for (const h of todos) {

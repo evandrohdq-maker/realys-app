@@ -1183,7 +1183,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 248. (31/12, 03h00) Guerreiros e heróis de todas as raças circulando, conversando e contando vitórias, saindo pelo portão e sumindo na estrada ou na primeira taverna. A FAZER.
 249. (31/12, 03h01) Carroças passando. A FAZER (mais vezes e saindo pela estrada).
 250. (31/12, 03h02 e 03h13) Música eletrônica melódica para jogar curtindo (clima de Monolink e Jan Blomqvist, composição própria) e sons das criaturas mais baixos e bem diferentes, sem parecer tiroteio de pingue-pongue. FEITO: `musica-viagem.py` → `public/musica-viagem.mp3`, escolha em Pausa → Música; `som.soco(mod)`, `som.voz(mod)` e volume próprio dos efeitos em `som.js`.
-251. (31/12, 03h04) Elmo do guerreiro que mostra o rosto, com escolha entre rosto à mostra e elmo fechado. A FAZER.
+251. (31/12, 03h04) Elmo do guerreiro que mostra o rosto, com escolha entre rosto à mostra e elmo fechado (Mochila). FEITO para guerreiro e paladino homens; faltam as mulheres. (`elmo9` em `meshy9.js`)
 252. (31/12, 03h15) Chefes na sequência, com corpo, estilo e golpes próprios: **Rei sem Coroa** FEITO (montante, "Besteiros, fogo!" com passagem entre as flechas, corrente "Pague a sua dívida!"). **Bruxa do Inverno**, **Colosso de Brasa** e **Mãe das Teias** FEITOS. Depois: Rainha do Musgo, Cavaleiro do Trovão, Oráculo Afogado, Guardião das Cinzas, Auraz, Capitão Ossário...
 253. (31/12, 03h19) Cozinhar: menu fecha, quadrinho pequeno embaixo à esquerda com a carne assando e cena do herói na fogueira virando o espeto, com a câmera de lado. FEITO.
 254. (31/12, 03h20) Botões do acampamento pequenos no canto, sem tampar a cena; menus com transparência. FEITO.
@@ -1200,3 +1200,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 264. (31/12, 03h48) Mapinha girando junto com a tela. FEITO (troca o "norte sempre em cima" de 30/12; aumentado, o norte volta para cima).
 265. (31/12, 03h51) Tumbas e tocas metade no morro e metade no ar. FEITO: procuram chão plano, abrem para o lado de baixo e ficam assentadas (`assenta9`).
 266. (31/12, 03h52) Guerreiro Ncon recomeça do nível 0, sem masmorras (`lendasAjustes.js`; a cópia de antes fica guardada em `jogos_ajustes`). FEITO.
+267. (31/12, 03h58) Músicas em ordem sorteada, sem começar sempre pela mesma. FEITO.
+268. (31/12, 04h01) O recomeço do Ncon não podia tirar a espada e os equipamentos. FEITO: `devolve` em `lendasAjustes.js` (volta tudo o que é coisa dele; ficam zerados só nível, pontos e masmorras).
