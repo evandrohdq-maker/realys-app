@@ -28,7 +28,7 @@ export function pose9(osso, e, p) { const f = BR[e]; if (!f) return; const o = f
 export let SX = -1, SZ = -1, SY = 1, TX = -1; export const sinais9 = (a, b, c, d) => { SX = a; SZ = b; SY = c; TX = d; };
 // ── golpes ── f = ferramentas do jogo (F9 e mais soca, some, agarra, eclipse, livre)
 const gira = (e, A) => { e.rot = Math.atan2(A.x - e.x, A.z - e.z); };
-const frente = (f, e, n, k, q = 1, jeito = CORPO9) => { const d = e.raio + .7; f.avisaChao(e, e.x + S(e.rot) * d, e.z + C(e.rot) * d, (e.raio + 1.7) * q, .03, n * k, e.nome, jeito); f.som.bate(); };
+const frente = (f, e, n, k, q = 1, jeito = CORPO9) => { const d = e.raio * .5 + .45; /* pega a frente e também quem está nos pés, de lado ou atrás */ f.avisaChao(e, e.x + S(e.rot) * d, e.z + C(e.rot) * d, (e.raio + 2.15) * q, .03, n * k, e.nome, jeito); f.som.bate(); };
 export const alcRabo = (e) => (e.chefe ? 2.2 : 1.6) + 2.7 * (e.esc || 1);
 export function rabada(f, e, n) { e.rbT = f.tG() + 5 + f.R() * 2.5; f.som.voa(); f.mira(e, 'rabada', 1.3, .55, () => { f.avisaChao(e, e.x, e.z, alcRabo(e), .03, n * 1.15, e.nome, JOGA9); f.som.gancho(); f.som.bate(); }); e.cd = Math.max(e.cd || 0, .7); }
 const G = {
@@ -36,8 +36,10 @@ const G = {
   soco2(f, e, n, A, r) { gira(e, A); const d = 1.45 * r; f.mira(e, 'soco2', d, .33, () => { frente(f, e, n, .7); f.dep(e, d * 350, () => { frente(f, e, n, .95, 1.05, JOGA9); }); }, 1.1); },
   giroc(f, e, n, A, r) { gira(e, A); const d = 1.9 * r; f.som.voa(); f.mira(e, 'giroc', d, .8, () => {}, 1.5); for (const k of [.38, .56, .74]) f.dep(e, d * k * 1000, () => { f.avisaChao(e, e.x, e.z, e.raio + 2.2, .03, n * .62, e.nome, k > .7 ? JOGA9 : CORPO9); f.som.voa(); }); },
   esmaga(f, e, n, A, r) { gira(e, A); f.mira(e, 'terremoto', 1.15 * r, .5, () => { frente(f, e, n, 1.4, 1.15); f.som.quebra(); f.J.trem = Math.max(f.J.trem, .55); }); } };
+/** ninguém fica de graça nos pés do chefe: se alguém está colado e ele não olha para essa pessoa (ou de vez em quando), ele pisa ou gira em volta de si. Vale para todos os chefes */
+export function pesChefe(f, e, n, A, bravo) { const t = f.tG(); if ((e.peT || 0) > t) return false; const l = f.alvos(e).filter((a) => Math.hypot(a.x - e.x, a.z - e.z) < e.raio + 1.9); if (!l.length || l.includes(A) && f.R() < .55) return false; e.peT = t + (bravo ? 2.4 : 3.4); const r = bravo ? .8 : 1; f.mira(e, GIGANTE.test(e.mod) ? 'terremoto' : 'forte', .8 * r, .5, () => { f.avisaChao(e, e.x, e.z, e.raio + 2.2, .03, n * .85, e.nome, CORPO9); f.som.bate(); f.J.trem = Math.max(f.J.trem, .3); }); e.cd = .25; return true; }
 /** devolve true quando o chefe usou um golpe daqui */
-export function golpeChefe(f, e, n, A, bravo) { const t = f.tG(), dj = Math.hypot(A.x - e.x, A.z - e.z), r = bravo ? .8 : 1, perto = dj < e.raio + 2.9, m = e.mec9 || (e.mec9 = { i: Math.floor(f.R() * 4), pu: t + 3, ec: t + 9, te: t + 6, ca: t + 5 });
+export function golpeChefe(f, e, n, A, bravo) { const t = f.tG(), dj = Math.hypot(A.x - e.x, A.z - e.z), r = bravo ? .62 : .78 /* golpes mais rápidos (Evandro, 31/12/2026) */, perto = dj < e.raio + 2.9, m = e.mec9 || (e.mec9 = { i: Math.floor(f.R() * 4), pu: t + 3, ec: t + 9, te: t + 6, ca: t + 5 });
   if (DRAGAO.test(e.mod)) { if ((e.rbT || 0) > t) return false; const lado = f.alvos(e).some((a) => { const d = Math.hypot(a.x - e.x, a.z - e.z), w = Math.abs(Math.atan2(S(Math.atan2(a.x - e.x, a.z - e.z) - e.rot), C(Math.atan2(a.x - e.x, a.z - e.z) - e.rot))); return d < alcRabo(e) - .3 && w > 1.2; }); if (lado || dj < alcRabo(e) - .4 && f.R() < .6) { rabada(f, e, n); return true; } return false; }
   if (!GIGANTE.test(e.mod)) return false; const hati = e.mod === 'hati', pedra = e.mod === 'hrungir', dov = e.mod === 'dovre', ska = e.mod === 'skade', gor = e.mod === 'gorzag';
   // Dovregubben: a festa puxa todo mundo para a mesa e a mesa explode. É o contrário do eclipse: aqui se corre para LONGE

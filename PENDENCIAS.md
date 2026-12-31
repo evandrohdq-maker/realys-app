@@ -1176,3 +1176,11 @@ Falta nas casas: receber visitas de amigos, guild house, mais casas e quadras (1
 242. (31/12, 02h44) **Mochila antiga "perdida"**: ela fica na conta; a tela agora abre com "Suas mochilas" no alto e avisa na compra. **FEITO.**
 243. (31/12, 03h) **Mais três chefes com corpo, estilo e mecânica próprios** (`chefes9.js`): **Dovregubben** (a festa puxa para a mesa e estoura: correr para LONGE; corrente), **Mãe Skadegard** (o frio congela quem fica parado: não parar de andar; chama os netos trolls), **Gorzag Quebra-Ferro** (investida que atravessa a arena e fica tonto se bate na parede; grilhões). **FEITO.** Próximos da fila: Ferreiro Ciclope, Asterion, Presa de Orco.
 Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2caa3-3586-7685-a9e1-7022ed73ab40 · ossos 01a2caa5-c206-7038-b223-40785448f332 → mdovre. Skadegard 01a2caa1-09e4-73e7-a4be-514955283daf · 01a2caa3-3ea9-726e-a8ce-645fd353eb30 · 01a2caa5-c5b4-714f-983c-6fa3c044e9fe → mskade. Gorzag 01a2caa1-1963-76a4-b73a-a26c6fb40f54 · 01a2caa3-485a-7068-8c08-1774d45dd286 · 01a2caa5-c912-765e-b021-bb736eabd583 → mgorzag. Converter com `python3 meshy9.py m<nome> arquivo.glb 12500 -pernas`.
+244. (31/12, 03h03) Chefes: ataque mais rápido em TODOS e dano em quem fica nos pés deles batendo. FEITO: `pesChefe` (chefes9.js), golpes com alcance em volta do corpo, pausas menores.
+245. (31/12, 02h58) Moradores presos em paredes e em fila. FEITO: `anda9.js` (caminho pensado) e desvio entre eles em `cenas9.js`.
+246. (31/12, 02h59) Moradores entram em lojas e casas por portas, somem e voltam depois; portas para cada tipo de morador. A FAZER.
+247. (31/12, 03h00) Um ano do jogo = 1 mês de verdade; dia de 24 horas, dia e noite nesse ciclo; rotina dos moradores por horário. A FAZER.
+248. (31/12, 03h00) Guerreiros e heróis de todas as raças circulando, conversando e contando vitórias, saindo pelo portão e sumindo na estrada ou na primeira taverna. A FAZER.
+249. (31/12, 03h01) Carroças passando. A FAZER (mais vezes e saindo pela estrada).
+250. (31/12, 03h02 e 03h13) Música eletrônica melódica para jogar curtindo (clima de Monolink e Jan Blomqvist, composição própria) e sons das criaturas mais baixos e bem diferentes, sem parecer tiroteio de pingue-pongue. A FAZER.
+251. (31/12, 03h04) Elmo do guerreiro que mostra o rosto, com escolha entre rosto à mostra e elmo fechado. A FAZER.
