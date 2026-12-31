@@ -2910,6 +2910,8 @@ const MIGRATIONS = [
     PRIMARY KEY (user_id, casa)
   );
   CREATE INDEX IF NOT EXISTS idx_lendas_casa ON jogos_lendas_casa (casa, em);`,
+  // Realyz Lendas: a loja que cada dono monta ao lado da casa (nome, estilo, cor do pano e ordem dos itens).
+  `ALTER TABLE jogos_lendas_casa ADD COLUMN loja TEXT;`,
 ];
 
 export function openDb(file) {

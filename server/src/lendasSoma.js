@@ -9,7 +9,7 @@ const PILHAS = new Set(['run', 'com', 'mat', 'gua9']); // { coisa: quantas }
 const MAIOR3 = new Set(['roda', 'roda2', 'rp2']); // pontos em três caminhos
 const FORA = new Set(['nivel', 'xp', 'pts', 'atr', 'sk', 'nvP', 'itens', 'depo', 'eq', 'arm9', 'pot', 'pas9', 'criado', 'mexeu', 'de9', 'ap9', 'vis9', 'reserva', 'apagados', 'troca']);
 // estes valem inteiros, do aparelho que mexeu: não faz sentido misturar
-const INTEIRO = new Set(['almas', 'cor', 'look', 'cfg9', 'cam2', 'rtc', 'rtcA', 'rtcP', 'mov9', 'hot', 'onde', 'saco', 'sc9', 'ceia9', 'prc9', 'est', 'dia', 'xg9', 'rota9', 'band', 'el9', 'cac9', 'regra']);
+const INTEIRO = new Set(['almas', 'cor', 'look', 'cfg9', 'cam2', 'rtc', 'rtcA', 'rtcP', 'mov9', 'lj9', 'hot', 'onde', 'saco', 'sc9', 'ceia9', 'prc9', 'est', 'dia', 'xg9', 'rota9', 'band', 'el9', 'cac9', 'regra']);
 const ig = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
