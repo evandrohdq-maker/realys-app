@@ -1207,3 +1207,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 271. (31/12, 04h14) Mandar as músicas no chat para ele escutar uma por uma. FEITO.
 272. (31/12, 04h14) A música não pode parar ao trocar de janela (alt+tab), só se for para ouvir outra coisa. FEITO no computador; o navegador não avisa quando outro programa toca som, então pausa pela tecla de pausa do teclado. No celular continua parando.
 273. (31/12, 04h24) A porta da sala do chefe só abre quando o grupo inteiro estiver na frente dela, para todos verem. FEITO (`portaJunta` em `lendas.js`): conta quem está dentro da masmorra, vivo e com conexão; mostra quem falta; fecha quando a luta começa.
+274. (31/12, 04h34) Falta uma voz nas músicas, como no Senhor dos Anéis (coro e voz solo sem palavras, melodia nossa). Pediu o clima da música do Último dos Moicanos: não dá para copiar, tem dono; feita a nossa "Canto da Montanha". FEITO nas 6 faixas com vozes gravadas livres (FluidR3, MIT).
+275. (31/12, 04h40) O Esc não fecha o menu da Estante velha (nem outros avisos grandes com botão Fechar). FEITO (`saiAviso9`).

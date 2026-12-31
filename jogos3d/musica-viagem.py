@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Música eletrônica melódica do Realyz Lendas (composição própria, 31/12/2026). python3 musica-viagem.py saida.wav
 Batida funda, baixo que respira, dedilhado com eco, coro de vento e melodia que cresce. Tudo feito por conta, sem gravação de ninguém."""
-# faixas: python3 musica-viagem.py saida.wav [viagem|estrada|porao|amanhecer|brasa]
+# faixas: python3 musica-viagem.py saida.wav [viagem|estrada|porao|amanhecer|brasa|montanha]
+# vozes (Evandro, 31/12/2026, 04h34): coro e solo sem palavras, com o banco de sons livre FluidR3 (licença MIT, Frank Wen): apt-get install fluidsynth fluid-soundfont-gm; pip install mido
 import sys, numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.io import wavfile
@@ -14,6 +15,8 @@ FX = {
  'porao': dict(bpm=123, sem=33, ac=[(40, [55, 59, 64, 66, 71]), (48, [55, 60, 64, 67, 71]), (45, [57, 60, 64, 67, 72]), (47, [54, 59, 62, 66, 74])], fr=[(0, 3, 71), (3, 3, 74), (6, 6, 76), (14, 2, 74), (16, 8, 72), (26, 4, 71), (32, 3, 72), (35, 3, 74), (38, 8, 76), (48, 6, 78), (54, 8, 74)], fr2=[(0, 8, 83), (8, 6, 79), (14, 2, 78), (16, 12, 76), (32, 6, 81), (38, 6, 79), (44, 4, 76), (48, 10, 78), (58, 5, 74)], d=[0, 0, 2, 4, 0, 3, 0, 2, 0, 0, 4, 2, 0, 3, 1, 4], bx='rola', br=.65, sec=2, ld=2),
  'amanhecer': dict(bpm=122, sem=47, ac=[(38, [57, 62, 66, 69, 73]), (45, [57, 61, 64, 69, 71]), (42, [57, 61, 66, 68, 73]), (40, [56, 59, 64, 66, 71])], fr=[(0, 6, 78), (6, 2, 76), (8, 8, 73), (16, 6, 76), (22, 2, 73), (24, 8, 71), (32, 6, 73), (38, 2, 76), (40, 8, 81), (48, 8, 80), (56, 6, 76)], fr2=[(0, 4, 85), (4, 4, 81), (8, 8, 78), (16, 4, 83), (20, 4, 81), (24, 8, 76), (32, 4, 85), (36, 4, 88), (40, 8, 85), (48, 12, 83), (60, 4, 80)], d=[0, 1, 2, 3, 4, 3, 2, 1, 0, 2, 4, 2, 3, 4, 1, 3], bx='contra', br=1.35, sec=1, ld=0),
  'brasa': dict(bpm=126, sem=58, ac=[(36, [55, 60, 63, 67, 70]), (44, [56, 60, 63, 67, 72]), (39, [55, 58, 63, 67, 70]), (46, [53, 58, 62, 65, 72])], fr=[(0, 3, 79), (3, 3, 77), (6, 2, 75), (8, 8, 72), (16, 3, 75), (19, 3, 74), (22, 10, 72), (32, 3, 74), (35, 3, 75), (38, 8, 79), (48, 6, 77), (54, 8, 74)], fr2=[(0, 6, 84), (6, 2, 82), (8, 8, 79), (16, 6, 80), (22, 2, 79), (24, 8, 75), (32, 6, 82), (38, 2, 79), (40, 8, 87), (48, 12, 86), (60, 4, 82)], d=[0, 4, 0, 3, 0, 4, 2, 0, 3, 0, 4, 0, 2, 4, 3, 1], bx='galope', br=1.15, sec=2, ld=2),
+ # montanha: rabeca, tambor de guerra e coro (melodia nossa)
+ 'montanha': dict(bpm=128, sem=71, ac=[(40, [55, 59, 64, 67, 71]), (36, [55, 60, 64, 67, 72]), (43, [55, 59, 62, 67, 74]), (38, [57, 62, 66, 69, 74])], fr=[(0, 3, 76), (3, 1, 79), (4, 4, 83), (8, 3, 81), (11, 1, 79), (12, 4, 76), (16, 3, 79), (19, 1, 81), (20, 4, 84), (24, 3, 83), (27, 1, 81), (28, 4, 79), (32, 3, 79), (35, 1, 76), (36, 4, 74), (40, 3, 76), (43, 1, 79), (44, 4, 83), (48, 6, 81), (54, 2, 79), (56, 7, 78)], fr2=[(0, 6, 88), (6, 2, 86), (8, 8, 83), (16, 6, 84), (22, 2, 83), (24, 8, 79), (32, 6, 86), (38, 2, 83), (40, 8, 79), (48, 6, 81), (54, 2, 83), (56, 7, 78)], d=[0, 2, 4, 2, 3, 2, 4, 2, 0, 2, 4, 2, 3, 4, 3, 2], bx='galope', br=.75, sec=0, ld=1, guerra=1),
 }[FAIXA]
 SR = 44100; BPM = FX['bpm']; B = 60 / BPM; S16 = B / 4; BAR = B * 4; NB = 120; N = int(NB * BAR * SR); rg = np.random.default_rng(FX['sem'])
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
@@ -95,6 +98,54 @@ for b in range(0, NB, 8):
     if tem(b, *CORO):
         for q, d, n in FR: 
             for dn, p, v in ((-12, -.5, .3), (-5 if n % 12 in (4, 9) else -8, .5, .16), (0, 0, .14)): poe('coro', b * BAR + q * S16 * 2, voz(hz(n + dn), d * S16 * 2, v, 1), .55, p)
+# ───── vozes de gente: coro em quatro partes, coro cantando a melodia nas horas fortes e um solo nas horas calmas
+import mido, subprocess, tempfile, os
+def canta(prog, notas, cents=0, atr=0., banco=0):
+    # notas = [(início s, duração s, nota, força, cresce)]; devolve o som de um grupo
+    mf = mido.MidiFile(ticks_per_beat=960); tr = mido.MidiTrack(); mf.tracks.append(tr); tr.append(mido.MetaMessage('set_tempo', tempo=1000000)); ev = [(0, 0, mido.Message('program_change', program=prog)), (0, 0, mido.Message('pitchwheel', pitch=int(cents / 200 * 8191)))]
+    k = lambda s: int(max(0, s) * 960)
+    for a, d, n, v, cr in notas:
+        a += atr + rg.random() * .012; ev += [(k(a), 2, mido.Message('note_on', note=int(n), velocity=int(v))), (k(a + d), 1, mido.Message('note_off', note=int(n)))]
+        if cr:
+            for i in range(9): ev.append((k(a + d * i / 9), 0, mido.Message('control_change', control=11, value=int(72 + 55 * np.sin(np.pi * min(1, (i + 1) / 9 * .9))))))
+    ev.sort(key=lambda e: (e[0], e[1])); u = 0
+    for q, _, m in ev: tr.append(m.copy(time=q - u)); u = q
+    p = tempfile.mkdtemp(); mf.save(p + '/a.mid'); subprocess.run(['fluidsynth', '-ni', '-R', '0', '-C', '0', '-g', '.7', '-r', str(SR), '-F', p + '/a.wav', '/usr/share/sounds/sf2/FluidR3_GM.sf2', p + '/a.mid'], check=True, capture_output=True); x = wavfile.read(p + '/a.wav')[1].astype('f4') / 32768; subprocess.run(['rm', '-r', p]); return x
+for q in ('voz', 'solo', 'rab', 'tam'): L[q] = np.zeros((N + SR * 6, 2), 'f4')
+def junta(k, x, v, p=0.):
+    x = x[: L[k].shape[0]]; L[k][: len(x)] += x * np.array([min(1, 1 - p), min(1, 1 + p)], 'f4') * v
+G9 = FX.get('guerra', 0); U = S16 * 2; cor, mel, hom, solo, rab, tam = [], [], [], [], [], []
+cab = lambda n, a, b: n + 12 * int(np.ceil((a - n) / 12)) if n < a else n - 12 * int(np.ceil((n - b) / 12)) if n > b else n
+for b in range(NB):
+    t0 = b * BAR; r, no = ac(b); forte = tem(b, *LEAD)
+    if b % 2 == 0 and (tem(b, *CORO) or forte or (G9 and b >= 16)):
+        for n in no[:4]: cor.append((t0, BAR * 2 * .97, cab(n, 55, 72), 78 if forte else 88, 1))
+        for n in (r + 12, r + 19): hom.append((t0, BAR * 2 * .97, cab(n, 41, 57), 84, 1))
+    if forte and b >= 48 and b % 2 == 0:  # gritos curtos do coro empurrando a batida
+        for q in (0, 3, 6, 8, 11, 14): 
+            for n in no[1:4]: mel.append((t0 + BAR + q * S16, S16 * 1.4, cab(n, 60, 76), 100, 0))
+    if b % 8 == 0:
+        linha = FR2 if b in (64, 104) else FR
+        if tem(b, *LEAD) and b >= 40:
+            for q, d, n in linha: mel.append((t0 + q * U, d * U * .97, cab(n, 62, 79), 112, 0)); hom.append((t0 + q * U, d * U * .97, cab(n, 48, 62), 100, 0))
+        if b == 0 or (tem(b, *CORO) and not tem(b, *LEAD)):
+            for q, d, n in (FR if b % 16 else FR2): solo.append((t0 + q * U, d * U * 1.02, cab(n, 67, 84), 104, 1))
+        if G9 and (tem(b, *LEAD) or b in (8, 24, 48, 80)):
+            for q, d, n in linha: rab.append((t0 + q * U, d * U * .96, n, 104, 0))
+    if G9:
+        if tem(b, *BUM):
+            for q in range(16):
+                n = no[[1, 2, 3, 2, 4, 3, 2, 3][q % 8]]; rab.append((t0 + q * S16, S16 * .8, n + (12 if b % 4 > 1 else 0), 92 if q % 4 == 0 else 66, 0))
+        if tem(b, *BUM) or b % 8 >= 4 and b > 3:
+            for q, v in ((0, 120), (3, 78), (6, 92), (8, 112), (10, 70), (11, 84), (14, 96)) if b % 4 < 3 else ((0, 120), (2, 80), (4, 96), (6, 88), (8, 116), (10, 96), (12, 108), (13, 96), (14, 118), (15, 104)): tam.append((t0 + q * S16, .5, 45 if q in (0, 8) else 52, v, 0))
+    elif tem(b, *LEAD) and b >= 48:
+        for q, v in ((0, 104), (6, 76), (8, 92), (11, 74), (14, 86)): tam.append((t0 + q * S16, .5, 45 if q in (0, 8) else 50, v, 0))
+for ce, at, pa in ((-7, .0, -.35), (6, .017, .35), (0, .031, 0.)):  # três fileiras de cantores, um pouco diferentes entre si
+    junta('voz', canta(52, cor, ce, at), .34, pa); junta('voz', canta(52, hom, -ce, at), .4, -pa * .7); junta('voz', canta(52, mel, ce * .8, at), .5, pa * .8)
+junta('solo', canta(53, solo, 0, 0), 1.0, -.05); junta('solo', canta(52, solo, 4, .012), .3, .15)
+if rab: junta('rab', canta(110, rab, -3, 0), .85, -.3); junta('rab', canta(48, rab, 4, .01), .6, .3)
+if tam: junta('tam', canta(116, tam), 1.25, 0)
+print('vozes', {k: round(float(np.abs(L[k]).max()), 3) for k in ('voz', 'solo', 'rab', 'tam')})
 # subidas e quedas
 for b in SUB:
     t = T(BAR * 4); k = t / t[-1]; w = rg.standard_normal((len(t), 2)); x = filt(w, [500, 9000], 'band') * (k ** 2.6)[:, None]; poe('fx', max(0, b * BAR - BAR * 4), x, .085)
@@ -108,15 +159,18 @@ def eco(x, d, fb, n=6):
     for i in range(1, n):
         k = int(d * SR * i); y = filt(y, 3400 - i * 300).astype('f4')[:, ::-1]; o[k:] += y[: M - k] * fb ** i
     return o
-L['arp'] += eco(L['arp'], S16 * 3, .52); L['lead'] += eco(L['lead'], S16 * 6, .42, 5)
+L['arp'] += eco(L['arp'], S16 * 3, .52); L['lead'] += eco(L['lead'], S16 * 6, .42, 5); L['voz'] = filt(L['voz'], 170, 'high').astype('f4'); L['solo'] = filt(L['solo'], 260, 'high').astype('f4'); L['solo'] += eco(L['solo'], S16 * 6, .36, 5); L['lead'] *= .72
 t = T(3.4); ir = rg.standard_normal((len(t), 2)) * np.exp(-t / .75)[:, None]; ir = filt(filt(ir, 5200), 240, 'high'); ir /= np.sqrt((ir ** 2).sum(0))
-env9 = L['arp'] * .5 + L['pad'] * .45 + L['lead'] * .75 + L['coro'] * 1. + L['fx'] * .2; env9[:, :] += L['bat'] * .035
+env9 = L['arp'] * .5 + L['pad'] * .45 + L['lead'] * .75 + L['coro'] * .6 + L['voz'] * .75 + L['solo'] * 1.1 + L['rab'] * .5 + L['tam'] * .3 + L['fx'] * .2; env9[:, :] += L['bat'] * .035
 sala = np.stack([fftconvolve(env9[:, c], ir[:, c])[:M] for c in (0, 1)], 1) * .5
 # respiração: tudo abaixa um pouco a cada bumbo
 duck = np.ones(M); tt = T(B); cur = 1 - .72 * np.exp(-tt / .085)
 for x in bumbos: i = int(x * SR); duck[i:i + len(cur)] = np.minimum(duck[i:i + len(cur)], cur[: M - i])
 dk = lambda k: (1 - k + k * duck)[:, None]
-mix = L['bat'] * .92 + L['chi'] * .8 + L['bai'] * dk(1) * .95 + L['arp'] * dk(.55) * .8 + L['pad'] * dk(.85) * .95 + L['lead'] * dk(.35) * .85 + L['coro'] * dk(.5) * .8 + L['fx'] * dk(.6) + sala * dk(.6)
+mix = L['bat'] * .92 + L['chi'] * .8 + L['bai'] * dk(1) * .95 + L['arp'] * dk(.55) * .8 + L['pad'] * dk(.85) * .95 + L['lead'] * dk(.35) * .85 + L['coro'] * dk(.5) * .45 + L['voz'] * dk(.3) * 1.05 + L['solo'] * dk(.15) * 1.1 + L['rab'] * dk(.3) * .8 + L['tam'] * .9 + L['fx'] * dk(.6) + sala * dk(.6)
+if os.environ.get('MEDE'):  # confere o equilíbrio: quanto cada parte aparece na faixa da voz (dB em relação ao resto)
+    G = dict(bat=.92, chi=.8, bai=.95, arp=.8, pad=.95, lead=.85, coro=.45, voz=1.05, solo=1.1, rab=.8, tam=.9); F = {k: filt(L[k] * v, [300, 3500], 'band') for k, v in G.items()}
+    for a in range(0, NB, 8): i, j = int(a * BAR * SR), int((a + 8) * BAR * SR); e = {k: float(np.sqrt((x[i:j] ** 2).mean())) + 1e-6 for k, x in F.items()}; print(a, ' '.join(f'{k}{20 * np.log10(v):.0f}' for k, v in e.items() if v > 1e-4))
 # a cauda do fim entra no começo: dá a volta sem corte
 cau = mix[N:].copy(); mix = mix[:N]; mix[: len(cau)] += cau; mix = filt(mix, 28, 'high'); mix = np.tanh(mix * 1.55) ; mix = mix / np.abs(mix).max() * .93
 wavfile.write(sys.argv[1], SR, (mix * 32767).astype('i2')); print(N / SR, 's', 'rms', [round(float(np.sqrt((mix[int(a * BAR * SR):int((a + 4) * BAR * SR)] ** 2).mean())), 3) for a in range(0, NB, 8)])
