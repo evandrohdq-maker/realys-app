@@ -147,6 +147,7 @@ export const DEPO_MAX = 100, MOCHILA_MAX = 120, carga = (S) => u1([...S.itens, S
 export const partilha = (classes) => classes.length < 2 ? 1 : [0, .5, .7, .85, 1][Math.min(4, new Set(classes).size)];
 // Monstros: vida e ataque no nível 0
 export const MONSTROS = {
+  tubarao: { nome: 'Tubarão Ancião', mod: 'tubarao', vida: 260, atq: 34, vel: 4.6, alc: 2.5, xp: 66, esc: 1 }, caranguejo: { nome: 'Caranguejo Gigante', mod: 'caranguejo', vida: 360, atq: 30, vel: 2.6, alc: 2.5, xp: 72, esc: 1 }, kraken: { nome: 'Lula do Abismo', mod: 'kraken', vida: 620, atq: 38, vel: 2.2, alc: 3.6, longe: 'orbe', xp: 120, esc: 1 }, tritao: { nome: 'Tritão', mod: 'tritao', vida: 220, atq: 30, vel: 3.6, alc: 2.1, xp: 58, esc: 1 }, sereia: { nome: 'Sereia Sombria', mod: 'sereia', vida: 170, atq: 30, vel: 3, alc: 9, longe: 'orbe', xp: 60, esc: 1 },
   osso: { nome: 'Ossudo', mod: 'esqueleto', vida: 34, atq: 8, vel: 2.7, alc: 1.7, xp: 9, esc: .92 },
   brutamonte: { nome: 'Quebra-ossos', mod: 'esqforte', vida: 78, atq: 14, vel: 2.1, alc: 2, xp: 18, esc: 1.1 },
   besteiro: { nome: 'Besteiro', mod: 'esqarco', vida: 36, atq: 9, vel: 2.5, alc: 8.5, longe: 'seta', xp: 13, esc: .95 },

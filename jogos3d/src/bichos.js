@@ -32,6 +32,7 @@ Object.assign(C, { // covis: dragões, mortos-vivos e demônios
   dragaoglacior: { nosso: 1, alt: 6.6, luz: 0xbfe8ff, cores: { dorso: 0x3a78b8, lado: 0xa8d8f8, ventre: 0xf8ffff, pele: ['#5a9ad0', '#d0f0ff', '#244a70'], brasa: 0x5ab8f0, borda: 0xd8f6ff } },
   dragaoaurion: { nosso: 1, alt: 6.7, luz: 0xffd84a, cores: { dorso: 0x5a0a14, lado: 0xd89a18, ventre: 0xffe890, pele: ['#6a0c18', '#c02030', '#30060c'], brasa: 0xd8a018, borda: 0xffd84a } },
   dragaoborealis: { nosso: 1, alt: 6.8, luz: 0x7affc0, cores: { dorso: 0x1a1a5a, lado: 0x5a5ad8, ventre: 0xa8ffd8, pele: ['#24206a', '#4ae0a8', '#100c38'], brasa: 0x3ad8a0, borda: 0x9affd8 } },
+  tritao: { hum: 1, esc: 1.22, pele: 0x3a8a90, roupa: 0x14384a, metal: 0xc8a04a, luz: 0x4af0e0, arma: 'Claymore', armaAlt: 1.6, presas: 1, elfa: 0x1a5a4a, ombros: 1 }, sereia: { hum: 1, esc: 1.1, pele: 0x7ac8c0, roupa: 0x5a2a7a, metal: 0xe0c070, luz: 0xc88aff, arma: 'cajado', presas: 1, humana: 1, elfa: 0xc84a8a, saia: 1 },
   dragaoverde: { nosso: 1, alt: 6.2, luz: 0x9dff5a, cores: { dorso: 0x16300f, lado: 0x4a9a2a, ventre: 0xe8e0a0, pele: ['#1c3a12', '#5aa83a', '#102408'], brasa: 0x3c7a18, borda: 0x9dff5a } },
   dragaogelo: { nosso: 1, alt: 6.2, luz: 0x8fe6ff, cores: { dorso: 0x1c3a5c, lado: 0x6ab4e0, ventre: 0xf0f8ff, pele: ['#24507a', '#8accf0', '#12283c'], brasa: 0x2a78b0, borda: 0xa8ecff } },
   dragaonegro: { nosso: 1, alt: 6.2, luz: 0xb46bff, cores: { dorso: 0x08060e, lado: 0x2c2440, ventre: 0x6a5a88, pele: ['#0e0a18', '#382c54', '#050308'], brasa: 0x5a2a9a, borda: 0xb46bff } },
