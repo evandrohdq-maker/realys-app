@@ -1262,3 +1262,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
      Cada magia tem o SEU efeito, diferente das outras (12h38).
 323. (31/12, 12h47) FEITO: casa que não é sua fica trancada; à venda abre só pela visita no botão; paredes inteiras (só entra pela porta); na porta aparece a fachada, um pouco afastado vê por dentro.
      321/322 FEITO EM PARTE: `toque9.js` com faísca, crítico, fogo, gelo, veneno, sangue, morte e vida sugada (Sugar Vida, Corrente de Almas, itens que roubam vida). FALTA: peças encaixadas no corpo (armaduras, botas, elmos, amuletos, anéis) e um efeito próprio para cada magia.
+324. (31/12, 13h20) Interior das casas no FORMATO REAL do prédio: em L, com reentrâncias, torre e espessura das paredes iguais ao desenho de fora (hoje é sempre um retângulo). Todas as casas.
+     Junto (13h22): janelas também nos fundos e nas laterais das casas, combinando com o que se vê por dentro.
+325. (31/12, 13h15 a 13h26) FEITO: casa abre para onde o herói olha, uma por vez, só por lado com janela; afastando sobe para os andares de cima; sem olhinho e sem placa flutuante; "Espiar" só na janela; casa vendida é de um dono só, "Bater à porta"; porta da mansão; fontes com água correndo; ícone da comida; esquiva fora da barra do computador; profissões medidas de novo.
+326. (31/12, 13h28) Menu de criação do personagem numa tela só, sem rolar, tudo à vista.

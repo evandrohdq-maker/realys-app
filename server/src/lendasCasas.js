@@ -19,10 +19,14 @@ export function makeCasas(db, { agora = Date.now } = {}) {
     tira: db.prepare('DELETE FROM jogos_lendas_casa WHERE user_id = ? AND casa = ?'),
     donos: db.prepare('SELECT casa, nome, nivel, user_id FROM jogos_lendas_casa WHERE casa LIKE ? ORDER BY em LIMIT 2000'),
     um: db.prepare('SELECT nome, nivel, moveis, estrelas, itens, user_id FROM jogos_lendas_casa WHERE casa = ? ORDER BY em LIMIT 50'),
+    dono: db.prepare('SELECT user_id, nome, nivel FROM jogos_lendas_casa WHERE casa = ? ORDER BY em LIMIT 1'),
+    minha: db.prepare('SELECT 1 FROM jogos_lendas_casa WHERE user_id = ? AND casa = ?'),
     minhas: db.prepare('SELECT COUNT(*) AS n FROM jogos_lendas_casa WHERE user_id = ?'),
     vende: db.prepare('SELECT * FROM jogos_lendas_mercado WHERE casa LIKE ? AND ate > ? ORDER BY em DESC LIMIT 400'),
   };
   return {
+    /** conta de quem mora na casa (para avisar que bateram à porta) */
+    quemMora: (c) => (typeof c === 'string' && CASA.test(c) && q.dono.get(c)) || null,
     /** responde a um pedido do jogo. j = { conta, p: { nome, nivel } } */
     pedido(j, m) {
       if (m.a === 'lista') {
@@ -40,6 +44,9 @@ export function makeCasas(db, { agora = Date.now } = {}) {
       }
       if (typeof m.c !== 'string' || !CASA.test(m.c)) return null;
       if (m.a === 'poe') {
+        const d = q.dono.get(m.c);
+        // casa vendida é de um dono só: quem chegou depois recebe o ouro de volta no jogo
+        if (d && d.user_id !== j.conta && !q.minha.get(j.conta, m.c)) return { t: 'cs', a: 'dono', c: m.c, de: d.nome };
         if (q.minhas.get(j.conta).n >= 60) return null;
         q.poe.run(j.conta, m.c, String(j.p.nome || 'Jogador').slice(0, 24), Math.max(0, Math.min(99999, j.p.nivel | 0)), JSON.stringify(limpaMoveis(m.mv)), Math.max(0, Math.min(999, m.es | 0)), JSON.stringify(limpaExpo(m.ex)), agora());
         return null;

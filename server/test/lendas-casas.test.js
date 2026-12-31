@@ -21,19 +21,18 @@ test('a vitrine mostra o anúncio na casa certa e some quando vende', () => {
   assert.equal(c.pedido(beto, { a: 'lista', i: 0 }).l[0].v.length, 0);
 });
 
-test('a janela mostra a sala de cada morador', () => {
+test('casa vendida é de um dono só; quem chega depois é avisado', () => {
   const db = openDb(':memory:');
   let t = 1000;
   const c = makeCasas(db, { agora: () => t++ }), g = (n) => ({ conta: n, p: { nome: n, nivel: 9 } });
-  c.pedido(g('ana'), { a: 'poe', c: '0:4', mv: [['cama', 1, 2, 0]], es: 3 });
-  c.pedido(g('beto'), { a: 'poe', c: '0:4', mv: [['mesa', 0, 0, 1]], es: 5 });
-  c.pedido(g('ana'), { a: 'poe', c: '0:4', mv: [['bau', 1, 2, 2]], es: 4 });
+  assert.equal(c.pedido(g('ana'), { a: 'poe', c: '0:4', mv: [['cama', 1, 2, 0]], es: 3 }), null);
+  assert.deepEqual(c.pedido(g('beto'), { a: 'poe', c: '0:4', mv: [['mesa', 0, 0, 1]], es: 5 }), { t: 'cs', a: 'dono', c: '0:4', de: 'ana' });
+  assert.equal(c.pedido(g('ana'), { a: 'poe', c: '0:4', mv: [['bau', 1, 2, 2]], es: 4 }), null, 'o dono continua arrumando');
   const v = (n) => c.pedido(g('caio'), { a: 've', c: '0:4', n });
-  assert.deepEqual([v(0).de, v(0).tot, v(0).mv, v(0).es], ['ana', 2, [['bau', 1, 2, 2]], 4]);
-  assert.equal(v(1).de, 'beto');
-  assert.equal(v(2).de, 'ana', 'dá a volta');
+  assert.deepEqual([v(0).de, v(0).tot, v(0).mv, v(0).es], ['ana', 1, [['bau', 1, 2, 2]], 4]);
   assert.equal(c.pedido(g('caio'), { a: 've', c: '0:9' }).tot, 0);
   c.pedido(g('ana'), { a: 'tira', c: '0:4' });
+  assert.equal(c.pedido(g('beto'), { a: 'poe', c: '0:4', mv: [], es: 1 }), null, 'casa livre de novo');
   assert.equal(v(0).de, 'beto');
   assert.equal(c.pedido(g('x'), { a: 've', c: 'nada' }), null);
 });
@@ -66,6 +65,9 @@ test('ao vivo: quem mora põe a sala e quem passa vê', () => {
   a.diz({ t: 'p', v: [1, 2, 0, 1] });
   v.tique();
   assert.equal(b.cx.filter((m) => m.t === 'm').at(-1).l[0].length, 5, 'na rua não manda andar');
+  b.diz({ t: 'cs', a: 'bate', c: '0:7' });
+  b.diz({ t: 'cs', a: 'bate', c: '0:7' });
+  assert.deepEqual(a.cx.filter((m) => m.a === 'bateu').map((m) => [m.c, m.de]), [['0:7', 'beto']], 'o dono sabe quem bateu, uma vez só');
   const l = b.cx.filter((m) => m.t === 'cs' && m.a !== 'mudou');
   assert.deepEqual([l[0].l[0].de, l[0].l[0].v[0].v, l[1].es, l[1].mv[0][0]], ['ana', 50, 12, 'mural']);
 });

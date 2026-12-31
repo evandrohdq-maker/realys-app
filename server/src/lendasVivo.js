@@ -194,6 +194,14 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     },
     // vitrine e janela das casas (lendasCasas.js)
     cs(j, m) {
+      if (m.a === 'bate') {
+        // bater à porta: só o dono, se estiver jogando, recebe o aviso
+        if (!casas || agora() - (j.bateu || 0) < 5000) return;
+        j.bateu = agora();
+        const d = casas.quemMora(m.c), o = d && porConta.get(d.user_id);
+        if (o && o !== j && o.pronto && !o.ausente) manda(o, { t: 'cs', a: 'bateu', c: m.c, de: j.p.nome });
+        return;
+      }
       const r = casas && casas.pedido(j, m);
       if (r) manda(j, r);
       // arrumou a casa: quem está por perto na rua vê na hora

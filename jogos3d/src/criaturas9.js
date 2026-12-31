@@ -35,6 +35,6 @@ function golpe_(f, e, alvo, n0) { const { mira, avisaChao, tiroIni, soca, som, R
   else mira(e, R() < .5 ? 'ataca' : 'ataca2', dm, .52, () => { perto(1); som.lado(); }); }
 
 // ── equilíbrio das profissões (medido com prova/dano.py, 29/12/2026): [golpe comum, magias]. A conta é o dano por segundo em 3 criaturas, com as magias saindo sempre que voltam
-const EQ9 = { guerreiro: [1, 1.15], paladino: [1, 1.2], monge: [.6, 2], ladrao: [.62, 2], assassino: [.62, 3.4], elfo: [1.5, 2.2], mago: [1.6, 1], necro: [1.35, 1], druida: [1.4, 1.35] };
+/* medido de novo em 31/12/2026, 13h20, nível 60, itens iguais, contra 1 e contra 3: Paladino batia 65% acima; Mago, Necromante e Ladrão abaixo. Quem aguenta menos bate um pouco mais */ const EQ9 = { guerreiro: [1, 1.15], paladino: [.64, .78], monge: [.65, 2.15], ladrao: [.78, 2.7], assassino: [.66, 3.8], elfo: [1.38, 2], mago: [2.45, 1.6], necro: [1.85, 1.4], druida: [1.7, 1.6] };
 const MAGIA9X = { raios: .6, apocalipse: .5, peste: .75 }; // magias que passavam da conta
 export const equilibra = (classe, comum, id) => { const e = EQ9[classe] || [1, 1]; return comum ? e[0] : e[1] * (MAGIA9X[id] || 1); };
