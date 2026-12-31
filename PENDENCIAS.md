@@ -1310,3 +1310,4 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 
 
 354. (31/12, 16h06) FEITO: o gráfico **bonito** também alivia sozinho (`LINDO9` em `lendas.js`): tira o alisamento, depois alivia a sombra e por último um pouco da nitidez, nunca o brilho; guarda o ponto e volta ao máximo se escolher bonito de novo. FALTA: confirmar no Acer do Evandro.
+355. (31/12, 16h12) FEITO: na primeira abertura o jogo reconhece a placa de vídeo (`placa9.js`) e o automático já começa no gráfico certo; avisa se o navegador estiver sem usar a placa. O Acer do Evandro é Intel HD Graphics 4000 (2012), sem segunda placa: classe fraca.
