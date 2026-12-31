@@ -37,4 +37,6 @@ function golpe_(f, e, alvo, n0) { const { mira, avisaChao, tiroIni, soca, som, R
 // ── equilíbrio das profissões (medido com prova/dano.py, 29/12/2026): [golpe comum, magias]. A conta é o dano por segundo em 3 criaturas, com as magias saindo sempre que voltam
 /* medido de novo em 31/12/2026, 13h20, nível 60, itens iguais, contra 1 e contra 3: Paladino batia 65% acima; Mago, Necromante e Ladrão abaixo. Quem aguenta menos bate um pouco mais */ const EQ9 = { guerreiro: [1, 1.15], paladino: [.64, .78], monge: [.65, 2.15], ladrao: [.78, 2.7], assassino: [.66, 3.8], elfo: [1.38, 2], mago: [2.45, 1.6], necro: [1.85, 1.4], druida: [1.7, 1.6] };
 const MAGIA9X = { raios: .6, apocalipse: .5, peste: .75 }; // magias que passavam da conta
-export const equilibra = (classe, comum, id) => { const e = EQ9[classe] || [1, 1]; return comum ? e[0] : e[1] * (MAGIA9X[id] || 1); };
+/* do nível 60 ao 320 as magias voltam mais rápido e quem luta de perto ficava para trás (medido em 31/12/2026, 20h36, nível 320: Guerreiro e Monge batiam 3 vezes menos que o Mago). Aqui eles sobem aos poucos; ninguém desce */
+const ALTO9 = { guerreiro: 1.95, paladino: 1.38, monge: 2.15, ladrao: 1.05, assassino: 1.05, elfo: 1.5, druida: 1.05 };
+export const equilibra = (classe, comum, id, nv = 0) => { const e = EQ9[classe] || [1, 1]; return (comum ? e[0] : e[1] * (MAGIA9X[id] || 1)) * (1 + ((ALTO9[classe] || 1) - 1) * Math.max(0, Math.min(1, (nv - 60) / 260))); };
