@@ -128,7 +128,7 @@ test('preso na masmorra: a conta pelo nome de usuário, masmorra vencida, volta 
 test('recomeçar do zero: dois heróis (até na mesma conta), mantém profissão e aparência, e a cópia do aparelho não volta', () => {
   const { db, poe, le } = nova();
   const lista = AJUSTES.filter((a) => a.zera).map((a) => ({ ...a, ate: undefined }));
-  assert.equal(lista.length, 2);
+  assert.equal(lista.length, 3);
   const cor = { pele: 2, sexo: 1 };
   const f = h('NSD Fuinha', 10, { classe: 'ladrao', raca: 'humano', cor, nivel: 80, xpT: 5e6 });
   const m = h('Rei Macaco', 20, { classe: 'monge', raca: 'humano', cor, nivel: 90, xpT: 6e6, casas: ['0:1'] });
@@ -187,4 +187,30 @@ test('Divino: sem o barco, não recebe masmorra das outras ilhas', () => {
   poe('u2', h('Bira', 10, { venc: [1, 2, 25], saiu: 5 }));
   ajusta(db, { lista: [AJUSTES.find((a) => a.nivelPara)], agora: () => 1000 });
   assert.deepEqual([le('u1').venc, le('u1').saiu], [[1, 2], undefined]);
+});
+
+test('devolve: o herói recomeçado fica no nível de agora e recebe de volta espada, equipamentos, ouro, mochila e depósito', () => {
+  const { db, poe, le } = nova();
+  const zera = { id: 'z', heroi: 'ncon', zera: true };
+  const espada = { id: 'e1', s: 'arma', r: 3, lv: 8, a: 'leao', n: 'Espada' };
+  const velho = h('Ncon', 10, { classe: 'guerreiro', raca: 'humano', cor: { pele: 1 }, nivel: 10, xpT: 9000, venc: [1, 2], ouro: 263, poc: 25, casas: ['0:2'], eq: { arma: espada, arm: { id: 'a1', s: 'arm' } }, itens: [{ id: 'i1' }], depo: [{ id: 'd1' }], roda: [3, 0, 0] });
+  poe('u1', { ...velho, reserva: [h('Outro', 30)], troca: 40 });
+  const dev = { id: 'v', devolve: 'z' };
+  assert.equal(ajusta(db, { lista: [dev], agora: () => 900 }).length, 0, 'espera o recomeço');
+  assert.deepEqual(ajusta(db, { lista: [zera], agora: () => 1000 }), ['z']);
+  const z = le('u1');
+  // jogou um pouco com o herói zerado
+  db.prepare('DELETE FROM jogos_lendas WHERE user_id = ?').run('u1');
+  poe('u1', { ...z, nivel: 2, xpT: 300, xp: 5, venc: [1], ouro: 100, itens: [{ id: 'n1' }], mexeu: 1500 });
+  assert.deepEqual(ajusta(db, { lista: [zera, dev], agora: () => 2000 }), ['v']);
+  const d = le('u1');
+  assert.deepEqual([d.nome, d.nivel, d.xpT, d.venc, d.roda], ['Ncon', 2, 300, [1], [0, 0, 0]]);
+  assert.deepEqual([d.eq.arma.id, d.eq.arm.id, d.itens.map((i) => i.id), d.depo.map((i) => i.id), d.ouro, d.casas], ['e1', 'a1', ['i1', 'n1'], ['d1'], 323, ['0:2']]);
+  assert.equal(d.reserva.length, 1);
+  // nem a cópia zerada nem a antiga do aparelho voltam por cima
+  for (const local of [{ ...z, nivel: 2, xpT: 400, troca: 99999 }, { ...velho, xpT: 99999, troca: 99999 }]) {
+    const j = [juntaLendas(d, local), juntaLendas(local, d)];
+    for (const k of j) assert.deepEqual([k.nome, k.eq.arma.id, k.nivel, [k, ...k.reserva].filter((x) => x.nome === 'Ncon').length], ['Ncon', 'e1', 2, 1]);
+  }
+  assert.deepEqual(ajusta(db, { lista: [zera, dev], agora: () => 3000 }), []);
 });

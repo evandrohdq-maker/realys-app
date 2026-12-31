@@ -108,6 +108,14 @@ def corpo(nome, rig, tex=None, faces=0, tam=1024):
     if ch: # osso da cabeça no lugar certo e o peso da cabeça refeito pela altura
         src['C_Head'] = src['C_Neck'] + [0, ch - NP['C_Neck'][1], 0]; NP['C_Head'] = NP['C_Neck'] + [0, ch - NP['C_Neck'][1], 0]; R['C_Head'] = np.eye(3)
         f = np.clip((p[:, 1] - src['C_Head'][1] + .02) / .05, 0, 1) * (abs(p[:, 0] - src['C_Head'][0]) < .18); w *= (1 - f)[:, None]; w[:, ib9['C_Head']] += f
+    if '-pernas' in sys.argv: # cada canela só obedece à própria perna: peso trocado esticava uma teia entre as duas
+        def dseg(a, b): v = b - a; t = np.clip(((p - a) @ v) / (v @ v), 0, 1); return np.linalg.norm(p - a - t[:, None] * v, axis=1)
+        D = {s: np.minimum(dseg(src[s+'UpperLeg'], src[s+'LowerLeg']), dseg(src[s+'LowerLeg'], src[s+'Foot'])) for s in ('L_', 'R_')}; baixo = p[:, 1] < src['L_LowerLeg'][1] + (hy - jo) * .45; troca = 0
+        for s, o in (('L_', 'R_'), ('R_', 'L_')):
+            m = baixo & (D[s] < D[o])
+            for b in ('UpperLeg', 'LowerLeg', 'Foot', 'ToeBase'):
+                if o+b in ib9: troca += int((w[m, ib9[o+b]] > .02).sum()); w[m, ib9[s+b]] += w[m, ib9[o+b]]; w[m, ib9[o+b]] = 0
+        print('  pernas', troca)
     si = np.argsort(-w, 1)[:, :4]; sw = np.take_along_axis(w, si, 1); sw /= sw.sum(1, keepdims=True)
     q = np.zeros_like(p); nn = np.zeros_like(no)
     for k in range(4):
@@ -115,6 +123,9 @@ def corpo(nome, rig, tex=None, faces=0, tam=1024):
             m = si[:, k] == b
             if m.any(): f = sw[m, k:k+1]; q[m] += f * ((p[m] - src[nmx]) @ R[nmx].T + NP[nmx]); nn[m] += f * (no[m] @ R[nmx].T)
     nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
+    if '-pernas' in sys.argv: # tira os pedaços que ligam uma perna à outra (o Meshy às vezes fecha o vão entre elas)
+        lado9 = np.where(D['L_'] < D['R_'], 0, 1); lo9 = p[:, 1] < src['L_LowerLeg'][1] + (hy - jo) * .3; t = ix; mist = lo9[t].all(1) & (lado9[t].min(1) != lado9[t].max(1))
+        lon = lambda v: np.max([np.linalg.norm(v[t[:, a]] - v[t[:, b]], axis=1) for a, b in ((0, 1), (1, 2), (2, 0))], 0); est = lon(q) > np.maximum(lon(p) * 2.5, .03); fora = (mist | est) & (p[t][:, :, 1].max(1) < hy); print('  teia', int(mist.sum()), int((est & ~mist).sum()), 'maior', round(float(lon(p)[mist].max()) if mist.any() else 0, 3)); ix = ix[~fora]
     # imagens
     jt, dt = le(tex) if tex else (j, d); M = jt['materials'][0]; pb = M['pbrMetallicRoughness']
     def img(t):
@@ -133,6 +144,9 @@ def corpo(nome, rig, tex=None, faces=0, tam=1024):
     if nome in CAB and pb:
         import base64; im = np.array(img(pb['baseColorTexture']).resize((1024, 1024), 1)).astype(float); c = im[np.clip(uv[:, 1] % 1.0001 * 1023, 0, 1023).astype(int), np.clip(uv[:, 0] % 1.0001 * 1023, 0, 1023).astype(int)]
         m = CAB[nome][1](q, c) | (((si == nm.index('C_Head')) * sw).sum(1) > .5); cb = {'cb': base64.b64encode(np.packbits(m, bitorder='little').tobytes()).decode()}; print('  cabeça', int(m.sum()))
+    if '-pernas' in sys.argv: # na malha leve também: o que ainda liga as duas canelas sai
+        som = lambda s: sum((sw * (si == nm.index(s+b))).sum(1) for b in ('UpperLeg', 'LowerLeg', 'Foot', 'ToeBase') if s+b in nm); l9, r9 = som('L_'), som('R_'); e9 = np.where((l9 > .6) & (l9 > r9), 1, np.where((r9 > .6) & (r9 > l9), 2, 0)); u9 = e9[ix]; hj = NP['L_UpperLeg'][1]
+        lon = np.max([np.linalg.norm(q[ix[:, a]] - q[ix[:, b]], axis=1) for a, b in ((0, 1), (1, 2), (2, 0))], 0); fora = (u9 == 1).any(1) & (u9 == 2).any(1) & (q[ix][:, :, 1].max(1) < hj * .8); med = np.median(lon); bai = q[ix][:, :, 1].max(1) < NP['L_LowerLeg'][1] * 1.15; vao = np.abs(q[ix][:, :, 0]).min(1) < .03; fora |= bai & vao & (lon > med * 2.2); print('  teia leve', int(fora.sum())); ix = ix[~fora]
     cab = json.dumps({'nv': len(q), 'nt': len(ix), 'o': nm, 'p': [[round(float(x), 5) for x in NP[k]] for k in nm], 'alt': round(float(q[:, 1].max()), 4), **cb}, separators=(',', ':')).encode(); cab += b' ' * (-len(cab) % 4)
     with open(sai + '.bin', 'wb') as f:
         f.write(struct.pack('<I', len(cab))); f.write(cab)

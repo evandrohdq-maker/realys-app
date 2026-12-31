@@ -7,6 +7,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { moderateText } from './moderacaoTexto.js';
 import { filtroJogo } from './amigosJogo.js';
 import { makeTroca } from './lendasTroca.js';
+import { CASA } from './lendasCasas.js';
 
 export const EQUIPE_MAX = 5;
 const RACAS = new Set(['humano', 'elfo', 'anao', 'orc', 'pequenino', 'sombrio', 'mestico']);
@@ -21,11 +22,11 @@ const RETOMA = 600000; // servidor recém-ligado: por 10 minutos as equipes pode
 // cores escolhidas pelo jogador, parte por parte (só #rrggbb)
 const PARTES_COR = ['cabelo', 'pele', 'olho', 'roupa', 'capa', 'chapeu', 'metal', 'detalhe', 'couro'];
 const coresLivres = (x) => { const o = x && typeof x === 'object' ? PARTES_COR.filter((k) => typeof x[k] === 'string' && /^#[0-9a-f]{6}$/i.test(x[k])).map((k) => [k, x[k]]) : []; return o.length ? [['x', Object.fromEntries(o)]] : []; };
-export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8, sexo: 2, moch: 30 };
+export const VISUAL = { roupa: 12, cabelo: 12, mecha: 12, pele: 7, olho: 8, metal: 8, detalhe: 6, corte: 4, ombro: 4, cabeca: 6, capa: 4, simbolo: 6, alt: 3, brilho: 8, sexo: 2, moch: 30, rosto: 3 };
 const num = (v, min, max) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 100) / 100)) : 0);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : min);
 
-export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null, ice = null, itens = null, mercado = null, ranking = null } = {}) {
+export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = moderateText, denunciar = null, amigos = null, herois = null, ice = null, itens = null, mercado = null, ranking = null, casas = null } = {}) {
   const bilhetes = new Map();
   const gente = new Map(); // id curto -> jogador
   const porConta = new Map(); // conta -> jogador (uma conexão por conta)
@@ -191,6 +192,24 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       for (const r of [a, b]) if (r) manda(j, r);
       if (vendeu) for (const o of gente.values()) if (o.conta === vendeu && o.pronto) manda(o, { t: 'mk', a: 'vendeu', cx: mercado.caixa(vendeu) });
     },
+    // vitrine e janela das casas (lendasCasas.js)
+    cs(j, m) {
+      if (m.a === 'bate') {
+        // bater à porta: só o dono, se estiver jogando, recebe o aviso
+        if (!casas || agora() - (j.bateu || 0) < 5000) return;
+        j.bateu = agora();
+        const d = casas.quemMora(m.c), o = d && porConta.get(d.user_id);
+        if (o && o !== j && o.pronto && !o.ausente) manda(o, { t: 'cs', a: 'bateu', c: m.c, de: j.p.nome });
+        return;
+      }
+      const r = casas && casas.pedido(j, m);
+      if (r) manda(j, r);
+      // arrumou a casa: quem está por perto na rua vê na hora
+      if (casas && (m.a === 'poe' || m.a === 'tira') && typeof m.c === 'string' && CASA.test(m.c) && agora() - (j.casaT || 0) > 300) {
+        j.casaT = agora();
+        for (const o of gente.values()) if (o !== j && o.pronto && !o.dentro && !o.longe && o.mapa === j.mapa && Math.hypot(o.x - j.x, o.z - j.z) < PERTO) manda(o, { t: 'cs', a: 'mudou', c: m.c });
+      }
+    },
     // Saiu do jogo, mas continua na sala de voz da equipe (public/voz.html): guarda o lugar na equipe e não aparece no mapa.
     sala(j, m) {
       if (j.pronto) return;
@@ -226,7 +245,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
       const v = Array.isArray(m.v) ? m.v : [];
       j.x = num(v[0], -40000, 40000); // cada ilha do Lendas fica a 2000 da outra
       j.z = num(v[1], -40000, 40000);
-      j.v = [j.x, j.z, num(v[2], -20, 20), int(v[3], 0, 9)];
+      j.v = [j.x, j.z, num(v[2], -20, 20), int(v[3], 0, 9), ...(Number.isFinite(v[4]) ? [num(v[4], -99, 90)] : [])]; // v[4] = altura de quem está num andar de casa ou castelo
     },
     fala(j, m) {
       const i = int(m.i, 0, FRASES - 1);
@@ -511,7 +530,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     };
     gente.set(j.id, j);
     porConta.set(conta, j);
-    manda(j, { t: 'voce', id: j.id, tr: 1, ...(mercado ? { mk: 1 } : {}) }); // tr: este servidor sabe passar itens entre amigos
+    manda(j, { t: 'voce', id: j.id, tr: 1, ...(mercado ? { mk: 1 } : {}), ...(casas ? { cs: 1 } : {}) }); // tr: este servidor sabe passar itens entre amigos
     mandaHerois(j, true);
     return {
       saiu() {

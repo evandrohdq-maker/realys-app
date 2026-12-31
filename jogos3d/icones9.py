@@ -13,9 +13,9 @@ if sys.argv[1] in ('armas', 'aneis', 'colares'):
     for i in range(n): W.alpha_composite(bota(f'/tmp/ic9/{f}_{i:03d}.png', 0), (i % c * T, i // c * T))
     o = f'../public/lendas-itens-{f}.webp'; W.save(o, quality=84, method=6); print(f, os.path.getsize(o) // 1024, 'KB'); sys.exit()
 for c in sys.argv[1:]:
-    T = 80; L = 4 if c in ('elfo', 'ladrao', 'assassino', 'monge') else 5; W = Image.new('RGBA', (T * 34, T * L))
+    T = 80; L = 4 if c in ('elfo', 'ladrao', 'assassino', 'monge') else 5; W = Image.new('RGBA', (T * 40, T * L))
     for i in range(L):
-        for k in range(34):
+        for k in range(40):
             f = f'/tmp/ic9/{c}_{i}_{k+1:02d}.png'
             if os.path.exists(f): W.alpha_composite(bota(f, i), (k * T, i * T))
     o = f'../public/lendas-itens-{c}.webp'; W.save(o, quality=82, method=6); print(c, os.path.getsize(o) // 1024, 'KB')

@@ -4,6 +4,7 @@
 // uma vez, e cada entrega fica na caixa da pessoa até o jogo dela confirmar que guardou ("pega").
 import { randomBytes } from 'node:crypto';
 import { limpaCarga } from './lendasTroca.js';
+import { CASA } from './lendasCasas.js';
 
 export const POR_PESSOA = 12; // anúncios abertos por conta
 export const VALE = 3 * 86400000; // depois de 3 dias sem vender, volta para o dono
@@ -16,7 +17,7 @@ export function makeMercado(db, { agora = Date.now, itens = null } = {}) {
     abertos: db.prepare('SELECT * FROM jogos_lendas_mercado WHERE ate > ? ORDER BY em DESC LIMIT 300'),
     um: db.prepare('SELECT * FROM jogos_lendas_mercado WHERE id = ?'),
     meus: db.prepare('SELECT COUNT(*) AS n FROM jogos_lendas_mercado WHERE user_id = ?'),
-    poe: db.prepare('INSERT INTO jogos_lendas_mercado (id, user_id, nome, carga, preco, em, ate) VALUES (?,?,?,?,?,?,?)'),
+    poe: db.prepare('INSERT INTO jogos_lendas_mercado (id, user_id, nome, carga, preco, em, ate, casa) VALUES (?,?,?,?,?,?,?,?)'),
     tira: db.prepare('DELETE FROM jogos_lendas_mercado WHERE id = ?'),
     velhos: db.prepare('SELECT * FROM jogos_lendas_mercado WHERE ate <= ?'),
     caixa: db.prepare('SELECT id, carga, txt FROM jogos_lendas_caixa WHERE user_id = ? ORDER BY em LIMIT 40'),
@@ -53,7 +54,7 @@ export function makeMercado(db, { agora = Date.now, itens = null } = {}) {
     }));
     for (const a of l) if (itens) itens.passa(null, a.user_id, JSON.parse(a.carga));
   }
-  const mostra = (a, conta) => ({ id: a.id, q: JSON.parse(a.carga)[0], v: a.preco, de: a.nome, ...(a.user_id === conta ? { meu: 1 } : {}) });
+  const mostra = (a, conta) => ({ id: a.id, q: JSON.parse(a.carga)[0], v: a.preco, de: a.nome, ...(a.user_id === conta ? { meu: 1 } : {}), ...(a.casa ? { c: a.casa } : {}) });
 
   return {
     caixa: (conta) => q.caixa.all(conta).map((c) => ({ id: c.id, c: JSON.parse(c.carga), txt: c.txt })),
@@ -83,8 +84,8 @@ export function makeMercado(db, { agora = Date.now, itens = null } = {}) {
         if (ruim) return fim('nao', ruim);
         if (itens) itens.passa(j.conta, null, c);
         return junto(() => {
-          q.poe.run(novo(), j.conta, String(j.p.nome || 'Jogador').slice(0, 24), JSON.stringify(c), m.v, agora(), agora() + VALE);
-          return fim('ok', 'Está à venda no mercado.');
+          q.poe.run(novo(), j.conta, String(j.p.nome || 'Jogador').slice(0, 24), JSON.stringify(c), m.v, agora(), agora() + VALE, typeof m.c === 'string' && CASA.test(m.c) ? m.c : null); // c = a casa em que o anúncio aparece na vitrine
+          return fim('ok', m.c ? 'Está na vitrine da sua casa e no mercado.' : 'Está à venda no mercado.');
         });
       }
       const a = typeof m.id === 'string' && q.um.get(m.id);

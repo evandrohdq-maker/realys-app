@@ -1,6 +1,7 @@
 // Herói: corpo com ossos + armadura de placas feita em cima do corpo + capa, saiote e cabelo com física.
 import { vidaHeroi } from './movimento9.js'; import * as T from 'three';
 import MOVS from './movs.json'; import GOLPES from './movs3.json'; // golpes capturados de gente de verdade (Universal Animation Library, CC0)
+export const ABRE9 = [-.1, -.08];
 const V = T.Vector3, Q = T.Quaternion;
 
 export const ESTILOS = [
@@ -162,7 +163,8 @@ export function criarBase(gltf, estilo, ex) {
     if (modo === 'run' && ex) { tmp.setFromEuler(eu.set(-.2, 0, 0)); pq1.C_Spine.multiply(tmp); tmp.setFromEuler(eu.set(.24, 0, 0)); pq1.C_Neck.multiply(tmp); }
     if (sobre && sobre.m) { const m = GOLPES[sobre.m], f = Math.max(0, Math.min(m.n - 1.001, sobre.t * (m.n - 1))), i = Math.floor(f), anda = modo === 'run' || modo === 'walk'; for (const n of nomes) { if (/Leg|Foot|Toe|Hips/.test(n) && anda || !m.q[n]) continue; tmp.fromArray(m.q[n], i * 4); tmp2.fromArray(m.q[n], i * 4 + 4); pq1[n].slerp(tmp.slerp(tmp2, f - i), sobre.k); } if (!anda) h += (m.h[i] - h) * sobre.k; }
     else if (sobre) for (const n in sobre.p) { const r = sobre.p[n]; if (pq1[n]) pq1[n].slerp(tmp.setFromEuler(eu.set(r[0], r[1], r[2])), sobre.k); }
-    h -= vidaHeroi(pq1, raiz, vida9, modo, d, sobre, modo === 'idle'); const k = 1 - Math.exp(-d * (sobre && !sobre.calmo ? 30 : modo === 'bola' ? 26 : modo === 'run' ? 17 : 15)); for (const n of nomes) { at[n].slerp(pq1[n], k); osso[n].quaternion.copy(at[n]); } alt += (h - alt) * k; osso.C_Hips.position.y = (osso.C_Hips.userData.y9 || hipY) * alt;
+    /* pernas afastadas ao andar e correr: a captura punha um pé na frente do outro, em linha (Evandro, 31/12/2026) */ if (modo === 'walk' || modo === 'run') { const a = modo === 'walk' ? ABRE9[0] : ABRE9[1]; for (const [l, s] of [['L', 1], ['R', -1]]) { pq1[l + '_UpperLeg'].premultiply(tmp.setFromEuler(eu.set(0, 0, a * s))); pq1[l + '_Foot'].multiply(tmp.setFromEuler(eu.set(0, 0, -a * s * .8))); } }
+    h -= vidaHeroi(pq1, raiz, vida9, modo, d, sobre, modo === 'idle'); const k = 1 - Math.exp(-d * (sobre && !sobre.calmo ? 30 : modo === 'bola' ? 26 : modo === 'run' ? 17 : 15)); for (const n of nomes) { at[n].slerp(pq1[n], k); osso[n].quaternion.copy(at[n]); } alt += (h - alt) * k; osso.C_Hips.position.y = (osso.C_Hips.userData.y9 || hipY) * alt; const h9 = raiz.userData.h9; if (h9 && h9.arco9) h9.arco9(d, modo, sobre); /* arco na mão: arco9.js */
   }
   // passo da física: P no espaço do mundo
   let pronto = false, ulp = null; const col = [['C_Hips', .15], ['C_Spine', .135], ['C_UpperChest', .14], ['C_Head', .115], ['L_UpperLeg', .095], ['R_UpperLeg', .095], ['L_LowerLeg', .075], ['R_LowerLeg', .075]]; const cp = col.map(() => new V);

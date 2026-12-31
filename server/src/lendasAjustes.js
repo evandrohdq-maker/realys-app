@@ -17,6 +17,10 @@ export const AJUSTES = [
   { id: '2026-12-29-zera-rei-macaco', heroi: 'rei macaco', zera: true, ate: Date.parse('2027-01-05T12:00:00-03:00') },
   // o druida Divino sobe para o nível 27 e fica com o mesmo número de masmorras do Bira (Evandro, 30/12/2026, 22h48)
   { id: '2026-12-30-divino-27', heroi: 'divino', classe: 'druida', nivelPara: 27, masmorrasIgual: 'bira', ate: Date.parse('2027-01-05T12:00:00-03:00') },
+  // o guerreiro Ncon recomeça do nível 0, sem masmorras vencidas, como herói criado agora (Evandro, 31/12/2026, 03h52)
+  { id: '2026-12-31-zera-ncon', heroi: 'ncon', zera: true, ate: Date.parse('2027-01-07T12:00:00-03:00') },
+  // no recomeço do Ncon só o nível e as masmorras deviam zerar: volta a espada, os equipamentos, o ouro, a mochila e o depósito de antes (Evandro, 31/12/2026, 04h01)
+  { id: '2026-12-31-devolve-ncon', devolve: '2026-12-31-zera-ncon', ate: Date.parse('2027-01-07T12:00:00-03:00') },
 ];
 // XP somada do nível 0 ao 200 (soma de `precisa` em jogos3d/src/classes.js). Entre dois aparelhos fica o herói com mais XP,
 // então sem ela a cópia antiga do celular voltaria por cima.
@@ -33,6 +37,27 @@ export function heroiNovo(h, t) {
     eq: { arma: arma(...ARMA0[h.classe], 'z0'), arm: null, anel: null, bota: null },
     itens: [], corda: true, poc: 50, pocm: 50, com: { pao: 3, maca: 3 }, fed: 300, sk: {}, ilha: 0, casas: [], fase: 1, almas: [], mortos: 0, chefes: 0, bau: 0, feitas: 0, loja: null, depo: [], mini: 0, seg: {}, roda: [0, 0, 0], pena: 1, fecha: h.classe === 'ladrao' ? 10 : 0, venc: [], torre: 0,
   };
+}
+// o que é caminhada do herói (fica o de agora); todo o resto é coisa dele (volta o de antes do recomeço)
+const CAMINHO = ['v', 'criado', 'nome', 'classe', 'raca', 'cor', 'nivel', 'xp', 'xpT', 'xp9', 'mp9', 'pts', 'nvP', 'atr', 'roda', 'roda2', 'rp2', 'sk', 'hab', 'seg', 'venc', 'torre', 'fase', 'mortos', 'chefes', 'bau', 'feitas', 'onde', 'saco', 'tira9', 'vis9', 'de9', 'ap9', 'zera9', 'zeraA', 'zeraP', 'mexeu', 'reserva', 'apagados', 'troca', 'caiu', 'cac9', 'saiu', 'ilha', 'rota9', 'ceia9', 'est', 'dia', 'fed', 'loja', 'deserto'];
+const PILHA = ['poc', 'pocm', 'ouro', 'pena', 'mini', 'fecha', 'pest', 'laco'];
+export function devolveCoisas(agoraH, antes, t) {
+  const r = { ...antes };
+  for (const k of CAMINHO) {
+    delete r[k];
+    if (agoraH[k] !== undefined) r[k] = agoraH[k];
+  }
+  const num = (v) => (Number.isFinite(v) ? v : 0);
+  const novoH = heroiNovo(agoraH, 0);
+  for (const k of PILHA) r[k] = num(antes[k]) + Math.max(0, num(agoraH[k]) - num(novoH[k])); // o que ele juntou depois do recomeço soma
+  for (const k of ['com', 'run', 'mat']) if (agoraH[k] && typeof agoraH[k] === 'object') r[k] = Object.fromEntries([...new Set([...Object.keys(antes[k] || {}), ...Object.keys(agoraH[k])])].map((q) => [q, num((antes[k] || {})[q]) + Math.max(0, num(agoraH[k][q]) - num((novoH[k] || {})[q]))]));
+  const tem = new Set([...(antes.itens || []), ...(antes.depo || []), ...Object.values(antes.eq || {})].filter(Boolean).map((i) => i.id));
+  const veste = Object.values(agoraH.eq || {}).filter((i) => i && !/z[01]$/.test(String(i.id))); // a arma de herói novo não precisa vir junto
+  r.eq = { ...antes.eq };
+  r.itens = [...(antes.itens || []), ...[...(agoraH.itens || []), ...veste].filter((i) => i && !tem.has(i.id))];
+  r.depo = [...(antes.depo || []), ...(agoraH.depo || []).filter((i) => i && !tem.has(i.id))];
+  r.mexeu = Math.max(t, num(agoraH.mexeu) + 1);
+  return r;
 }
 const nome = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
 const vencidas = (h) => (Array.isArray(h.venc) ? h.venc.filter((n) => Number.isInteger(n) && n > 0) : []);
@@ -75,6 +100,28 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
   };
   for (const a of falta) {
     if (agora() > (a.ate || Infinity)) continue;
+    if (a.devolve) {
+      const g = db.prepare('SELECT user_id, antes FROM jogos_ajustes WHERE id = ?').get(a.devolve);
+      const antes = g && JSON.parse(g.antes);
+      const q = antes && todos.find((x) => x.conta === g.user_id && x.h.zera9 === antes.criado);
+      if (!q) {
+        console.log(`Lendas: ajuste ${a.id} esperando (o recomeço ainda não rodou).`);
+        continue;
+      }
+      // sai com outra data de criação, como no recomeço: o jogo aberto troca para este e a cópia sem os itens não volta
+      const todosD = herois(q.d);
+      const t = Math.max(agora(), ...todosD.map((x) => x.criado + 1));
+      const n = { ...devolveCoisas(q.h, antes, t), criado: t, zera9: q.h.criado, zeraA: [antes.criado], zeraP: 1 };
+      const [ativo, ...reserva] = todosD.map((x) => (x.criado === q.h.criado ? n : x));
+      const d = { ...ativo, reserva, apagados: [...(q.d.apagados || []), antes.criado, q.h.criado].slice(-60), troca: Math.max(t, (q.d.troca || 0) + 1) };
+      guarda(a.id, q.conta, d, q.h, agora());
+      for (const x of todos) if (x.conta === q.conta) x.d = d;
+      const i = todos.findIndex((x) => x.conta === q.conta && x.h.criado === q.h.criado);
+      todos[i] = { ...todos[i], h: n };
+      console.log(`Lendas: ajuste ${a.id} feito (nível ${n.nivel}, ${n.itens.length} itens devolvidos).`);
+      feitos.push(a.id);
+      continue;
+    }
     if (a.zera) {
       const q = acha(a.heroi);
       if (!q || !ARMA0[q.h.classe]) {

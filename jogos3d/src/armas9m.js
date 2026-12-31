@@ -1,10 +1,10 @@
 // Armas novas feitas no Meshy (Evandro, 31/12/2026: "estiliza as armas"): 31 moldes. Cada arma usa o molde do seu tipo, com o brilho na cor dela e o metal da raridade. Arquivos: armas9.py → mod/b_w_*
-import * as T from 'three'; import { carregaG9, prontaG9, dadosG9, temG9 } from './guerra9.js';
-const F = { esp_recruta: 'treino gladio escudeiro fiel', esp_presa: 'portao lobo norte rachada', esp_dragao: 'chama draco serpe sede', esp_runa: 'runica titan abissal lua', esp_santa: 'juramento aureola serafim cruzada', esp_cimitarra: 'corsaria',
-  machado: 'lenhador machadinha rachador barbada', machado_duplo: 'machado duplolua carrasco minotauro barbaro infernal', maca_fera: 'porrete maca flange estrela ossuda mangual', martelo_dragao: 'malho montanha dragomalho meteoro', maca_santa: 'alvorada sol lirio martir juizo',
-  lanca: 'peregrino inverno tridente', alabarda: 'guardia', escudo: 'escleao', arco_chifre: 'caca curto teixo selva chifrudo', arco_asa: 'arcosol falcao corvo lunar geada', arco_dragao: 'vazio fenix dracone', besta: 'besta',
-  cajado_cristal: 'aprendiz aurora ametista mare discipulo brasa', cajado_dragao: 'dracon astral olho', varinha: 'aveleira faisca orvalho estelar solsticio', varinha_osso: 'falange sussurro', cajado_caveira: 'vigilia ossos lapide lich corvina aranha', foice: 'colheita ceifa segadeira gadanha',
-  cajado_natureza: 'galho riacho mata cervo coracao primavera cogumelo', cajado_urso: 'urso corujao raposa', adaga_presa: 'faca sica canivete punhal navalha', adaga_serpente: 'kris rubra presa garra escorpiao', adaga_sombra: 'gemeas curvas luanova sombria agulha', adaga_demonio: 'corvejo tesouro noturna ceifeiro silencio', bastao: 'bovento ruyi' };
+import * as T from 'three'; import { carregaG9, prontaG9, dadosG9, temG9 } from './guerra9.js'; import { afina9, corda9, CABO9 } from './arco9.js';
+const F = { esp_recruta: 'treino gladio escudeiro fiel', esp_presa: 'mr_barbatana portao lobo norte rachada', esp_dragao: 'chama draco serpe sede', esp_runa: 'runica titan abissal lua', esp_santa: 'juramento aureola serafim cruzada', esp_cimitarra: 'mr_sabre corsaria',
+  machado: 'lenhador machadinha rachador barbada', machado_duplo: 'mr_machado machado duplolua carrasco minotauro barbaro infernal', maca_fera: 'porrete maca flange estrela ossuda mangual', martelo_dragao: 'mr_ancora malho montanha dragomalho meteoro', maca_santa: 'mr_concha alvorada sol lirio martir juizo',
+  lanca: 'mr_tridente peregrino inverno tridente', alabarda: 'guardia', escudo: 'escleao', arco_chifre: 'mr_baleia caca curto teixo selva chifrudo', arco_asa: 'mr_coral arcosol falcao corvo lunar geada', arco_dragao: 'vazio fenix dracone', besta: 'besta',
+  cajado_cristal: 'mr_marsem aprendiz aurora ametista mare discipulo brasa', cajado_dragao: 'mr_farol dracon astral olho', varinha: 'aveleira faisca orvalho estelar solsticio', varinha_osso: 'falange sussurro', cajado_caveira: 'mr_lula vigilia ossos lapide lich corvina aranha', foice: 'mr_afogados colheita ceifa segadeira gadanha',
+  cajado_natureza: 'mr_recife mr_alga galho riacho mata cervo coracao primavera cogumelo', cajado_urso: 'urso corujao raposa', adaga_presa: 'mr_barracuda faca sica canivete punhal navalha', adaga_serpente: 'mr_moreia kris rubra presa garra escorpiao', adaga_sombra: 'mr_medusa gemeas curvas luanova sombria agulha', adaga_demonio: 'mr_corsario corvejo tesouro noturna ceifeiro silencio', bastao: 'bovento ruyi' };
 const DE = {}; for (const f in F) for (const i of F[f].split(' ')) DE[i] = f; export const molde9 = (id) => temG9('w_' + DE[id]) ? DE[id] : null;
 // onde a mão segura no molde (0 = pé do cabo, 1 = ponta); as outras usam a medida da própria arma
 const PEGA = { esp_recruta: .13, esp_presa: .15, esp_dragao: .15, esp_runa: .15, esp_santa: .14, esp_cimitarra: .14, adaga_presa: .19, adaga_serpente: .19, adaga_sombra: .19, adaga_demonio: .19, varinha: .14, varinha_osso: .14 };
@@ -17,7 +17,7 @@ float q9=texture2D(roughnessMap,vRoughnessMapUv).r;{vec3 a=diffuseColor.rgb;floa
   const o = new T.Mesh(B.g, m), g = new T.Group; o.scale.setScalar(len); o.castShadow = true; o.frustumCulled = false; o.onBeforeRender = () => { tp.value = performance.now() / 1000 % 3600; };
   const l = B.H.l; if (f === 'escudo') { o.position.y = -len / 2; const h = new T.Group; h.add(o); h.rotation.x = -Math.PI / 2; g.add(h); } // a frente do leão olha para +y, como o escudo antigo
   else if (f === 'besta') { o.rotation.set(-Math.PI / 2, 0, 0); o.position.set(0, .02, len * .3); g.add(o); }
-  else if (arco) { o.position.set(-(l[0] + .045) * len, -len / 2, 0); const h = new T.Group; h.add(o); h.rotation.y = -Math.PI / 2; g.add(h); }
+  else if (arco) { const c = CABO9[f]; afina9(f, B.g); o.position.set(-c[0] * len, -c[1] * len, -c[2] * len); const h = new T.Group; h.add(o); h.rotation.y = -Math.PI / 2; g.add(h, corda9(f, len, cor)); }
   else { o.position.y = -(PEGA[f] ?? p) * len; const h = new T.Group; if (VIRA.has(f)) o.rotation.y = Math.PI, o.position.x = 0; h.add(o); h.rotation.x = -Math.PI / 2; g.add(h); }
   return g; }
 /** monta com o molde novo; enquanto ele não chegou, mostra o desenho antigo e troca sozinho */
