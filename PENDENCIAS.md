@@ -1315,3 +1315,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 356. (31/12, 17h05) **Criptas do fundo do mar (item 156): FEITO.** Três portas de pedra e coral no País das Águas, com a água presa na entrada: Gruta das Marés (Almirante Coralino, nível 410), Porão dos Naufragados (Mãe das Lulas, 440) e Trono Afogado (Rainha Afogada do Abismo, 480, corpo novo do Meshy). Lá dentro o herói respira e luta de pé; valem 4 vitórias a cada 12 horas; os tesouros do mar também caem lá. Meshy: 274 créditos depois da rainha.
 
 
+
+357. (31/12, 18h) **Cidade do Povo da Neve (ilha 18, item das cidades novas): FEITO.** Castelo de gelo aberto com andares, costelas de baleia na fachada, portões com cabeça de urso, casas de caçador, de baleeiro e mansão com cúpula de gelo (todas de entrar e morar), muro de gelo, praça com a fogueira na bacia de gelo e as costelas da baleia antiga, iglus e varais de peixe. O porto foi para -108 e a Grande Muralha para 112, para a cidade caber. Meshy: 125 créditos. FALTA das cidades: Areias (19) e Monges.

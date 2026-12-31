@@ -1,4 +1,4 @@
-# planta de uma cidade de ilha: python3 planta_cidade.py estilo graus_castelo graus_igreja arma,arm,poc,anel,depo(graus) giro saida -> saida.js, .json e .png (bloco para src/cidades9.js)
+# planta de uma cidade de ilha: python3 planta_cidade.py estilo graus_castelo graus_igreja arma,arm,poc,anel,depo(graus) giro saida [reta] (reta = terra comprida: só as ruas do norte e do sul) -> saida.js, .json e .png (bloco para src/cidades9.js)
 import math,json,sys
 EST,GC,GI=sys.argv[1],float(sys.argv[2]),float(sys.argv[3]);GL=[float(q) for q in sys.argv[4].split(',')];GIRO=float(sys.argv[5]);SAI=sys.argv[6]
 MURO=78;ANEL=52;KK=1.2;K={1:(10.68,9.0),2:(12.36,11.04),3:(20.52,11.28)};PUX=3.3*KK
@@ -9,7 +9,7 @@ def curva(a,b,c):
         t=k/n;u=1-t;l.append((u*u*a[0]+2*u*t*mx+t*t*b[0],u*u*a[1]+2*u*t*mz+t*t*b[1]))
     return l
 vias=[]
-for (x,z),c in zip([(0,-150),(230,-10),(-230,-10)],[.03,-.04,.05]):
+for (x,z),c in ([((0,-150),0)] if len(sys.argv)>7 else zip([(0,-150),(230,-10),(-230,-10)],[.03,-.04,.05])):
     d=math.hypot(x,z);vias.append(([p for p in curva((x/d*9,z/d*9),(x,z),c) if math.hypot(*p)<MURO+4],5))
 vias.append(([(0,k*1.6) for k in range(5,55)],5))
 CAST=pol(GC,61);ca=math.atan2(-CAST[0],-CAST[1]);IG=pol(GI,31);ia=math.atan2(-IG[0],-IG[1]);ik=1.08
