@@ -1172,3 +1172,5 @@ Meshy (chefes): Hrungir prévia 01a2ca78-192b-7474-9fa3-d2530efe28b2 · pintado 
 240. (item 130) **Troféu**: 20% de chance da cabeça do chefe cair, para um só (sorteio entre quem mais feriu, mais segurou e mais curou). Cabeça igual à do chefe nos corpos novos; dragão e caveira com chifres nos antigos. **FEITO**; falta vender no market e testar com dois aparelhos.
 Falta nas casas: receber visitas de amigos, guild house, mais casas e quadras (123), casas das terras longas, bichinho andando na casa (135).
 
+241. (31/12, 02h44) **Asas do Paladino não acompanhavam o pulo nem a rolagem**: agora ficam presas no osso das costas (herói e aliados) e se fecham quando ele rola. **FEITO** (`grandes.js`, `asas9`).
+242. (31/12, 02h44) **Mochila antiga "perdida"**: ela fica na conta; a tela agora abre com "Suas mochilas" no alto e avisa na compra. **FEITO.**
