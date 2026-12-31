@@ -1321,3 +1321,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 358. (31/12, 15h00) FEITO, atualização leve: "só corrigir o que foi atualizado". As partes pesadas do jogo ficam em arquivos próprios (`public/jogos/f-lendas-*.js`, feitos por `publica.mjs`) e só se baixa o que mudou, uns 4 MB. Quem tem o jogo antigo guardado aproveita as partes dele. Ao publicar, incluir os arquivos `f-lendas-*` novos no git.
 
 358. (31/12, 17h15) **Conserto: elfo e orc do jogo Ascensão.** Os arquivos dos dois tinham sido apagados junto com os antigos do Lendas (o elfo desde 28/12, o orc hoje). Voltaram, e o `gente/lista.mjs` não apaga mais o que outro jogo publicado ainda usa.
+
+359. (31/12, 17h45) **Cidade das Areias (ilha 19, item das cidades novas): FEITO.** Palácio aberto com cúpula turquesa, portões com escaravelho de ouro, casas de barro com terraço, casa de mercador e mansão com colunas (todas de entrar e morar), muro de arenito, praça do oásis com obelisco, tamareiras, tapetes e jarros. O rio dá a volta na cidade; o Cais da Cidade ficou fora do portão do norte. Meshy: 15 créditos. FALTA das cidades: Monges (precisa de uns 110 créditos).
+
+
