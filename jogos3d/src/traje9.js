@@ -15,7 +15,7 @@ export function veste9t(m, B, l, fam) { if (!l) return m; const V = (h, w) => { 
     s.fragmentShader = s.fragmentShader.replace('totalEmissiveRadiance*=diffuseColor.rgb;', '#include <emissivemap_fragment>').replace('#include <common>', `#include <common>
 uniform vec4 b9[4],d9[4],p9[4],l9[4];uniform sampler2D mk9;uniform float lm9,t9;varying vec4 vz9;varying vec3 vo9;float al9t=0.;vec3 br9t=vec3(0.);float po9t=0.;
 vec3 traje9(vec3 o,vec2 u){vec3 r=vec3(0.);float mx=max(o.r,max(o.g,o.b)),mn=min(o.r,min(o.g,o.b)),l=dot(o,vec3(.2126,.7152,.0722)),st=(mx-mn)/max(mx,.004);
-float ouro=smoothstep(.34,.6,st)*smoothstep(1.5,2.6,l/lm9)*step(o.b,o.g)*smoothstep(.45,.62,o.g/max(o.r,.001)),verm=smoothstep(.62,.8,st)*step(o.g*2.2,o.r);
+float ouro=smoothstep(.34,.6,st)*smoothstep(1.5,2.6,l/lm9)*step(o.b,o.g)*smoothstep(.45,.62,o.g/max(o.r,.001)),verm=smoothstep(.62,.8,st)*step(o.g*2.2,o.r)*smoothstep(.9,1.8,o.r/lm9);
 float pele=${B.k ? 'max(texture2D(mk9,u).r,texture2D(mk9,u).g)' : '0.'};pele=smoothstep(.2,.6,pele);float q=l/lm9;q=q<1.?.16+.84*q:1.+(q-1.)*.42;q=min(q,2.6);
 for(int i=0;i<4;i++){float w=i==0?vz9.x:i==1?vz9.y:i==2?vz9.z:vz9.w;if(w<=0.)continue;vec4 b=b9[i];vec3 c=o;if(b.a>0.){float n=d9[i].a;vec3 base=mix(b.rgb,p9[i].rgb,verm);base=mix(base,d9[i].rgb*1.15,ouro);float br=${fam === 'metal' ? '.34+n*.05' : '.42+n*.05'};vec3 nv=base*q*br;c=mix(o,nv,max(b.a,max(ouro,verm)*.9)*(1.-pele));br9t+=w*l9[i].rgb*l9[i].a*(1.-pele);po9t+=w*n*(1.-verm)*(1.-pele);}r+=w*c;}
 float s=vz9.x+vz9.y+vz9.z+vz9.w;return s>.01?r/s:o;}`)

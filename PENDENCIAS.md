@@ -1270,3 +1270,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 327. (31/12, 13h36) AUTORIZAÇÃO DO EVANDRO PARA HOJE, O DIA INTEIRO: publicar tudo que for ficando pronto, sem pedir ordem, seguindo a lista toda (mapas, cidades, mar, criaturas, peças). REGRA: quem está em masmorra NÃO pode ser atualizado no meio; só depois que sair dela.
 
 328. (31/12, 13h50) Cor dos olhos: FEITO. A cor escolhida no menu agora pinta a íris nos 13 rostos novos (todas as raças e profissões), inclusive os olhos que nasciam vermelhos.
+
+329. (31/12, 14h20) Item 321, peças no corpo dos heróis: FEITO para armadura, calça, botas, elmo, diadema e colar. Cada peça muda o metal, o pano e o detalhe na própria pintura do corpo, sem nada colado por fora; o lendário tem brilho que percorre a borda; elmos e aro da testa moldados na cabeça de cada raça. Tirados: leques dos ombros, asas das canelas, espetos do pulso. Falta: anel aparecer na mão.
