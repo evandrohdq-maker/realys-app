@@ -1,6 +1,6 @@
 // TOQUE DOS GOLPES (Evandro, 31/12/2026, 12h37): faíscas pequenas onde a arma encosta, crítico, fogo, gelo, morte, hemorragia e veneno no corpo da criatura,
 // e a vida sendo sugada dela até o herói. Tudo em dois lotes só (dois desenhos por quadro), para não pesar no celular.
-import * as T from 'three';
+import { SELOS9, REAGE9 } from './selo9.js'; import * as T from 'three';
 const S = Math.sin, C = Math.cos, R = Math.random, V = T.Vector3;
 const lote = (g, n, op, soma) => { const m = new T.InstancedMesh(g, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: op, depthWrite: false, fog: false, toneMapped: false, ...(soma ? { blending: T.AdditiveBlending } : {}) }), n); m.frustumCulled = false; m.count = 0; m.renderOrder = 6; m.setColorAt(0, new T.Color(1, 1, 1)); m.userData.fica = true; return { m, l: [], n }; };
 // pontos macios virados para a câmera: 0 brilho, 1 fumaça, 2 chama, 3 gota, 4 lasca de gelo, 5 bolha
@@ -34,6 +34,8 @@ export function toque9({ cena, Y }) {
       else if (k === 'veneno') { e[n] = .045; gota(x, y, z, (R() - .5) * .25, .45 + R() * .5, (R() - .5) * .25, R() < .5 ? 0x86d81e : 0xb6f03a, .8, .02, 0, .05 + R() * .07, 5); if (R() < .35) gota(x, y, z, 0, .3, 0, 0x4a8a14, .9, .12, 0, .38, 1); if (R() < .3) gota(x, y, z, 0, 0, 0, 0x5a9a10, .5, .035, 9); }
       else if (k === 'sangue') { e[n] = .04; gota(x, y, z, (R() - .5) * .9, .5, (R() - .5) * .9, R() < .5 ? 0x9a0410 : 0x6a020a, .6, .028 + R() * .03, 10); }
       else if (k === 'morte') { e[n] = .05; gota(x, y, z, (R() - .5) * .3, .75, (R() - .5) * .3, R() < .6 ? 0x1c0a2c : 0x44197a, 1, .16, 0, .45, 1); if (R() < .4) gota(x, y, z, (R() - .5) * .3, 1, (R() - .5) * .3, 0x9a4cff, .6, .07, 0, 0, 0); } },
+    /** reação própria de cada magia (selo9.js) */
+    magia(e, id, t) { const D = SELOS9[id], f = D && REAGE9[D[6]]; if (!f || bo.l.length > 520) return; if (Math.abs(t - (e.mg9 || -9)) < .16) return; e.mg9 = t; f(gota, risco, () => { const c = corpo(e); return [c[0], c[1], c[2]]; }, D); },
     /** corte que abre: jato curto de sangue para o lado do golpe */
     corte(e, J, n = 6) { const g = Math.atan2(e.x - J.x, e.z - J.z), h = Math.min(1.5, e.m.alt * e.esc * .55); for (let i = 0; i < n; i++) { const q = g + (R() - .5) * 1.6, v = 1.5 + R() * 2.5; gota(e.x, Y(e.x, e.z) + h, e.z, S(q) * v, 1 + R() * 2, C(q) * v, 0xa00a16, .45, .03 + R() * .03, 11); } },
     /** a vida saindo do corpo dela, em fios, até quem suga */

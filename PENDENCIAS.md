@@ -1272,3 +1272,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 328. (31/12, 13h50) Cor dos olhos: FEITO. A cor escolhida no menu agora pinta a íris nos 13 rostos novos (todas as raças e profissões), inclusive os olhos que nasciam vermelhos.
 
 329. (31/12, 14h20) Item 321, peças no corpo dos heróis: FEITO para armadura, calça, botas, elmo, diadema e colar. Cada peça muda o metal, o pano e o detalhe na própria pintura do corpo, sem nada colado por fora; o lendário tem brilho que percorre a borda; elmos e aro da testa moldados na cabeça de cada raça. Tirados: leques dos ombros, asas das canelas, espetos do pulso. Falta: anel aparecer na mão.
+
+330. (31/12, 15h) Item 322, cada magia com o seu efeito: FEITO. As 53 magias têm símbolo próprio no chão e reação própria no corpo atingido; quem joga junto também vê. Vida sugada também em Maré de Almas, Legião e Eclipse de Sangue. Ondas não são mais cortadas pela ladeira; colunas de luz macias.
