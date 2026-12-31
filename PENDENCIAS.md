@@ -1065,3 +1065,19 @@ converter créditos de live agora vira crédito de compras (não mais saldo sac�
 155. (19h44) **Floresta dos Elfos** refeita: hoje está densa embaixo e o herói some entre as folhagens. Árvores ALTAS, chão limpo para andar e caçar, folhagem lá em cima, casas nas árvores e pontes de uma para outra.
 Ordem combinada: heróis novos no jogo; mar + Cidade Perdida + mapa-múndi; Floresta dos Elfos; pirâmides e mosteiro.
 156. (19h48) **Criptas profundas no fundo do mar com bolsão de ar**: o herói nada até a entrada, passa a barreira de água e lá dentro batalha FORA da água. Última cripta: Rainha Afogada do Abismo. Lulas gigantes no mar.
+
+## Mapa-múndi e mundo novo (Evandro, 30/12/2026, 21h04 a 21h28) — conversa do Mapa-múndi, ramo `lendas-mapa-mundi`
+Desenho aprovado aos poucos em `jogos3d/mapa_mundi/` (mapa.py + cena.js; imagem mapa-mundi-lendas.webp). O MUNDO do jogo tem que ter essa forma, não só a figura.
+157. **Forma do mundo**: deserto no norte, gelo no sul, uma terra grande no meio cortada pelo mar (norte e sul), ilhas de caça em volta. Navegar de barco de verdade entre as terras. Terreno grande: quanto mais lugares, mais distância entre eles; nada colado.
+158. **Terra do meio, norte**: Sylvaren (elfos), Mata dos Entes, Terras Sombrias. **Sul**: Karandhar (mestiços, entre os dois rios), Serra do Silêncio (monges, onde a serra dos anões encontra a mata dos elfos), Durkhazan (anões), Valdória (humanos, castelo do rei), Pedra Miúda (pequeninos). Nomes propostos por mim, a pedido dele.
+159. **3 pirâmides** em triângulo: Solkaran (deserto, a maior, a origem), Itzalun (elfos, estilo maia, no meio do mapa, os povos), Nevarkh (gelo, a profecia). Por dentro NÃO são cripta: labirinto, salões grandes, mesas, esculturas que contam a história. No fim, subir e acender a ponta.
+160. **Observatório de Astréon** nas Terras Sombrias (floresta sombria): com as 3 acesas, o telescópio gigante mostra a imagem das 3 e o caminho do **Triângulo das Bermudas** (portal, no mar a oeste). O mapa NÃO mostra o Triângulo nem as luzes antes da descoberta.
+161. **Azrakar** é o último chefe em terra e guarda a última informação; a **Rainha Afogada** impede a chegada ao portal.
+162. **Passagem das Estátuas**: o mar afunila até um estreito; estátuas gigantes nas duas margens, uma enxerga a outra; **grande ponte** no meio, com os barcos passando por baixo. Dá para pular da ponte na água e caçar no fundo do mar. Medida proposta (falta o sim dele): 150 m de água na ponte (uns 10 barcos lado a lado), ponte de uns 200 m, estátuas de uns 40 m, bocas do estreito com uns 600 m. Hoje o campo só mostra uns 80 m: as estátuas precisam aparecer de longe, fora da neblina.
+163. **Mapa do fundo do mar** embaixo de tudo isso (ligar com 140, 150, 151, 156).
+164. **Mestiços**: povoado amigo com felinos, centauros e minotauros; em volta, criaturas contrárias a eles para caçar (não da raça deles). Os minotauros inimigos que já existem precisam virar um bando rival.
+165. **Símbolo no mapa** para todo NPC com função, área de treino, aluguel de animais, bênção e rei.
+166. **Relevo**: elevações em todas as terras; **cânions** no deserto com rio no fundo.
+167. **Clima muda aos poucos** perto das divisas e em direção ao sul (vai esfriando); **vento** passando no campo; **sol mais brilhante** no deserto.
+168. **Chão que reage ao passo**: pé não enterra; chuta areia, neve e folhas; folhagem balança quando o herói passa.
+169. Mais terra = mais criaturas próprias de cada lugar, e mais **pontos seguros** nos caminhos (mercador, descanso, montaria).
