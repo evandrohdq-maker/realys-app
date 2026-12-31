@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../src/db.js';
 import { makeMercado } from '../src/lendasMercado.js';
+import { itemPossivel } from '../src/lendasItens.js';
 import { makeLendasVivo } from '../src/lendasVivo.js';
-import { makeCasas, limpaMoveis, limpaLoja } from '../src/lendasCasas.js';
+import { makeCasas, limpaMoveis, limpaExpo, limpaLoja } from '../src/lendasCasas.js';
 
 test('a vitrine mostra o anúncio na casa certa e some quando vende', () => {
   const db = openDb(':memory:'), m = makeMercado(db), c = makeCasas(db), ana = { conta: 'ana', p: { nome: 'Ana', nivel: 50 } }, beto = { conta: 'beto', p: { nome: 'Beto', nivel: 50 } };
@@ -42,6 +43,13 @@ test('só passa móvel de verdade', () => {
   assert.equal(limpaMoveis(Array(200).fill(['mesa', 0, 0, 0])).length, 60);
 });
 
+test('à mostra na galeria só vai peça que existe no jogo', () => {
+  const bom = { id: 'abc123', s: 'bota', r: 0, lv: 1, n: 'Bota', b: {} };
+  assert.equal(limpaExpo([bom, { ...bom, b: { atq: 99999 } }, { n: '<img>' }, null, 7]).length, itemPossivel(bom) ? 1 : 0);
+  assert.equal(limpaExpo(Array(90).fill(bom)).length <= 24, true);
+  assert.deepEqual(limpaExpo('x'), []);
+});
+
 test('ao vivo: quem mora põe a sala e quem passa vê', () => {
   const db = openDb(':memory:'), v = makeLendasVivo({ passo: 0, mercado: makeMercado(db), casas: makeCasas(db) });
   const liga = (c) => { const cx = []; const j = v.entra(c, { envia: (s) => cx.push(JSON.parse(s)), fecha() {} }); j.recebe(JSON.stringify({ t: 'oi', p: { nome: c, classe: 'mago', nivel: 3 } })); return { cx, diz: (m) => j.recebe(JSON.stringify(m)) }; };
@@ -51,7 +59,14 @@ test('ao vivo: quem mora põe a sala e quem passa vê', () => {
   a.diz({ t: 'mk', a: 'poe', k: 'pedido000009', q: ['m', 'mana9', 1], v: 50, c: '0:7' });
   b.diz({ t: 'cs', a: 'lista', i: 0 });
   b.diz({ t: 'cs', a: 've', c: '0:7' });
-  const l = b.cx.filter((m) => m.t === 'cs');
+  assert.equal(b.cx.filter((m) => m.a === 'mudou' && m.c === '0:7').length, 1, 'quem está perto sabe na hora que a casa mudou');
+  a.diz({ t: 'p', v: [1, 2, 0, 1, 4.2] });
+  v.tique();
+  assert.deepEqual(b.cx.filter((m) => m.t === 'm').at(-1).l[0].slice(1), [1, 2, 0, 1, 4.2], 'o andar vai junto');
+  a.diz({ t: 'p', v: [1, 2, 0, 1] });
+  v.tique();
+  assert.equal(b.cx.filter((m) => m.t === 'm').at(-1).l[0].length, 5, 'na rua não manda andar');
+  const l = b.cx.filter((m) => m.t === 'cs' && m.a !== 'mudou');
   assert.deepEqual([l[0].l[0].de, l[0].l[0].v[0].v, l[1].es, l[1].mv[0][0]], ['ana', 50, 12, 'mural']);
 });
 

@@ -21,7 +21,7 @@ let uV = 0; // no máximo 25 envios por segundo: acima do limite do servidor os 
 export function vaza() { const a = performance.now(); if (saco.length && a - uV >= 38) { uV = a; const l = saco; saco = []; while (l.length) manda({ t: N.campo9 ? 'dc' : 'd', l: l.splice(0, 24) }); } }
 // sinal de vida pelo relógio de verdade (e não pelo ritmo do jogo): aparelho lento não cai, e quem está na voz continua com o jogo minimizado
 setInterval(() => { if (ws && ws.readyState === 1 && (!document.hidden || N.naVoz)) manda({ t: 'p', v: [0, 0, 0, 0].map((_, i) => N.v ? N.v[i] : 0) }); }, 15000);
-export function estou(x, z, rot, modo, t) { if (t - uP < .12) return; uP = t; const v = N.v = [+x.toFixed(1), +z.toFixed(1), +(Math.atan2(Math.sin(rot), Math.cos(rot))).toFixed(2), modo], k = v.join(); if (k === pos) return; pos = k; manda({ t: 'p', v }); }
+export function estou(x, z, rot, modo, t, y = null) { if (t - uP < .12) return; uP = t; const v = N.v = [+x.toFixed(1), +z.toFixed(1), +(Math.atan2(Math.sin(rot), Math.cos(rot))).toFixed(2), modo, ...(y == null ? [] : [+y.toFixed(1)])], k = v.join(); if (k === pos) return; pos = k; manda({ t: 'p', v }); }
 // conexão que parou de responder sem avisar (troca de internet, servidor atualizado): pergunta e, sem resposta, liga de novo sozinho.
 // Antes o herói seguia jogando sem aparecer para os amigos.
 setInterval(() => { if (!ws || document.hidden && !N.naVoz) return; const a = Date.now(), larga = () => { const s = ws; perg = 0; try { s.close(); } catch (e) {} s.onclose(); }; if (ws.readyState !== 1 || !N.on) { if (a - nas > 15000) larga(); return; } if (a - uR < 15000) return; if (!perg) { perg = a; manda({ t: 'lista' }); } else if (a - perg > 12000) larga(); }, 4000);
