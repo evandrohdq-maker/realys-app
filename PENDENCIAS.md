@@ -1133,3 +1133,4 @@ Ossos (Meshy, 20:51): orc 01a2c95c-f736-7787-a4c6-1b16b7c16754 · goblin …faec
 204. (23h24) Moradoras (não só a ruiva) torcendo o braço para trás ao gesticular na praça: cotovelo dobrava ao contrário na pose de apontar. **FEITO.**
 205. (23h27) **PRÓXIMA GRANDE ETAPA: fundo do mar + Cidade Perdida, JUNTOS.** Cavernas marinhas. (23h28) A cidade fica **dentro de um domo** que a protege da água: lá dentro as pessoas circulam normalmente.
 206. (23h28) **Entradas maravilhosas nas cidades, castelos enormes para os reis e casas lindas** (junta com 123, 124, 129 e 134). **Casas GRANDES, à venda para os jogadores, em TODAS as cidades.** Vem depois do mar.
+207. (23h34) Fechadura do Ladrão: habilidade de sobra só FACILITA (ponto maior, menos pinos, mais gazuas); não abre sempre sozinha. Na porta do chefe tem sempre o desafio, com chance pequena de abrir de primeira. **FEITO.**
