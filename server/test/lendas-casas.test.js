@@ -5,7 +5,7 @@ import { openDb } from '../src/db.js';
 import { makeMercado } from '../src/lendasMercado.js';
 import { itemPossivel } from '../src/lendasItens.js';
 import { makeLendasVivo } from '../src/lendasVivo.js';
-import { makeCasas, limpaMoveis, limpaExpo } from '../src/lendasCasas.js';
+import { makeCasas, limpaMoveis, limpaExpo, limpaLoja } from '../src/lendasCasas.js';
 
 test('a vitrine mostra o anúncio na casa certa e some quando vende', () => {
   const db = openDb(':memory:'), m = makeMercado(db), c = makeCasas(db), ana = { conta: 'ana', p: { nome: 'Ana', nivel: 50 } }, beto = { conta: 'beto', p: { nome: 'Beto', nivel: 50 } };
@@ -70,4 +70,15 @@ test('ao vivo: quem mora põe a sala e quem passa vê', () => {
   assert.deepEqual(a.cx.filter((m) => m.a === 'bateu').map((m) => [m.c, m.de]), [['0:7', 'beto']], 'o dono sabe quem bateu, uma vez só');
   const l = b.cx.filter((m) => m.t === 'cs' && m.a !== 'mudou');
   assert.deepEqual([l[0].l[0].de, l[0].l[0].v[0].v, l[1].es, l[1].mv[0][0]], ['ana', 50, 12, 'mural']);
+});
+
+test('cada dono monta a sua loja: nome, estilo, cor e destaque', () => {
+  const db = openDb(':memory:'), c = makeCasas(db), ana = { conta: 'ana', p: { nome: 'Ana', nivel: 50 } }, lj = { n: ' Arsenal  da Ana ', e: 'mago', c: 3, d: ['abc123', '<x>'] };
+  c.pedido(ana, { a: 'poe', c: '0:20', mv: [], es: 1, lj });
+  const l = () => c.pedido(ana, { a: 'lista', i: 0 }).l[0].lj;
+  assert.deepEqual(l(), { n: 'Arsenal da Ana', e: 'mago', c: 3, d: ['abc123'] });
+  c.pedido(ana, { a: 'poe', c: '0:20', mv: [], es: 2 });
+  assert.equal(l().e, 'mago', 'jogo antigo, sem a loja, não apaga a que existe');
+  assert.deepEqual(limpaLoja({ n: 'www.golpe.com', e: 'X"', c: 99 }), { c: 0, d: [] });
+  assert.equal(limpaLoja('x'), null);
 });
