@@ -128,7 +128,7 @@ test('preso na masmorra: a conta pelo nome de usuário, masmorra vencida, volta 
 test('recomeçar do zero: dois heróis (até na mesma conta), mantém profissão e aparência, e a cópia do aparelho não volta', () => {
   const { db, poe, le } = nova();
   const lista = AJUSTES.filter((a) => a.zera).map((a) => ({ ...a, ate: undefined }));
-  assert.equal(lista.length, 2);
+  assert.equal(lista.length, 3);
   const cor = { pele: 2, sexo: 1 };
   const f = h('NSD Fuinha', 10, { classe: 'ladrao', raca: 'humano', cor, nivel: 80, xpT: 5e6 });
   const m = h('Rei Macaco', 20, { classe: 'monge', raca: 'humano', cor, nivel: 90, xpT: 6e6, casas: ['0:1'] });

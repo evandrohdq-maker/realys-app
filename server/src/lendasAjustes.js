@@ -17,6 +17,8 @@ export const AJUSTES = [
   { id: '2026-12-29-zera-rei-macaco', heroi: 'rei macaco', zera: true, ate: Date.parse('2027-01-05T12:00:00-03:00') },
   // o druida Divino sobe para o nível 27 e fica com o mesmo número de masmorras do Bira (Evandro, 30/12/2026, 22h48)
   { id: '2026-12-30-divino-27', heroi: 'divino', classe: 'druida', nivelPara: 27, masmorrasIgual: 'bira', ate: Date.parse('2027-01-05T12:00:00-03:00') },
+  // o guerreiro Ncon recomeça do nível 0, sem masmorras vencidas, como herói criado agora (Evandro, 31/12/2026, 03h52)
+  { id: '2026-12-31-zera-ncon', heroi: 'ncon', zera: true, ate: Date.parse('2027-01-07T12:00:00-03:00') },
 ];
 // XP somada do nível 0 ao 200 (soma de `precisa` em jogos3d/src/classes.js). Entre dois aparelhos fica o herói com mais XP,
 // então sem ela a cópia antiga do celular voltaria por cima.

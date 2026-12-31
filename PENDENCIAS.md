@@ -1194,3 +1194,9 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 258. (31/12, 03h33) A barraca do acampamento tem que proteger da chuva. FEITO: lona que abre sozinha (`toldo` em `acampa9.js`) e a chuva para nela (`tetos` em `clima9.js`).
 259. (31/12, 03h36) O herói andava com uma perna colada na outra. FEITO: pernas afastadas no andar e na corrida (`ABRE9` em `heroi.js`).
 260. (31/12, 03h40) Atualizações entrarem sem clicar, sem atrapalhar quem joga (03h42). FEITO: só parado no campo ou na cidade, sozinho e fora de luta (`soAtl9`); não baixa durante o jogo.
+261. (31/12, 03h43) Atualizar sem deslogar nem reconectar. FEITO: a versão nova vem devagar por trás, só quando o herói está parado; a troca mostra a última imagem do jogo e volta direto com o mesmo herói no mesmo lugar (`baixaNova9`, `marcaVolta9`, `voltaDireto9`).
+262. (31/12, 03h46) Criaturas comuns com ataque mais rápido (cada golpe tira 10% menos; as do nível 0 a 3 aceleram pouco). FEITO.
+263. (31/12, 03h47) Ataques de longe e de perto com mira certeira, que se esquiva rolando, mudando de direção ou pulando. FEITO (`mirado9`; no alto do pulo o tiro passa por baixo).
+264. (31/12, 03h48) Mapinha girando junto com a tela. FEITO (troca o "norte sempre em cima" de 30/12; aumentado, o norte volta para cima).
+265. (31/12, 03h51) Tumbas e tocas metade no morro e metade no ar. FEITO: procuram chão plano, abrem para o lado de baixo e ficam assentadas (`assenta9`).
+266. (31/12, 03h52) Guerreiro Ncon recomeça do nível 0, sem masmorras (`lendasAjustes.js`; a cópia de antes fica guardada em `jogos_ajustes`). FEITO.
