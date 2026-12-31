@@ -1110,3 +1110,13 @@ Ossos (Meshy, 20:51): orc 01a2c95c-f736-7787-a4c6-1b16b7c16754 · goblin …faec
 182. Celular deitado: mapa em cima à direita, embaixo do som e do pause, mais transparente; um toque aumenta, outro volta; "Mapa inteiro" abre o grande. **FEITO.**
 183. Ladrão com roupa mais sombria, nada de mocinho (Meshy, `ladrao`). O antigo está no histórico do git.
 184. Árvores flutuando nos morros: agora seguem o chão que aparece na tela. **FEITO** (falta conferir em mais ilhas).
+185. **Ladrão com lenço de bandoleiro (estilo texano) com caveira desenhada**, no rosto dele e de todas as raças (`mascara9.py`, `mod/mascara_ladrao.*`). (30/12, 22h47, "pra agora"). **FEITO** (falta nas ladras, que ainda usam o corpo antigo).
+186. **Divino (druida) no nível 27** e com o mesmo número de masmorras do Bira (`server/src/lendasAjustes.js`). (22h48, urgente). **FEITO** no servidor.
+187. (22h49) Folhas caindo das árvores: devagar, girando no vento, cor conforme a árvore e a região; juntam um pouco no chão.
+188. (22h49) Aves pousando nas árvores e voando: pousam no galho, mexem a cabeça, levantam voo quando alguém chega perto.
+189. (22h49) Aves em migração: bandos em V, bem alto, seguindo um rumo fixo de uma terra para outra (no inverno do sul para o norte).
+190. (22h50) Dragões voando no céu em alguns lugares bacanas (Ilha dos Dragões, cânions do deserto, montanhas dos anões, geleiras): longe, grandes, planando e às vezes soltando fogo.
+191. (22h51) **Itens que mudam o visual nos corpos novos (completa a 174, prioridade):** ombreira, peitoral, luva, bota, cinto, elmo ou chapéu feitos sob medida para cada corpo do Meshy, presos nos ossos (acompanham o movimento, sem soltar nem atravessar). Modelo muda conforme a peça e acabamento conforme a raridade. NUNCA esconder o que marca o personagem (rosto, cabelo, barba, chifres, capuz, caveiras). Armas na proporção certa, sem tapar o herói. Estilizar tudo.
+    (22h53) Colares e anéis entram junto: colar no pescoço, por cima da roupa, com a pedra do item; anel no dedo com brilho da cor do elemento e da raridade.
+192. (22h58, com foto do Modo AUTO) **Nenhum menu pode ter barra de rolagem:** tudo se ajusta ao tamanho do computador e do celular.
+193. (22h59) Ainda há moradores atravessando fontes e paredes: todos precisam contornar.
