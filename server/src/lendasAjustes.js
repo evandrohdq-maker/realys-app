@@ -35,7 +35,7 @@ export function heroiNovo(h, t) {
     atr: { forca: 0, vigor: 0, guarda: 0, agil: 0, mente: 0, sorte: 0 },
     ...(h.classe === 'paladino' ? { duas9: 1, arm9: arma('curto', 'Arco Curto', 'z1') } : {}),
     eq: { arma: arma(...ARMA0[h.classe], 'z0'), arm: null, anel: null, bota: null },
-    itens: [], corda: true, poc: 50, pocm: 50, com: { pao: 3, maca: 3 }, fed: 300, sk: {}, ilha: 0, casas: [], fase: 1, almas: [], mortos: 0, chefes: 0, bau: 0, feitas: 0, loja: null, depo: [], mini: 0, seg: {}, roda: [0, 0, 0], pena: 1, fecha: h.classe === 'ladrao' ? 10 : 0, venc: [], torre: 0,
+    itens: [], corda: true, poc: 50, pocm: 50, com: { pao: 3, maca: 3 }, fed: 300, sk: {}, ilha: 0, casas: [], fase: 1, almas: [], mortos: 0, chefes: 0, bau: 0, feitas: 0, loja: null, depo: [], mini: 0, seg: {}, roda: [0, 0, 0], pena: 3, pn3: 0, fecha: h.classe === 'ladrao' ? 10 : 0, venc: [], torre: 0,
   };
 }
 // o que é caminhada do herói (fica o de agora); todo o resto é coisa dele (volta o de antes do recomeço)

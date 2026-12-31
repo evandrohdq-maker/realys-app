@@ -130,6 +130,7 @@ export function somaHeroi(base, conta, veio) {
     if (v === undefined) delete r[k];
     else r[k] = v;
   }
+  if (b.pn3 === undefined && j.pn3 > 0 && d.pn3 > 0) r.pena = Math.max(0, num(r.pena) - Math.min(j.pn3, d.pn3)); // as Penas devolvidas ao iniciante contam uma vez, não uma por aparelho
   niveis(r, b, j, d);
   treinos(r, b, j, d);
   pecas(r, b, j, d, novo);
