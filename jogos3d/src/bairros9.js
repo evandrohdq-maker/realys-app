@@ -1,11 +1,13 @@
 // CIDADE DO AMANHECER AMPLIADA (Evandro, 31/12/2026, 05h06): lojas em volta da praça, de frente para o chafariz, e 69 casas à venda. Planta calculada: nenhuma casa na rua, em cima de outra ou tampando porta. Não mexer à mão.
 // [x, z, largura, fundo, piso, piso de cima, semente, dono, giro, tamanho: 1 pequena, 2 média, 3 mansão]. A ordem é o número da casa: as 16 primeiras são as de sempre (quem já comprou continua dono), em lugar novo
+// 05h45: as casas 5 e 17 saíram para dar lugar ao Jardim dos Encantos (ENC9), e a 18 virou de frente para a praça
+/** Jardim dos Encantos: centro e raio, fora das ruas */ export const ENC9 = [-2, 42, 7.4];
 export const NOVAS9 = [
   [-12.05, -16.58, 6.8, 5.6, 2.8, 2.5, 1, 'arma', 0.628],
   [5.31, 19.8, 6.6, 6, 2.8, 2.5, 31, 'com', -2.88],
   [-16.79, -11.76, 6.7, 4.8, 2.8, 2.5, 4, 'arm', 0.96],
   [17.38, 10.86, 6.6, 5, 2.8, 2.5, 9, 'anel', -2.129],
-  [0, 39.7, 7.6, 6.8, 2.8, 4.4, 11, undefined, -3.142, 2],
+  [19, 42, 7.6, 6.8, 2.8, 4.4, 11, undefined, -2.717, 2],
   [21.1, 56.06, 12.6, 7.2, 3, 4.6, 13, undefined, -2.782, 3],
   [9.34, 38.17, 7, 6, 2.7, 3.4, 15, undefined, -2.902, 1],
   [29.24, 26.85, 7.6, 6.8, 2.8, 4.4, 17, undefined, -2.314, 2],
@@ -17,8 +19,8 @@ export const NOVAS9 = [
   [-30.07, 25.31, 7, 6, 2.7, 3.4, 29, undefined, 2.27, 1],
   [-18.43, 8.99, 6, 5.6, 2.8, 2.5, 7, 'poc', 2.025],
   [-20.39, 2.14, 6.5, 5, 2.8, 2.5, 33, 'run', 1.676],
-  [-10.07, 37.99, 7, 6, 2.7, 3.4, 40, undefined, 2.882, 1],
-  [-9.96, 22.6, 7, 6, 2.7, 3.4, 43, undefined, -0.415, 1],
+  [-44, 37, 7, 6, 2.7, 3.4, 40, undefined, 2.27, 1],
+  [-9.96, 22.6, 7, 6, 2.7, 3.4, 43, undefined, 2.727, 1],
   [40.34, -19.25, 7, 6, 2.7, 3.4, 46, undefined, 2.016, 1],
   [21.49, -39.19, 7, 6, 2.7, 3.4, 49, undefined, 2.64, 1],
   [9.21, 58.58, 7, 6, 2.7, 3.4, 52, undefined, -2.986, 1],

@@ -2896,6 +2896,20 @@ const MIGRATIONS = [
     dados BLOB NOT NULL,
     PRIMARY KEY (user_id, criado, quem, mexeu)
   );`,
+  // Realyz Lendas: vitrine e janela das casas (server/src/lendasCasas.js): em que casa o anúncio aparece e como cada morador arrumou a sala.
+  `ALTER TABLE jogos_lendas_mercado ADD COLUMN casa TEXT;
+  CREATE INDEX IF NOT EXISTS idx_lendas_mercado_casa ON jogos_lendas_mercado (casa);
+  CREATE TABLE IF NOT EXISTS jogos_lendas_casa (
+    user_id TEXT NOT NULL,
+    casa TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    nivel INTEGER NOT NULL,
+    moveis TEXT NOT NULL,
+    estrelas INTEGER NOT NULL DEFAULT 0,
+    em INTEGER NOT NULL,
+    PRIMARY KEY (user_id, casa)
+  );
+  CREATE INDEX IF NOT EXISTS idx_lendas_casa ON jogos_lendas_casa (casa, em);`,
 ];
 
 export function openDb(file) {
