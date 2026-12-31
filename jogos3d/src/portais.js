@@ -83,5 +83,5 @@ const QUAL = ('cripta teia castelo gelo forja raiz castelo serpente vulcao draga
   'dragao:c8b898 vulcao dragao:78986a dragao:98c0d8 dragao:c09040 necro necro cripta necro cripta inferno lobo:6a4440 circo vulcao inferno raiz forja castelo serpente forja gelo vulcao magos ' +
   'gelo gelo gelo gelo gelo gelo gelo gelo ' +
   'piramide areia areia piramide areia piramide areia areia piramide piramide:a07868').split(' ');
-export const TIPOS_ENTRADA = Object.keys(E);
+export const TIPOS_ENTRADA = Object.keys(E), tipoEnt = (num) => (QUAL[num - 1] || 'cripta').split(':')[0];
 export function entradaG(num, cor, tipo) { const [t, tinta] = (tipo || QUAL[num - 1] || 'cripta').split(':'); const l = E[t](cor, num, tinta ? parseInt(tinta, 16) : undefined); if (!tipo && num <= QUAL.length) { tabela9(QUAL.map((q, i) => [q.split(':')[0], (FASES[i] || {}).chefe ? FASES[i].chefe[1] : ''])); l.push(...enfeita9(num, cor, l)); } return junta(l); }
