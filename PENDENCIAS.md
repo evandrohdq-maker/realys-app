@@ -1151,9 +1151,12 @@ Armas (Meshy, pintadas; começo do número): esp-recruta 01a2ca26-1100 · esp-pr
 220. (31/12, 01h18) **Prévia grande do mapa** ao tocar no mapinha: mais área, nomes dos lugares, + e −, arrastar, tocar traça o caminho. **FEITO (`pv9`, `tracaMini`, `nomes9` em `lendas.js`).**
 221. (31/12, 01h19) Paladino: tirar a luz em linha reta dos golpes e das asas. **FEITO: asas de penas (`penas9` em `grandes.js`), golpe sem lâmina voando (o alcance continua) e sem coluna de luz.**
 222. (31/12, 01h22) Aliado longe no mapa: distância em metros, bem pequena, ao lado do ponto. **FEITO (`metro9`).**
-223. (31/12, 01h33) **Clima**: nuvens, sol, chuva, temperatura média conforme o terreno, mudando com as horas e os dias.
+223. (31/12, 01h33) **Clima**: nuvens, sol, chuva, temperatura média conforme o terreno, mudando com as horas e os dias. **FEITO (`src/clima9.js`): sai do relógio, igual para todos; toque na temperatura ao lado do ouro mostra previsão, média do mundo e as outras terras.**
 224. (31/12, 01h31) "Publica tudo que tu tem": leva 219 a 222 e 225 publicada.
 225. (31/12, 01h39) AUTO: magia certa pelo número de criaturas perto. Faltavam magias na regra (as grandes do Paladino, Meteoro, Giro, Leque...) e a conta pegava criatura fora do alcance. **FEITO (`PESO9`, `serveMagia9`, `ordemLuta9` em `runas.js`): em volta conta até 6,5 m; na mirada, quantas ela pega juntas; com bando, área vem antes.**
 226. (31/12, 01h41) Força aparece também na janelinha "Status na tela". **FEITO.**
 227. (31/12, 01h42) Botão de trocar arma do Paladino (parecia guarda-chuva): símbolo cortado ao meio, perto de um lado e longe do outro. **FEITO (`troca9`).**
 228. (31/12, 01h42) Estilizar os símbolos das magias de todos os heróis. **FEITO (`src/simbolos9.js`, 54 desenhos; no Mago a cor segue o elemento).**
+229. (31/12, 01h47) Tirar a divisão de loot: cada um já pega o seu. **FEITO** (saíram a oferta na cidade, o botão em Gente e a tela).
+230. (31/12, 01h47) Símbolos das magias mais diferentes entre si. **FEITO** (cor e fundo próprios).
+231. (31/12, 01h49 a 01h52) **Paladino quebra a defesa**: cada golpe da arma, de perto ou de longe, põe uma marca (até 5); os golpes seguintes dele batem 12% mais por marca. O 5º golpe é sempre crítico, com 50% a mais, subindo com o treino da arma (até 150%). Na quinta marca, os aliados batem 15% mais nesse alvo. **FEITO (`quebra9`, `quinto9` em `lendas.js`).**
