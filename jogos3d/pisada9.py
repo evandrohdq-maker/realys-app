@@ -3,7 +3,7 @@
 Olha o que existe entre 35 cm e 1,9 m de altura, fecha o miolo e cobre com círculos. Valores com altura 1."""
 import struct, json, numpy as np, re, glob, os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-s = open('src/predios9.js').read(); alt = {k: float(v) for k, v in re.findall(r"\['(c_\w+)', ([\d.]+)\]", s)}; alt['c_castelo'] = 34; out = {}
+s = open('src/predios9.js').read(); alt = {k: float(v) for k, v in re.findall(r"\['(c_\w+)', ([\d.]+)\]", s)}; alt['c_castelo'] = 34; alt.update({f'c_{k}{n}': float(v) for k, q in json.load(open('src/encaixe9.json')).items() for n, v in q['alts'].items()}); out = {}
 for n, A in alt.items():
     b = open(f'mod/b_{n}.bin', 'rb').read(); L = struct.unpack('<I', b[:4])[0]; h = json.loads(b[4:4 + L]); o = 4 + L; P = np.frombuffer(b, '<i2', h['nv'] * 3, o).reshape(-1, 3) / 20000 * A; o += h['nv'] * 6; o += -o % 4 if False else (-(h['nv'] * 6) % 4)
     k = h['nv'] * 3; o += k + (-k % 4); k = h['nv'] * 4; o += k + (-k % 4); o += h['nv'] * 4; T = np.frombuffer(b, '<u2', h['nt'] * 3, o).reshape(-1, 3).astype(int)

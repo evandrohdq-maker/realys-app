@@ -1,13 +1,16 @@
 // CASTELO ABERTO (Evandro, 31/12/2026, 11h05): "os castelos têm que ser abertos, eu tenho que conseguir andar, ver os andares, subir as escadas".
 // Por fora continua o prédio de sempre (mod/b_c_castelo). Por dentro: escada da frente que sobe, porta aberta, salão do trono, duas escadas, andar de cima com aposentos, biblioteca e sacada. Tudo na própria cidade, sem trocar de tela.
 // Medidas do castelo: u = lado, v = frente (positivo sai pela porta). Nível do herói (this.n): 0 na rua, 1 escada da frente e soleira, 2, 4, 6 e 8 os quatro andares, 3, 5 e 7 as escadas entre eles. As escadas ficam uma em cima da outra: entra pela frente sobe, entra pelo fundo desce.
-import * as T from 'three'; import { S as L, pc as pc0, cx, cil, junta, matMed } from './medieval.js';
+import * as T from 'three'; import ENC9 from './encaixe9.json'; import { S as L, pc as pc0, cx, cil, junta, matMed } from './medieval.js';
 /* cores mais vivas dentro do castelo: pano liso, madeira e metal claros, mármore no chão */ const pc = (g, k, e, c) => { const [m, q, z] = k === L.pano ? [L.reboco, 2.2, 1.35] : k === L.madeira ? [k, 1.3, 1.9] : k === L.ferro ? [k, .8, 2] : k === L.ouro ? [k, 1, 1.5] : k === L.piso ? [L.neve, 1, 1] : [k, e, 1], o = pc0(g, m, q, c); if (z !== 1) { const a = o.attributes.color.array; for (let i = 0; i < a.length; i++) a[i] *= z; } return o; };
 export const H1 = 4.66, H2 = 9.3, H3 = 13.94, H4 = 18.58, TOPO = 8, W = 7.4, F = 1.2, B = -7, SAC = 3.7, PE = 4.4, E0 = -.3, E1 = -5.7; /* piso do salão, piso de cima, meia largura, parede da frente, parede do fundo, fim da sacada, pé-direito, começo e fim da escada de dentro */
-const EU = 5.3, PORTA = 1.1, PERFIL = [[8, 0], [7.5, .29], [7, .56], [6.5, 1.04], [6, 1.48], [5.5, 1.9], [5, 2.28], [4.5, 2.71], [4, 3.27], [3.5, 3.8], [3, 4.15], [2.5, 4.43], [2, H1]], PERF9 = { trolls: [[8.9, 0], [8.5, .52], [8, .92], [7.5, 1.21], [7, 1.46], [6.5, 1.67], [6, 1.82], [5.5, 2.04], [5, 2.32], [4.5, 2.7], [4, 2.95], [3.5, 3.17], [3, 3.4], [2.5, 3.67], [2, 3.93], [1.5, 4.32], [1.1, H1]] };
+const EU = 5.3, PORTA = 1.1, PERFIL = [[8, 0], [7.5, .29], [7, .56], [6.5, 1.04], [6, 1.48], [5.5, 1.9], [5, 2.28], [4.5, 2.71], [4, 3.27], [3.5, 3.8], [3, 4.15], [2.5, 4.43], [2, H1]], PERF9 = { trolls: [[8.9, 0], [8.5, .52], [8, .92], [7.5, 1.21], [7, 1.46], [6.5, 1.67], [6, 1.82], [5.5, 2.04], [5, 2.32], [4.5, 2.7], [4, 2.95], [3.5, 3.17], [3, 3.4], [2.5, 3.67], [2, 3.93], [1.5, 4.32], [1.1, H1]], orcs: ENC9.o.rampa, elfos: ENC9.e.rampa, bruxas: ENC9.b.rampa };
 /** cores e móveis de cada cidade: os próximos castelos entram aqui */
 export const TEMAS9 = { amanhecer: { pano: 0x8a1f2c, ouro: 0xffe49a, pedra: 0xfff2dc, chao: [0xe8dcc8, 0xa88f74], teto: 0x5a3a24, vidro: [0xffc84a, 0xe2503a, 0x3a78d8, 0xffe9a8], livro: [0x8a2f28, 0x2c5a86, 0x2f6a3a, 0x7a5a20, 0x5a2f78] },
-  trolls: { pano: 0x2c5a72, ouro: 0xe8c078, pedra: 0xc4ccd4, chao: [0x9aa4ac, 0x6a7680], teto: 0x4a3220, vidro: [0xffd86a, 0x4ab0d8, 0x8ad0a0, 0xe8f4ff], livro: [0x3a5a6a, 0x6a4a2a, 0x4a6a3a, 0x8a6a34, 0x5a4a6a] } };
+  trolls: { pano: 0x2c5a72, ouro: 0xe8c078, pedra: 0xc4ccd4, chao: [0x9aa4ac, 0x6a7680], teto: 0x4a3220, vidro: [0xffd86a, 0x4ab0d8, 0x8ad0a0, 0xe8f4ff], livro: [0x3a5a6a, 0x6a4a2a, 0x4a6a3a, 0x8a6a34, 0x5a4a6a] },
+  orcs: { pano: 0x9a2a1c, ouro: 0xe0a050, pedra: 0xe0b498, chao: [0xb88468, 0x7a4a38], teto: 0x4a2c1c, vidro: [0xffa040, 0xe2503a, 0xffc860, 0xb03020], livro: [0x7a2a20, 0x5a3a24, 0x8a5a2a, 0x3a3030, 0x9a4a2a] },
+  elfos: { pano: 0x4a3a9a, ouro: 0xd8dcf0, pedra: 0xe0d4f4, chao: [0xc8bce8, 0x6a5a9a], teto: 0x2a2450, vidro: [0x7ae8ff, 0xc8a0ff, 0xffe8b0, 0x5a7ae8], livro: [0x3a2a7a, 0x2a5a7a, 0x6a3a8a, 0x4a4a6a, 0x2a7a7a] },
+  bruxas: { pano: 0x6a2a8a, ouro: 0xe8c060, pedra: 0xf0e8d0, chao: [0xd8d0b0, 0x6a7a58], teto: 0x3a2a24, vidro: [0xffd040, 0x7ae05a, 0xc06aff, 0xff8a3a], livro: [0x5a2a7a, 0x3a6a3a, 0x7a3a2a, 0x2a4a5a, 0x7a6a2a] } };
 const perfil = (v, P = PERFIL) => { if (v >= P[0][0]) return 0; for (let i = 1; i < P.length; i++) { const [a, h] = P[i - 1], [b, k] = P[i]; if (v >= b) return h + (k - h) * (a - v) / (a - b); } return H1; };
 export class Castelo9 {
   constructor(c, y0 = 0, tema = '') { this.P = PERF9[tema] || PERFIL; this.fim = this.P[0][0];  [this.x, this.z, this.a] = c; this.y0 = y0; this.s = Math.sin(this.a); this.c = Math.cos(this.a); this.n = 0; this.u = this.v = 99; }
@@ -20,8 +23,8 @@ export class Castelo9 {
     if (v > F) return l < 3.2 ? this.y0 + perfil(v, this.P) : null; return this.y0 + H1; }
   /** segura o herói no lugar certo. Devolve true enquanto ele estiver no castelo (as paredes da cidade não valem) */
   anda(p, r) { let [u, v] = this.uv(p.x, p.z); const u0 = this.u, v0 = this.v, l = () => Math.abs(u), sg = () => u < 0 ? -1 : 1, longe = Math.hypot(u - u0, v - v0) > 4; let n = this.n; const cl = (q, a, b) => Math.max(a, Math.min(b, q));
-    if (longe || !n) { n = 0; if (l() < W && v > B && v < F - .6 && l() < W - .3) n = 2; /* voltou ao jogo dentro do castelo */ else if (l() < 2.5 && v < this.fim + .7 && v > 1.4) n = 1; }
-    if (n === 1) { if (v > this.fim + .7) n = 0; else if (v < F - .25) n = 2; else { const m = v > 3 ? 2.02 + (v - 3) * .24 : v > 2.1 ? 1.9 : PORTA + r - .25; u = cl(u, -m + r, m - r); } }
+    if (longe || !n) { n = 0; if (l() < W && v > B && v < F - .6 && l() < W - .3) n = 2; /* voltou ao jogo dentro do castelo */ else if (l() < 2.5 && v < this.fim + 1.3 && v > 1.4) n = 1; }
+    if (n === 1) { if (v > this.fim + 1.3) n = 0; else if (v < F - .25) n = 2; else { const m = v > 3 ? 2.02 + (v - 3) * .24 : v > 2.1 ? 1.9 : PORTA + r - .25; u = cl(u, -m + r, m - r); } }
     if (n === 2 && v > F - r && l() < PORTA) { if (v > F + .05) n = 1; else u = cl(u, -PORTA + r - .1, PORTA - r + .1); }
     else if (n === 4 && v > F - r && (l() < 1.7 || v > F + .2)) { const m = v > F + .25 ? 2.3 - r : 1.6 - r; u = cl(u, -m, m); v = Math.min(v, SAC - r); }
     else if (n > 1) { v = cl(v, B + r, F - r); u = cl(u, -W + r, W - r); }

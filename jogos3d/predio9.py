@@ -10,6 +10,7 @@ j, d = le(a); pr = j['meshes'][0]['primitives'][0]; at = pr['attributes']; p = a
 def img(t): v = j['bufferViews'][j['images'][j['textures'][t['index']]['source']]['bufferView']]; o = v.get('byteOffset', 0); return np.array(Image.open(io.BytesIO(d[o:o + v['byteLength']])).convert('RGB').resize((2048, 2048), 1)).astype(float)
 mr = pb.get('metallicRoughnessTexture'); I = [img(pb['baseColorTexture']), img(mr) if mr else None]
 lo, hi = p.min(0), p.max(0); p -= [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]; p /= hi[1] - lo[1]
+if len(sys.argv) > 5: fx, fz, dx, dz, dy = ([float(q) for q in sys.argv[5].split(',')] + [0])[:5]; p = p * [fx, 1, fz] + [dx, dy, dz]  # encaixa a casca na casa de dentro (largura, fundo, lado, frente)
 q, nn, U, T, I, _ = leve(p, uv, ix, min(faces, len(ix)), I, tam, 1800000)
 c = Image.fromarray(I[0]); h = np.array(c.convert('HSV')).astype(float); H = h[..., 0] * 360 / 255; G = np.clip((h[..., 1] / 255 - .62) / .1 + .5, 0, 1) * np.clip((h[..., 2] / 255 - .72) / .1 + .5, 0, 1) * (H >= 40) * (H <= 66)
 g = np.array(Image.fromarray((G * 255).astype('u1')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1))); r = I[1] if I[1] is not None else np.zeros((tam, tam, 3)) + [0, 200, 0]; r = np.stack([g, r[..., 1], r[..., 2]], -1).astype('u1')
