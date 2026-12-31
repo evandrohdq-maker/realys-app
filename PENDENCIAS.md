@@ -1298,3 +1298,6 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 344. (31/12, 15h06) FEITO: tocar em "Equipar" usa o item na hora, mesmo atacando.
 345. (31/12, 15h07) FEITO: estantes das masmorras sempre encostadas na parede e sem excesso; pergaminho de saída custa 1.000 de ouro, só é usado quando a pessoa toca no botão e some ao sair da masmorra.
 346. (31/12, 15h14) FEITO: ao sair da masmorra não aparece mais a cidade por um instante; o herói entra direto na porta dela.
+347. (31/12, 15h16) FEITO: tela de atualização e de carregamento com a logo do Realyz no meio, vestida com o clima de cada ilha (`logos_ilhas.py`): ouro, gelo, brasa, sombra, mata, pântano, ossos, inferno e deserto.
+348. (31/12, 15h19) FEITO: o herói só aparece quando tudo já foi baixado (`src/baixa9.js`), com a barra andando; a versão nova não é mais baixada escondida durante o jogo.
+349. (31/12, 15h20) FEITO: no boneco de treino, quem luta de longe se afasta para usar as magias, e só aparecem as magias dele e da equipe.
