@@ -1301,3 +1301,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 347. (31/12, 15h16) FEITO: tela de atualização e de carregamento com a logo do Realyz no meio, vestida com o clima de cada ilha (`logos_ilhas.py`): ouro, gelo, brasa, sombra, mata, pântano, ossos, inferno e deserto.
 348. (31/12, 15h19) FEITO: o herói só aparece quando tudo já foi baixado (`src/baixa9.js`), com a barra andando; a versão nova não é mais baixada escondida durante o jogo.
 349. (31/12, 15h20) FEITO: no boneco de treino, quem luta de longe se afasta para usar as magias, e só aparecem as magias dele e da equipe.
+350. (31/12, 15h30) FEITO EM PARTE (item 340): o alisamento das bordas, que gastava dois terços do desenho da cidade, sai primeiro quando o aparelho sofre, e o ajuste automático reage em 1 segundo quando está muito lento. FALTA: medir de novo no notebook do Evandro.
+351. (31/12, 15h27) FEITO: conjuntos de equipamento sem limite (`cjs9` em `lendas.js`): uma abinha com setinha na Mochila e em Menu > Herói > Conjuntos; escolher troca tudo na hora; desenho com cada peça no lugar; nome e símbolo do elemento; sem barra de rolagem; peças de um conjunto não entram no "Vender tudo".
+352. (31/12, 15h36) FEITO: Bloquear venda / Liberar venda em cada item da mochila; peça de um conjunto fica protegida sozinha e não aparece para vender. O peso continua contando na capacidade.
+353. (31/12, 15h40) FEITO: câmera firme durante as magias, em todas as profissões (`J.fixa9`): não se ajeita, não se aproxima e a Onda de Raízes não treme mais a tela.
