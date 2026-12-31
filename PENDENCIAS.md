@@ -1287,3 +1287,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 338. (31/12, 14h53) FEITO: voz dos amigos por cima da música. Em conversa a música cai para menos da metade e quase some enquanto alguém fala, mesmo baixinho; voz mais forte; desligar o som do jogo não enfraquece mais a voz.
 
 340. (31/12, 15h15) Cidade dos Dragões (ilha 5): FEITA. Castelo com dragão verde na torre, portões com dragão vermelho deitado em cima, casas com telhado de escama e asas, praça com o ninho dos três ovos. Meshy: 200 créditos (50 numa versão econômica que não serviu). Faltam: Necromantes, Demônios, Povo da Neve, Deserto, Monges.
+
+341. (31/12, 15h30) Item 324, janelas nos fundos e nas laterais: FEITO em todas as casas das 6 cidades (src/janelas9.js), no mesmo lugar por dentro e por fora; quem passa por trás também vê a casa por dentro. Do lado de fora da muralha não se vê. Continua faltando: salas em L no formato do prédio.
