@@ -79,6 +79,7 @@ import { makeFotos } from './lendasFotos.js';
 import { makeLendasItens } from './lendasItens.js';
 import { makeMercado } from './lendasMercado.js';
 import { makeCasas } from './lendasCasas.js';
+import { makeBarcos } from './lendasBarcos.js';
 import { makeRanking } from './lendasRanking.js';
 import { makeBotaoAnuncio } from './botaoAnuncio.js';
 import bolsoRoutes from './routes/bolso.js';
@@ -152,6 +153,7 @@ export function createApp(cfg) {
     itens: itensLendas,
     mercado: makeMercado(db, { itens: itensLendas }),
     casas: makeCasas(db),
+    barcos: makeBarcos(db),
     ice: (id) => iceDe(cfg, id),
     herois: (id) => {
       const l = db.prepare('SELECT dados FROM jogos_lendas WHERE user_id = ?').get(id), u = db.prepare('SELECT username FROM users WHERE id = ?').get(id);

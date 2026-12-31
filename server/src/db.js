@@ -2914,6 +2914,26 @@ const MIGRATIONS = [
   `ALTER TABLE jogos_lendas_casa ADD COLUMN itens TEXT NOT NULL DEFAULT '[]';`,
   // Realyz Lendas: a loja que cada dono monta ao lado da casa (nome, estilo, cor do pano e ordem dos itens).
   `ALTER TABLE jogos_lendas_casa ADD COLUMN loja TEXT;`,
+  // Realyz Lendas: barco de guerra da equipe (server/src/lendasBarcos.js): quanto já foi pago, quando fica pronto e quem é da tripulação.
+  `CREATE TABLE IF NOT EXISTS jogos_lendas_barco (
+    id TEXT PRIMARY KEY,
+    nome TEXT NOT NULL,
+    estilo TEXT NOT NULL,
+    pago INTEGER NOT NULL DEFAULT 0,
+    vida INTEGER NOT NULL DEFAULT 100,
+    pronto INTEGER NOT NULL DEFAULT 0,
+    em INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS jogos_lendas_barco_gente (
+    user_id TEXT PRIMARY KEY,
+    barco TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    classe TEXT NOT NULL,
+    nivel INTEGER NOT NULL,
+    deu INTEGER NOT NULL DEFAULT 0,
+    em INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_lendas_barco_gente ON jogos_lendas_barco_gente (barco);`,
 ];
 
 export function openDb(file) {
