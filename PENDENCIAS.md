@@ -1268,3 +1268,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 326. (31/12, 13h28) Menu de criação do personagem numa tela só, sem rolar, tudo à vista.
 
 327. (31/12, 13h36) AUTORIZAÇÃO DO EVANDRO PARA HOJE, O DIA INTEIRO: publicar tudo que for ficando pronto, sem pedir ordem, seguindo a lista toda (mapas, cidades, mar, criaturas, peças). REGRA: quem está em masmorra NÃO pode ser atualizado no meio; só depois que sair dela.
+
+328. (31/12, 13h50) Cor dos olhos: FEITO. A cor escolhida no menu agora pinta a íris nos 13 rostos novos (todas as raças e profissões), inclusive os olhos que nasciam vermelhos.
