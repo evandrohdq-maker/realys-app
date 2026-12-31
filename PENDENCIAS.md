@@ -1279,5 +1279,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 332. (31/12, 14h29) FEITO: tela escura e travada ao abrir ou recarregar o jogo já dentro da masmorra (defeito da conta da câmera das casas, publicado às 13h29). Quem estava preso com o Fala a Senha acorda na cidade, uma vez só (`resgata9`).
 333. (31/12, 14h31) FEITO: na primeira ilha toda criatura dá experiência, sem acabar, até o nível que a masmorra ensina (`xpIni9` em `classes.js`: 3,5x nas masmorras 1 a 5 e 2x nas outras). Na 1ª sobe uns 4 níveis antes do chefe e na 2ª uns 3.
 334. (31/12, 14h33) FEITO: "Meus heróis" aparece sempre no menu, com o nome do herói; na masmorra só avisa que não dá para trocar.
-335. (31/12, 14h34) FALTA: juntar os menus do jogo (Pausa e o de três risquinhos) num menu só, inteligente.
+335. (31/12, 14h34) FEITO: um menu só (`menuUm` em `lendas.js`): abas Herói, Equipe, Mundo e Ajustes, com Continuar e Sair da masmorra (ou Ir para a cidade) sempre em cima. O botão de pausa saiu da tela.
 336. (31/12, 14h35) FEITO: F5 desligado durante o jogo; só volta a valer se a tela parar por mais de 4 segundos.
+337. (31/12, 14h38) FEITO: esconderijos nas masmorras (`src/refugio9.js`), três por andar, no fundo dos becos: criatura não nasce, não entra e não fere; o combate termina em 5 segundos; quem ataca de dentro perde a proteção por 5 segundos. Aparecem no mapa.
+338. (31/12, 14h53) FEITO: voz dos amigos por cima da música. Em conversa a música cai para menos da metade e quase some enquanto alguém fala, mesmo baixinho; voz mais forte; desligar o som do jogo não enfraquece mais a voz.
