@@ -1180,8 +1180,8 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 245. (31/12, 02h58) Moradores presos em paredes e em fila. FEITO: `anda9.js` (caminho pensado) e desvio entre eles em `cenas9.js`.
 246. (31/12, 02h59) Moradores entram em lojas e casas por portas, somem e voltam depois; portas para cada tipo de morador. A FAZER.
 247. (31/12, 03h00) Um ano do jogo = 1 mês de verdade; dia de 24 horas, dia e noite nesse ciclo; rotina dos moradores por horário. A FAZER.
-248. (31/12, 03h00) Guerreiros e heróis de todas as raças circulando, conversando e contando vitórias, saindo pelo portão e sumindo na estrada ou na primeira taverna. A FAZER.
-249. (31/12, 03h01) Carroças passando. A FAZER (mais vezes e saindo pela estrada).
+248. (31/12, 03h00) Guerreiros e heróis de todas as raças circulando, conversando e contando vitórias, saindo pelo portão e sumindo na estrada ou na primeira taverna. FEITO (`herois9.js`): quatro duplas, 12 conversas, entram e saem pelos portões ou pela taverna (placa de caneca).
+249. (31/12, 03h01) Carroças passando. FEITO: passam bem mais vezes (a cada 80 s pode vir uma).
 250. (31/12, 03h02 e 03h13) Música eletrônica melódica para jogar curtindo (clima de Monolink e Jan Blomqvist, composição própria) e sons das criaturas mais baixos e bem diferentes, sem parecer tiroteio de pingue-pongue. FEITO: `musica-viagem.py` → `public/musica-viagem.mp3`, escolha em Pausa → Música; `som.soco(mod)`, `som.voz(mod)` e volume próprio dos efeitos em `som.js`.
 251. (31/12, 03h04) Elmo do guerreiro que mostra o rosto, com escolha entre rosto à mostra e elmo fechado (Mochila). FEITO para guerreiro e paladino homens; faltam as mulheres. (`elmo9` em `meshy9.js`)
 252. (31/12, 03h15) Chefes na sequência, com corpo, estilo e golpes próprios: **Rei sem Coroa** FEITO (montante, "Besteiros, fogo!" com passagem entre as flechas, corrente "Pague a sua dívida!"). **Bruxa do Inverno**, **Colosso de Brasa** e **Mãe das Teias** FEITOS. Depois: Rainha do Musgo, Cavaleiro do Trovão, Oráculo Afogado, Guardião das Cinzas, Auraz, Capitão Ossário...
