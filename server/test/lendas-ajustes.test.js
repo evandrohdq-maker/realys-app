@@ -165,3 +165,26 @@ test('recomeçar do zero: dois heróis (até na mesma conta), mantém profissão
   assert.equal(juntaLendas(d, joga).nivel, 3);
   assert.deepEqual(ajusta(db, { lista }), []);
 });
+
+test('Divino: nível 27 e o mesmo número de masmorras do Bira; só o druida, uma vez só, e a cópia do aparelho não desfaz', () => {
+  const { db, poe, le } = nova();
+  const lista = [AJUSTES.find((a) => a.nivelPara)];
+  const eu = h('Divino', 40, { classe: 'druida', nivel: 12, xpT: 9000, venc: [1, 4], fase: 5, mexeu: 500 });
+  poe('u1', { ...h('Nsd Angel', 41, { nivel: 591 }), reserva: [eu, h('Bira', 42, { venc: [1, 2, 3, 5, 6], nivel: 30 })], troca: 60 });
+  poe('u2', h('Birinha', 10, { venc: venc37 }));
+  assert.deepEqual(ajusta(db, { lista, agora: () => 1000 }), ['2026-12-30-divino-27']);
+  const d = le('u1'), a = d.reserva.find((x) => x.nome === 'Divino');
+  assert.deepEqual([a.nivel, a.venc, a.pts, a.fase], [27, [1, 4, 2, 3, 5], 2 + 45, 6]);
+  assert.deepEqual([d.nome, d.nivel, d.reserva.find((x) => x.nome === 'Bira').venc.length], ['Nsd Angel', 591, 5]);
+  const j = juntaLendas(d, { ...eu, xpT: 12000, mexeu: 9000, troca: 9000, reserva: [] });
+  assert.equal([j, ...j.reserva].find((x) => x.nome === 'Divino').nivel, 27);
+  assert.deepEqual(ajusta(db, { lista }), [], 'uma vez só');
+});
+
+test('Divino: sem o barco, não recebe masmorra das outras ilhas', () => {
+  const { db, poe, le } = nova();
+  poe('u1', h('Divino', 40, { classe: 'druida', nivel: 12, venc: [] }));
+  poe('u2', h('Bira', 10, { venc: [1, 2, 25], saiu: 5 }));
+  ajusta(db, { lista: [AJUSTES.find((a) => a.nivelPara)], agora: () => 1000 });
+  assert.deepEqual([le('u1').venc, le('u1').saiu], [[1, 2], undefined]);
+});

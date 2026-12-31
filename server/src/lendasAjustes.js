@@ -2,6 +2,7 @@
 // Cada ajuste roda uma vez só. O herói de antes fica guardado em jogos_ajustes.antes, para poder desfazer.
 // Se o herói ainda não está no servidor, ou se há o mesmo nome em contas diferentes, não mexe em ninguém e tenta de novo depois.
 import { herois } from './lendasJunta.js';
+import { precisa } from './lendasContas.js';
 
 export const AJUSTES = [
   { id: '2026-12-27-birinha', heroi: 'birinha', nivel: 200, masmorrasDe: 'nsd angel', masmorras: 37, ate: Date.parse('2026-12-27T18:20:00-03:00') },
@@ -14,6 +15,8 @@ export const AJUSTES = [
   // recomeçam do nível 0, como herói criado agora, com o mesmo nome, profissão, raça e aparência (Evandro, 29/12/2026)
   { id: '2026-12-29-zera-nsd-fuinha', heroi: 'nsd fuinha', zera: true, ate: Date.parse('2027-01-05T12:00:00-03:00') },
   { id: '2026-12-29-zera-rei-macaco', heroi: 'rei macaco', zera: true, ate: Date.parse('2027-01-05T12:00:00-03:00') },
+  // o druida Divino sobe para o nível 27 e fica com o mesmo número de masmorras do Bira (Evandro, 30/12/2026, 22h48)
+  { id: '2026-12-30-divino-27', heroi: 'divino', classe: 'druida', nivelPara: 27, masmorrasIgual: 'bira', ate: Date.parse('2027-01-05T12:00:00-03:00') },
 ];
 // XP somada do nível 0 ao 200 (soma de `precisa` em jogos3d/src/classes.js). Entre dois aparelhos fica o herói com mais XP,
 // então sem ela a cópia antiga do celular voltaria por cima.
@@ -112,6 +115,37 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
       h.mexeu = t;
       guarda(a.id, conta, d, antes, agora());
       console.log(`Lendas: ajuste ${a.id} feito (masmorra ${a.vence} vencida).`);
+      feitos.push(a.id);
+      continue;
+    }
+    if (a.nivelPara) {
+      const de = acha(a.masmorrasIgual);
+      const l = todos.filter((x) => x.nome === nome(a.heroi) && (!a.classe || x.h.classe === a.classe));
+      const quem = l.length > 1 ? l.filter((x) => agora() - x.em < 6 * 3600e3) : l;
+      if (quem.length !== 1 || !de) {
+        console.log(`Lendas: ajuste ${a.id} esperando (${l.length} heróis com esse nome, modelo ${de ? 'achado' : 'não achado'}).`);
+        continue;
+      }
+      const { conta, d } = quem[0];
+      const h = d.criado === quem[0].h.criado ? d : d.reserva.find((r) => r.criado === quem[0].h.criado);
+      const { reserva, apagados, troca, ...antes } = h;
+      if ((h.nivel || 0) < a.nivelPara) {
+        h.pts = (h.pts || 0) + 3 * Math.max(0, a.nivelPara - Math.max(h.nivel || 0, h.nvP || 0)); // 3 pontos por nível, como no jogo
+        h.nivel = a.nivelPara;
+        h.xp = 0;
+        let xp = 0;
+        for (let i = 0; i < a.nivelPara; i++) xp += precisa(i);
+        h.xpT = Math.max((h.xpT || 0) + Math.round(xp * 0.1), Math.round(xp * 1.1)); // com folga: a cópia aberta no aparelho dele não volta por cima
+      }
+      h.nvP = Math.max(h.nvP || 0, h.nivel);
+      // as dele ficam; entram as do modelo, da mais fácil para a mais difícil, até dar o mesmo número. Quem ainda não pegou o barco só recebe as da primeira ilha
+      const falta = Math.max(0, new Set(vencidas(de.h)).size - new Set(vencidas(h)).size);
+      const novas = [...new Set(vencidas(de.h))].filter((n) => !vencidas(h).includes(n) && (h.saiu || n <= NV_ILHA1)).sort((x, y) => x - y).slice(0, falta);
+      h.venc = [...vencidas(h), ...novas];
+      h.fase = Math.max(h.fase || 1, ...novas.map((n) => n + 1));
+      h.mexeu = Math.max(agora(), (h.mexeu || 0) + 1);
+      guarda(a.id, conta, d, { ...antes, novas }, agora());
+      console.log(`Lendas: ajuste ${a.id} feito (nível ${h.nivel}, ${h.venc.length} masmorras; modelo com ${vencidas(de.h).length}).`);
       feitos.push(a.id);
       continue;
     }
