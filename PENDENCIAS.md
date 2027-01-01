@@ -1414,3 +1414,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
   - Trocou de herói com a equipe formada: a masmorra pergunta antes de entrar; convite e chamado do herói antigo somem (`J.tro9`, `chama`).
   - Placas de nome somem quando cairiam em cima da vida, do mapa e dos botões (`cobre9p`); ping ao lado do tempo.
   - FALTA: os modelos guardados na memória do navegador (uns 500 MB depois de andar muito) ainda não saem; menos peças por prédio na cidade (cerca de 320 por imagem).
+
+- 01/01/2027 09h57: **Cidade mais leve, peças juntas: FEITO.** As plaquinhas "À venda" eram 8 desenhos cada (97 na praça) e agora são 1; as faíscas do livro viraram 1 só (eram 36). Placa fraca: coisinha longe não é desenhada e gente longe não faz sombra (`miudos` em `poupa9.js`). Praça no modo leve: de 327 para 202 peças por imagem.
