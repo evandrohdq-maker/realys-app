@@ -3,6 +3,7 @@
 // Nada some e nada dobra: quem manda separa a carga no próprio aparelho até o servidor responder "foi" ou "nao", e quem
 // recebe confirma cada entrega pelo número ("peguei"). Caiu a conexão no meio: o jogo pergunta como ficou ("como").
 import { randomBytes } from 'node:crypto';
+import { CHEFES } from './lendasChefes.js';
 
 const COMIDAS = new Set(['maca', 'cogu', 'pao', 'queijo', 'peixe', 'carne', 'ave', 'coelho', 'cervo', 'javali', 'folha', 'seca', 'espeto', 'ensopado', 'brasa', 'magma', 'enguia', 'salam']);
 const RUNAS = new Set(['fogo', 'gelo', 'energia', 'terra', 'selva', 'morte', 'sagrado', 'muro', 'desint', 'bfogo', 'bveneno', 'benergia']);
@@ -54,6 +55,7 @@ export function limpaCarga(l, vazia = false) {
     else if (q[0] === 'c' && COMIDAS.has(q[1]) && inteiro(q[2], 1, 999)) [x, k] = [['c', q[1], q[2]], 'c' + q[1]];
     else if (q[0] === 'r' && RUNAS.has(q[1]) && inteiro(q[2], 1, 200)) [x, k] = [['r', q[1], q[2]], 'r' + q[1]];
     else if (q[0] === 'm' && OFICIO.has(q[1]) && inteiro(q[2], 1, 999)) [x, k] = [['m', q[1], q[2]], 'm' + q[1]];
+    else if (q[0] === 't' && CHEFES.has(q[1]) && inteiro(q[2], 1, 99)) [x, k] = [['t', q[1], q[2]], 't' + q[1]]; // troféu de chefe
     else if (q[0] === 'o' && inteiro(q[1], 1, 1e9)) [x, k] = [['o', q[1]], 'o'];
     if (!x || vistos.has(k)) return null;
     vistos.add(k);

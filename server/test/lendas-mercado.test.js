@@ -113,3 +113,15 @@ test('druida faz a Seiva da Floresta e mago a Fonte de Mana; no anel e no colar 
     assert.equal(f[campo], undefined);
   }
 });
+
+test('troféu de chefe pode ser vendido; nome inventado não passa', async () => {
+  const { limpaCarga } = await import('../src/lendasTroca.js'), { CHEFES } = await import('../src/lendasChefes.js');
+  assert.equal(CHEFES.size, 116);
+  assert.deepEqual(limpaCarga([['t', 'rei|Rei sem Coroa', 1]]), [['t', 'rei|Rei sem Coroa', 1]]);
+  assert.equal(limpaCarga([['t', 'rei|www.golpe.com', 1]]), null);
+  const m = makeMercado(openDb(':memory:')), a = { conta: 'a', p: { nome: 'Ana', nivel: 9 } }, b = { conta: 'b', p: { nome: 'Beto', nivel: 9 } };
+  m.pedido(a, { a: 'poe', k: 'trofeu000001', q: ['t', 'rei|Rei sem Coroa', 1], v: 900 });
+  const l = m.pedido(b, { a: 'lista' })[0].l;
+  assert.equal(m.pedido(b, { a: 'compra', k: 'trofeu000002', id: l[0].id, v: 900 })[0].a, 'ok');
+  assert.deepEqual(m.caixa('b')[0].c, [['t', 'rei|Rei sem Coroa', 1]]);
+});
