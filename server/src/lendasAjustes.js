@@ -3,6 +3,7 @@
 // Se o herói ainda não está no servidor, ou se há o mesmo nome em contas diferentes, não mexe em ninguém e tenta de novo depois.
 import { herois } from './lendasJunta.js';
 import { precisa } from './lendasContas.js';
+import { PRECO, limpaEstilo } from './lendasBarcos.js';
 
 export const AJUSTES = [
   { id: '2026-12-27-birinha', heroi: 'birinha', nivel: 200, masmorrasDe: 'nsd angel', masmorras: 37, ate: Date.parse('2026-12-27T18:20:00-03:00') },
@@ -21,6 +22,8 @@ export const AJUSTES = [
   { id: '2026-12-31-zera-ncon', heroi: 'ncon', zera: true, ate: Date.parse('2027-01-07T12:00:00-03:00') },
   // no recomeço do Ncon só o nível e as masmorras deviam zerar: volta a espada, os equipamentos, o ouro, a mochila e o depósito de antes (Evandro, 31/12/2026, 04h01)
   { id: '2026-12-31-devolve-ncon', devolve: '2026-12-31-zera-ncon', ate: Date.parse('2027-01-07T12:00:00-03:00') },
+  // navio de guerra pronto para a turma (Evandro, 01/01/2027, 02h34). Cada um entra quando a conta for achada; quem já tem barco fica no dele, e a turma usa esse
+  ...[['nsd angel'], ['fuinha a lenda', 'a lenda', 'fuinha'], ['birinha']].map((n) => ({ id: `2027-01-01-navio-${n[0].replace(/ /g, '-')}`, navio: 'guerra-nsd', nomes: n, turma: ['nsd angel', 'fuinha a lenda', 'birinha'], ate: Date.parse('2027-01-15T12:00:00-03:00') })),
 ];
 // XP somada do nível 0 ao 200 (soma de `precisa` em jogos3d/src/classes.js). Entre dois aparelhos fica o herói com mais XP,
 // então sem ela a cópia antiga do celular voltaria por cima.
@@ -100,6 +103,31 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
   };
   for (const a of falta) {
     if (agora() > (a.ate || Infinity)) continue;
+    if (a.navio) {
+      const q = a.nomes.reduce((r, n) => r || acha(n), null);
+      if (!q) {
+        console.log(`Lendas: ajuste ${a.id} esperando (herói não achado ou nome repetido).`);
+        continue;
+      }
+      const t = agora(), dele = (c) => db.prepare('SELECT barco FROM jogos_lendas_barco_gente WHERE user_id = ?').get(c)?.barco;
+      // se alguém da turma já encomendou um, é esse que fica pronto para todos
+      const donos = a.turma.map((n) => acha(n)).filter(Boolean).map((x) => dele(x.conta)).filter(Boolean);
+      const id = dele(q.conta) || donos[0] || a.navio;
+      db.exec('BEGIN');
+      try {
+        db.prepare('INSERT OR IGNORE INTO jogos_lendas_barco (id, nome, estilo, pago, vida, pronto, em) VALUES (?,?,?,?,100,?,?)').run(id, 'Navio da Turma', JSON.stringify(limpaEstilo([3, 1, 0, 1])), PRECO, t, t);
+        db.prepare('UPDATE jogos_lendas_barco SET pago = ?, pronto = ? WHERE id = ? AND (pronto = 0 OR pronto > ?)').run(PRECO, t, id, t);
+        db.prepare('INSERT OR IGNORE INTO jogos_lendas_barco_gente (user_id, barco, nome, classe, nivel, deu, em) VALUES (?,?,?,?,?,0,?)').run(q.conta, id, String(q.h.nome).slice(0, 24), String(q.h.classe || 'guerreiro'), q.h.nivel | 0, t);
+        db.prepare('INSERT INTO jogos_ajustes (id, user_id, antes, em) VALUES (?,?,?,?)').run(a.id, q.conta, '{}', t);
+        db.exec('COMMIT');
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+      console.log(`Lendas: ajuste ${a.id} feito (navio ${id}).`);
+      feitos.push(a.id);
+      continue;
+    }
     if (a.devolve) {
       const g = db.prepare('SELECT user_id, antes FROM jogos_ajustes WHERE id = ?').get(a.devolve);
       const antes = g && JSON.parse(g.antes);

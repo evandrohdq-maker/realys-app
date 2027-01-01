@@ -54,3 +54,19 @@ test('pelo servidor ao vivo: quem está na equipe recebe o convite e a mudança'
   b.diz({ t: 'bc', a: 'da', v: 1000 });
   assert.deepEqual([b.ult('bc').tira, a.ult('bc').b.pago, a.ult('bc').tira], [1000, 1000, undefined]);
 });
+test('navio de presente: a turma ganha um navio pronto, cada um quando a conta aparece', async () => {
+  const { ajustaLendas, AJUSTES } = await import('../src/lendasAjustes.js');
+  const { openDb } = await import('../src/db.js');
+  const db = openDb(':memory:');
+  db.exec('PRAGMA foreign_keys = OFF');
+  const poe = (id, n, classe) => db.prepare('INSERT INTO jogos_lendas (user_id, criado, xp_total, nivel, dados, updated_at) VALUES (?,1,1,9,?,1)').run(id, JSON.stringify({ nome: n, criado: 1, classe, nivel: 9, xpT: 1 }));
+  const lista = AJUSTES.filter((a) => a.navio);
+  poe('a', 'Nsd Angel', 'elfo');
+  poe('b', 'Fuinha A Lenda', 'mago');
+  assert.equal(ajustaLendas(db, { lista, agora: () => 5000 }).length, 2);
+  poe('c', 'BIRINHA', 'guerreiro');
+  assert.equal(ajustaLendas(db, { lista, agora: () => 6000 }).length, 1);
+  assert.equal(ajustaLendas(db, { lista, agora: () => 7000 }).length, 0);
+  const bs = makeBarcos(db, { agora: () => 8000 }), v = bs.ve('c');
+  assert.deepEqual([v.b.falta, v.b.pago, v.b.vida, v.b.g.length], [0, PRECO, 100, 3]);
+});

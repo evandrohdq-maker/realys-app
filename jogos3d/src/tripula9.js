@@ -5,7 +5,7 @@ const S = Math.sin, C = Math.cos, PI = Math.PI;
 const PES = { R_UpperLeg: [0, 0, .12], L_UpperLeg: [0, 0, -.12] }, SENTA = { R_UpperLeg: [1.45, 0, .14], R_LowerLeg: [-1.4, 0, 0], L_UpperLeg: [1.45, 0, -.14], L_LowerLeg: [-1.4, 0, 0] };
 const noPorao = (q) => q[8] === PF;
 // cada pose devolve os ossos no instante t
-const POSE = {
+export const POSE = {
   /* de joelho no convés, martelando a tábua */ prega: (t) => { const k = (t * 1.5) % 1, g = k < .6 ? S(k / .6 * PI / 2) : Math.max(0, 1 - (k - .6) / .13); return { R_UpperLeg: [.05, 0, .1], R_LowerLeg: [-1.5, 0, 0], L_UpperLeg: [1.4, 0, -.12], L_LowerLeg: [-1.45, 0, 0], R_UpperArm: [0, 1.05, -1 + g * 1.6], R_LowerArm: [0, .6 + g * .8, 0], L_UpperArm: [0, -1, .9], L_LowerArm: [0, -.5, 0], C_Spine: [.42 - g * .2, 0, 0], C_Head: [.25, 0, 0] }; },
   /* golpe de quem luta no convés */ luta: (t) => { const k = (t * 1.1) % 1, g = k < .5 ? S(k / .5 * PI / 2) : Math.max(0, 1 - (k - .5) / .14); return { R_UpperLeg: [.45, 0, .14], R_LowerLeg: [-.3, 0, 0], L_UpperLeg: [-.35, 0, -.14], L_LowerLeg: [-.25, 0, 0], R_UpperArm: [0, 1.15, -.9 + g * 1.9], R_LowerArm: [0, .5 + g * .9, 0], L_UpperArm: [0, -.9, .6], L_LowerArm: [0, -1, 0], C_Spine: [.2 - g * .3, .25 - g * .5, 0] }; },
   /* a elfa puxa o arco e solta */ arco: (t) => { const g = Math.min(1, t * 3); return { ...PES, L_UpperArm: [0, -1.5, .1], L_LowerArm: [0, 0, 0], R_UpperArm: [0, 1.2, -.05], R_LowerArm: [0, 1.1 + g * 1.1, 0], C_Spine: [0, .2, 0] }; },
