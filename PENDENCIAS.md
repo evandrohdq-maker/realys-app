@@ -1427,3 +1427,4 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - **FEITO: rio da ilha do gelo e do deserto** some suave na foz e escurece à noite.
 - **SERVIDOR, 16h14: disco cheio, banco parou de gravar.** Evandro limpou às 16h20 (28 GB livres). Às 16h29 ele aprovou: `backup.sh` guarda as 3 cópias de mídia mais novas (só apaga depois que a nova termina) e 14 dias de banco; `auto-update.sh` com menos de 15% livre deixa 2 de mídia e 6 do banco.
 - FALTA: Evandro quer limpeza do Asus dele e ajuda com as entradas USB, que não reconhecem nada.
+- **FEITO: menu do jogo refeito (16h31).** À esquerda, sempre à vista: herói, se está salvo na conta, Continuar, Ir para a cidade ou Sair da masmorra, Trocar de herói e Sair do jogo em vermelho. À direita: "Você usa mais" (aprende com o uso), abas e ajustes em lista com o valor ao lado. A tela de sair conta o tempo do combate, libera o botão sozinha e avisa se ainda não salvou.
