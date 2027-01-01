@@ -24,7 +24,7 @@ export function aplicaNivel(q, { rend, comp, bloom, sol }) {
   const s = corta.v & 1 ? 0 : q ? alisa.v : 0; for (const a of [comp.renderTarget1, comp.renderTarget2]) if (a.samples !== s) { a.samples = s; a.dispose(); }
 }
 export function prepara({ rend, bloom, sol }) { rend.shadowMap.autoUpdate = false; const f = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => f(Math.ceil(w / 2), Math.ceil(h / 2)); }
-let n = 0; export const sombras = (rend) => { if (++n % 2) rend.shadowMap.needsUpdate = true; };
+let n = 0; export const sombras = (rend, k = 2) => { if (++n % k === 1) rend.shadowMap.needsUpdate = true; };
 // tempo do quadro sem tremedeira
 let m = 0; export function suave(d) { if (!m || Math.abs(d - m) > .012) m = d; else m += (d - m) * .15; return m; }
 let l = [], pulo = 1.5; export const descansa = () => { l = []; pulo = 1.2; };
