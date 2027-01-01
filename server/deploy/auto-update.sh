@@ -10,6 +10,18 @@ exec 9>/run/realys-auto-update.lock
 flock -n 9 || exit 0
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
 
+# Disco quase cheio (menos de 15% livre): em 01/01/2027 ele encheu com 14 cópias das mídias e o banco parou de gravar. Solta só o que
+# é cópia velha, sempre deixando as 2 cópias de mídia e as 6 do banco mais novas. Nunca mexe nos dados em uso.
+install -m 755 "$REPO/server/deploy/backup.sh" /usr/local/bin/realys-backup 2>/dev/null || true
+LIVRE=$(df --output=pcent / | tail -1 | tr -dc '0-9'); LIVRE=$((100 - ${LIVRE:-0}))
+if [ "$LIVRE" -lt 15 ]; then
+  ls -1t /var/backups/realys/media-*.tar.gz 2>/dev/null | tail -n +3 | xargs -r rm -f
+  ls -1t /var/backups/realys/realys-*.db 2>/dev/null | tail -n +7 | xargs -r rm -f
+  rm -rf "$REPO/www/site.velho"
+  journalctl --vacuum-size=200M >/dev/null 2>&1 || true
+  log "disco com ${LIVRE}% livre: cópias velhas retiradas ($(df -h --output=avail / | tail -1 | tr -d ' ') livres agora)"
+fi
+
 # APK e site mais novos do GitHub para este servidor (não depende de ter versão nova do servidor).
 bash "$REPO/server/deploy/publicar-site.sh" >/dev/null 2>&1 || true
 
