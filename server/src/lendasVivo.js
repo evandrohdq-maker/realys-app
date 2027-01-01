@@ -211,7 +211,15 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
         if (!casas || agora() - (j.bateu || 0) < 5000) return;
         j.bateu = agora();
         const d = casas.quemMora(m.c), o = d && porConta.get(d.user_id);
-        if (o && o !== j && o.pronto && !o.ausente) manda(o, { t: 'cs', a: 'bateu', c: m.c, de: j.p.nome });
+        if (o && o !== j && o.pronto && !o.ausente) manda(o, { t: 'cs', a: 'bateu', c: m.c, de: j.p.nome, id: j.id });
+        return;
+      }
+      if (m.a === 'abre') {
+        // o dono abre a porta para quem bateu, ou convida: só o dono de verdade daquela casa
+        const d = casas && agora() - (j.abriu || 0) >= 1000 && casas.quemMora(m.c), o = gente.get(m.id);
+        if (!d || d.user_id !== j.conta || !o || o === j || !o.pronto || o.ausente || o.mudos.has(j.conta)) return;
+        j.abriu = agora();
+        manda(o, { t: 'cs', a: 'abriu', c: m.c, de: j.p.nome });
         return;
       }
       const r = casas && casas.pedido(j, m);

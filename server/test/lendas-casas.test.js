@@ -68,7 +68,12 @@ test('ao vivo: quem mora põe a sala e quem passa vê', () => {
   b.diz({ t: 'cs', a: 'bate', c: '0:7' });
   b.diz({ t: 'cs', a: 'bate', c: '0:7' });
   assert.deepEqual(a.cx.filter((m) => m.a === 'bateu').map((m) => [m.c, m.de]), [['0:7', 'beto']], 'o dono sabe quem bateu, uma vez só');
-  const l = b.cx.filter((m) => m.t === 'cs' && m.a !== 'mudou');
+  const de = a.cx.find((m) => m.a === 'bateu').id;
+  b.diz({ t: 'cs', a: 'abre', c: '0:7', id: de });
+  assert.ok(!b.cx.some((m) => m.a === 'abriu'), 'só o dono abre');
+  a.diz({ t: 'cs', a: 'abre', c: '0:7', id: de });
+  assert.deepEqual(b.cx.filter((m) => m.a === 'abriu').map((m) => [m.c, m.de]), [['0:7', 'ana']]);
+  const l = b.cx.filter((m) => m.t === 'cs' && m.a !== 'mudou' && m.a !== 'abriu');
   assert.deepEqual([l[0].l[0].de, l[0].l[0].v[0].v, l[1].es, l[1].mv[0][0]], ['ana', 50, 12, 'mural']);
 });
 
