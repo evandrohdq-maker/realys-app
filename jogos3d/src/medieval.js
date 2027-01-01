@@ -19,7 +19,11 @@ vMp=position;vMn=normal;vCa=ca;
 #ifdef USE_INSTANCING
 vMp*=length(instanceMatrix[0].xyz);
 #endif
-${corta ? `float cz=dot((modelMatrix*vec4(transformed,1.)).xz,corteD)-corte;transformed.y=min(transformed.y,mix(9.,${corta > 2 ? '2.1' : '.32'},smoothstep(-.2,1.3,cz)${corta > 1 ? '' : '*(1.-smoothstep(13.,15.,cz))'}));` : ''}`);
+${corta ? `vec4 pI9=vec4(transformed,1.);
+#ifdef USE_INSTANCING
+pI9=instanceMatrix*pI9;
+#endif
+float cz=dot((modelMatrix*pI9).xz,corteD)-corte;transformed.y=min(transformed.y,mix(9.,${corta > 2 ? '2.1' : '.32'},smoothstep(-.2,1.3,cz)${corta > 1 ? '' : '*(1.-smoothstep(13.,15.,cz))'}));` : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray;uniform sampler2DArray sup;varying vec3 vMp,vMn;varying vec2 vCa;uniform vec4 furoU;' + RUIDO + RELEVO).replace('#include <map_fragment>', `float lay=floor(vCa.x+.5),ez=abs(vCa.y);vec3 an=abs(vMn);vec2 us=an.y>max(an.x,an.z)?vMp.xz:an.x>an.z?vec2(vMp.z,-vMp.y):vec2(vMp.x,-vMp.y);if(lay==5.)us=vec2(an.x>an.z?vMp.z:vMp.x,-vMp.y*1.2);us/=ez;if(vCa.y<0.)us=us.yx;vec2 ux=dFdx(us),uy=dFdy(us);if(max(dot(ux,ux),dot(uy,uy))>.25){ux=uy=vec2(.004);}
 bool luzS=lay>15.5;vec4 sp=luzS?vec4(0.):textureGrad(sup,vec3(us,lay),ux,uy);if(lay==9.){float si=abs(dot(normalize(vNormal),normalize(vViewPosition)));if(sp.a<mix(.8,.3,smoothstep(.05,.6,si)))discard;}
 ${some ? 'float dq=length(vViewPosition),dn=' + (some > 1 ? '2.4' : 'furoU.w>0.?min(11.,furoU.w*.6):11.') + ';if(dq<dn' + (some > 2 ? '&&abs(vMn.y)<.5' : '') + '){vec2 gq=mod(gl_FragCoord.xy,4.);float bq=mod(gq.x*5.+gq.y*7.+gq.x*gq.y*3.,16.)/16.;if(bq>smoothstep(dn*.86,dn,dq))discard;}if(furoU.w>0.&&dq<furoU.w' + (some > 2 ? '*.78&&abs(vMn.y)<.5' : '') + '){float rq=length((gl_FragCoord.xy-furoU.xy)*' + (some > 2 ? 'vec2(2.6,.4)' : 'vec2(1.)') + ')/furoU.z;if(rq<1.){vec2 gq=mod(gl_FragCoord.xy,4.);float bq=mod(gq.x*5.+gq.y*7.+gq.x*gq.y*3.,16.)/16.;if(bq>smoothstep(.78,1.,rq)*1.06-.03)discard;}}' : ''}float ma=.72+.56*nn(vMp.xz*.16+vMp.y*.21);diffuseColor.rgb*=sp.rgb*1.45*ma;`)
