@@ -1394,3 +1394,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - 31/12 21h55: **Igreja mais chique** (`luxoC` em medieval.js) em todas as cidades: pedra clara, vitrais com ponta e moldura dourada, relógio nas torres, anjos ao lado da porta e no alto, frontão com sol dourado, ouro nas agulhas e na cumeeira, janelinhas no telhado. Sem Meshy.
 
 - 31/12 22h25: **Mergulhar fora do País das Águas (158, 361, 363)** publicado: fundo do mar mais fundo (10 m), setas de subir e descer (Espaço e B no computador) quando a pessoa nada, cor da água, 5 recifes por ilha (3 no reino) com coral, algas e um baú afundado por dia, bolhas na superfície mostrando onde; tubarão, tritão e sereia descem atrás; a equipe vê a pessoa embaixo (campo mg). Lava e rio raso ficam de fora. Falta: peixinhos nos recifes.
+
+- 31/12 22h30: **Prêmio de ala completa** no Salão dos Troféus (308): 15.000 de ouro por cabeça da ala e um pergaminho Médio, uma vez por terra e por herói (`premiaAla`, S.ala9). **Cardumes** nos recifes (`peixes9`) e a serra some para quem está embaixo da água. Falta: título do jogador à vista dos outros.
