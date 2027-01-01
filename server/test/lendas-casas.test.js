@@ -39,6 +39,7 @@ test('casa vendida é de um dono só; quem chega depois é avisado', () => {
 
 test('só passa móvel de verdade', () => {
   assert.deepEqual(limpaMoveis([['cama', 1.234, 900, 7], ['<b>', 0, 0, 0], 'x', ['trof|dragaov|Ulfa do Caldeirão', 'a', 1, 1]]), [['cama', 1.23, 20, 3], ['trof|dragaov|Ulfa do Caldeirão', 0, 1, 1]]);
+  assert.deepEqual(limpaMoveis([['mesa', 1, 1, 0, 2], ['barril', 1, 1, 0, -1], ['mesa', 1, 1, 0, 9]]), [['mesa', 1, 1, 0, 2], ['mesa', 1, 1, 0]], 'andar de cima vai; o subterrâneo é particular');
   assert.equal(limpaMoveis(Array(200).fill(['mesa', 0, 0, 0])).length, 60);
 });
 

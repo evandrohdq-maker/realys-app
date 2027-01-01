@@ -1,5 +1,6 @@
 // Realyz Lendas: tabela com todos os jogadores registrados (quem já criou herói). Uma linha por pessoa, por nível, por
 // masmorras vencidas ou por habilidade. Quem tem vários heróis aparece com o melhor dele em cada tabela.
+// Herói de presente, já criado em nível alto (semRk, lendasAjustes.js), fica fora da tabela.
 // Usado pelo app (GET /jogos/lendas/ranking) e pelo próprio jogo (recado "rk" em lendasVivo.js).
 import { herois } from './lendasJunta.js';
 
@@ -25,7 +26,7 @@ export function makeRanking(db, { agora = Date.now, vale = 20000 } = {}) {
     const l = [];
     for (const u of db.prepare("SELECT u.id, u.name, u.photo, u.privacy, u.teste, l.dados FROM jogos_lendas l JOIN users u ON u.id = l.user_id WHERE u.status = 'ativo'").iterate()) {
       try {
-        const hs = herois(JSON.parse(u.dados)).filter((h) => h && h.nome && h.classe).map(linhaDe);
+        const hs = herois(JSON.parse(u.dados)).filter((h) => h && h.nome && h.classe && !h.semRk).map(linhaDe);
         if (hs.length) l.push({ id: u.id, nome: u.name, foto: u.photo || null, oculto: u.privacy === 'ninguem', teste: !!u.teste, hs });
       } catch (e) {
         // herói que não abre não derruba a tabela dos outros
