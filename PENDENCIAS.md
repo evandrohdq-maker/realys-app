@@ -1440,3 +1440,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - **PRONTO, falta publicar:** entrar numa área sem travadinha (`prepara9.js`, `aqueceB9`, `filaN9`): roupas, peles e pinturas preparadas antes, criaturas nascem uma a uma. Medir no computador dele.
 - **PRONTO, falta publicar:** Manual do jogo no menu (`manual9.js`), no computador com as teclas da pessoa e no celular com os botões; teclas escritas nos botões de nadar. Toda novidade que muda o jeito de jogar entra no manual.
 - **PRONTO, falta publicar: servidor** (`auto-update.sh`): versão que falhou no teste não é testada de novo a cada 5 minutos (rodou das 02h46 às 16h50 de 01/01/2027) e o teste usa no máximo 40% de um processador.
+
+## 01/01/2027, 19h46 a 20h (pronto no ramo casa-ao-vivo, NÃO publicado)
+- [x] Celular: os botões trocam sozinhos conforme o que o herói faz (`modos9.js`): andando, nadando, montado, leme, canhão, convés, viagem.
+- [ ] Ferramentas 3D (prints do Evandro): o Blender roda aqui de graça (`pip install bpy`). O Meshy já está ligado, no plano Studio, com 5 créditos. Usar Meshy para o corpo e Blender para limpar. Não precisa assinar outro serviço.
