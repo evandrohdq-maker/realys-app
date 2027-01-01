@@ -58,10 +58,10 @@ test('Lucro Presumido: impostos de um mês de serviços', () => {
 });
 
 test('MEI: aviso ao chegar perto do teto e ao passar', () => {
-  assert.equal(situacaoMei(50000 * 100).nivel, 'ok');
-  assert.equal(situacaoMei(70000 * 100).nivel, 'atencao');
-  assert.equal(situacaoMei(90000 * 100).nivel, 'excedeu');
-  assert.equal(situacaoMei(100000 * 100).nivel, 'desenquadrado');
+  assert.equal(situacaoMei(50000 * 100, { ano: 2026 }).nivel, 'ok');
+  assert.equal(situacaoMei(70000 * 100, { ano: 2026 }).nivel, 'atencao');
+  assert.equal(situacaoMei(90000 * 100, { ano: 2026 }).nivel, 'excedeu');
+  assert.equal(situacaoMei(100000 * 100, { ano: 2026 }).nivel, 'desenquadrado');
 });
 
 test('Resumo do mês avisa quando a receita não cobre custos e impostos', () => {
