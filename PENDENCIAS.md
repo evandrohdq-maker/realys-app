@@ -1390,3 +1390,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - 31/12 21h25: **Visita de amigos na casa** publicada: quem bate à porta aparece para o dono com o botão Abrir a porta; no menu da pessoa há Convidar para a minha casa; a porta fica aberta 15 minutos só para quem foi chamado e a casa aparece marcada no mapa (`abriuC9`, servidor cs/abre confere o dono e respeita quem foi silenciado). Móveis, troféus e galeria que o visitante vê são os que já eram mostrados. O dono precisa estar no jogo.
 
 - 31/12 21h40: **Vender troféu no mercado (itens 130 e 240)** publicado: troféu guardado (não pendurado) vai para o mercado, para a vitrine da casa, para a mesa de troca e para a equipe; o comprador pendura. Servidor confere pela lista dos 116 chefes (`lendasChefes.js`: chefe novo precisa entrar lá).
+
+- 31/12 21h55: **Igreja mais chique** (`luxoC` em medieval.js) em todas as cidades: pedra clara, vitrais com ponta e moldura dourada, relógio nas torres, anjos ao lado da porta e no alto, frontão com sol dourado, ouro nas agulhas e na cumeeira, janelinhas no telhado. Sem Meshy.
