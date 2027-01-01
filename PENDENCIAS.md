@@ -1417,3 +1417,4 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 
 - 01/01/2027 09h57: **Cidade mais leve, peças juntas: FEITO.** As plaquinhas "À venda" eram 8 desenhos cada (97 na praça) e agora são 1; as faíscas do livro viraram 1 só (eram 36). Placa fraca: coisinha longe não é desenhada e gente longe não faz sombra (`miudos` em `poupa9.js`). Praça no modo leve: de 327 para 202 peças por imagem.
   - Medido no Asus dele: juntar peças quase não mudou o tempo; metade é detalhe dos modelos e metade é pintar os pontos da tela. Por isso, em placa fraca, o que está a mais de 13 m usa um modelo simplificado (`simples`, `troca` em `poupa9.js`), e mais ainda depois de 30 m.
+  - Velocidade real (fps) ao lado do ping. No modo leve em placa fraca, menos de 21 fps por 8 s seguidos baixa mais a nitidez (até .55). Medir por uma aba do navegador atrás de outra janela NÃO vale (o Windows segura o ritmo): pedir o número que aparece na tela dele.
