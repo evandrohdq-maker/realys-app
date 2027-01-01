@@ -13,6 +13,8 @@ export const PACOTES = { p1: [990, 100], p2: [1990, 220], p3: [4990, 600] };
 export const USOS = 500; // golpes ou magias que cada item de treino aguenta
 export const LOJA = {
   premium30: { nome: 'Premium por 30 dias', cristais: 200, dias: 30 },
+  // Anel para sempre: no fundo do mar devolve a mana que a aura gasta (Evandro, 31/12/2026). PREÇO PROPOSTO, falta ele aprovar.
+  anelmare: { nome: 'Anel da Maré', cristais: 150, sempre: true },
   varinha: { nome: 'Varinha de Treino', cristais: 25, treina: 'magia' },
   espada: { nome: 'Espada de Treino', cristais: 25, treina: 'espada' },
   machado: { nome: 'Machado de Treino', cristais: 25, treina: 'machado' },
@@ -62,6 +64,7 @@ export function makeLendasPremium({ db, cfg, wallet }) {
   function compra(user, { item, chave }) {
     const x = Object.hasOwn(LOJA, String(item)) ? LOJA[item] : null;
     if (!x) fail(400, 'Escolha o que comprar.');
+    if (x.sempre && !(chave && db.prepare('SELECT 1 FROM lendas_extrato WHERE user_id = ? AND chave = ?').get(user.id, String(chave))) && itens(user.id)[item]) fail(409, 'Este item já é seu.', 'ja_tem');
     if (teste()) return pegaTeste(user, item, x);
     if (jaFoi(user.id, chave)) return estado(user.id);
     tx(db, () => {
@@ -69,7 +72,7 @@ export function makeLendasPremium({ db, cfg, wallet }) {
       const r = db.prepare('UPDATE lendas_conta SET cristais = cristais - ? WHERE user_id = ? AND cristais >= ?').run(x.cristais, user.id, x.cristais);
       if (!r.changes) fail(402, 'Faltam Cristais para esta compra.', 'faltam_cristais');
       if (x.dias) db.prepare('UPDATE lendas_conta SET premium_ate = MAX(premium_ate, ?) + ? WHERE user_id = ?').run(now(), x.dias * DIA, user.id);
-      else db.prepare('INSERT INTO lendas_itens (id, user_id, item, usos, teste, em) VALUES (?,?,?,?,0,?)').run(newId('li'), user.id, item, USOS, now());
+      else db.prepare('INSERT INTO lendas_itens (id, user_id, item, usos, teste, em) VALUES (?,?,?,?,0,?)').run(newId('li'), user.id, item, x.sempre ? 1 : USOS, now());
       anota(user.id, -x.cristais, item, chave);
     });
     return estado(user.id);
@@ -79,7 +82,7 @@ export function makeLendasPremium({ db, cfg, wallet }) {
     const hoje = Math.floor(now() / DIA);
     garante(user.id);
     if (!db.prepare('UPDATE lendas_conta SET teste_dia = ? WHERE user_id = ? AND teste_dia != ?').run(hoje, user.id, hoje).changes) fail(429, 'Você já pegou o item de teste de hoje. Amanhã tem outro.', 'ja_pegou');
-    db.prepare('INSERT INTO lendas_itens (id, user_id, item, usos, teste, em) VALUES (?,?,?,?,1,?)').run(newId('li'), user.id, item, USOS, now());
+    db.prepare('INSERT INTO lendas_itens (id, user_id, item, usos, teste, em) VALUES (?,?,?,?,1,?)').run(newId('li'), user.id, item, x.sempre ? 1 : USOS, now());
     return estado(user.id);
   }
   // Gasta usos de um item no treino. O jogo pede um punhado por vez (12 segundos de treino, 10 usos) e só treina com o que saiu.

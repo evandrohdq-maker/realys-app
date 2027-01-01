@@ -57,3 +57,12 @@ test('venda aberta: cobra uma vez só, item de teste some, sem Cristais não com
   assert.equal((await api('POST', '/jogos/lendas/loja', { item: 'varinha', chave: 'compra-003' })).d.itens.varinha, undefined); // chave repetida não dá nada
   assert.equal((await api('POST', '/jogos/lendas/treino', { item: 'varinha' })).s >= 400, true);
 });
+test('Anel da Maré: comprado uma vez, fica para sempre e não vira item de treino', async () => {
+  app.db.prepare('UPDATE lendas_conta SET cristais = 320 WHERE user_id = ?').run(id);
+  const a = await api('POST', '/jogos/lendas/loja', { item: 'anelmare', chave: 'anel-00001' });
+  assert.deepEqual([a.s, a.d.itens.anelmare, a.d.cristais], [200, 1, 170]);
+  assert.equal((await api('POST', '/jogos/lendas/loja', { item: 'anelmare', chave: 'anel-00001' })).d.cristais, 170); // toque duplo não cobra
+  assert.equal((await api('POST', '/jogos/lendas/loja', { item: 'anelmare', chave: 'anel-00002' })).s, 409); // já é dele
+  assert.equal((await api('GET', '/jogos/lendas/premium')).d.cristais, 170);
+  assert.equal((await api('POST', '/jogos/lendas/treino', { item: 'anelmare' })).s, 400);
+});
