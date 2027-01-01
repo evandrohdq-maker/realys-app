@@ -1392,3 +1392,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - 31/12 21h40: **Vender troféu no mercado (itens 130 e 240)** publicado: troféu guardado (não pendurado) vai para o mercado, para a vitrine da casa, para a mesa de troca e para a equipe; o comprador pendura. Servidor confere pela lista dos 116 chefes (`lendasChefes.js`: chefe novo precisa entrar lá).
 
 - 31/12 21h55: **Igreja mais chique** (`luxoC` em medieval.js) em todas as cidades: pedra clara, vitrais com ponta e moldura dourada, relógio nas torres, anjos ao lado da porta e no alto, frontão com sol dourado, ouro nas agulhas e na cumeeira, janelinhas no telhado. Sem Meshy.
+
+- 31/12 22h25: **Mergulhar fora do País das Águas (158, 361, 363)** publicado: fundo do mar mais fundo (10 m), setas de subir e descer (Espaço e B no computador) quando a pessoa nada, cor da água, 5 recifes por ilha (3 no reino) com coral, algas e um baú afundado por dia, bolhas na superfície mostrando onde; tubarão, tritão e sereia descem atrás; a equipe vê a pessoa embaixo (campo mg). Lava e rio raso ficam de fora. Falta: peixinhos nos recifes.
