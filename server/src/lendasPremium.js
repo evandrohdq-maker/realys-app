@@ -13,7 +13,7 @@ export const PACOTES = { p1: [990, 100], p2: [1990, 220], p3: [4990, 600] };
 export const USOS = 500; // golpes ou magias que cada item de treino aguenta
 export const LOJA = {
   premium30: { nome: 'Premium por 30 dias', cristais: 200, dias: 30 },
-  // Anel para sempre: no fundo do mar devolve a mana que a aura gasta (Evandro, 31/12/2026). PREÇO PROPOSTO, falta ele aprovar.
+  // Anel para sempre: no fundo do mar devolve a mana que a aura gasta (Evandro, 31/12/2026). Preço aprovado por ele às 23h03.
   anelmare: { nome: 'Anel da Maré', cristais: 150, sempre: true },
   varinha: { nome: 'Varinha de Treino', cristais: 25, treina: 'magia' },
   espada: { nome: 'Espada de Treino', cristais: 25, treina: 'espada' },

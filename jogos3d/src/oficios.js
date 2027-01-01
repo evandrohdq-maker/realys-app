@@ -8,6 +8,7 @@ export const FEITOS = {
   mana9: ['Poção de Mana do Mago', '#6ab0ff', 'Devolve 60% da mana toda, em qualquer profissão.', null],
   vida9: ['Poção de Vida do Druida', '#ff6a8a', 'Devolve 60% da vida toda, em qualquer profissão.', null],
   sumico: ['Anel de Invisibilidade', '#b09aff', 'Você some por 12 segundos. O anel se desfaz depois.', null],
+  mareb: ['Anel da Maré Baixa', '#ff9a2e', 'Lendário. No fundo do mar, devolve metade da mana que a sua aura gasta. Dura 30 minutos de mergulho e depois se desfaz.', null], /* só cai nos baús afundados, ninguém fabrica (Evandro, 31/12/2026, 23h03) */
   bencao: ['Bênção Sagrada', '#ffe08a', '15% mais defesa e 8% menos dano recebido.', ['arm']],
   tempera: ['Têmpera do Guerreiro', '#ff9a5a', '12% mais ataque.', ['arma']],
   leveza: ['Encanto do Vento', '#8fe8c0', 'Na bota, corre 8% mais. No elmo, 6% mais golpes críticos.', ['bota', 'elmo']],

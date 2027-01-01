@@ -32,7 +32,7 @@ const cacas = (n) => (n < 100 ? 3 + n * 0.7 : 73 + (n - 100) * 0.165); // igual 
 const ouroHora = (nv) => 30000 * (1 + nv * 0.16);
 const OURO_HORAS = 6;
 const POTE = [15, 90, 240, 520];
-const FEITO = { gazua: 300, mini: 300, mana9: 300, vida9: 300, bencao: 300, tempera: 300, leveza: 300, esquiva: 300, sumico: 300, almas: 300 }; // fabricados, todos com valor parecido; material solto vale 20
+const FEITO = { gazua: 300, mini: 300, mana9: 300, vida9: 300, bencao: 300, tempera: 300, leveza: 300, esquiva: 300, sumico: 300, almas: 300, mareb: 6000 }; // fabricados, todos com valor parecido; material solto vale 20
 
 export function itemPossivel(i) {
   if (!limpaItem(i)) return false;

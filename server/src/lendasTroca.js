@@ -8,7 +8,7 @@ import { CHEFES } from './lendasChefes.js';
 const COMIDAS = new Set(['maca', 'cogu', 'pao', 'queijo', 'peixe', 'carne', 'ave', 'coelho', 'cervo', 'javali', 'folha', 'seca', 'espeto', 'ensopado', 'brasa', 'magma', 'enguia', 'salam']);
 const RUNAS = new Set(['fogo', 'gelo', 'energia', 'terra', 'selva', 'morte', 'sagrado', 'muro', 'desint', 'bfogo', 'bveneno', 'benergia']);
 // materiais das masmorras e o que os ofícios fabricam (jogos3d/src/oficios.js)
-export const OFICIO = new Set(['ferro', 'mola', 'erva', 'cristal', 'cogm', 'frasco', 'luz', 'seda', 'sombra', 'pena', 'couro', 'almav', 'gazua', 'mini', 'mana9', 'vida9', 'bencao', 'tempera', 'leveza', 'esquiva', 'sumico', 'almas', 'seiva', 'fonte']);
+export const OFICIO = new Set(['ferro', 'mola', 'erva', 'cristal', 'cogm', 'frasco', 'luz', 'seda', 'sombra', 'pena', 'couro', 'almav', 'gazua', 'mini', 'mana9', 'vida9', 'bencao', 'tempera', 'leveza', 'esquiva', 'sumico', 'almas', 'seiva', 'fonte', 'mareb']);
 const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino', 'monge']);
 const LUGARES = new Set(['arma', 'arm', 'anel', 'bota', 'elmo', 'calca', 'escudo', 'amuleto', 'colar']);
 // Campo novo em novoItem() ou atributo novo em COLARES (jogos3d/src/classes.js)? Ponha aqui também, senão o item não pode ser passado.
