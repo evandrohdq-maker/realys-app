@@ -166,7 +166,8 @@ test('Órgão público: cadastro com análise, pedido, orçamentos fechados até
   const meiA = (await call('GET', '/licitacoes', a.accessToken)).data.mei;
   assert.equal(meiA.abertas, 2);
   assert.equal(meiA.acimaDoTeto, 0);
-  assert.equal(meiA.teto, 81000);
+  const anoBR = Number(new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 4)); // o teto muda por lei: 2026, 2027 e 2028 em diante
+  assert.equal(meiA.teto, anoBR >= 2028 ? 140000 : anoBR >= 2027 ? 110000 : 81000);
   app.db.prepare("UPDATE licitacoes SET valor_cents = 50000000 WHERE id LIKE '%00001/2026'").run();
   assert.equal((await call('GET', '/licitacoes', a.accessToken)).data.mei.acimaDoTeto, 1);
 
