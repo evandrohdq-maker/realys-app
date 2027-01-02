@@ -5,7 +5,7 @@ import { flutua } from './livro3.js'; import { livroM9, livroG9, temG9, prontaG9
 const V = T.Vector3;
 export const CORCOL = {}; export const LUGV = ['arm', 'elmo', 'calca', 'bota', 'escudo'];
 export { codigo };
-export const veste9 = (s) => s.ap || [...LUGV.map((k) => /* aparência escolhida por cima da peça vestida (Evandro, 30/12/2026); -1 = não mostra */ s.eq && s.eq[k] && s.look && s.look[k] ? Math.max(0, s.look[k]) : codigo(s.eq && s.eq[k])), codColar(s.eq && s.eq.colar), codigo(s.eq && s.eq.anel)];
+export const veste9 = (s) => s.cor && s.cor.h9 ? [0, 0, 0, 0, 0, 0, 0] /* os heróis da folha têm roupa própria, sempre a mesma */ : s.ap || [...LUGV.map((k) => /* aparência escolhida por cima da peça vestida (Evandro, 30/12/2026); -1 = não mostra */ s.eq && s.eq[k] && s.look && s.look[k] ? Math.max(0, s.look[k]) : codigo(s.eq && s.eq[k])), codColar(s.eq && s.eq.colar), codigo(s.eq && s.eq.anel)];
 // roupa, metal, detalhe, couro, pedra
 export const PALV = [['#6b5a45', '#8a8074', '#80684a', '#4a3626', '#9a8a70'], ['#5f6f86', '#a4abb4', '#927f5c', '#5a4028', '#b8c4d0'], ['#7a4a3a', '#b0a292', '#b89255', '#4c3222', '#d08a5a'], ['#3f5a3a', '#959ea4', '#a8803e', '#4a3420', '#7fc070'], ['#a0442e', '#bcb8ac', '#c89f52', '#5c3a22', '#ffb060'], ['#2e4a74', '#aebccc', '#d5dce6', '#2e2a30', '#6ab4ff'],
   ['#3a4a8c', '#cfdcf2', '#e4ecff', '#2a2c4a', '#a8ccff'], ['#4f7f98', '#e2ecf2', '#8fd0ea', '#5a5048', '#b8f0ff'], ['#5a2f1c', '#80695a', '#dcb676', '#3a2214', '#ff8a4a'], ['#2a2f7a', '#66769e', '#ffd84a', '#22243c', '#8ad8ff'], ['#1a1634', '#443e66', '#a78bff', '#16121f', '#c8a8ff'], ['#0f5a6a', '#6fb8c8', '#e6d8a0', '#1e3a40', '#6affe8'],
