@@ -124,7 +124,7 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
       const l = a.usuario ? todos.filter((x) => nome(contas(x.conta)) === nome(a.usuario)) : [];
       const q = l[0] || (a.dono ? a.dono.reduce((r, n) => r || todos.filter((x) => x.nome === nome(n)).sort((x, y) => y.em - x.em).find((x, _, v) => new Set(v.map((w) => w.conta)).size === 1), null) : null);
       const todosD = q ? herois(q.d) : [];
-      if (!q || todosD.length > 12) {
+      if (!q || todosD.length > 198) {
         console.log(`Lendas: ajuste ${a.id} esperando (${q ? 'conta cheia de heróis' : 'conta não achada'}).`);
         continue;
       }

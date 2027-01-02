@@ -416,7 +416,7 @@ export function createApp(cfg) {
       }
       if (route.opts.raw) ctx.raw = await readBody(req, (route.opts.limitMb ? route.opts.limitMb(req) : cfg.maxUploadMb) * 1024 * 1024);
       else if (req.method !== 'GET' && req.method !== 'DELETE') {
-        const buf = await readBody(req, 1024 * 1024);
+        const buf = await readBody(req, (route.opts.jsonMb || 1) * 1024 * 1024);
         try {
           ctx.body = buf.length ? JSON.parse(buf.toString()) : {};
         } catch (e) {

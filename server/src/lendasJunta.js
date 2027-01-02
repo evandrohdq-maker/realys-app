@@ -37,7 +37,7 @@ export function juntaLendas(a, b) {
   }
   const ativo = m.get(emJogo);
   m.delete(emJogo);
-  const r = { ...ativo, reserva: [...m.values()].slice(0, 12) };
+  const r = { ...ativo, reserva: [...m.values()].slice(0, 199) };
   if (chaveL(novo) !== emJogo || r.reserva.length) r.troca = chaveL(novo);
   if (fora.length) r.apagados = fora;
   return r;

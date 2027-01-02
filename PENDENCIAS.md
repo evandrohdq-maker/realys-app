@@ -1493,3 +1493,10 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - **FEITO: mosteiro dos monges num pico de 30 m**, com a estrada subindo em volta, e **Montanhas dos Anões** na ilha inicial: `picos9.js` e `ana` em `povoados9.js`.
 - FALTA: mina dos anões por dentro (item 21), pirâmide da floresta dos elfos (estilo maia), salões por dentro das pirâmides.
 - O servidor precisa ir junto (limite de posição em `lendasVivo.js`), senão os amigos não se veem no porto.
+
+### 01/01/2027, 22h50 a 23h10 (caminhar de verdade)
+- **A FAZER AGORA (22h55, 22h56):** correndo e andando o herói parece flutuar: o pé não encosta no chão. Cada pé tem que achar o chão embaixo dele (subida, descida, escada, ponte, pedra), ficar firme enquanto o corpo passa, e o passo seguir a velocidade. Pedra baixa: sobe por cima fazendo o esforço. Ponte: às vezes atravessa as madeiras; não pode.
+- **FEITO 22h53:** sem limite de heróis por conta (era 6; `HEROIS_MAX` 200 é só proteção). A fileira da tela de escolher corre para o lado.
+- **FEITO 22h54:** dez itens sorteados a mais (nível 500 a 600) na mochila de Lotus Negra, Mortis e Shadow.
+- Lotus Negra é do Evandro, Mortis do Bira, Shadow do Fuinha A Lenda.
+- **A FAZER (22h58):** estilizar a Lotus Negra sem Meshy: rosto (olhos verdes acesos, traços finos, maquiagem escura, marcas de folha), cabelo branco com volume, roupa e bota com mais detalhe.
