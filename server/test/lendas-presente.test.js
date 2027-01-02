@@ -39,3 +39,13 @@ test('conta pode ter muitos heróis: nenhum some quando o jogo salva', () => {
   const d = { ...h(0), reserva: Array.from({ length: 30 }, (_, i) => h(i + 1)) };
   assert.equal(herois(juntaLendas(d, { ...h(0), reserva: [h(50)] })).length, 32);
 });
+
+test('se o herói de presente já está na conta, o servidor não cria outro', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE jogos_lendas (user_id TEXT PRIMARY KEY, criado INTEGER, xp_total INTEGER, nivel INTEGER, dados TEXT, updated_at INTEGER); CREATE TABLE jogos_ajustes (id TEXT PRIMARY KEY, user_id TEXT, antes TEXT, em INTEGER)');
+  db.prepare('INSERT INTO jogos_lendas VALUES (?,?,?,?,?,1)').run('u1', 10, 9e4, 40, JSON.stringify({ nome: 'Nsd Angel', criado: 10, classe: 'mago', nivel: 40, xpT: 9e4, reserva: [{ nome: 'Lotus Negra', criado: 20, classe: 'druida', nivel: 500, xpT: 9e6 }] }));
+  const lista = AJUSTES.filter((a) => a.cria && a.cria.nome === 'Lotus Negra');
+  assert.equal(ajustaLendas(db, { lista }).length, 1);
+  assert.equal(ajustaLendas(db, { lista }).length, 0);
+  assert.equal(herois(JSON.parse(db.prepare('SELECT dados FROM jogos_lendas').get().dados)).length, 2);
+});

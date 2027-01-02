@@ -128,6 +128,13 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
         console.log(`Lendas: ajuste ${a.id} esperando (${q ? 'conta cheia de heróis' : 'conta não achada'}).`);
         continue;
       }
+      // o jogo também pode ter entregado (presente9 em jogos3d/src/lendas.js), ou a pessoa já apagou: marca como feito e não cria o segundo
+      if (todosD.some((x) => x.nome === a.cria.nome)) {
+        db.prepare('INSERT INTO jogos_ajustes (id, user_id, antes, em) VALUES (?,?,?,?)').run(a.id, q.conta, '{}', agora());
+        console.log(`Lendas: ajuste ${a.id} feito (${a.cria.nome} já estava na conta).`);
+        feitos.push(a.id);
+        continue;
+      }
       const t = Math.max(agora(), ...todosD.map((x) => x.criado + 1));
       const n = heroiPronto(a.cria, t);
       const { reserva, ...ativo } = q.d;
