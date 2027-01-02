@@ -107,13 +107,13 @@ export function lerVagaDoTexto(bruto, hoje = new Date()) {
     out.salarioUnidade = /hora/.test(perto) ? 'hora' : /turno|noite/.test(perto) ? 'turno' : /diaria|por dia|\bdia\b/.test(perto) || out.tipo === 'extra' ? 'dia' : 'mes';
   }
   // Quando: hoje / amanhã / data "dd/mm"; horário "18h", "18:30", "das 18 às 23".
-  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const iso = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; // `hoje` já chega no horário de Brasília; ler de novo no fuso do servidor dava o dia errado da meia-noite às 3h
   if (/\bhoje\b|hj\b/.test(t)) out.data = iso(hoje);
   else if (/amanha/.test(t)) out.data = iso(new Date(hoje.getTime() + 86400000));
   else {
     const d = /\b(\d{1,2})\/(\d{1,2})\b/.exec(t);
     if (d && Number(d[2]) >= 1 && Number(d[2]) <= 12 && Number(d[1]) >= 1 && Number(d[1]) <= 31) {
-      let ano = hoje.getFullYear();
+      let ano = hoje.getUTCFullYear();
       const cand = new Date(ano, Number(d[2]) - 1, Number(d[1]));
       if (cand.getTime() < hoje.getTime() - 86400000 * 2) ano += 1;
       out.data = iso(new Date(ano, Number(d[2]) - 1, Number(d[1])));
