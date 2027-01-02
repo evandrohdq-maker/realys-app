@@ -7,8 +7,8 @@ import { limpaItem } from './lendasTroca.js';
 export const CASA = /^[0-9]{1,2}:[0-9]{1,3}$/;
 const MAX_MOVEIS = 60, POR_CASA = 12, MOVEL = /^[\p{L}\p{N}|' .,_-]{1,70}$/u;
 const n2 = (v) => (Number.isFinite(v) ? Math.round(Math.max(-20, Math.min(20, v)) * 100) / 100 : 0);
-/** só passa o que é móvel: [nome, x, z, giro] */
-export const limpaMoveis = (l) => (Array.isArray(l) ? l : []).slice(0, MAX_MOVEIS).filter((q) => Array.isArray(q) && typeof q[0] === 'string' && MOVEL.test(q[0])).map((q) => [q[0], n2(q[1]), n2(q[2]), (q[3] | 0) & 3]);
+/** só passa o que é móvel: [nome, x, z, giro, andar de cima]. O subterrâneo é particular: o que está nele não vem para cá */
+export const limpaMoveis = (l) => (Array.isArray(l) ? l : []).slice(0, MAX_MOVEIS).filter((q) => Array.isArray(q) && typeof q[0] === 'string' && MOVEL.test(q[0]) && !(q[4] < 0)).map((q) => [q[0], n2(q[1]), n2(q[2]), (q[3] | 0) & 3, ...(Number.isInteger(q[4]) && q[4] > 0 && q[4] < 4 ? [q[4]] : [])]);
 
 const MAX_EXPO = 24;
 /** itens à mostra na galeria: só peça que existe de verdade no jogo */
