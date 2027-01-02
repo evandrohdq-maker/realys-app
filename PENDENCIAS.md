@@ -1464,3 +1464,13 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
   - Observatório com telescópio nas Terras Sombrias; estreito com estátuas e ponte.
   - Leilão de casas.
   - Jogos novos: corrida no estilo Top Gear e no estilo Mario Kart (com nome e visual próprios).
+
+### 01/01/2027, 21h43 a 21h52 (cânions, montanhas, porto, pirâmides, monges e anões) — no ramo `lendas-canions`, NÃO publicado
+- **FEITO: cânions e serras no próprio chão** ("eu pedi cânions", "desnível real no mapa", "igualmente nas montanhas"): `relevo9.js`. As pedras soltas saíram. Duna comum nunca tranca (`ehPedra9`). Ninguém acerta através de paredão (`livre` do mundo).
+- **FEITO: rio sem passagem** (foto das 21h46): montaria que voa passa por cima de rio e mar; pontes a cada 100 m no máximo.
+- **FEITO: a Cidade Perdida não é mais destino de barco** ("tem que estar escondida no fundo do mar"). O barco para no **Porto das Marés** (ilha 21, seguro, com comércio). A rampa fica no fundo, a oeste, sem marca no mapa: `portomar9.js`. Nível 400 e bocal continuam.
+- **FEITO: itens raros da Ilha dos Demônios** à venda no porto (`infer9`): 4 raros e 2 épicos por dia, três vezes o preço comum. O Evandro confere o preço.
+- **FEITO: pirâmides de subir** (33 m, escada nos quatro lados, templo no topo): `piramide9.js`.
+- **FEITO: mosteiro dos monges num pico de 30 m**, com a estrada subindo em volta, e **Montanhas dos Anões** na ilha inicial: `picos9.js` e `ana` em `povoados9.js`.
+- FALTA: mina dos anões por dentro (item 21), pirâmide da floresta dos elfos (estilo maia), salões por dentro das pirâmides.
+- O servidor precisa ir junto (limite de posição em `lendasVivo.js`), senão os amigos não se veem no porto.
