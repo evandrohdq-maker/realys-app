@@ -32,4 +32,6 @@ troca('program = getProgram( material, scene, object );\n\n\t\t\t}\n\n\t\t\tlet 
 			}
 
 			let refreshProgram`);
+// material jogado fora enquanto era preparado (a pessoa saiu rápido da masmorra): segue em vez de dar erro e deixar a espera presa
+troca('const program = materialProperties.currentProgram;\n\n\t\t\t\t\t\tif ( program.isReady() ) {', 'const program = materialProperties.currentProgram;\n\n\t\t\t\t\t\tif ( ! program || program.isReady() ) {');
 const d = new URL('.tres/', import.meta.url); mkdirSync(d, { recursive: true }); writeFileSync(new URL('three.js', d), t);
