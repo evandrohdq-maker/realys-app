@@ -1472,3 +1472,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
   - Observatório com telescópio nas Terras Sombrias; estreito com estátuas e ponte.
   - Leilão de casas.
   - Jogos novos: corrida no estilo Top Gear e no estilo Mario Kart (com nome e visual próprios).
+
+- **PUBLICADO com o "sim" dele às 22h25 de 01/01/2027:** 380 a 382, 384 e 385, mais o que a outra conversa deixou pronto no mesmo ramo.
