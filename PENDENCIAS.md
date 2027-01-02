@@ -1436,5 +1436,15 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - 382. Aranha ridícula: fazer vários tipos, inspirados nas de verdade (peçonhentas e mansas).
 - 383. Escolha de herói: sem barra de rolagem, lista com nome e nível; selecionou, ele aparece grande; passar para o lado troca.
 - 384. Treino: barrinha de progresso de cada habilidade, também no Status. Espada, machado, clava, escudo, distância, magia (nome nosso, não "magic level") e construtor (mesa de trabalho).
-- 385. **Travadas no Acer dele (Intel HD 4000), 20h06:** parado entre 4 e 15 quadros, imagem congelada e "página sem resposta". Causa: o jogo parava esperando a placa preparar cada desenho novo. Feito: preparo por trás (`espera9.js`), luz simples para placa fraca (`fraco9.js`) e mais três degraus no automático.
+- 385. **Travadas no Acer dele (Intel HD 4000), 20h06:** parado entre 4 e 15 quadros, imagem congelada e "página sem resposta". Causa: o jogo parava esperando a placa preparar cada desenho novo. Feito: preparo por trás (base `tres9.mjs` da outra conversa, com espera pela fila inteira), luz simples para placa fraca (`fraco9.js`) e mais três degraus no automático.
 - PRONTO E GUARDADO NO RAMO, SEM PUBLICAR (01/01/2027, noite): 380 a 385. Falta: testar no Acer dele; repetir o teste em celular fraco.
+- **FEITO: atraso no passo e no ataque (pedido das 14h45 a 14h57, publicado com o "sim" dele às 19h52).** `ciclo`: até 10 fps o jogo anda na velocidade certa (antes, abaixo de 20, câmera lenta). `fila9`: placa fraca não deixa imagens velhas em fila. `J.gd9`: toque de ataque no meio de um golpe fica guardado meio segundo. Aliado atrasado dá uma corridinha; só troca de lugar de uma vez acima de 26 m (era 9).
+  - NÃO MEDIDO no Asus: a fila de imagens e o aliado em equipe. Pedir o print dos números de velocidade e conexão.
+- FALTA: masmorra esperar todos da equipe carregarem antes de começar.
+
+### 01/01/2027, 19h33 a 19h45 (travada, tapete voador, AUTO, crítico)
+- **FEITO: travada andando e não montado.** Causa: cada bicho, golpe ou brilho novo pedia um preparo da placa de vídeo e o jogo parava até acabar; montado quase não há luta. `tres9.mjs` gera a cópia da biblioteca 3D que pula só o objeto novo até ele ficar pronto. NÃO MEDIDO no Asus: pedir os números (fps e ms) depois de uma luta.
+- **FEITO: navio voador virou tapete voador comprido** (`tapetao9` em `montarias9.js`, 2,9 x 7,9 m), herói sentado, e as 4 paradas do Grande Deserto viraram pátios com tenda, círculo de pouso e chão plano (`tenda`, `pouso` em `terras9.js`). A do Portão das Brasas saiu de perto do pilar.
+- **FEITO: AUTO desliga ao embarcar** (tapete, trenó, barca) com aviso (`autoFora9`).
+- **FEITO: alcance do AUTO igual ao da arma e de cada magia** (`alcG9`, `PERTO9`). As 54 magias foram medidas; ajustadas Pisão, Bastão do Rei Macaco e Graça do Céu.
+- **FEITO: crítico de criatura não derruba quem está inteiro**: no máximo 40% da vida cheia por sorte (`sorteLim9`), forte e brutal mais fracos. O golpe normal segue sem trava, como ele pediu em 31/12.

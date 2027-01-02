@@ -170,7 +170,7 @@ export function criarBase(gltf, estilo, ex) {
   let pronto = false, ulp = null; const col = [['C_Hips', .15], ['C_Spine', .135], ['C_UpperChest', .14], ['C_Head', .115], ['L_UpperLeg', .095], ['R_UpperLeg', .095], ['L_LowerLeg', .075], ['R_LowerLeg', .075]]; const cp = col.map(() => new V);
   const meio = [new V, new V, new V, new V];
   const vC9 = new V; const alc = [['L_UpperLeg', 'L_LowerLeg'], ['R_UpperLeg', 'R_LowerLeg'], ['L_LowerLeg', 'L_Foot'], ['R_LowerLeg', 'R_Foot']];
-  function fisica(d, vento, chao = -99, leve = false) {
+  function fisica(d, vento, chao = -99, leve = false) { d = Math.min(d, .05);
     raiz.updateMatrixWorld(true); if (!pronto) { for (const o of panos) { for (let k = 0; k < o.P.length; k++) { const b = k % o.nc; vA.copy(o.ini[b]); o.b.localToWorld(vA); o.P[k].x += 0; if (k < o.nc) { o.P[k].copy(vA); } else { const j = Math.floor(k / o.nc); vB.subVectors(o.O[k], o.O[b]).applyQuaternion(raiz.quaternion).multiplyScalar(raiz.scale.x); o.P[k].copy(o.P[b]).add(vB); } } o.O = o.P.map((p) => p.clone()); o.L.forEach((q) => { q[2] *= raiz.scale.x; }); } pronto = true; }
     // o pano acompanha o herói; só o vento e os movimentos do corpo o empurram
     const rp = raiz.position; if (ulp) { const dx = rp.x - ulp.x, dy = rp.y - ulp.y, dz = rp.z - ulp.z, k = .8; for (const o of panos) for (let i = o.nc; i < o.P.length; i++) { o.P[i].x += dx * k; o.O[i].x += dx * k; o.P[i].y += dy * .7; o.O[i].y += dy * .7; o.P[i].z += dz; o.O[i].z += dz; } ulp.copy(rp); } else ulp = rp.clone();
