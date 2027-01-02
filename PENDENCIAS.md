@@ -1541,3 +1541,14 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
   - Mapa-múndi (`src/carta9.js`): todas as ilhas na mesma proporção (10 m = 1 m de carta), com a costa medida no próprio mapa. Serve à página do mapa, à rota do barco (`costeia9`) e ao pé das ilhas no fundo do mar (`fundo9.js`). Âncora desce ao lado da ilha onde o barco está.
   - Barco: navio 30% maior (`ESN9` em `navio9.js`), âncora sobe sozinha ao conduzir, catapulta segue navio em movimento e tem cena (`poseVoo9`), corrente quebra um mastro por salva (`mastros`), bala explosiva com fogo, balas grandes com impacto, atracar com a vida dele em até 75% e devagar (`atraca7`).
   - FALTA: testar com dois jogadores; fps no Acer dele; o servidor não se atualiza sozinho desde 01/01 17h50 (ver `server/deploy/auto-update.sh`).
+
+## Lendas · 02/01/2027, 09h34 a 09h41 (portos, feras e Rei Pirata)
+- [x] PRONTO, NÃO PUBLICADO (ramo `lendas-portos-feras`): `jogos3d/src/cais9.js`, no lugar do trapiche em todas as ilhas de barco. **Portos** (foto dele, 09h34: "muito básicos, não tem nada de estilização de porto"): porto de verdade em todas as ilhas, cada um no estilo da sua terra.
+- [x] PRONTO, NÃO PUBLICADO (mesmo ramo): corpo novo (`esculpe_500.py`), armadura, chifres e halo (`gala9.js`), chegada do céu, rugido com som e aviso ao chegar no 500. Sem gastar Meshy. FALTA testar com dois jogadores e o fps no Acer dele. **Feras do nível 500** (lobo, pantera, corvo): "têm que ser feras". Quem vê tem que pensar "olha o que eu ganhei no 500", e não um bichinho andando do lado.
+- [ ] **Masmorra do Rei Pirata, na ilha dos piratas** (09h41):
+  - Para chegar na masmorra, passar por um caminho cheio de bichos muito fortes: cão do inferno (Hellhound), brutamontes blindado (Juggernaut) e outros novos do mesmo porte.
+  - **Ilha do Rei Pirata é de NÍVEL 750** (corrigido por ele às 09h41; antes tinha dito 500). Missão só em equipe: mínimo de 3 pessoas, máximo de uma de cada profissão.
+  - No fim, cada profissão tem o seu baú e ESCOLHE UM item: manto, armadura, arma, elmo, bota, escudo ou livro.
+  - O item é especial, para levar na última caçada e matar o último chefe. Nível do item: a decidir; com a ilha no 750, a proposta é o item também ser de 750.
+- [ ] **Rainha Afogada no nível 1000** (09h41): ela protege o portal. É enfrentada, mas NÃO morre: depois da luta passa um vídeo em que o jogador consegue libertar ela. (Vídeo sempre com som.)
+- [x] Azrakar 900 e Rainha 1000 prontos no mesmo ramo (`NV_CHEFAO` em classes.js); é o MÍNIMO, acima disso entra. Falta o Rei Pirata (750), que entra junto com a masmorra dele. **Nível obrigatório para entrar** (09h41 e 09h43): Rei Pirata 750, último chefe da Ilha dos Demônios 900, Rainha Afogada 1000. Sem o nível, a porta não abre, mesmo com a equipe.

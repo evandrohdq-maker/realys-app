@@ -376,7 +376,8 @@ EXTRAS[51] = f('Trono Afogado', ['Rainha Afogada do Abismo', 'rainhamar', 1], 'E
 export const PRECO_CORDA = 60;
 // Nível mínimo para entrar: as três primeiras são livres.
 EXTRAS[52] = f('Barriga da Miragem', ['', 'aranha', 1], 'A água não existia. O buraco, sim.', { tipo: 'cripta', andares: 2, semChefe: true, corda: true, miragem: 1, lv: 270, chao: 0xe0b888, luz: 0x6fe8d8, nev: 0x4c3424, m: ['mumia', 'ancientescara', 'escaravelho', 'nomade', 'mumia'], mus: 'necro' });
-export const lvMin = (n) => n < 4 || n >= 900 ? 0 : n > TOTAL ? 30 : nvCovil(n) ? Math.round(nvCovil(n)[0] - 30 + nvCovil(n)[1] * 6) : n > INICIO ? Math.round(NV_MAR + (ordem(n) - INICIO - 1) * 1.6) : Math.round((n - 1) * 1.5);
+/** nível obrigatório dos grandes chefes (Evandro, 02/01/2027, 09h41 e 09h43): Azrakar, último da Ilha dos Demônios, 900; Rainha Afogada, 1000 */ export const NV_CHEFAO = { 55: 900, 951: 1000 };
+export const lvMin = (n) => NV_CHEFAO[n] ? NV_CHEFAO[n] : n < 4 || n >= 900 ? 0 : n > TOTAL ? 30 : nvCovil(n) ? Math.round(nvCovil(n)[0] - 30 + nvCovil(n)[1] * 6) : n > INICIO ? Math.round(NV_MAR + (ordem(n) - INICIO - 1) * 1.6) : Math.round((n - 1) * 1.5);
 export const faseDe = (n) => { if (n >= 900) return EXTRAS[n - 900] || EXTRAS[0]; const b = FASES[n > TOTAL ? (n * 7) % TOTAL : n - 1]; return n > TOTAL ? { ...b, torre: 0, nome: `Torre sem Fim, andar ${n - TOTAL}`, txt: 'A Torre se refez, mais alta e mais forte. Ela gostou de você.' } : b; };
 // chefes: a força sobe em cada masmorra, desde a primeira, e acompanha o nível dela. Devolve [vida, ataque]
 export const RAINHA9 = 951; /* último chefe desta história (Evandro, 01/01/2027, 15h53: "como ficou tão fraca"): duas vezes e meia a vida do Azrakar e 30% mais dano. Nível 1000 e só depois dele (Evandro, 01/01/2027, 21h18): era 480, no meio da viagem */
