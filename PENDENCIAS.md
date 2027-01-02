@@ -1456,7 +1456,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - **FEITO: crítico de criatura não derruba quem está inteiro**: no máximo 40% da vida cheia por sorte (`sorteLim9`), forte e brutal mais fracos. O golpe normal segue sem trava, como ele pediu em 31/12.
 
 ### 01/01/2027, 21h (escolha do herói e relatório do que falta)
-- **PRONTO, NÃO PUBLICADO: tela "Escolha seu herói" refeita** (ramo `lendas-escolha-heroi`): `herois()` em `lendas.js`, `.eh9` em `base-lendas.html`, fundo `lendas-heroi-fundo.webp` (a pintura da capa sem logo e botões). Moldura da capa, um herói grande girando, os outros embaixo, sem barra de rolagem de 640x340 até 1366x768 e em pé. Publicar só quando ele mandar.
+- **FEITO e publicado com o "pode publicar" dele às 21h14: tela "Escolha seu herói" refeita**: `herois()` em `lendas.js`, `.eh9` em `base-lendas.html`, fundo `lendas-heroi-fundo.webp` (a pintura da capa sem logo e botões). Moldura da capa, um herói grande girando, os outros embaixo, sem barra de rolagem de 640x340 até 1366x768 e em pé.
 - Medido no Acer dele às 21h04, só com o jogo aberto: 14 a 22 fps, 221 a 230 ms. Ele achou "muito melhor".
 - Pedidos que só estavam na memória das conversas e não nesta lista (A FAZER):
   - 3 heróis de nível 500, fora do ranking, ilhas abertas, itens do 500 ao 600: Lotus Negra (elfa negra druida, do Evandro), Mortis (necromante, do Bira), Shadow (ladrão, do Fuinha A Lenda). Depois, assassino com visual diferente do ladrão.
