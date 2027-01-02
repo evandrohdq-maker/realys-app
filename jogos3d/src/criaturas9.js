@@ -31,7 +31,7 @@ function golpe_(f, e, alvo, n0) { const { mira, avisaChao, tiroIni, soca, som, R
   else if (h === 'sentenca' && alvo) { avisaChao(e, alvo.x, alvo.z, 1.7, 1.15, n * 2.1, e.nome, cor); mira(e, 'forte', 1.6, .7, null); e.cd += .5; }
   else if (h === 'giro') { avisaChao(e, e.x, e.z, 2.3 + e.raio * .5, .95, n * 1.25, e.nome, cor); mira(e, 'gira', 1.3, .7, null); e.cd += .5; }
   else if (h === 'peste') { mira(e, 'ataca', dm * 1.25, .52, () => { if (perto(.7) && alvo === f.J) envenena(n * .13); som.lado(); }); e.cd += .3; }
-  else if (h === 'pancada' || f.solo(e)) { const k = h ? 1.55 : 1, x = e.x + S(g) * 1.5, z = e.z + C(g) * 1.5, d = (h ? 1.6 : 1.3) * Math.max(.7, rl); avisaChao(e, x, z, (h ? 2.1 : 1.7) * (e.elite ? 1.25 : 1), d * .6, n * k, e.nome, cor); mira(e, 'forte', d, .6, null); if (h) e.cd += .4; }
+  else if (h === 'pancada' || f.solo(e)) { const k = h ? 1.55 : 1, x = e.x + S(g) * 1.5, z = e.z + C(g) * 1.5, ag9 = /^troll(gelo)?$/.test(e.mod) ? .6 : 1, d = (h ? 1.6 : 1.3) * Math.max(.7, rl) * ag9; /* o troll corria e batia devagar (Evandro, 02/01/2027, 00h51) */ avisaChao(e, x, z, (h ? 2.1 : 1.7) * (e.elite ? 1.25 : 1), d * .6, n * k * (ag9 < 1 ? .8 : 1), e.nome, cor); mira(e, 'forte', d, .6, null); if (h) e.cd += .4; }
   else mira(e, R() < .5 ? 'ataca' : 'ataca2', dm, .52, () => { perto(1); som.lado(); }); }
 
 // ── equilíbrio das profissões (medido com prova/dano.py, 29/12/2026): [golpe comum, magias]. A conta é o dano por segundo em 3 criaturas, com as magias saindo sempre que voltam
