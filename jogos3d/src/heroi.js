@@ -159,12 +159,12 @@ export function criarBase(gltf, estilo, ex) {
   const est = { modo: 'idle', t: 0, mix: 1, sub: 0 }; const wind = new V(0, 0, 0); let tt = 0; const vA = new V, vB = new V, mm = new T.Matrix4;
   const vida9 = {};
   function anima(modo, d, vel = 1, prog = 0, sobre = null) { // sobre = golpe por cima do movimento: { p: pose, k: força }
-    tt += d; est.t += d * vel; let h = 1; if (MOVS[modo]) h = amostra(modo, est.t, pq1); else { const p = POSES[modo]; for (const n of nomes) { const r = p[n]; r ? pq1[n].setFromEuler(eu.set(r[0], r[1], r[2])) : pq1[n].identity(); } }
+    tt += d; est.t += d * vel; if (est.ult !== modo) { /* troca de passo: entra na mesma altura do ciclo, sem trocar de perna */ if (MOVS[modo] && MOVS[est.ult] && modo !== 'idle' && est.ult !== 'idle') est.t = est.t / MOVS[est.ult].d * MOVS[modo].d; est.ult = modo; est.tm = 0; } else est.tm += d; let h = 1; if (MOVS[modo]) h = amostra(modo, est.t, pq1); else { const p = POSES[modo]; for (const n of nomes) { const r = p[n]; r ? pq1[n].setFromEuler(eu.set(r[0], r[1], r[2])) : pq1[n].identity(); } }
     if (modo === 'run' && ex) { tmp.setFromEuler(eu.set(-.2, 0, 0)); pq1.C_Spine.multiply(tmp); tmp.setFromEuler(eu.set(.24, 0, 0)); pq1.C_Neck.multiply(tmp); }
     if (sobre && sobre.m) { const m = GOLPES[sobre.m], f = Math.max(0, Math.min(m.n - 1.001, sobre.t * (m.n - 1))), i = Math.floor(f), anda = modo === 'run' || modo === 'walk'; for (const n of nomes) { if (/Leg|Foot|Toe|Hips/.test(n) && anda || !m.q[n]) continue; tmp.fromArray(m.q[n], i * 4); tmp2.fromArray(m.q[n], i * 4 + 4); pq1[n].slerp(tmp.slerp(tmp2, f - i), sobre.k); } if (!anda) h += (m.h[i] - h) * sobre.k; }
     else if (sobre) for (const n in sobre.p) { const r = sobre.p[n]; if (pq1[n]) pq1[n].slerp(tmp.setFromEuler(eu.set(r[0], r[1], r[2])), sobre.k); }
     /* pernas afastadas ao andar e correr: a captura punha um pé na frente do outro, em linha (Evandro, 31/12/2026) */ if (modo === 'walk' || modo === 'run') { const a = modo === 'walk' ? ABRE9[0] : ABRE9[1]; for (const [l, s] of [['L', 1], ['R', -1]]) { pq1[l + '_UpperLeg'].premultiply(tmp.setFromEuler(eu.set(0, 0, a * s))); pq1[l + '_Foot'].multiply(tmp.setFromEuler(eu.set(0, 0, -a * s * .8))); } }
-    h -= vidaHeroi(pq1, raiz, vida9, modo, d, sobre, modo === 'idle'); const k = 1 - Math.exp(-d * (sobre && !sobre.calmo ? 30 : modo === 'bola' ? 26 : modo === 'run' ? 17 : 15)); for (const n of nomes) { at[n].slerp(pq1[n], k); osso[n].quaternion.copy(at[n]); } alt += (h - alt) * k; osso.C_Hips.position.y = (osso.C_Hips.userData.y9 || hipY) * alt; const h9 = raiz.userData.h9; if (h9 && h9.arco9) h9.arco9(d, modo, sobre); /* arco na mão: arco9.js */
+    h -= vidaHeroi(pq1, raiz, vida9, modo, d, sobre, modo === 'idle'); const k = 1 - Math.exp(-d * (sobre && !sobre.calmo ? 30 : modo === 'bola' ? 26 : modo === 'run' || modo === 'walk' ? (est.tm > .28 ? 42 : 15) : 15)); for (const n of nomes) { at[n].slerp(pq1[n], k); osso[n].quaternion.copy(at[n]); } alt += (h - alt) * k; osso.C_Hips.position.y = (osso.C_Hips.userData.y9 || hipY) * alt; const h9 = raiz.userData.h9; if (h9 && h9.arco9) h9.arco9(d, modo, sobre); /* arco na mão: arco9.js */
   }
   // passo da física: P no espaço do mundo
   let pronto = false, ulp = null; const col = [['C_Hips', .15], ['C_Spine', .135], ['C_UpperChest', .14], ['C_Head', .115], ['L_UpperLeg', .095], ['R_UpperLeg', .095], ['L_LowerLeg', .075], ['R_LowerLeg', .075]]; const cp = col.map(() => new V);
@@ -197,5 +197,5 @@ export function criarBase(gltf, estilo, ex) {
     }
   }
   const reinicia = () => { ulp = null; for (const o of panos) { const b = o.ini.map((v) => o.b.localToWorld(v.clone())); for (let k = o.nc; k < o.P.length; k++) { const j = Math.floor(k / o.nc); o.P[k].copy(b[k % o.nc]); o.P[k].y -= j * o.seg * .7; o.P[k].addScaledVector(vB.set(0, 0, o.opt.frente ? -1 : 1).applyQuaternion(raiz.quaternion), j * o.seg * .5); } o.O = o.P.map((p) => p.clone()); } };
-  return { raiz, cenaPanos, panos, osso, anima, fisica, reinicia, altura: 1.9, M, estilo: e };
+  return { raiz, cenaPanos, panos, osso, anima, fisica, reinicia, altura: 1.9, M, estilo: e, movs9: MOVS, /** põe ou lê a fase do passo, de 0 a 1 */ fase9(md, f) { const m = MOVS[md]; if (!m) return 0; if (f !== undefined) est.t = f * m.d; return ((est.t / m.d) % 1 + 1) % 1; } };
 }
