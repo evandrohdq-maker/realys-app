@@ -1566,13 +1566,13 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - [ ] **Fera por CLASSE, não por raça** (11h24, depois de falar em mestiços e pequeninos): Druida = águia; Ladrão = pantera; Necromante = corvo; lobo = Arqueiro (escolha do Claude, ele pode trocar). Faltam as feras de Guerreiro, Mago, Paladino, Assassino e Monge; até lá essas classes escolhem entre as quatro. Druida que já tinha o lobo fica com ele e ganha a águia.
 - [ ] **Sem o símbolo grande nas costas das feras** (11h28, "ficou feio"): lua pequena voando ao lado do lobo, caveira voando ao lado do corvo e uma parte feral, braba, na pantera.
 - [ ] **Macaco** = fera do Monge (11h32).
-- [ ] **Rei Macaco** (11h33): macaco forte, rei, da mitologia (Monge).
-- [ ] **Leão = fera do Guerreiro** (11h34): ele gostou do leão que aparece grandão no poder do druida.
-- [ ] **Cervo = fera do Paladino** (11h34): aproveitar só a BASE do cervo da montaria; tem que ficar diferente dela.
-- [ ] **Necromante: trocar o corvo pelo morcego** (11h36). Quem tem o corvo passa a ter o morcego.
-- [ ] **Escorpião = fera do Assassino** (11h35), com a cauda de ferrão na fusão.
+- [x] (no teste, não publicado) **Rei Macaco** (11h33): macaco forte, rei, da mitologia (Monge).
+- [x] (no teste, não publicado) **Leão = fera do Guerreiro** (11h34): ele gostou do leão que aparece grandão no poder do druida.
+- [x] (no teste, não publicado) **Cervo = fera do Paladino** (11h34): aproveitar só a BASE do cervo da montaria; tem que ficar diferente dela.
+- [x] (no teste, não publicado) **Necromante: trocar o corvo pelo morcego** (11h36). Quem tem o corvo passa a ter o morcego.
+- [x] (no teste, não publicado) **Escorpião = fera do Assassino** (11h35), com a cauda de ferrão na fusão.
 - [ ] Mago: falta ele escolher (sugeri a cobra de gelo e raio).
-- [ ] **Coruja = fera do Mago** (11h37: "uma criatura que representa a sabedoria"; sugeri a coruja).
+- [x] (no teste, não publicado) **Coruja = fera do Mago** (11h37: "uma criatura que representa a sabedoria"; sugeri a coruja).
   - A coruja tem que ser TOP: grande, brava, de dar medo. Nada de "corujinha de criança" (11h37).
 
 ## Lendas · 02/01/2027, 11h50 — Montanhas dos anões: "cavaram fundo demais"
@@ -1587,3 +1587,17 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - [ ] **Dragão do tesouro** (11h52): dragão louco por ouro, deitado em cima do tesouro dos anões, nas minas (ver se já está na história).
   - Ligação com o item 21 (dragão de armadura de ouro, sela antiga, Montador de Dragões). Ideia minha, falta ele aprovar: o dragão guarda a passagem para o demônio.
 - [ ] **Ordem da descida** (11h52, palavras dele): dragão do tesouro → mais caçada, mais fundo → a prévia do demônio final → ao tirar metade da vida, **cena dele indo embora** (com som): ele se teletransporta e deixa a mensagem aos heróis de que vai voltar → o herói conquista a **missão do seu elemento espiritual** (a aura desperta).
+  - **Por que a aura desperta** (11h53, correção dele): foi a CORAGEM dos guerreiros que liberou a aura espiritual. Não foi a energia do demônio.
+  - Ele aprovou a cena ("linda história", 11h54): o demônio espera que fujam, ninguém recua, a aura acende em cada um na cor do elemento, e por isso ele vai embora.
+
+## Lendas · 02/01/2027, 11h55 — Item à escolha no último chefe de cada ilha
+- [ ] **O último chefe de CADA ilha dá um item à escolha, da profissão de quem venceu** (mesmo esquema do baú do Rei Pirata).
+- [ ] **A força do item é a da ILHA, nunca a do nível do jogador**: nível 1000 numa ilha fraca ganha item de ilha fraca. Vai em sequência, ilha por ilha.
+- [ ] Ideia minha, falta ele aprovar: a escolha vale na primeira vitória de cada herói em cada ilha; depois, só chance de cair.
+- [ ] **Ilha completa + chefe uma vez por dia** (11h55): venceu e escolheu o item, a ilha fica marcada como completa para aquele herói; depois ele pode refazer esse último chefe UMA vez por dia. (Entendi: escolha na primeira vez, sorte nas repetições.)
+  - O limite de uma vez por dia é SÓ do último chefe da ilha, porque é ele que dá o prêmio (11h56). Os outros chefes e masmorras ficam livres.
+- [ ] **O item do último chefe é só dele** (11h56): equilibrar as outras masmorras para não darem o mesmo item.
+- [ ] **Chance de cair junto um item de OUTRA profissão** (11h56): para vender e trocar com a equipe e no mercado. Proposta minha: 15%, mostrada na tela; o item escolhido fica preso ao herói, o de outra profissão pode ser vendido.
+  - **Aprovado por ele (11h57)**: 15% de item de outra profissão; item escolhido preso ao herói; escolha só na primeira vez; outros chefes livres.
+  - **Destino dos itens (11h57)**: da PRÓPRIA profissão (repetido) → vende para o vendedor do jogo (NPC), que paga bem; de OUTRA profissão → vende no mercado dos jogadores.
+- [ ] **Nível mínimo para usar os itens** (11h58): o item do chefe de cada ilha pede o nível daquela ilha para vestir.
