@@ -1518,3 +1518,4 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - O pedido das 22h58 (estilizar a Lotus Negra) vale agora sobre esta roupa.
 - Shadow usa o corpo encapuzado do assassino: falta mudar o visual do assassino.
 - **PRONTO, NÃO PUBLICADO (23h30 a 23h45):** tela de escolher com 3 heróis por vez e flechinhas dos lados; todos sempre em pé, girando, com o que estão usando (nunca a pintura); a última foto fica guardada no aparelho e aparece na hora.
+- **FEITO e publicado (madrugada de 02/01): roupa na cor do capacete.** Na tela de escolha e nos outros jogadores a roupa inteira saía na cor do elmo (o necromante ficava bege): `junta` em `avatar.js` jogava fora a marca `zn9` de cada peça. A foto da tela de escolha agora espera a pintura chegar.
