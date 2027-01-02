@@ -25,6 +25,8 @@ export const AJUSTES = [
   { id: '2026-12-31-devolve-ncon', devolve: '2026-12-31-zera-ncon', ate: Date.parse('2027-01-07T12:00:00-03:00') },
   // navio de guerra pronto para a turma (Evandro, 01/01/2027, 02h34). Cada um entra quando a conta for achada; quem já tem barco fica no dele, e a turma usa esse
   ...[['nsd angel'], ['fuinha a lenda', 'a lenda', 'fuinha'], ['birinha']].map((n) => ({ id: `2027-01-01-navio-${n[0].replace(/ /g, '-')}`, navio: 'guerra-nsd', nomes: n, turma: ['nsd angel', 'fuinha a lenda', 'birinha'], ate: Date.parse('2027-01-15T12:00:00-03:00') })),
+  // heróis de presente nível 500 (Evandro, 01/01/2027, 16h53; visual mostrado a ele às 21h40). O espírito animal entra depois, quando o desenho for aprovado
+  ...[['lotus-negra', ['nsd angel', 'ncon', 'divino'], { nome: 'Lótus Negra', classe: 'druida', raca: 'sombrio', sexo: 1 }], ['mortis', ['bira', 'birinha'], { nome: 'Mortis', classe: 'necro', raca: 'sombrio', sexo: 0 }], ['shadow', ['fuinha a lenda', 'a lenda', 'fuinha'], { nome: 'Shadow', classe: 'ladrao', raca: 'humano', sexo: 0 }]].map(([k, dono, { sexo, ...c }]) => ({ id: `2027-01-01-heroi-${k}`, dono, cria: { ...c, nivel: 500, cor: { roupa: 3, cabelo: 0, mecha: 0, pele: 0, olho: 0, metal: 0, detalhe: 0, corte: 0, ombro: 0, cabeca: 0, capa: 0, simbolo: 0, alt: 1, brilho: 0, sexo } }, ate: Date.parse('2027-01-20T12:00:00-03:00') })),
 ];
 // XP somada do nível 0 ao 200 (soma de `precisa` em jogos3d/src/classes.js). Entre dois aparelhos fica o herói com mais XP,
 // então sem ela a cópia antiga do celular voltaria por cima.

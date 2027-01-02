@@ -1464,3 +1464,8 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
   - Observatório com telescópio nas Terras Sombrias; estreito com estátuas e ponte.
   - Leilão de casas.
   - Jogos novos: corrida no estilo Top Gear e no estilo Mario Kart (com nome e visual próprios).
+
+### 01/01/2027, 21h18 a 21h40 (ciclo das ilhas, Rainha Afogada, heróis de presente)
+- **PRONTO, NÃO PUBLICADO (ramo `lendas-viagem`): ciclo das ilhas.** `VIAGEM9` em classes.js é a ordem única: Amanhecer, Trolls, Orcs, Elfos Negros, Bruxas, Gelo, Dragões, Necromantes, Deserto, Demônios, Rainha Afogada. Vale para o barco, o Diário e o nível. `forcaChefe` só sobe (antes o gelo batia mais que os dragões e dali em diante ninguém crescia). Deserto de 668 a 832 (era 662 a 736, com degrau até 850).
+- **Rainha Afogada:** nível 1000 (era 480), 2,7x a vida do Azrakar e 34% mais golpe; porta selada até vencer o Azrakar (`selada9`; quem entra com a equipe de alguém que venceu, entra). Falta o Triângulo das Bermudas e a subida aos céus.
+- **PRONTO, NÃO PUBLICADO: Lótus Negra, Mortis e Shadow** em AJUSTES, sem avatar (`av`) até o desenho ser aprovado.

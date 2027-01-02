@@ -17,6 +17,7 @@ troca('program = getProgram( material, scene, object );\n\n\t\t\t}\n\n\t\t\tlet 
 				const k = rzS === 2 ? '__rzD' : '__rzM';
 				if ( object[ k ] !== material ) {
 
+					if ( ! program ) return null; // material solto no meio do quadro (saiu da masmorra): não desenha em vez de dar erro
 					if ( globalThis.__rzEspera === true && program.isReady() === false ) {
 
 						const agora = performance.now();
