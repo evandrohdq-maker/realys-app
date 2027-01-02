@@ -1507,3 +1507,4 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - Lotus Negra é do Evandro, Mortis do Bira, Shadow do Fuinha A Lenda.
 - **A FAZER (22h58):** estilizar a Lotus Negra sem Meshy: rosto (olhos verdes acesos, traços finos, maquiagem escura, marcas de folha), cabelo branco com volume, roupa e bota com mais detalhe.
 - **PRONTO, NÃO PUBLICADO (23h01 a 23h40, ramo `lendas-viagem`):** caminhar de verdade (`passo9.js`: ritmo pela velocidade real, pé firme no apoio, pé acha o chão, corpo inclina na subida), pedra baixa de subir (`altPedra9`, só o herói), ponte com arco sem degrau, tábuas inclinadas e corrimão que segura na margem (`arcoP9`), alicerce e degraus da casa aberta (`alicerce` em morada9.js; ele mandou foto da casa no ar).
+- **PRONTO, NÃO PUBLICADO (23h29):** setinhas na fileira de heróis da tela de escolher (aparecem só quando há heróis escondidos daquele lado).
