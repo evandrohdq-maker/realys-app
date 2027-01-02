@@ -1517,3 +1517,4 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - **PUBLICADO com o "Sim" dele às 23h44:** Lotus Negra, Mortis e Shadow usam a roupa que muda com o equipamento, tingida por `arte9.js` (`look9` lê cor.h9). Só o desenho mudou: raça, itens, pontos e conta são os mesmos. A roupa fixa da folha (`herois500.js`) continua guardada: `FOLHA9 = true` volta.
 - O pedido das 22h58 (estilizar a Lotus Negra) vale agora sobre esta roupa.
 - Shadow usa o corpo encapuzado do assassino: falta mudar o visual do assassino.
+- **PRONTO, NÃO PUBLICADO (23h30 a 23h45):** tela de escolher com 3 heróis por vez e flechinhas dos lados; todos sempre em pé, girando, com o que estão usando (nunca a pintura); a última foto fica guardada no aparelho e aparece na hora.
