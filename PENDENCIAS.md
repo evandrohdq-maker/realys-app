@@ -1601,3 +1601,5 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
   - **Aprovado por ele (11h57)**: 15% de item de outra profissão; item escolhido preso ao herói; escolha só na primeira vez; outros chefes livres.
   - **Destino dos itens (11h57)**: da PRÓPRIA profissão (repetido) → vende para o vendedor do jogo (NPC), que paga bem; de OUTRA profissão → vende no mercado dos jogadores.
 - [ ] **Nível mínimo para usar os itens** (11h58): o item do chefe de cada ilha pede o nível daquela ilha para vestir.
+  - Hoje NÃO existe essa trava: qualquer nível veste qualquer item da profissão (`serve` em lendas.js só olha a classe). Cuidar de quem já está vestindo item acima do nível: não tirar do corpo.
+- [ ] Antes de publicar: juntar a versão que outra conversa pôs no ar às 11h26 de 02/01 (main 7ddd3026).
