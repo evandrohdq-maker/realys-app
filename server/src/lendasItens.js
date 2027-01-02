@@ -13,6 +13,7 @@ const RARO = [1, 1.35, 1.8, 2.4, 3.2]; // igual a RARO em jogos3d/src/classes.js
 // Quanto cada peça pode dar no máximo, antes de raridade e nível (novoItem e COLARES em classes.js; o teste compara).
 const BASE = { arma: { atq: 4 }, arm: { vida: 20, def: 1.6 }, anel: { atq: 1.6, crit: 1.5 }, elmo: { vida: 8, def: 0.8 }, calca: { vida: 10, def: 0.9 }, escudo: { def: 1.8 }, bota: { vida: 9 }, amuleto: {}, colar: { atq: 2.4, vida: 16, def: 1.4, crit: 1.2, mana: 5 } };
 // a pedra das peças de vestir soma num atributo só (poePedra em jogos3d/src/nomes9.js)
+const INFERNO = 1.4;
 const PEDRA = { vida: 4, def: 0.4, atq: 0.4 };
 const COM_PEDRA = new Set(['arm', 'elmo', 'calca', 'bota', 'escudo']);
 const FIXO = { anel: { crit: 12 }, bota: { vel: 36 }, colar: { crit: 12, vel: 8, magia: 16, cura: 30, ouro9: 30, rmana: 28 } };
@@ -36,7 +37,9 @@ const FEITO = { gazua: 300, mini: 300, mana9: 300, vida9: 300, bencao: 300, temp
 
 export function itemPossivel(i) {
   if (!limpaItem(i)) return false;
-  const f = RARO[i.r] * (1 + i.lv * 0.14) * 1.1;
+  // item Infernal do Porto das Marés: 40% mais forte; só raro e épico, do nível 380 em diante (INFERNO em classes.js)
+  if (i.inf && !(i.r >= 2 && i.r <= 3 && i.lv >= 380 && i.s !== 'escudo' && i.s !== 'amuleto')) return false;
+  const f = RARO[i.r] * (1 + i.lv * 0.14) * 1.1 * (i.inf ? INFERNO : 1);
   const livro = i.s === 'escudo' && LIVRO.test(i.c || '');
   let pedra = COM_PEDRA.has(i.s) ? 1 : 0;
   let elem = 1;
@@ -49,7 +52,7 @@ export function itemPossivel(i) {
     const fixo = (livro ? FIXO_LIVRO : FIXO[i.s] || {})[k];
     const base = (livro ? BASE_LIVRO : BASE[i.s] || {})[k];
     if (fixo == null && base == null && !extra) return false;
-    const teto = fixo == null && base == null ? 0 : Math.min(fixo ?? Infinity, base == null ? Infinity : Math.max(1, Math.round(base * f)));
+    const teto = fixo == null && base == null ? 0 : Math.min(fixo ?? Infinity, base == null ? Infinity : Math.max(1, Math.round(base * f)) + (i.inf ? 1 : 0)); // o infernal arredonda duas vezes
     if (v > teto + extra) return false;
     if (v > teto) pedra = 0; // a pedra já foi usada neste atributo
   }
@@ -57,7 +60,7 @@ export function itemPossivel(i) {
 }
 export const chaveItem = (i) => {
   const l = limpaItem(i);
-  return l && createHash('sha1').update(JSON.stringify([l.id, l.s, l.r, l.lv, l.n, l.a || '', l.c || '', l.t || '', Object.entries(l.b).sort((a, b) => (a[0] < b[0] ? -1 : 1))])).digest('base64url');
+  return l && createHash('sha1').update(JSON.stringify([l.id, l.s, l.r, l.lv, l.n, l.a || '', l.c || '', l.t || '', ...(l.inf ? ['inf'] : []), Object.entries(l.b).sort((a, b) => (a[0] < b[0] ? -1 : 1))])).digest('base64url');
 };
 const itensDe = (h) => [...(Array.isArray(h.itens) ? h.itens : []), ...(Array.isArray(h.depo) ? h.depo : []), ...Object.values(h.eq && typeof h.eq === 'object' ? h.eq : {}), h.arm9].filter((i) => i && typeof i === 'object');
 const nivelDe = (h) => Math.max(0, Math.min(1e6, Math.floor(Math.max(+h.nivel || 0, +h.nvP || 0)) || 0));
