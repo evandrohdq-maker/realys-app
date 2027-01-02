@@ -1506,3 +1506,11 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - **FEITO 22h54:** dez itens sorteados a mais (nível 500 a 600) na mochila de Lotus Negra, Mortis e Shadow.
 - Lotus Negra é do Evandro, Mortis do Bira, Shadow do Fuinha A Lenda.
 - **A FAZER (22h58):** estilizar a Lotus Negra sem Meshy: rosto (olhos verdes acesos, traços finos, maquiagem escura, marcas de folha), cabelo branco com volume, roupa e bota com mais detalhe.
+
+## Lendas · 01/01/2027, 23h21 a 23h59 (fundo do mar)
+- [x] Fundo do mar inteiro (ilha 20 ampliada, `fundo9.js`): 6 regiões, montes, cânions, abismo, 12 áreas de caça no aberto, 6 cavernas de entrar nadando com 2 salões cada (`cavmar9.js`), nado livre por cima do relevo, nível de 400 a 950 (nunca abaixo do nível do grupo).
+- [x] Do barco ao fundo: âncora lançada = casco protegido; "Descer ao fundo do mar" pela corrente e volta direto ao leme (`S.anc9`, `desce20`, `sobe20`). A equipe a bordo desce junto (mensagem `dn`, NÃO testado com dois).
+- [x] 8 criaturas novas sem Meshy (`abissais9.js`): cavalo-marinho, tartaruga, moreia, marujo afogado (corpo do cavaleiro), água-viva, arraia, pescador do abismo, serpente do abismo.
+- [x] Cânions e serras: a pé se sobe até o topo (mais devagar no trecho em pé) e montaria que voa passa por cima.
+- [ ] Testar fps no computador do Evandro no deserto e no fundo do mar.
+- [x] Câmera: porta fechada entre a câmera e o herói some da tela dele (de costas para a porta do chefe via-se só a madeira), para qualquer herói.

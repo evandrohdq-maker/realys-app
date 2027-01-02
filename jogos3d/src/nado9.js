@@ -5,6 +5,7 @@ import * as T from 'three';
 const S = Math.sin, C = Math.cos, cl = (x, a, b) => x < a ? a : x > b ? b : x;
 // passeio = altura de quem não viu ninguém; v = subida e descida (m/s); deita = quanto o corpo fica na horizontal (1 = gente do mar); bico = quanto aponta para cima e para baixo; rola = inclinação na curva
 const JEITO = { tubarao: { passeio: [1.6, 5.5], v: 4.6, deita: 0, bico: .95, rola: .5 }, kraken: { passeio: [.6, 3.2], v: 2.6, deita: .62, bico: .5, rola: .2 }, tritao: { passeio: [.9, 3.6], v: 3.8, deita: 1, bico: 1, rola: .38 }, sereia: { passeio: [1.2, 4.4], v: 3.8, deita: 1, bico: 1, rola: .38 }, rainhamar: { passeio: [1, 3], v: 3.4, deita: .8, bico: 1, rola: .3 },
+  moreia: { passeio: [.3, 2.4], v: 4.4, deita: 0, bico: .9, rola: .3 }, serpabis: { passeio: [1, 6], v: 4.6, deita: 0, bico: .9, rola: .35 }, arraia: { passeio: [1.5, 6.5], v: 4, deita: 0, bico: .7, rola: .7 }, tamboril: { passeio: [.8, 3.6], v: 3, deita: 0, bico: .6, rola: .2 }, cavalomar: { passeio: [.4, 3], v: 3.6, deita: 0, bico: .25, rola: .35 }, aguaviva: { passeio: [1.5, 7], v: 2.6, deita: 0, bico: .2, rola: .15 }, tartaruga: { passeio: [.4, 3.2], v: 2.4, deita: 0, bico: .7, rola: .3 },
   /* anda no fundo; só sai do chão quando a presa está bem acima */ caranguejo: { passeio: [0, 0], v: 2.1, deita: 0, bico: .35, rola: .12, chao: 2.4 } }, OUTRO = { passeio: [.3, 1.6], v: 3.4, deita: .7, bico: .9, rola: .3 };
 export const jeitoN9 = (mod) => JEITO[mod] || OUTRO;
 /** altura própria dentro do mar. alvo = altura da presa acima do chão da criatura (null = ninguém à vista) */
