@@ -1,11 +1,11 @@
 // O que o herói veste aparece no corpo: armadura, capacete (ou chapéu e capuz), calça, botas e escudo.
 // Cada item tem um código de 1 a 15 (raridade x 3 + final do nome); 0 = nada equipado. O código dá as cores e o desenho, então vale também nos aliados.
 // As peças são moldadas em cima do corpo pronto: medimos a roupa em volta de cada osso e pomos a placa um pouco para fora. Serve em qualquer raça.
-import { flutua } from './livro3.js'; import { livroM9, livroG9, temG9, prontaG9, carregaG9 } from './guerra9.js'; import * as T from 'three'; import { codigo, nivel9, usaLivro, elLivro, ELES, codColar, COL9, COLK } from './nomes9.js';  import { capuz } from './gente.js'; import { FIGURA } from './bustos.js'; import { pecas, lamina, junta9, livro9, colar9, anel9, escudo9, DOM9, JOIA } from './pecas.js';
+import { look9, FOLHA9 } from './arte9.js'; import { flutua } from './livro3.js'; import { livroM9, livroG9, temG9, prontaG9, carregaG9 } from './guerra9.js'; import * as T from 'three'; import { codigo, nivel9, usaLivro, elLivro, ELES, codColar, COL9, COLK } from './nomes9.js';  import { capuz } from './gente.js'; import { FIGURA } from './bustos.js'; import { pecas, lamina, junta9, livro9, colar9, anel9, escudo9, DOM9, JOIA } from './pecas.js';
 const V = T.Vector3;
 export const CORCOL = {}; export const LUGV = ['arm', 'elmo', 'calca', 'bota', 'escudo'];
 export { codigo };
-export const veste9 = (s) => s.cor && s.cor.h9 ? [0, 0, 0, 0, s.ap ? s.ap[4] : codigo(s.eq && s.eq.escudo), 0, 0] /* os heróis da folha têm roupa própria, sempre a mesma; o livro acompanha */ : s.ap || [...LUGV.map((k) => /* aparência escolhida por cima da peça vestida (Evandro, 30/12/2026); -1 = não mostra */ s.eq && s.eq[k] && s.look && s.look[k] ? Math.max(0, s.look[k]) : codigo(s.eq && s.eq[k])), codColar(s.eq && s.eq.colar), codigo(s.eq && s.eq.anel)];
+export const veste9 = (s) => FOLHA9 && s.cor && s.cor.h9 ? [0, 0, 0, 0, s.ap ? s.ap[4] : codigo(s.eq && s.eq.escudo), 0, 0] /* os heróis da folha têm roupa própria, sempre a mesma; o livro acompanha */ : s.ap || [...LUGV.map((k) => /* aparência escolhida por cima da peça vestida (Evandro, 30/12/2026); -1 = não mostra */ s.eq && s.eq[k] && s.look && s.look[k] ? Math.max(0, s.look[k]) : codigo(s.eq && s.eq[k])), codColar(s.eq && s.eq.colar), codigo(s.eq && s.eq.anel)];
 // roupa, metal, detalhe, couro, pedra
 export const PALV = [['#6b5a45', '#8a8074', '#80684a', '#4a3626', '#9a8a70'], ['#5f6f86', '#a4abb4', '#927f5c', '#5a4028', '#b8c4d0'], ['#7a4a3a', '#b0a292', '#b89255', '#4c3222', '#d08a5a'], ['#3f5a3a', '#959ea4', '#a8803e', '#4a3420', '#7fc070'], ['#a0442e', '#bcb8ac', '#c89f52', '#5c3a22', '#ffb060'], ['#2e4a74', '#aebccc', '#d5dce6', '#2e2a30', '#6ab4ff'],
   ['#3a4a8c', '#cfdcf2', '#e4ecff', '#2a2c4a', '#a8ccff'], ['#4f7f98', '#e2ecf2', '#8fd0ea', '#5a5048', '#b8f0ff'], ['#5a2f1c', '#80695a', '#dcb676', '#3a2214', '#ff8a4a'], ['#2a2f7a', '#66769e', '#ffd84a', '#22243c', '#8ad8ff'], ['#1a1634', '#443e66', '#a78bff', '#16121f', '#c8a8ff'], ['#0f5a6a', '#6fb8c8', '#e6d8a0', '#1e3a40', '#6affe8'],
@@ -18,7 +18,7 @@ export const PALV = [['#6b5a45', '#8a8074', '#80684a', '#4a3626', '#9a8a70'], ['
 const FAM = (c) => /guerreiro|paladino/.test(c) ? 'metal' : /elfo|ladrao|assassino|monge/.test(c) ? 'couro' : 'pano';
 export const soCapuz = (c) => !/guerreiro|paladino|mago|monge/.test(c);
 /** cores e chapéu do herói conforme os itens. Cabelo, pele, olhos e capa continuam os que o jogador escolheu */
-export function comItens(s) {
+export function comItens(s) { s = look9(s);
   const a = veste9(s), P = (i) => a[i] && PALV[a[i] - 1], x = { ...(s.cor && s.cor.x) }, r = P(0), e = P(1), b = P(3) || P(2); if (s.classe === 'monge') { if (!r) { x.roupa = '#c8641c'; x.detalhe = '#e8b850'; } if (!x.capa) x.capa = '#7a1f1a'; } if (r) { x.roupa = r[0]; x.metal = r[1]; x.detalhe = r[2]; } if (e) x.chapeu = e[0]; else delete x.chapeu; if (b) x.couro = b[3];
   const cor = { ...s.cor, x }; if (!/guerreiro|paladino/.test(s.classe)) cor.cabeca = !a[1] ? 3 : s.classe === 'mago' ? 0 : s.classe === 'druida' ? 0 : 2; return { ...s, cor, ap: a };
 }

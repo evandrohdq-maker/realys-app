@@ -1512,3 +1512,8 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - Ramo local com outra roupa para os três heróis (`cor.arte`): só usar se ele pedir. PERGUNTADO a ele.
 - FALTA: testar com dois jogadores.
 - **PRONTO, NÃO PUBLICADO (23h01 a 23h40, ramo `lendas-viagem`):** caminhar de verdade (`passo9.js`: ritmo pela velocidade real, pé firme no apoio, pé acha o chão, corpo inclina na subida), pedra baixa de subir (`altPedra9`, só o herói), ponte com arco sem degrau, tábuas inclinadas e corrimão que segura na margem (`arcoP9`), alicerce e degraus da casa aberta (`alicerce` em morada9.js; ele mandou foto da casa no ar).
+
+### 01/01/2027, 23h44 (roupa dos três heróis: ficou a versão da conversa dos avatares)
+- **PUBLICADO com o "Sim" dele às 23h44:** Lotus Negra, Mortis e Shadow usam a roupa que muda com o equipamento, tingida por `arte9.js` (`look9` lê cor.h9). Só o desenho mudou: raça, itens, pontos e conta são os mesmos. A roupa fixa da folha (`herois500.js`) continua guardada: `FOLHA9 = true` volta.
+- O pedido das 22h58 (estilizar a Lotus Negra) vale agora sobre esta roupa.
+- Shadow usa o corpo encapuzado do assassino: falta mudar o visual do assassino.
