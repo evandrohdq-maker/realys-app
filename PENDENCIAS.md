@@ -1484,3 +1484,10 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - **FEITO: mosteiro dos monges num pico de 30 m**, com a estrada subindo em volta, e **Montanhas dos Anões** na ilha inicial: `picos9.js` e `ana` em `povoados9.js`.
 - FALTA: mina dos anões por dentro (item 21), pirâmide da floresta dos elfos (estilo maia), salões por dentro das pirâmides.
 - O servidor precisa ir junto (limite de posição em `lendasVivo.js`), senão os amigos não se veem no porto.
+
+## Lendas · 01/01/2027 (noite)
+- [x] Uma toca só no lugar da briga, soltando bicho sem parar; outra só para quem andou (34 m ou mais). Toca só nasce com espaço livre em volta e na saída. Ninguém sobe no monte.
+- [x] Miragem é armadilha: cai dois andares (fase 952), sobe só depois de caçar 20. Não aparece em mapa nenhum.
+- [x] Oásis atravessável, com a água aparecendo.
+- [ ] Desempenho no Grande Deserto: o computador do Evandro marcou 14 fps em 01/01/2027, 22h50.
+- [ ] Mina dos anões por dentro, pirâmide maia dos elfos e salões das pirâmides.
