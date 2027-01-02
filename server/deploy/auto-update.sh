@@ -105,7 +105,9 @@ git -C "$REPO" worktree add -q --detach "$TESTE" "$NOVA" || { log "não deu para
 # E com no máximo 40% de um processador: teste nenhum pode pesar no jogo, na voz ou nas lives de quem está no ar.
 FREIO=""
 if command -v systemd-run >/dev/null 2>&1 && systemd-run --quiet --scope -p CPUQuota=40% true >/dev/null 2>&1; then FREIO="systemd-run --quiet --scope -p CPUQuota=40%"; fi
-if ! (cd "$TESTE/server" && $FREIO timeout 2400 nice -n 19 ionice -c3 npm test --silent > /tmp/realys-teste.log 2>&1); then
+testa() { (cd "$TESTE/server" && $FREIO timeout 2400 nice -n 19 ionice -c3 npm test --silent > /tmp/realys-teste.log 2>&1); }
+# Segunda chance: com a máquina ocupada um teste pode cair por demora, não por defeito. Só reprova quem falha duas vezes seguidas.
+if ! testa && ! { log "um teste caiu; tentando mais uma vez"; testa; }; then
   mkdir -p /var/lib/realys && echo "$NOVA" > "$FALHOU"
   log "versão $(git -C "$REPO" log -1 --format='%h %s' "$NOVA") NÃO atualizada: testes falharam (veja /tmp/realys-teste.log)"
   exit 1

@@ -478,6 +478,11 @@ export function createApp(cfg) {
     return u ? u.id : null;
   });
 
+  // Conexão parada fica aberta por 75 s (o padrão é 5 s). Com a máquina ocupada, quem ia usar de novo encontrava a porta fechada no mesmo instante
+  // e recebia erro. Era isso que reprovava os testes no servidor e segurava toda versão nova (02/01/2027).
+  server.keepAliveTimeout = 75000;
+  server.headersTimeout = 80000;
+
   const close = () =>
     new Promise((resolve) => {
       deps.rpg.para();
