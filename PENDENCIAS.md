@@ -1603,3 +1603,6 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - [ ] **Nível mínimo para usar os itens** (11h58): o item do chefe de cada ilha pede o nível daquela ilha para vestir.
   - Hoje NÃO existe essa trava: qualquer nível veste qualquer item da profissão (`serve` em lendas.js só olha a classe). Cuidar de quem já está vestindo item acima do nível: não tirar do corpo.
 - [ ] Antes de publicar: juntar a versão que outra conversa pôs no ar às 11h26 de 02/01 (main 7ddd3026).
+
+- [ ] **Dedos nas armas** (02/01, 12h05): arrumar certinho a forma de cada herói pegar na arma, dedo por dedo.
+- [ ] (12h06) Ele MANDOU juntar as duas versões e publicar; onde bater, vale o pedido mais recente dele.
