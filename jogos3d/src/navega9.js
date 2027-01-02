@@ -1,6 +1,6 @@
 // VIAGEM ENTRE TERRAS no navio (Evandro, 31/12/2026): o barco vai sozinho e o herói passeia no convés e no porão. Daqui também saem o porão, a praia para descer e o lugar da tripulação.
 // Pilotar, lutar, consertar e levar a equipe fica em barco9.js e lendas.js (às 18h42 as duas conversas viraram um barco só).
-import { Navio9, ANC9, cabe, piso } from './navio9.js'; import { Matrix4 } from 'three'; import { FIXOS9 } from './tripula9.js';
+import { Navio9, ANC9, ESN9, cabe, piso } from './navio9.js'; import { Matrix4 } from 'three'; import { FIXOS9 } from './tripula9.js';
 const S = Math.sin, C = Math.cos, cl = (v, a, b) => Math.max(a, Math.min(b, v)), falta = (a, b) => Math.atan2(S(a - b), C(a - b));
 /** lugar do barco parado no porto: [x, z, rumo] do meio dele */
 export const bercoDe = (n) => { const a = n.rotation.y; return [n.position.x + ANC9[0] * C(a) + ANC9[1] * S(a), n.position.z - ANC9[0] * S(a) + ANC9[1] * C(a), a]; };
@@ -22,9 +22,9 @@ export function navega9(K) { const { J } = K; let meu = null;
     if (p.po) return p.w > 4.6 && Math.abs(p.u) < 1.5 ? ['nG', 'Abrir o depósito', () => K.deposito()] : p.w < -6.1 && Math.abs(p.u) < 1.3 ? ['nU', 'Subir ao convés', vai(0)] : null; return piso(p.u, p.w) < 2 && Math.abs(p.u) < 1.1 && p.w < -3.75 ? ['nP', 'Descer ao porão', vai(1)] : null; }
   const acao = () => { const n = no(); return n && porao(n, () => n.r) || [null, '', null]; };
   /** terra firme ao alcance do barco b, perto do ponto (u, w): [x, z] ou null */
-  const praia = (n, u, w9) => { let b = null, m = 1e9; const s = S(n.r), c = C(n.r), px = n.x + u * c + w9 * s, pz = n.z - u * s + w9 * c; for (const w of [12, 6, 0, -6, -12]) for (let k = 0; k < 16; k++) { const a = k * .3927, q = 7, x = n.x + w * s + S(a) * q, z = n.z + w * c + C(a) * q, l = K.lado() - 9; if (Math.abs(x) > l || Math.abs(z) > l || K.costa(x, z) < 2.8) continue; const o = { x, z }; K.limita(o); if (Math.hypot(o.x - x, o.z - z) > 1.5) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < m) { m = d; b = [o.x, o.z]; } } return b; };
+  const praia = (n, u, w9) => { u *= ESN9; w9 *= ESN9; let b = null, m = 1e9; const s = S(n.r), c = C(n.r), px = n.x + u * c + w9 * s, pz = n.z - u * s + w9 * c; for (const w of [15.6, 8, 0, -8, -15.6]) for (let k = 0; k < 16; k++) { const a = k * .3927, q = 9, x = n.x + w * s + S(a) * q, z = n.z + w * c + C(a) * q, l = K.lado() - 9; if (Math.abs(x) > l || Math.abs(z) > l || K.costa(x, z) < 2.8) continue; const o = { x, z }; K.limita(o); if (Math.hypot(o.x - x, o.z - z) > 1.5) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < m) { m = d; b = [o.x, o.z]; } } return b; };
   /** arruma o que ficou para trás, esconde o barco do porto quando ele saiu e põe a tripulação no barco mais perto (o meu, o de um amigo ou o do porto) */
-  const mB = new Matrix4, mA = new Matrix4().makeTranslation(ANC9[0], 0, ANC9[1]);
+  const mB = new Matrix4, mA = new Matrix4().makeTranslation(ANC9[0], .42 - .42 * ESN9, ANC9[1]).multiply(new Matrix4().makeScale(ESN9, ESN9, ESN9));
   function cuida(d) { const t = K.terra(); if (no() && (!J.mundo || t !== no().mapa)) { J.mont = null; J.hy = 0; J.some = J.anel9 = 0; } if (meu && (!J.mundo || t !== meu.mapa)) some(meu);
     const n = no(), a = K.batalha(); if (t && t.mar) t.mar.renderOrder = (n || a.eu || {}).po ? 10 : 0; if (!J.mundo || !t) return K.tripa.poe(d, null, null, 99);
     let m = null, b = 1e9; const ve = (x, z, f) => { const q = Math.hypot(x - J.x, z - J.z); if (q < b) { b = q; m = f; } }; for (const o of a.todos) if (o.n9) ve(o.x, o.z, () => o.n9.g.matrixWorld);
