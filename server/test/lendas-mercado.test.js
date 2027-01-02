@@ -83,7 +83,7 @@ test('ao vivo: o vendedor que está jogando fica sabendo na hora', () => {
 
 test('fabricar gasta o material, e o encanto só desconta em batalha', () => {
   const S = { classe: 'paladino', raca: 'humano', nivel: 10, ouro: 1000, mat: { luz: 3, ferro: 1 }, eq: { arm: { id: 'x1', n: 'Armadura' } } };
-  assert.equal(fabrica(S, 0), 'bencao');
+  assert.equal(fabrica(S, 0).k, 'bencao');
   assert.equal(fabrica(S, 0), null, 'sem material');
   assert.deepEqual(S.mat, { bencao: 1 });
   assert.ok(!encanta(S, 'bencao', 'arma'));
@@ -100,8 +100,8 @@ test('druida faz a Seiva da Floresta e mago a Fonte de Mana; no anel e no colar 
     const i = receitasDe(S).findIndex((r) => r.faz === k);
     assert.ok(i >= 0);
     for (const [m, n] of Object.entries(receitasDe(S)[i].usa)) S.mat[m] = n * 2;
-    assert.equal(fabrica(S, i), k);
-    assert.equal(fabrica(S, i), k);
+    assert.equal(fabrica(S, i).k, k);
+    assert.equal(fabrica(S, i).k, k);
     assert.equal(encanta(S, k, 'arma'), false);
     assert.ok(encanta(S, k, 'anel') && encanta(S, k, 'colar'));
     const t = {};

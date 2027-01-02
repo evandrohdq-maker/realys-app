@@ -1430,6 +1430,14 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - **FEITO: menu do jogo refeito (16h31).** À esquerda, sempre à vista: herói, se está salvo na conta, Continuar, Ir para a cidade ou Sair da masmorra, Trocar de herói e Sair do jogo em vermelho. À direita: "Você usa mais" (aprende com o uso), abas e ajustes em lista com o valor ao lado. A tela de sair conta o tempo do combate, libera o botão sozinha e avisa se ainda não salvou.
 - **SERVIDOR: desde 02h46 de 01/01/2027 ele recusava toda atualização** porque um teste (licitações) esperava o teto do MEI de 2026 e a lei mudou para R$ 110 mil em 2027. Corrigido às 16h50. Por isso o navio de guerra de presente (nsd angel, fuinha a lenda, birinha) só chega depois dessa correção, e a regra das cópias de segurança também.
 
+### Pedidos de 01/01/2027, à noite (19h55 em diante; publicar só quando ele mandar)
+- 380. Porão do barco: ver a carga com desenhinhos, poder despejar e acrescentar outras coisas.
+- 381. Cabeças dos troféus horríveis e chefes feios: arrumar todos.
+- 382. Aranha ridícula: fazer vários tipos, inspirados nas de verdade (peçonhentas e mansas).
+- 383. Escolha de herói: FEITA e publicada pela outra conversa (21h14); a versão feita aqui foi descartada.
+- 384. Treino: barrinha de progresso de cada habilidade, também no Status. Espada, machado, clava, escudo, distância, magia (nome nosso, não "magic level") e construtor (mesa de trabalho).
+- 385. **Travadas no Acer dele (Intel HD 4000), 20h06:** parado entre 4 e 15 quadros, imagem congelada e "página sem resposta". Causa: o jogo parava esperando a placa preparar cada desenho novo. Feito: preparo por trás (base `tres9.mjs` da outra conversa, com espera pela fila inteira), luz simples para placa fraca (`fraco9.js`) e mais três degraus no automático.
+- PRONTO E GUARDADO NO RAMO, SEM PUBLICAR (01/01/2027, noite): 380 a 385. Falta: testar no Acer dele; repetir o teste em celular fraco.
 ### 01/01/2027, 16h43 a 17h05 (ramo `casa-ao-vivo`, ainda publicado em 01/01/2027, 21h)
 - **PRONTO, falta publicar: arrumar a casa ao vivo** (`arruma9` em lendas.js, `Morada9` em morada9.js). Acabou a tela separada: pega, gira (X), encaixa (R) e guarda (G) na sala, nos andares e no subterrâneo. Os móveis antigos que a casa empurrava são acertados uma vez só. O que está no subterrâneo não vai para os outros jogadores.
 - **PRONTO, falta publicar:** fogo de verdade na lareira, velas e lampiões (`fogo9.js`); a loja ao lado não atravessa mais a parede; descida do subterrâneo sem grama aparecendo; Salão dos Troféus aberto pelo subterrâneo.
@@ -1464,6 +1472,8 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
   - Observatório com telescópio nas Terras Sombrias; estreito com estátuas e ponte.
   - Leilão de casas.
   - Jogos novos: corrida no estilo Top Gear e no estilo Mario Kart (com nome e visual próprios).
+
+- **PUBLICADO com o "sim" dele às 22h25 de 01/01/2027:** 380 a 382, 384 e 385, mais o que a outra conversa deixou pronto no mesmo ramo.
 
 ### 01/01/2027, 21h43 a 21h52 (cânions, montanhas, porto, pirâmides, monges e anões) — no ramo `lendas-canions`, NÃO publicado
 - **FEITO: cânions e serras no próprio chão** ("eu pedi cânions", "desnível real no mapa", "igualmente nas montanhas"): `relevo9.js`. As pedras soltas saíram. Duna comum nunca tranca (`ehPedra9`). Ninguém acerta através de paredão (`livre` do mundo).
