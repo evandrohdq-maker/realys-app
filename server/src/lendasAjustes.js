@@ -123,6 +123,14 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
     if (a.cria) {
       // herói novo, já em nível alto, somado à conta: nenhum dos heróis que a pessoa tem é mexido
       const l = a.usuario ? todos.filter((x) => nome(contas(x.conta)).replace(/^\*/, '') === nome(a.usuario)) : [];
+      // já entregue pelo próprio jogo (presente9), em qualquer conta: marca como feito e não cria outro (Evandro, 02/01/2027, 01h32: "os heróis já foram entregues")
+      const ja = todos.find((x) => x.nome === nome(a.cria.nome) && x.h.classe === a.cria.classe && x.h.nivel >= a.cria.nivel);
+      if (ja) {
+        db.prepare('INSERT INTO jogos_ajustes (id, user_id, antes, em) VALUES (?,?,?,?)').run(a.id, ja.conta, '{}', agora());
+        console.log(`Lendas: ajuste ${a.id} feito (${a.cria.nome} já foi entregue pelo jogo).`);
+        feitos.push(a.id);
+        continue;
+      }
       const doNavio = a.navioDe && db.prepare('SELECT user_id FROM jogos_ajustes WHERE id = ?').get(a.navioDe)?.user_id;
       const q = l[0] || (doNavio && todos.find((x) => x.conta === doNavio)) || (a.dono ? a.dono.reduce((r, n) => r || acha(n), null) : null);
       const todosD = q ? herois(q.d) : [];

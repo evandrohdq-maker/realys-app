@@ -62,3 +62,15 @@ test('se o herói de presente já está na conta, o servidor não cria outro', (
   assert.equal(ajustaLendas(db, { lista }).length, 0);
   assert.equal(herois(JSON.parse(db.prepare('SELECT dados FROM jogos_lendas').get().dados)).length, 2);
 });
+
+test('herói já entregue pelo jogo em outra conta: o servidor marca como feito e não cria o segundo', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE jogos_lendas (user_id TEXT PRIMARY KEY, criado INTEGER, xp_total INTEGER, nivel INTEGER, dados TEXT, updated_at INTEGER); CREATE TABLE jogos_ajustes (id TEXT PRIMARY KEY, user_id TEXT, antes TEXT, em INTEGER)');
+  const t = Date.parse('2027-01-02T02:00:00-03:00'), poe = (u, d) => db.prepare('INSERT INTO jogos_lendas VALUES (?,1,1,1,?,?)').run(u, JSON.stringify(d), t);
+  poe('f1', { nome: 'Fuinha A Lenda', criado: 1, classe: 'mago', nivel: 90, xpT: 9 });
+  poe('f2', { nome: 'Fuinha', criado: 2, classe: 'mago', nivel: 9, xpT: 9, reserva: [{ nome: 'Shadow', criado: 3, classe: 'ladrao', nivel: 501, xpT: 9e6 }] });
+  db.prepare("INSERT INTO jogos_ajustes VALUES ('2027-01-01-navio-fuinha-a-lenda','f1','{}',1)").run();
+  const lista = AJUSTES.filter((a) => a.cria && a.cria.nome === 'Shadow');
+  assert.equal(ajustaLendas(db, { agora: () => t, lista }).length, 1);
+  assert.equal(herois(JSON.parse(db.prepare("SELECT dados FROM jogos_lendas WHERE user_id = 'f1'").get().dados)).length, 1);
+});
