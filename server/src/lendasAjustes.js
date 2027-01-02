@@ -25,8 +25,9 @@ export const AJUSTES = [
   { id: '2026-12-31-devolve-ncon', devolve: '2026-12-31-zera-ncon', ate: Date.parse('2027-01-07T12:00:00-03:00') },
   // navio de guerra pronto para a turma (Evandro, 01/01/2027, 02h34). Cada um entra quando a conta for achada; quem já tem barco fica no dele, e a turma usa esse
   ...[['nsd angel'], ['fuinha a lenda', 'a lenda', 'fuinha'], ['birinha']].map((n) => ({ id: `2027-01-01-navio-${n[0].replace(/ /g, '-')}`, navio: 'guerra-nsd', nomes: n, turma: ['nsd angel', 'fuinha a lenda', 'birinha'], ate: Date.parse('2027-01-15T12:00:00-03:00') })),
+  // a conta é a mesma que já recebeu o navio (`navioDe`); só sem ele procura pelo nome do herói
   // heróis de presente nível 500 (Evandro, 01/01/2027, 16h53; visual da folha dele, arte_herois/folha-avatares-500.webp), cada um com o seu avatar
-  ...[['lotus-negra', ['nsd angel', 'ncon', 'divino'], { nome: 'Lotus Negra', classe: 'druida', raca: 'elfo', av: 'lobo', sexo: 1, h9: 1, x: { cabelo: '#f4f4f8', roupa: '#1c3a20', detalhe: '#7ac060', capa: '#1a3a1c' } }], ['mortis', ['bira', 'birinha'], { nome: 'Mortis', classe: 'necro', raca: 'sombrio', av: 'corvo', sexo: 0, h9: 3 }], ['shadow', ['fuinha a lenda', 'a lenda', 'fuinha', 'nsd fuinha'], { nome: 'Shadow', classe: 'ladrao', raca: 'humano', av: 'pantera', sexo: 0, h9: 2 }]].map(([k, dono, { sexo, h9, x, ...c }]) => ({ id: `2027-01-01-heroi-${k}`, dono, cria: { ...c, nivel: 500, cor: { roupa: 3, cabelo: 0, mecha: 0, pele: 0, olho: 0, metal: 0, detalhe: 0, corte: 0, ombro: 0, cabeca: 0, capa: 0, simbolo: 0, alt: 1, brilho: 0, sexo, h9, ...(x ? { x } : {}) } }, ate: Date.parse('2027-01-20T12:00:00-03:00') })),
+  ...[['lotus-negra', 'nsd-angel', ['nsd angel', 'ncon', 'divino'], { nome: 'Lotus Negra', classe: 'druida', raca: 'elfo', av: 'lobo', sexo: 1, h9: 1, x: { cabelo: '#f4f4f8', roupa: '#1c3a20', detalhe: '#7ac060', capa: '#1a3a1c' } }], ['mortis', 'birinha', ['bira', 'birinha'], { nome: 'Mortis', classe: 'necro', raca: 'sombrio', av: 'corvo', sexo: 0, h9: 3 }], ['shadow', 'fuinha-a-lenda', ['fuinha a lenda', 'a lenda', 'fuinha'], { nome: 'Shadow', classe: 'ladrao', raca: 'humano', av: 'pantera', sexo: 0, h9: 2 }]].map(([k, nv, dono, { sexo, h9, x, ...c }]) => ({ id: `2027-01-01-heroi-${k}`, navioDe: `2027-01-01-navio-${nv}`, dono, ...(k === 'lotus-negra' ? { usuario: 'admin' } : {}), cria: { ...c, nivel: 500, cor: { roupa: 3, cabelo: 0, mecha: 0, pele: 0, olho: 0, metal: 0, detalhe: 0, corte: 0, ombro: 0, cabeca: 0, capa: 0, simbolo: 0, alt: 1, brilho: 0, sexo, h9, ...(x ? { x } : {}) } }, ate: Date.parse('2027-01-20T12:00:00-03:00') })),
 ];
 // XP somada do nível 0 ao 200 (soma de `precisa` em jogos3d/src/classes.js). Entre dois aparelhos fica o herói com mais XP,
 // então sem ela a cópia antiga do celular voltaria por cima.
@@ -121,8 +122,17 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
     if (agora() > (a.ate || Infinity)) continue;
     if (a.cria) {
       // herói novo, já em nível alto, somado à conta: nenhum dos heróis que a pessoa tem é mexido
-      const l = a.usuario ? todos.filter((x) => nome(contas(x.conta)) === nome(a.usuario)) : [];
-      const q = l[0] || (a.dono ? a.dono.reduce((r, n) => r || todos.filter((x) => x.nome === nome(n)).sort((x, y) => y.em - x.em).find((x, _, v) => new Set(v.map((w) => w.conta)).size === 1), null) : null);
+      const l = a.usuario ? todos.filter((x) => nome(contas(x.conta)).replace(/^\*/, '') === nome(a.usuario)) : [];
+      // já entregue pelo próprio jogo (presente9), em qualquer conta: marca como feito e não cria outro (Evandro, 02/01/2027, 01h32: "os heróis já foram entregues")
+      const ja = todos.find((x) => x.nome === nome(a.cria.nome) && x.h.classe === a.cria.classe && x.h.nivel >= a.cria.nivel);
+      if (ja) {
+        db.prepare('INSERT INTO jogos_ajustes (id, user_id, antes, em) VALUES (?,?,?,?)').run(a.id, ja.conta, '{}', agora());
+        console.log(`Lendas: ajuste ${a.id} feito (${a.cria.nome} já foi entregue pelo jogo).`);
+        feitos.push(a.id);
+        continue;
+      }
+      const doNavio = a.navioDe && db.prepare('SELECT user_id FROM jogos_ajustes WHERE id = ?').get(a.navioDe)?.user_id;
+      const q = l[0] || (doNavio && todos.find((x) => x.conta === doNavio)) || (a.dono ? a.dono.reduce((r, n) => r || acha(n), null) : null);
       const todosD = q ? herois(q.d) : [];
       if (!q || todosD.length > 198) {
         console.log(`Lendas: ajuste ${a.id} esperando (${q ? 'conta cheia de heróis' : 'conta não achada'}).`);

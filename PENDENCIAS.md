@@ -2,6 +2,16 @@
 
 Lista viva: o que já foi combinado e ficou para depois. Atualizada em novembro de 2026.
 
+## Realyz Lendas — pronto e NÃO PUBLICADO (Evandro, 02/01/2027, 00h43 a 01h31)
+- [x] Aura (tecla V; segurar apaga): lado Divino (dourado, devolve vida) e Sombrio (roxo, +20% de dano). Queima mana, volta 60 s depois de apagar. O AUTO só cura com ela acesa
+- [x] 4 poderes próprios da aura para Druida, Ladrão e Necromante (`aurapod9.js`)
+- [ ] 4 poderes próprios da aura para Guerreiro, Arqueiro, Mago, Paladino, Assassino e Monge (por enquanto usam os de todos)
+- [x] X troca o elemento; quem luta com arma encanta a própria arma
+- [x] Druida chama criaturas mais fortes conforme o nível (Lobo Alfa até Dragão Esmeralda), em forma de espírito, por poucos segundos, sem atravessar parede
+- [x] Caça acaba para quem fica parado (tocas, acampamentos e ilhas); troll bate mais rápido
+- [ ] Decidir: recarga da aura (60 s?) e a mana que as Raízes devolvem ao Druida
+- [ ] Testar a aura com dois jogadores
+
 ## Realyz Lendas e Estúdio Vitrine (27/12/2026)
 
 - [ ] Criaturas e campo (Evandro, 29/12/2026, noite), nesta ordem: 1) cobras do campo refeitas (feito); 2) voadoras com mira um pouco acima (flecha, magia e arma de perto até onde alcança), borboletas sombrias e fadas de outro mundo; 3) aranhas que descem das paredes; 4) no campo, fora das masmorras: milharais, florestas negras e assombradas, entes e druidas, corvos em volta dos cemitérios, águias nas árvores, peçonhentos, enxames pequenos que machucam pela quantidade, morcegos enormes em cavernas, tocas de onde saem os ursos; 5) estradas: vilas devastadas, pontos seguros, mercante parado vendendo potes, lugares mais distantes.
@@ -1526,3 +1536,4 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - Shadow usa o corpo encapuzado do assassino: falta mudar o visual do assassino.
 - **PRONTO, NÃO PUBLICADO (23h30 a 23h45):** tela de escolher com 3 heróis por vez e flechinhas dos lados; todos sempre em pé, girando, com o que estão usando (nunca a pintura); a última foto fica guardada no aparelho e aparece na hora.
 - **FEITO e publicado (madrugada de 02/01): roupa na cor do capacete.** Na tela de escolha e nos outros jogadores a roupa inteira saía na cor do elmo (o necromante ficava bege): `junta` em `avatar.js` jogava fora a marca `zn9` de cada peça. A foto da tela de escolha agora espera a pintura chegar.
+- **PUBLICADO com o "Pode" dele às 01h35 (02/01/2027):** botão de som na escolha do herói; o servidor não cria herói de presente que já esteja em alguma conta; teste de vagas não falha mais entre 0h e 3h; `/health` mostra `versao`, `testeFalhou` e `faltam`.

@@ -76,7 +76,7 @@ const ESCALA_TXT = [['5x2', /\b5 ?[x\/] ?2\b/], ['6x1', /\b6 ?[x\/] ?1\b/], ['12
 // Ex.: "PRECISO DE GARÇOM EXTRA HOJE 18h às 00h, diária R$ 120, Bairro Centro. Chamar no privado."
 const DIAS_TXT = [['seg', /segunda/], ['ter', /terca/], ['qua', /quarta/], ['qui', /quinta/], ['sex', /sexta/], ['sab', /sabado/], ['dom', /domingo/]];
 const hhmm = (h, m) => `${String(Math.min(23, Number(h))).padStart(2, '0')}:${String(Math.min(59, Number(m || 0))).padStart(2, '0')}`;
-export function lerVagaDoTexto(bruto, hoje = new Date()) {
+export function lerVagaDoTexto(bruto, hoje = new Date(Date.now() - 3 * 3600000)) {
   const original = String(bruto || '').slice(0, 3000);
   // Plurais comuns viram o singular ("2 garçons" → garçom).
   const t = norm(original).replace(/garcons/g, 'garcom').replace(/garconetes/g, 'garconete').replace(/cozinheiros/g, 'cozinheiro').replace(/entregadores/g, 'entregador').replace(/vendedores/g, 'vendedor').replace(/motoristas/g, 'motorista');
@@ -107,16 +107,16 @@ export function lerVagaDoTexto(bruto, hoje = new Date()) {
     out.salarioUnidade = /hora/.test(perto) ? 'hora' : /turno|noite/.test(perto) ? 'turno' : /diaria|por dia|\bdia\b/.test(perto) || out.tipo === 'extra' ? 'dia' : 'mes';
   }
   // Quando: hoje / amanhã / data "dd/mm"; horário "18h", "18:30", "das 18 às 23".
-  const iso = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; // `hoje` já chega no horário de Brasília; ler de novo no fuso do servidor dava o dia errado da meia-noite às 3h
+  const iso = (d) => d.toISOString().slice(0, 10); // `hoje` já vem na hora de Brasília: sem descontar o fuso da máquina outra vez (de 0h a 3h virava ontem)
   if (/\bhoje\b|hj\b/.test(t)) out.data = iso(hoje);
   else if (/amanha/.test(t)) out.data = iso(new Date(hoje.getTime() + 86400000));
   else {
     const d = /\b(\d{1,2})\/(\d{1,2})\b/.exec(t);
     if (d && Number(d[2]) >= 1 && Number(d[2]) <= 12 && Number(d[1]) >= 1 && Number(d[1]) <= 31) {
       let ano = hoje.getUTCFullYear();
-      const cand = new Date(ano, Number(d[2]) - 1, Number(d[1]));
+      const cand = new Date(Date.UTC(ano, Number(d[2]) - 1, Number(d[1])));
       if (cand.getTime() < hoje.getTime() - 86400000 * 2) ano += 1;
-      out.data = iso(new Date(ano, Number(d[2]) - 1, Number(d[1])));
+      out.data = iso(new Date(Date.UTC(ano, Number(d[2]) - 1, Number(d[1]))));
     }
   }
   const horas = [...t.matchAll(/\b([01]?\d|2[0-3])\s*(?:h|:)\s*([0-5]\d)?\b/g)].map((m) => hhmm(m[1], m[2]));
