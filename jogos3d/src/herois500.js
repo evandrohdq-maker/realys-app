@@ -2,7 +2,7 @@
 // O visual vai em cor.h9, que já viaja junto com a aparência para os outros jogadores. A frente do herói é -z.
 import * as T from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; import { obra } from './cajados.js'; import { cranio } from './utensilios.js';
 const V = T.Vector3, PI = Math.PI, S = Math.sin, C = Math.cos, v = (x, y, z = 0) => new V(x, y, z), pronto = new Map;
-export const VISUAL9 = { lotus: 1, shadow: 1, mortis: 1 }, h9de = (s) => s && s.cor && VISUAL9[s.cor.h9] ? s.cor.h9 : '';
+export const VISUAL9 = ['', 'lotus', 'shadow', 'mortis'], h9de = (s) => s && s.cor && VISUAL9[s.cor.h9] || ''; // número, porque o servidor só repassa números na aparência
 /** pontos do corpo em volta de um osso, na medida do osso */
 function perto(h, n) { const K = h.osso[n], L = [], q = new V; for (const m of h.pessoa || []) { if (!m.isSkinnedMesh || !m.visible) continue; const i = m.skeleton.bones.indexOf(K); if (i < 0) continue; const inv = m.skeleton.boneInverses[i], p = m.geometry.attributes.position; for (let k = 0; k < p.count; k++) { q.fromBufferAttribute(p, k).applyMatrix4(inv); if (Math.abs(q.y) < .4 && Math.hypot(q.x, q.z) < .34) L.push(q.x, q.y, q.z); } } return L; }
 /** distância do meio até a roupa, olhando para o ângulo a (0 = frente) na altura y */

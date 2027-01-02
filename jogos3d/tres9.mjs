@@ -11,20 +11,20 @@ troca('program = getProgram( material, scene, object );\n\n\t\t\t}\n\n\t\t\tlet 
 
 			}
 
-			// objeto novo cujo preparo ainda não acabou: fica para o próximo quadro (no máximo 5 segundos). Quem já foi desenhado nunca some.
-			if ( rzS > 0 ) {
+			// objeto novo cujo preparo ainda não acabou: fica para o próximo quadro (só desiste se nenhum ficar pronto por 30 segundos: em placa antiga a fila é comprida). Quem já foi desenhado nunca some.
+			if ( rzS > 0 || globalThis.__rzEspera === 2 ) { // 2 = tela de carregamento: nem os efeitos de tela inteira esperam a fila
 
 				const k = rzS === 2 ? '__rzD' : '__rzM';
 				if ( object[ k ] !== material ) {
 
 					if ( ! program ) return null; // material solto no meio do quadro (saiu da masmorra): não desenha em vez de dar erro
-					if ( globalThis.__rzEspera === true && program.isReady() === false ) {
+					if ( globalThis.__rzEspera && program.isReady() === false ) {
 
 						const agora = performance.now();
-						if ( program.__rzT === undefined ) program.__rzT = agora;
-						if ( agora - program.__rzT < 5000 ) { globalThis.__rzFalta = ( globalThis.__rzFalta || 0 ) + 1; return null; }
+						if ( program.__rzT === undefined ) { program.__rzT = agora; globalThis.__rzAnda = agora; }
+						if ( agora - globalThis.__rzAnda < 30000 ) { globalThis.__rzFalta = ( globalThis.__rzFalta || 0 ) + 1; return null; }
 
-					}
+					} else globalThis.__rzAnda = performance.now();
 					object[ k ] = material;
 
 				}

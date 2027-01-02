@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { ajustaLendas } from '../src/lendasAjustes.js';
+import { ajustaLendas, AJUSTES } from '../src/lendasAjustes.js';
 import { juntaLendas, herois } from '../src/lendasJunta.js';
 import { itemPossivel } from '../src/lendasItens.js';
 import { makeRanking } from '../src/lendasRanking.js';
@@ -26,4 +26,10 @@ test('cria o herói na conta certa, uma vez só, com pontos livres e fora do ran
   assert.ok(herois(juntaLendas(d, { ...velho, xpT: 95000 })).some((h) => h.nome === 'Mortis'));
   const r = makeRanking(db).tabela('u1');
   assert.deepEqual(r.itens.map((i) => i.heroi), ['Bira']);
+});
+
+test('Lotus Negra, Mortis e Shadow estão na lista, cada um para uma pessoa, com avatar e visual próprios', () => {
+  const l = AJUSTES.filter((a) => a.cria);
+  assert.deepEqual(l.map((a) => [a.cria.nome, a.cria.classe, a.cria.nivel, a.cria.av, a.cria.cor.h9]), [['Lotus Negra', 'druida', 500, 'lobo', 1], ['Mortis', 'necro', 500, 'corvo', 3], ['Shadow', 'ladrao', 500, 'pantera', 2]]);
+  assert.equal(new Set(l.flatMap((a) => a.dono)).size, l.flatMap((a) => a.dono).length);
 });

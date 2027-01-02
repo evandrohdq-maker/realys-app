@@ -21,13 +21,15 @@ export const FEITOS = {
 export const RECEITAS = [
   { q: 'ladrao', faz: 'gazua', usa: { ferro: 3, mola: 1 } }, { q: 'mago', faz: 'mana9', usa: { cristal: 3, frasco: 1 } }, { q: 'druida', faz: 'vida9', usa: { erva: 3, frasco: 1 } }, { q: 'paladino', faz: 'bencao', usa: { luz: 3, ferro: 1 } }, { q: 'guerreiro', faz: 'tempera', usa: { ferro: 3, cristal: 1 } },
   { q: 'elfo', faz: 'leveza', usa: { pena: 3, couro: 1 } }, { q: 'assassino', faz: 'sumico', usa: { sombra: 3, ferro: 1 } }, { q: 'assassino', faz: 'esquiva', usa: { seda: 3, couro: 1 } }, { q: 'necro', faz: 'almas', usa: { almav: 3, luz: 1 } }, { q: 'monge', faz: 'tempera', usa: { couro: 3, cristal: 1 } }, { q: 'druida', faz: 'seiva', usa: { erva: 3, luz: 1 } }, { q: 'mago', faz: 'fonte', usa: { cristal: 3, seda: 1 } }, { raca: 'pequenino', faz: 'mini', usa: { cogm: 3, frasco: 1 } }];
-export const OURO_FAZ = (S) => Math.round(60 * (1 + S.nivel * .04)), DURA9 = 86400; // 24 horas de batalha
+/** Construtor: cada nível barateia a mesa de trabalho (até 40%) e aumenta a chance de sair dois de uma vez (até 35%) */
+import { habNv as nvO9 } from '../../server/src/lendasContas.js'; export const descObra = (S) => Math.min(.4, nvO9(S, 'obra') * .005), dobraObra = (S) => Math.min(.35, nvO9(S, 'obra') * .004);
+export const OURO_FAZ = (S) => Math.round(60 * (1 + S.nivel * .04) * (1 - descObra(S))), DURA9 = 86400; // 24 horas de batalha
 export const nomeM = (k) => (MATERIAIS[k] || FEITOS[k] || ['?'])[0], corM = (k) => (MATERIAIS[k] || FEITOS[k] || [0, '#fff'])[1], ehM = (k) => Object.hasOwn(MATERIAIS, k) || Object.hasOwn(FEITOS, k), PESO_M = .1;
 // a poção do Pequenino já existia e continua no lugar dela (S.mini)
 export const temM = (S, k) => (k === 'mini' ? S.mini : (S.mat || {})[k]) || 0, poeM = (S, k, n) => { if (k === 'mini') S.mini = Math.max(0, (S.mini || 0) + n); else { S.mat = S.mat && typeof S.mat === 'object' ? S.mat : {}; S.mat[k] = Math.max(0, (S.mat[k] || 0) + n); if (!S.mat[k]) delete S.mat[k]; } };
 export const pesoM = (S) => Object.entries(S.mat || {}).reduce((a, [, n]) => a + (n || 0) * PESO_M, 0);
 export const receitasDe = (S) => RECEITAS.filter((r) => r.raca ? S.raca === r.raca : r.q === S.classe), cabeFazer = (S, r) => Object.entries(r.usa).every(([k, n]) => temM(S, k) >= n) && S.ouro >= OURO_FAZ(S);
-export function fabrica(S, i) { const r = receitasDe(S)[i]; if (!r || !cabeFazer(S, r)) return null; for (const k in r.usa) poeM(S, k, -r.usa[k]); S.ouro -= OURO_FAZ(S); poeM(S, r.faz, 1); return r.faz; }
+export function fabrica(S, i) { const r = receitasDe(S)[i]; if (!r || !cabeFazer(S, r)) return null; for (const k in r.usa) poeM(S, k, -r.usa[k]); S.ouro -= OURO_FAZ(S); const dobro = Math.random() < dobraObra(S); poeM(S, r.faz, dobro ? 2 : 1); return { k: r.faz, n: dobro ? 2 : 1, uso: Object.values(r.usa).reduce((a, b) => a + b, 0) }; }
 // o que cai: puxa para o que a profissão usa, mas todos acham de tudo (dá para vender o que sobra)
 export function sorteiaM(S, R = Math.random) { const l = Object.keys(MATERIAIS), meu = receitasDe(S).flatMap((r) => Object.keys(r.usa)); return R() < .5 && meu.length ? meu[Math.floor(R() * meu.length)] : l[Math.floor(R() * l.length)]; }
 // encantos: presos à peça pelo número dela; s = segundos de batalha que faltam. Um por peça.
