@@ -1475,7 +1475,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 
 - **PUBLICADO com o "sim" dele às 22h25 de 01/01/2027:** 380 a 382, 384 e 385, mais o que a outra conversa deixou pronto no mesmo ramo.
 
-### 01/01/2027, 21h43 a 21h52 (cânions, montanhas, porto, pirâmides, monges e anões) — no ramo `lendas-canions`, NÃO publicado
+### 01/01/2027, 21h43 a 21h52 (cânions, montanhas, porto, pirâmides, monges e anões) — publicado com o "Sim" dele às 22h42
 - **FEITO: cânions e serras no próprio chão** ("eu pedi cânions", "desnível real no mapa", "igualmente nas montanhas"): `relevo9.js`. As pedras soltas saíram. Duna comum nunca tranca (`ehPedra9`). Ninguém acerta através de paredão (`livre` do mundo).
 - **FEITO: rio sem passagem** (foto das 21h46): montaria que voa passa por cima de rio e mar; pontes a cada 100 m no máximo.
 - **FEITO: a Cidade Perdida não é mais destino de barco** ("tem que estar escondida no fundo do mar"). O barco para no **Porto das Marés** (ilha 21, seguro, com comércio). A rampa fica no fundo, a oeste, sem marca no mapa: `portomar9.js`. Nível 400 e bocal continuam.
