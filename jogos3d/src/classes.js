@@ -390,9 +390,9 @@ export const NV_FINAL = 1000; let fila9 = null; const filaMar = () => fila9 || (
 export const NV_ILHA1 = 100, VEZES9 = 4;
 export const limiteXp = (n) => { if (n <= INICIO) return Math.round(NV_ILHA1 * (Math.max(1, n) / INICIO) ** .8); if (n > TOTAL) return Math.round(nivelFase(n) * 1.25 + 10); const f = filaMar(); return Math.round(NV_ILHA1 + (NV_FINAL - NV_ILHA1) * (f.indexOf(n) + 1) / f.length); };
 // força mínima de cada masmorra das ilhas do mar (Evandro, 30/12/2026): acompanha a escada do que ela ensina, para ninguém caçar no último mundo cedo demais.
-// Terra dos Demônios (ilha 7), o final do primeiro mundo: campo do 750 em diante, masmorras do 850 ao 960. Aberta para quem quiser ir; com equipe dá para chegar antes
-export const pisoNv = (n) => n <= INICIO || n > TOTAL ? nivelFase(n) : ilhaDe(n) === 7 ? Math.round(850 + Math.max(0, limiteXp(n) - 906) * 1.3) : ilhaDe(n) === AREIA ? Math.round(668 + Math.max(0, limiteXp(n) - 813) * 1.95) /* o deserto liga os necromantes (até 654) aos demônios (850) sem degrau vazio */ : Math.max(nivelFase(n), Math.round(50 + (limiteXp(n) - 109) * .87));
-export const pisoCampo = (n) => ilhaDe(n) === 7 ? pisoNv(n) - 95 : pisoNv(n);
+// Terra dos Demônios (ilha 7), o final do primeiro mundo: do 900 para cima em tudo, campo e masmorras, desde a primeira (Evandro, 02/01/2027, 11h17). Aberta para quem quiser ir; só o Azrakar pede nível
+export const pisoNv = (n) => n <= INICIO || n > TOTAL ? nivelFase(n) : ilhaDe(n) === 7 ? Math.round(900 + Math.max(0, limiteXp(n) - 906) * .78) : ilhaDe(n) === AREIA ? Math.round(668 + Math.max(0, limiteXp(n) - 813) * 1.95) /* o deserto liga os necromantes (até 654) aos demônios (850) sem degrau vazio */ : Math.max(nivelFase(n), Math.round(50 + (limiteXp(n) - 109) * .87));
+export const pisoCampo = (n) => ilhaDe(n) === 7 ? 900 : pisoNv(n);
 // quanto de XP uma masmorra inteira dá (Evandro, 29/12/2026): quem faz na ordem, uma vez cada, chega nela no nível que a anterior ensina (chegaXp) e sai no nível que ela ensina (limiteXp).
 export const somaXp = (de, ate) => { let t = 0; for (let k = Math.max(0, de); k < ate; k++) t += precisa(k); return t; };
 /** quantas criaturas comuns, no mínimo, para subir um nível: do 250 em diante, uns 15 minutos de caça em ritmo forte */

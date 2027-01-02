@@ -1552,3 +1552,38 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
   - O item é especial, para levar na última caçada e matar o último chefe. Nível do item: a decidir; com a ilha no 750, a proposta é o item também ser de 750.
 - [ ] **Rainha Afogada no nível 1000** (09h41): ela protege o portal. É enfrentada, mas NÃO morre: depois da luta passa um vídeo em que o jogador consegue libertar ela. (Vídeo sempre com som.)
 - [x] Azrakar 900 e Rainha 1000 prontos no mesmo ramo (`NV_CHEFAO` em classes.js); é o MÍNIMO, acima disso entra. Falta o Rei Pirata (750), que entra junto com a masmorra dele. **Nível obrigatório para entrar** (09h41 e 09h43): Rei Pirata 750, último chefe da Ilha dos Demônios 900, Rainha Afogada 1000. Sem o nível, a porta não abre, mesmo com a equipe.
+
+## Lendas · 02/01/2027, 11h17
+- [ ] **Item do Rei Pirata**: aprovado como o Claude propôs, já no nível 750.
+- [ ] **Ilha dos Demônios**: criaturas de nível 900 para cima, já nas primeiras masmorras.
+- [x] Gostou das feras novas do 500.
+- [ ] **Poderes ligados à fera**: o poder de cada um tem que ter a ver com a fera dele.
+- [ ] **Aura (ki)**: no MAR continua a que envolve o corpo. Na TERRA (11h18): energia subindo para o céu em chamas, e energia que entra do céu e sobe no herói. Nada de bolha.
+- [ ] **FUSÃO com a fera** (11h19): a fera e o herói se fundem, com animação dos dois se juntando. Por um tempo o herói fica transformado: com o lobo, garras, peitoral grande, "meio que um lobisomem"; com a águia, asas. Ele continua com os poderes DELE, de perto e de longe, só que mais fortes e com a aura da criatura. Criar também a **águia** como fera (pensada para o druida). Ele pediu ideias nossas para as outras.
+- [ ] **Guardar a fera** (11h19): opção rápida de mandar a fera embora e chamar de volta; ninguém precisa andar com o avatar o tempo todo.
+- [ ] **Regra da masmorra** (11h20): em equipe, a fera não entra andando do lado; o herói só se transforma (fusão). Sozinho, a fera pode entrar e ajudar a caçar.
+- [ ] **Chefes do final** (11h21): a luta contra eles tem que durar uns 5 minutos, em equipe (Rei Pirata, Azrakar e Rainha Afogada).
+- [ ] **Fera por CLASSE, não por raça** (11h24, depois de falar em mestiços e pequeninos): Druida = águia; Ladrão = pantera; Necromante = corvo; lobo = Arqueiro (escolha do Claude, ele pode trocar). Faltam as feras de Guerreiro, Mago, Paladino, Assassino e Monge; até lá essas classes escolhem entre as quatro. Druida que já tinha o lobo fica com ele e ganha a águia.
+- [ ] **Sem o símbolo grande nas costas das feras** (11h28, "ficou feio"): lua pequena voando ao lado do lobo, caveira voando ao lado do corvo e uma parte feral, braba, na pantera.
+- [ ] **Macaco** = fera do Monge (11h32).
+- [ ] **Rei Macaco** (11h33): macaco forte, rei, da mitologia (Monge).
+- [ ] **Leão = fera do Guerreiro** (11h34): ele gostou do leão que aparece grandão no poder do druida.
+- [ ] **Cervo = fera do Paladino** (11h34): aproveitar só a BASE do cervo da montaria; tem que ficar diferente dela.
+- [ ] **Necromante: trocar o corvo pelo morcego** (11h36). Quem tem o corvo passa a ter o morcego.
+- [ ] **Escorpião = fera do Assassino** (11h35), com a cauda de ferrão na fusão.
+- [ ] Mago: falta ele escolher (sugeri a cobra de gelo e raio).
+- [ ] **Coruja = fera do Mago** (11h37: "uma criatura que representa a sabedoria"; sugeri a coruja).
+  - A coruja tem que ser TOP: grande, brava, de dar medo. Nada de "corujinha de criança" (11h37).
+
+## Lendas · 02/01/2027, 11h50 — Montanhas dos anões: "cavaram fundo demais"
+- [ ] **Missão do despertar da aura (nível 500)**: a aura só desperta depois dela. Fica embaixo de todas as montanhas dos anões.
+- [ ] **Minas grandes**: muitas cavernas de exploração, com áreas de caça no caminho, até o ponto mais fundo onde ele está.
+- [ ] **Minérios**: comércio de minérios bons nos anões; as criaturas de lá (e pedras da mina) soltam minério.
+- [ ] **Forja dos anões**: encantamentos e equipamentos com os minérios. Depois ligar com o encantamento que já existe nas lojas (bolar a lógica).
+- [ ] **O último demônio, primeira aparição**: escondido no fundo da Terra. É uma batalha que não termina: ao perder METADE da vida ele some, porque o plano dele está pela metade e ele não tem toda a força.
+- [ ] **Ele volta no fim do jogo**, em outra forma, mais forte e mais poderoso.
+- [ ] **Cidade no fundo da Terra** (11h50): lugar vivo dentro da montanha, com ar entrando por frestas, plantação e habitat natural cultivado pelos anões; uma cidade comprida, com várias áreas de caça em volta (do tamanho quase de uma ilha).
+- [ ] **Cachoeiras** (11h51): na cidade do fundo da Terra, nos cânions e nas florestas.
+- [ ] **Dragão do tesouro** (11h52): dragão louco por ouro, deitado em cima do tesouro dos anões, nas minas (ver se já está na história).
+  - Ligação com o item 21 (dragão de armadura de ouro, sela antiga, Montador de Dragões). Ideia minha, falta ele aprovar: o dragão guarda a passagem para o demônio.
+- [ ] **Ordem da descida** (11h52, palavras dele): dragão do tesouro → mais caçada, mais fundo → a prévia do demônio final → ao tirar metade da vida, **cena dele indo embora** (com som): ele se teletransporta e deixa a mensagem aos heróis de que vai voltar → o herói conquista a **missão do seu elemento espiritual** (a aura desperta).
