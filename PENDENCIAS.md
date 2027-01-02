@@ -1434,10 +1434,24 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - 380. Porão do barco: ver a carga com desenhinhos, poder despejar e acrescentar outras coisas.
 - 381. Cabeças dos troféus horríveis e chefes feios: arrumar todos.
 - 382. Aranha ridícula: fazer vários tipos, inspirados nas de verdade (peçonhentas e mansas).
-- 383. Escolha de herói: sem barra de rolagem, lista com nome e nível; selecionou, ele aparece grande; passar para o lado troca.
+- 383. Escolha de herói: FEITA e publicada pela outra conversa (21h14); a versão feita aqui foi descartada.
 - 384. Treino: barrinha de progresso de cada habilidade, também no Status. Espada, machado, clava, escudo, distância, magia (nome nosso, não "magic level") e construtor (mesa de trabalho).
 - 385. **Travadas no Acer dele (Intel HD 4000), 20h06:** parado entre 4 e 15 quadros, imagem congelada e "página sem resposta". Causa: o jogo parava esperando a placa preparar cada desenho novo. Feito: preparo por trás (base `tres9.mjs` da outra conversa, com espera pela fila inteira), luz simples para placa fraca (`fraco9.js`) e mais três degraus no automático.
 - PRONTO E GUARDADO NO RAMO, SEM PUBLICAR (01/01/2027, noite): 380 a 385. Falta: testar no Acer dele; repetir o teste em celular fraco.
+### 01/01/2027, 16h43 a 17h05 (ramo `casa-ao-vivo`, ainda publicado em 01/01/2027, 21h)
+- **PRONTO, falta publicar: arrumar a casa ao vivo** (`arruma9` em lendas.js, `Morada9` em morada9.js). Acabou a tela separada: pega, gira (X), encaixa (R) e guarda (G) na sala, nos andares e no subterrâneo. Os móveis antigos que a casa empurrava são acertados uma vez só. O que está no subterrâneo não vai para os outros jogadores.
+- **PRONTO, falta publicar:** fogo de verdade na lareira, velas e lampiões (`fogo9.js`); a loja ao lado não atravessa mais a parede; descida do subterrâneo sem grama aparecendo; Salão dos Troféus aberto pelo subterrâneo.
+- **COMEÇADO: avatares** (`guia9.js`: lobo, pantera, corvo) = espírito animal gigante que anda atrás do herói e salta no inimigo. Anda e ataca, mas o desenho ainda não está bom (pantera sai com juba de leão, lobo sujo, corvo sem caveiras de verdade). Modelo: folha do Evandro das 16h59. Meshy com 5 créditos.
+- **COMEÇADO: heróis nível 500** (`cria` em server/src/lendasAjustes.js, itens em lendasPresente.js, teste pronto): Lótus Negra (druida, conta do Evandro), Mortis (necromante, conta do Bira), Shadow (ladrão, conta do Fuinha A Lenda). Fora do ranking, pontos livres, ilhas abertas. Falta pôr os três na lista AJUSTES, com o visual aprovado.
+- A FAZER: praça do deserto (banco atravessado na mureta; placas Histórias e Depósito uma em cima da outra); visual do assassino diferente do ladrão; heróis no estilo da elfa negra com o lobo.
+- **PRONTO, falta publicar (17h15 a 17h50, mesmo ramo):** nado do herói (`nadoh9.js`): desce de cabeça, sobe puxando a água e ataca deitado, também nos outros jogadores (não testado com dois). Aura de ki em todo mergulho, sem gastar mana fora do País das Águas (`kiMar9`). Na água a magia estoura na altura da criatura (`Ye`, `naFunda9`), com labareda agarrada nela (`envolve9`) e sem placa queimada no chão (`marcaF9`).
+- **PRONTO, falta publicar:** entrar numa área sem travadinha (`prepara9.js`, `aqueceB9`, `filaN9`): roupas, peles e pinturas preparadas antes, criaturas nascem uma a uma. Medir no computador dele.
+- **PRONTO, falta publicar:** Manual do jogo no menu (`manual9.js`), no computador com as teclas da pessoa e no celular com os botões; teclas escritas nos botões de nadar. Toda novidade que muda o jeito de jogar entra no manual.
+- **PRONTO, falta publicar: servidor** (`auto-update.sh`): versão que falhou no teste não é testada de novo a cada 5 minutos (rodou das 02h46 às 16h50 de 01/01/2027) e o teste usa no máximo 40% de um processador.
+
+## 01/01/2027, 19h46 a 20h (PUBLICADO com o "sim" dele às 20h58)
+- [x] Celular: os botões trocam sozinhos conforme o que o herói faz (`modos9.js`): andando, nadando, montado, leme, canhão, convés, viagem.
+- [ ] Ferramentas 3D (prints do Evandro): o Blender roda aqui de graça (`pip install bpy`). O Meshy já está ligado, no plano Studio, com 5 créditos. Usar Meshy para o corpo e Blender para limpar. Não precisa assinar outro serviço.
 - **FEITO: atraso no passo e no ataque (pedido das 14h45 a 14h57, publicado com o "sim" dele às 19h52).** `ciclo`: até 10 fps o jogo anda na velocidade certa (antes, abaixo de 20, câmera lenta). `fila9`: placa fraca não deixa imagens velhas em fila. `J.gd9`: toque de ataque no meio de um golpe fica guardado meio segundo. Aliado atrasado dá uma corridinha; só troca de lugar de uma vez acima de 26 m (era 9).
   - NÃO MEDIDO no Asus: a fila de imagens e o aliado em equipe. Pedir o print dos números de velocidade e conexão.
 - FALTA: masmorra esperar todos da equipe carregarem antes de começar.
@@ -1448,3 +1462,13 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - **FEITO: AUTO desliga ao embarcar** (tapete, trenó, barca) com aviso (`autoFora9`).
 - **FEITO: alcance do AUTO igual ao da arma e de cada magia** (`alcG9`, `PERTO9`). As 54 magias foram medidas; ajustadas Pisão, Bastão do Rei Macaco e Graça do Céu.
 - **FEITO: crítico de criatura não derruba quem está inteiro**: no máximo 40% da vida cheia por sorte (`sorteLim9`), forte e brutal mais fracos. O golpe normal segue sem trava, como ele pediu em 31/12.
+
+### 01/01/2027, 21h (escolha do herói e relatório do que falta)
+- **FEITO e publicado com o "pode publicar" dele às 21h14: tela "Escolha seu herói" refeita**: `herois()` em `lendas.js`, `.eh9` em `base-lendas.html`, fundo `lendas-heroi-fundo.webp` (a pintura da capa sem logo e botões). Moldura da capa, um herói grande girando, os outros embaixo, sem barra de rolagem de 640x340 até 1366x768 e em pé.
+- Medido no Acer dele às 21h04, só com o jogo aberto: 14 a 22 fps, 221 a 230 ms. Ele achou "muito melhor".
+- Pedidos que só estavam na memória das conversas e não nesta lista (A FAZER):
+  - 3 heróis de nível 500, fora do ranking, ilhas abertas, itens do 500 ao 600: Lotus Negra (elfa negra druida, do Evandro), Mortis (necromante, do Bira), Shadow (ladrão, do Fuinha A Lenda). Depois, assassino com visual diferente do ladrão.
+  - Manual do jogo (teclas, nadar e o resto).
+  - Observatório com telescópio nas Terras Sombrias; estreito com estátuas e ponte.
+  - Leilão de casas.
+  - Jogos novos: corrida no estilo Top Gear e no estilo Mario Kart (com nome e visual próprios).

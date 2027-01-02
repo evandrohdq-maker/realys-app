@@ -4,6 +4,7 @@
 import { herois } from './lendasJunta.js';
 import { precisa } from './lendasContas.js';
 import { PRECO, limpaEstilo } from './lendasBarcos.js';
+import { PRESENTE500 } from './lendasPresente.js';
 
 export const AJUSTES = [
   { id: '2026-12-27-birinha', heroi: 'birinha', nivel: 200, masmorrasDe: 'nsd angel', masmorras: 37, ate: Date.parse('2026-12-27T18:20:00-03:00') },
@@ -39,6 +40,19 @@ export function heroiNovo(h, t) {
     ...(h.classe === 'paladino' ? { duas9: 1, arm9: arma('curto', 'Arco Curto', 'z1') } : {}),
     eq: { arma: arma(...ARMA0[h.classe], 'z0'), arm: null, anel: null, bota: null },
     itens: [], corda: true, poc: 50, pocm: 50, com: { pao: 3, maca: 3 }, fed: 300, sk: {}, ilha: 0, casas: [], fase: 1, almas: [], mortos: 0, chefes: 0, bau: 0, feitas: 0, loja: null, depo: [], mini: 0, seg: {}, roda: [0, 0, 0], pena: 3, pn3: 0, fecha: h.classe === 'ladrao' ? 10 : 0, venc: [], torre: 0,
+  };
+}
+/** herói de presente: nível alto, vestido, com as ilhas abertas, pontos livres para a pessoa distribuir e fora do ranking (semRk) */
+export function heroiPronto({ nome: nm, classe, raca, cor, nivel, av }, t) {
+  const b = heroiNovo({ nome: nm, classe, raca, cor }, t), P = PRESENTE500[classe];
+  const novoId = (i, k) => ({ ...i, id: `${t.toString(36)}${k}` });
+  let xpT = 0;
+  for (let i = 0; i < nivel; i++) xpT += precisa(i);
+  return {
+    ...b, nivel, nvP: nivel, xpT, pts: nivel * 3, ouro: 2e6, pena: 50, poc: 500, pocm: 500, com: { pao: 40, maca: 40 },
+    eq: { ...b.eq, ...Object.fromEntries(Object.entries(P.eq).map(([k, i], n) => [k, novoId(i, `e${n}`)])) },
+    itens: P.itens.map((i, n) => novoId(i, `m${n}`)),
+    venc: Array.from({ length: NV_ILHA1 }, (_, i) => i + 1), fase: NV_ILHA1 + 1, saiu: t, ilha: 1, av9: av, semRk: 1, lvi9: 1, mexeu: t,
   };
 }
 // o que é caminhada do herói (fica o de agora); todo o resto é coisa dele (volta o de antes do recomeço)
@@ -103,6 +117,26 @@ export function ajustaLendas(db, { agora = Date.now, lista = AJUSTES } = {}) {
   };
   for (const a of falta) {
     if (agora() > (a.ate || Infinity)) continue;
+    if (a.cria) {
+      // herói novo, já em nível alto, somado à conta: nenhum dos heróis que a pessoa tem é mexido
+      const l = a.usuario ? todos.filter((x) => nome(contas(x.conta)) === nome(a.usuario)) : [];
+      const q = l[0] || (a.dono ? a.dono.reduce((r, n) => r || todos.filter((x) => x.nome === nome(n)).sort((x, y) => y.em - x.em).find((x, _, v) => new Set(v.map((w) => w.conta)).size === 1), null) : null);
+      const todosD = q ? herois(q.d) : [];
+      if (!q || todosD.length > 12) {
+        console.log(`Lendas: ajuste ${a.id} esperando (${q ? 'conta cheia de heróis' : 'conta não achada'}).`);
+        continue;
+      }
+      const t = Math.max(agora(), ...todosD.map((x) => x.criado + 1));
+      const n = heroiPronto(a.cria, t);
+      const { reserva, ...ativo } = q.d;
+      const d = { ...ativo, reserva: [n, ...(Array.isArray(reserva) ? reserva : [])] };
+      guarda(a.id, q.conta, d, { criado: t, cria: a.cria.nome }, agora());
+      for (const x of todos) if (x.conta === q.conta) x.d = d;
+      todos.push({ conta: q.conta, d, h: n, nome: nome(n.nome), em: q.em });
+      console.log(`Lendas: ajuste ${a.id} feito (${n.nome}, nível ${n.nivel}).`);
+      feitos.push(a.id);
+      continue;
+    }
     if (a.navio) {
       const q = a.nomes.reduce((r, n) => r || acha(n), null);
       if (!q) {

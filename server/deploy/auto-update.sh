@@ -90,17 +90,29 @@ if git -C "$REPO" diff --quiet "$ATUAL" "$NOVA" -- server package.json package-l
   exit 1
 fi
 
+# Versão que já falhou nos testes não é testada de novo a cada 5 minutos: em 01/01/2027 isso ficou rodando das 02h46 às 16h50 e gastava
+# o processador de quem estava jogando. Ela só ganha outra chance depois de 6 horas; uma versão nova é testada na hora.
+FALHOU=/var/lib/realys/teste-falhou
+if [ -f "$FALHOU" ] && [ "$(cat "$FALHOU" 2>/dev/null)" = "$NOVA" ] && [ -n "$(find "$FALHOU" -mmin -360 2>/dev/null)" ]; then
+  exit 0
+fi
+
 # Testa a versão nova numa cópia separada (não mexe no que está no ar).
 TESTE=$(mktemp -d /tmp/realys-teste-XXXX)
 trap 'git -C "$REPO" worktree remove --force "$TESTE" >/dev/null 2>&1; rm -rf "$TESTE"' EXIT
 git -C "$REPO" worktree add -q --detach "$TESTE" "$NOVA" || { log "não deu para preparar o teste de $NOVA"; exit 1; }
 # Testes com prioridade baixa (nice/ionice): o servidor no ar continua respondendo rápido para os usuários.
-if ! (cd "$TESTE/server" && timeout 900 nice -n 19 ionice -c3 npm test --silent > /tmp/realys-teste.log 2>&1); then
+# E com no máximo 40% de um processador: teste nenhum pode pesar no jogo, na voz ou nas lives de quem está no ar.
+FREIO=""
+if command -v systemd-run >/dev/null 2>&1 && systemd-run --quiet --scope -p CPUQuota=40% true >/dev/null 2>&1; then FREIO="systemd-run --quiet --scope -p CPUQuota=40%"; fi
+if ! (cd "$TESTE/server" && $FREIO timeout 2400 nice -n 19 ionice -c3 npm test --silent > /tmp/realys-teste.log 2>&1); then
+  mkdir -p /var/lib/realys && echo "$NOVA" > "$FALHOU"
   log "versão $(git -C "$REPO" log -1 --format='%h %s' "$NOVA") NÃO atualizada: testes falharam (veja /tmp/realys-teste.log)"
   exit 1
 fi
 
 # Só o banco (rápido); a cópia completa com as mídias é a da madrugada (3h30).
+rm -f "$FALHOU"
 bash "$REPO/server/deploy/backup-banco.sh" >/dev/null 2>&1 || true
 git -C "$REPO" merge -q --ff-only "$NOVA" || { log "não deu para avançar para $NOVA (mudança local no servidor?)"; exit 1; }
 chown -R realys:realys "$REPO/server"
