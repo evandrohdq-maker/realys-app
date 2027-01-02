@@ -1439,3 +1439,13 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - **FEITO: AUTO desliga ao embarcar** (tapete, trenó, barca) com aviso (`autoFora9`).
 - **FEITO: alcance do AUTO igual ao da arma e de cada magia** (`alcG9`, `PERTO9`). As 54 magias foram medidas; ajustadas Pisão, Bastão do Rei Macaco e Graça do Céu.
 - **FEITO: crítico de criatura não derruba quem está inteiro**: no máximo 40% da vida cheia por sorte (`sorteLim9`), forte e brutal mais fracos. O golpe normal segue sem trava, como ele pediu em 31/12.
+
+### 01/01/2027, 21h (escolha do herói e relatório do que falta)
+- **PRONTO, NÃO PUBLICADO: tela "Escolha seu herói" refeita** (ramo `lendas-escolha-heroi`): `herois()` em `lendas.js`, `.eh9` em `base-lendas.html`, fundo `lendas-heroi-fundo.webp` (a pintura da capa sem logo e botões). Moldura da capa, um herói grande girando, os outros embaixo, sem barra de rolagem de 640x340 até 1366x768 e em pé. Publicar só quando ele mandar.
+- Medido no Acer dele às 21h04, só com o jogo aberto: 14 a 22 fps, 221 a 230 ms. Ele achou "muito melhor".
+- Pedidos que só estavam na memória das conversas e não nesta lista (A FAZER):
+  - 3 heróis de nível 500, fora do ranking, ilhas abertas, itens do 500 ao 600: Lotus Negra (elfa negra druida, do Evandro), Mortis (necromante, do Bira), Shadow (ladrão, do Fuinha A Lenda). Depois, assassino com visual diferente do ladrão.
+  - Manual do jogo (teclas, nadar e o resto).
+  - Observatório com telescópio nas Terras Sombrias; estreito com estátuas e ponte.
+  - Leilão de casas.
+  - Jogos novos: corrida no estilo Top Gear e no estilo Mario Kart (com nome e visual próprios).
