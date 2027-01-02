@@ -8,6 +8,7 @@ import fiscalRoutes from './routes/fiscal.js';
 import conviteRoutes from './routes/convites.js';
 import { makeFiscal } from './fiscal/index.js';
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openDb } from './db.js';
 import { Router, HttpError, readBody, sendJson, corsHeaders } from './http.js';
@@ -73,7 +74,7 @@ import pioneirosRoutes from './routes/pioneiros.js';
 import veiculosRoutes from './routes/veiculos.js';
 import reelsRoutes from './routes/reels.js';
 import jogosRoutes from './routes/jogos.js';
-import { ajustaLendas } from './lendasAjustes.js';
+import { ajustaLendas, AJUSTES } from './lendasAjustes.js';
 import { aChegar, entrega } from './lendasJunta.js';
 import { makeFotos } from './lendasFotos.js';
 import { makeLendasItens } from './lendasItens.js';
@@ -311,6 +312,30 @@ export function createApp(cfg) {
     }
   };
   // jogadores em equipe dentro de masmorra (deploy/auto-update.sh espera eles saírem) e as masmorras dadas pelo último ajuste
+  // quais entregas de heróis ainda faltam e qual versão do servidor está no ar (para conferir de fora, sem entrar na máquina)
+  const ajustesFaltam = () => {
+    try {
+      const tem = new Set(db.prepare('SELECT id FROM jogos_ajustes').all().map((l) => l.id));
+      return AJUSTES.filter((a) => !tem.has(a.id) && now() < (a.ate || Infinity)).map((a) => a.id);
+    } catch (e) {
+      return null;
+    }
+  };
+  const versaoNoAr = (() => {
+    try {
+      const g = new URL('../../.git/', import.meta.url), h = readFileSync(new URL('HEAD', g), 'utf8').trim();
+      return (h.startsWith('ref: ') ? readFileSync(new URL(h.slice(5), g), 'utf8') : h).trim().slice(0, 8);
+    } catch (e) {
+      return null;
+    }
+  })();
+  const testeFalhou = () => {
+    try {
+      return readFileSync('/var/lib/realys/teste-falhou', 'utf8').trim().slice(0, 8);
+    } catch (e) {
+      return null;
+    }
+  };
   const naMasmorra = () => (hub.lendas ? [...hub.lendas.gente.values()].filter((j) => j.dentro).length : 0);
   const ultimasNovas = () => {
     try {
@@ -320,7 +345,7 @@ export function createApp(cfg) {
       return null;
     }
   };
-  router.get('/health', () => ({ ok: true, name: 'Realyz', time: now(), ajustes: ajustesFeitos(), masmorra: naMasmorra(), novas: ultimasNovas() }), { auth: false });
+  router.get('/health', () => ({ ok: true, name: 'Realyz', time: now(), versao: versaoNoAr, testeFalhou: testeFalhou(), ajustes: ajustesFeitos(), faltam: ajustesFaltam(), masmorra: naMasmorra(), novas: ultimasNovas() }), { auth: false });
   // O que está ligado agora (o app pergunta ao abrir e mostra o aviso de compras bloqueadas).
   router.get('/status', () => ({
     compras: cfg.comprasLiberadas ? 'liberadas' : 'bloqueadas',
