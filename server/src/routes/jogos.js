@@ -68,13 +68,13 @@ export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
   r.post('/jogos/lendas', ({ body, user }) => {
     const d = body && body.dados;
     const txt = d && typeof d === 'object' && !Array.isArray(d) ? JSON.stringify(d) : '';
-    if (!txt || txt.length > 900000 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 1000) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5) || (d.troca !== undefined && !inteiro(d.troca, 1, now() + 864e5))) fail(400, 'Personagem inválido.');
+    if (!txt || txt.length > 6e6 || typeof d.nome !== 'string' || !d.nome || d.nome.length > 16 || !CLASSES.has(d.classe) || !inteiro(d.nivel, 0, 1000) || !inteiro(d.xpT, 0, 1e10) || !inteiro(d.fase, 1, FASE_MAX) || !inteiro(d.criado, 1, now() + 864e5) || (d.troca !== undefined && !inteiro(d.troca, 1, now() + 864e5))) fail(400, 'Personagem inválido.');
     // a conta pode ter vários heróis (d.reserva): os dos dois aparelhos ficam, e nenhum apaga o outro
     const a = lerLenda(user.id), antes = a ? JSON.parse(a.dados) : null, j = chegou(juntaLendas(antes, fotos.chegou(user.id, antes, d)), d);
     const fim = (r) => { try { fotos.guardou(user.id, d); } catch (e) { console.error('Lendas: fotos', e.message); } return r; };
     if (antes && marcaL(j) === marcaL(antes) && (chaveL(antes) > chaveL(d) || antes.xpT > d.xpT)) return fim({ ok: true, guardado: false });
     const junto = JSON.stringify(j);
-    if (junto.length > 900000) fail(400, 'Heróis demais nesta conta.');
+    if (junto.length > 6e6) fail(400, 'Heróis demais nesta conta.');
     db.prepare(`INSERT INTO jogos_lendas (user_id, criado, xp_total, nivel, dados, updated_at) VALUES (?,?,?,?,?,?)
       ON CONFLICT (user_id) DO UPDATE SET criado = excluded.criado, xp_total = excluded.xp_total, nivel = excluded.nivel, dados = excluded.dados, updated_at = excluded.updated_at`).run(user.id, chaveL(j), j.xpT, j.nivel, junto, now());
     copiaHerois(user.id, antes, j);
@@ -84,7 +84,7 @@ export default function jogosRoutes(r, { db, hub, rpg, cfg, wallet }) {
       console.error('Lendas: conferir itens', e.message); // nunca impede o herói de ser salvo
     }
     return fim({ ok: true, guardado: true });
-  });
+  }, { jsonMb: 8 }); // conta com muitos heróis passa de 1 MB
 
   // Jogar com outras pessoas: bilhete para a página do jogo abrir a conexão ao vivo (src/lendasVivo.js).
   r.post('/jogos/lendas/entrar', ({ user }) => ({ bilhete: hub.lendas.bilhete(user.id), caminho: '/ws/lendas' }));

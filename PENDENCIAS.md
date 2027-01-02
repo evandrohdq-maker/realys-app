@@ -1473,6 +1473,15 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
   - Leilão de casas.
   - Jogos novos: corrida no estilo Top Gear e no estilo Mario Kart (com nome e visual próprios).
 
+### 01/01/2027, 21h18 a 21h40 (ciclo das ilhas, Rainha Afogada, heróis de presente)
+- **PRONTO, NÃO PUBLICADO (ramo `lendas-viagem`): ciclo das ilhas.** `VIAGEM9` em classes.js é a ordem única: Amanhecer, Trolls, Orcs, Elfos Negros, Bruxas, Gelo, Dragões, Necromantes, Deserto, Demônios, Rainha Afogada. Vale para o barco, o Diário e o nível. `forcaChefe` só sobe (antes o gelo batia mais que os dragões e dali em diante ninguém crescia). Deserto de 668 a 832 (era 662 a 736, com degrau até 850).
+- **Rainha Afogada:** nível 1000 (era 480), 2,7x a vida do Azrakar e 34% mais golpe; porta selada até vencer o Azrakar (`selada9`; quem entra com a equipe de alguém que venceu, entra). Falta o Triângulo das Bermudas e a subida aos céus.
+- **PRONTO, NÃO PUBLICADO (22h15 a 23h10, ramo `lendas-viagem`): Lotus Negra, Shadow e Mortis no estilo da folha dele** (`arte_herois/folha-avatares-500.webp`). Visual em `herois500.js` (cor.h9: 1 Lotus, 2 Shadow, 3 Mortis), corpos `h_shadow` (capa_shadow.py) e `h_mortis`; armas próprias; o livro acompanha. A roupa deles não muda com a armadura equipada. Entram pelas contas em `lendasAjustes.js` no dia em que publicar.
+- **PRONTO, NÃO PUBLICADO: avatares.** Pantera nova (`esculpe_pantera.py`), lobo limpo, corvo com caveiras. Lobo, pantera e também os lobos e o cão do inferno ficam em pé e dão patadas (`patadas` em feras.js). Corvo: rajada de vento no jeito da magia em uso, empurra as criaturas; chefe não sai do lugar (`rajada9`).
+- **PRONTO, NÃO PUBLICADO: Druida e Necromante trocam de elemento** (`TRIO9` em runas.js; botão próprio e tecla 0): Selva, Terra (15), Gelo (30); Morte, Veneno (15), Gelo (30). O 1º continua igual a antes.
+- **PRONTO, NÃO PUBLICADO (21h38 a 21h42, ramo `lendas-viagem`): aura conforme a magia em uso** (`magia9` e `JEITOA` em mar9.js): fogo, gelo, morte, selva, veneno, terra, energia, sagrado; cor e jeito da chama mudam em meio segundo. **Respirada no nado de superfície** (`nadoH9`, `sup`): a cada três braçadas vira a cabeça, um lado de cada vez, também nos outros jogadores (não testado com dois).
+- DECIDIR com ele: o nome da aura ("ki" é só provisório). Nada de texto novo com "ki" no jogo até lá.
+- Ele perguntou (21h34) se o jogo reconhece a placa de vídeo: já reconhece (`placa9.js`), mas o automático só abaixa e guarda; quem caiu uma vez não volta a subir sozinho. A FAZER: em placa boa, voltar a subir quando estiver folgado.
 - **PUBLICADO com o "sim" dele às 22h25 de 01/01/2027:** 380 a 382, 384 e 385, mais o que a outra conversa deixou pronto no mesmo ramo.
 
 ### 01/01/2027, 21h43 a 21h52 (cânions, montanhas, porto, pirâmides, monges e anões) — publicado com o "Sim" dele às 22h42
@@ -1491,3 +1500,9 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - [x] Oásis atravessável, com a água aparecendo.
 - [ ] Desempenho no Grande Deserto: o computador do Evandro marcou 14 fps em 01/01/2027, 22h50.
 - [ ] Mina dos anões por dentro, pirâmide maia dos elfos e salões das pirâmides.
+### 01/01/2027, 22h50 a 23h10 (caminhar de verdade)
+- **A FAZER AGORA (22h55, 22h56):** correndo e andando o herói parece flutuar: o pé não encosta no chão. Cada pé tem que achar o chão embaixo dele (subida, descida, escada, ponte, pedra), ficar firme enquanto o corpo passa, e o passo seguir a velocidade. Pedra baixa: sobe por cima fazendo o esforço. Ponte: às vezes atravessa as madeiras; não pode.
+- **FEITO 22h53:** sem limite de heróis por conta (era 6; `HEROIS_MAX` 200 é só proteção). A fileira da tela de escolher corre para o lado.
+- **FEITO 22h54:** dez itens sorteados a mais (nível 500 a 600) na mochila de Lotus Negra, Mortis e Shadow.
+- Lotus Negra é do Evandro, Mortis do Bira, Shadow do Fuinha A Lenda.
+- **A FAZER (22h58):** estilizar a Lotus Negra sem Meshy: rosto (olhos verdes acesos, traços finos, maquiagem escura, marcas de folha), cabelo branco com volume, roupa e bota com mais detalhe.

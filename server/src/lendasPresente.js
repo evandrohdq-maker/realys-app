@@ -1,5 +1,6 @@
 // Equipamentos dos heróis de presente nível 500 (Evandro, 01/01/2027, 16h53): `eq` já vestidos (nível 500) e `itens` na mochila (nível 600).
 // Saíram do próprio sorteio do jogo (novoItem em jogos3d/src/classes.js), sempre lendários e dentro do que itemPossivel aceita.
+// Os dez últimos de cada mochila são um sorteio a mais, do nível 500 ao 600 (Evandro, 01/01/2027, 22h54).
 export const PRESENTE500 = {
  "druida": {
   "eq": {
@@ -212,6 +213,139 @@ export const PRESENTE500 = {
      "rmana": 45,
      "dterra": 25,
      "atq": 109
+    },
+    "c": "druida"
+   },
+   {
+    "id": "sortdr0",
+    "s": "calca",
+    "r": 3,
+    "lv": 502,
+    "n": "Calça do Escorpião",
+    "b": {
+     "vida": 1821,
+     "def": 164,
+     "pterra": 6,
+     "crit": 2
+    },
+    "c": "druida"
+   },
+   {
+    "id": "sortdr1",
+    "s": "elmo",
+    "r": 4,
+    "lv": 569,
+    "n": "Capuz de Auraz",
+    "b": {
+     "vida": 2046,
+     "def": 308,
+     "psagrado": 8
+    },
+    "c": "druida"
+   },
+   {
+    "id": "sortdr2",
+    "s": "arm",
+    "r": 4,
+    "lv": 502,
+    "n": "Manto da Tempestade",
+    "b": {
+     "vida": 4783,
+     "def": 383,
+     "penergia": 8,
+     "crit": 3
+    },
+    "c": "druida"
+   },
+   {
+    "id": "sortdr3",
+    "s": "anel",
+    "r": 4,
+    "lv": 538,
+    "n": "Anel da Tempestade",
+    "b": {
+     "atq": 380,
+     "crit": 12,
+     "denergia": 10
+    },
+    "c": "druida"
+   },
+   {
+    "id": "sortdr4",
+    "s": "escudo",
+    "r": 4,
+    "lv": 566,
+    "n": "Livro da Mata do Rei Fantasma",
+    "b": {
+     "magia": 12,
+     "mana": 1369,
+     "rmana": 45,
+     "dterra": 25,
+     "def": 103
+    },
+    "c": "druida"
+   },
+   {
+    "id": "sortdr5",
+    "s": "arma",
+    "r": 4,
+    "lv": 503,
+    "a": "primavera",
+    "n": "Cajado da Primavera",
+    "b": {
+     "atq": 974
+    },
+    "c": "druida"
+   },
+   {
+    "id": "sortdr6",
+    "s": "arm",
+    "r": 4,
+    "lv": 514,
+    "n": "Manto de Auraz",
+    "b": {
+     "vida": 4361,
+     "def": 442,
+     "psagrado": 8
+    },
+    "c": "druida"
+   },
+   {
+    "id": "sortdr7",
+    "s": "escudo",
+    "r": 4,
+    "lv": 578,
+    "n": "Livro da Mata do Rei Fantasma",
+    "b": {
+     "magia": 12,
+     "mana": 1182,
+     "rmana": 45,
+     "dterra": 25,
+     "def": 105
+    },
+    "c": "druida"
+   },
+   {
+    "id": "sortdr8",
+    "s": "arma",
+    "r": 4,
+    "lv": 590,
+    "a": "primavera",
+    "n": "Cajado da Primavera",
+    "b": {
+     "atq": 997
+    },
+    "c": "druida"
+   },
+   {
+    "id": "sortdr9",
+    "s": "anel",
+    "r": 3,
+    "lv": 544,
+    "n": "Anel das Marés",
+    "b": {
+     "atq": 286,
+     "crit": 12
     },
     "c": "druida"
    }
@@ -428,6 +562,137 @@ export const PRESENTE500 = {
      "atq": 109
     },
     "c": "necro"
+   },
+   {
+    "id": "sortne0",
+    "s": "elmo",
+    "r": 3,
+    "lv": 501,
+    "n": "Capuz das Marés",
+    "b": {
+     "vida": 2135,
+     "def": 145
+    },
+    "c": "necro"
+   },
+   {
+    "id": "sortne1",
+    "s": "arma",
+    "r": 4,
+    "lv": 589,
+    "a": "ceifa",
+    "n": "Ceifadora da Meia-Noite",
+    "b": {
+     "atq": 1076
+    },
+    "c": "necro"
+   },
+   {
+    "id": "sortne2",
+    "s": "escudo",
+    "r": 4,
+    "lv": 579,
+    "n": "Livro Maldito de Auraz",
+    "b": {
+     "magia": 12,
+     "mana": 1214,
+     "rmana": 45,
+     "dmorte": 25,
+     "def": 105
+    },
+    "c": "necro"
+   },
+   {
+    "id": "sortne3",
+    "s": "colar",
+    "r": 3,
+    "lv": 600,
+    "t": "fenix",
+    "n": "Colar da Fênix",
+    "b": {
+     "vida": 1531,
+     "cura": 22
+    }
+   },
+   {
+    "id": "sortne4",
+    "s": "colar",
+    "r": 4,
+    "lv": 523,
+    "t": "rocha",
+    "n": "Colar da Rocha",
+    "b": {
+     "dterra": 12,
+     "vida": 1522
+    }
+   },
+   {
+    "id": "sortne5",
+    "s": "arma",
+    "r": 3,
+    "lv": 581,
+    "a": "colheita",
+    "n": "Foice da Colheita",
+    "b": {
+     "atq": 726
+    },
+    "c": "necro"
+   },
+   {
+    "id": "sortne6",
+    "s": "escudo",
+    "r": 4,
+    "lv": 578,
+    "n": "Livro Maldito de Auraz",
+    "b": {
+     "magia": 12,
+     "mana": 1337,
+     "rmana": 45,
+     "dmorte": 25,
+     "def": 105
+    },
+    "c": "necro"
+   },
+   {
+    "id": "sortne7",
+    "s": "bota",
+    "r": 3,
+    "lv": 530,
+    "n": "Botas das Rosas",
+    "b": {
+     "vida": 2311,
+     "vel": 18,
+     "pselva": 6
+    },
+    "c": "necro"
+   },
+   {
+    "id": "sortne8",
+    "s": "calca",
+    "r": 4,
+    "lv": 565,
+    "n": "Calça da Tempestade",
+    "b": {
+     "vida": 2648,
+     "def": 238,
+     "penergia": 8,
+     "crit": 3
+    },
+    "c": "necro"
+   },
+   {
+    "id": "sortne9",
+    "s": "bota",
+    "r": 4,
+    "lv": 532,
+    "n": "Botas do Rei Fantasma",
+    "b": {
+     "vida": 2087,
+     "vel": 22,
+     "pmorte": 8,
+     "def": 97
+    },
+    "c": "necro"
    }
   ]
  },
@@ -615,6 +880,134 @@ export const PRESENTE500 = {
     "b": {
      "vida": 4754
     }
+   },
+   {
+    "id": "sortla0",
+    "s": "arm",
+    "r": 4,
+    "lv": 504,
+    "n": "Gibão do Rei Fantasma",
+    "b": {
+     "vida": 4789,
+     "def": 475,
+     "pmorte": 8
+    },
+    "c": "ladrao"
+   },
+   {
+    "id": "sortla1",
+    "s": "bota",
+    "r": 3,
+    "lv": 552,
+    "n": "Botas do Raio",
+    "b": {
+     "vida": 1630,
+     "vel": 28
+    },
+    "c": "ladrao"
+   },
+   {
+    "id": "sortla2",
+    "s": "bota",
+    "r": 4,
+    "lv": 543,
+    "n": "Botas do Dragão",
+    "b": {
+     "vida": 2156,
+     "vel": 22,
+     "pfogo": 8,
+     "atq": 99
+    },
+    "c": "ladrao"
+   },
+   {
+    "id": "sortla3",
+    "s": "calca",
+    "r": 4,
+    "lv": 553,
+    "n": "Calça do Dragão",
+    "b": {
+     "vida": 2657,
+     "def": 239,
+     "pfogo": 8,
+     "atq": 100
+    },
+    "c": "ladrao"
+   },
+   {
+    "id": "sortla4",
+    "s": "calca",
+    "r": 4,
+    "lv": 532,
+    "n": "Calça da Última Chama",
+    "b": {
+     "vida": 2417,
+     "def": 218,
+     "pfogo": 8,
+     "crit": 3
+    },
+    "c": "ladrao"
+   },
+   {
+    "id": "sortla5",
+    "s": "elmo",
+    "r": 4,
+    "lv": 584,
+    "n": "Capuz do Dragão",
+    "b": {
+     "vida": 2147,
+     "def": 215,
+     "pfogo": 8,
+     "atq": 106
+    },
+    "c": "ladrao"
+   },
+   {
+    "id": "sortla6",
+    "s": "elmo",
+    "r": 3,
+    "lv": 547,
+    "n": "Capuz das Marés",
+    "b": {
+     "vida": 2294,
+     "def": 155
+    },
+    "c": "ladrao"
+   },
+   {
+    "id": "sortla7",
+    "s": "colar",
+    "r": 4,
+    "lv": 557,
+    "t": "fenix",
+    "n": "Colar da Fênix",
+    "b": {
+     "vida": 1738,
+     "cura": 30
+    }
+   },
+   {
+    "id": "sortla8",
+    "s": "colar",
+    "r": 4,
+    "lv": 580,
+    "t": "leao",
+    "n": "Colar do Leão",
+    "b": {
+     "atq": 606
+    }
+   },
+   {
+    "id": "sortla9",
+    "s": "arma",
+    "r": 4,
+    "lv": 585,
+    "a": "tesouro",
+    "n": "Adaga do Tesouro",
+    "b": {
+     "atq": 1131
+    },
+    "c": "ladrao"
    }
   ]
  }

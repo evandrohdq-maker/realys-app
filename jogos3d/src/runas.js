@@ -53,6 +53,9 @@ export const regraCura = (l, p) => l.filter(([v]) => p <= v).sort((a, b) => a[0]
 /** ataques que valem com n criaturas em volta: quem pede mais criaturas vem primeiro */
 export const regraAtaque = (l, n) => l.filter(([m]) => n >= m);
 // ───── o Mago escolhe o elemento de cada magia: 0 = fogo, 1 = gelo, 2 = morte (a ordem dos caminhos da roda) ─────
+/** Druida e Necromante também trocam de elemento (Evandro, 01/01/2027: "Eles dominam magia"). O 1º é o de sempre; os outros abrem no nível 15 e no 30 */
+export const TRIO9 = { necro: ['morte', 'veneno', 'gelo'], druida: ['selva', 'terra', 'gelo'] }, NV_EL9 = [0, 15, 30];
+export const podeCl = (S, v) => !!TRIO9[S.classe] && S.nivel >= NV_EL9[v]; export const ixCl = (S) => { const v = S.el9 && S.el9.cl; return (v === 1 || v === 2) && podeCl(S, v) ? v : 0; }; export const elCl = (S) => (TRIO9[S.classe] || [])[ixCl(S)] || null;
 export const EL3 = ['fogo', 'gelo', 'morte'], NOMEL = { atq: ['Ataque de fogo', 'Ataque de gelo', 'Ataque da morte'], bola: ['Bola de Fogo', 'Bola de Gelo', 'Bola da Morte'], nova: ['Onda de Fogo', 'Onda de Gelo', 'Onda da Morte'], meteoro: ['Meteoro', 'Meteoro de Gelo', 'Meteoro Sombrio'], raios: ['Raios de Fogo', 'Raios de Gelo', 'Raios da Morte'], cataclismo: ['Explosão de Fogo', 'Explosão de Gelo', 'Explosão da Morte'], apocalipse: ['Apocalipse', 'Apocalipse de Gelo', 'Apocalipse Sombrio'] };
 /** fogo sempre; gelo e morte só com pelo menos 1 ponto no caminho */
 export const podeEl = (S, v) => v === 0 || [S.roda, S.roda2, S.rp2].some((l) => l && l[v] > 0);

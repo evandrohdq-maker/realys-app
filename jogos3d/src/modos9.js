@@ -7,14 +7,14 @@ const CSS = `#mod9:empty{display:none}.cel #mod9 button{color:#ffe9b0}.cel #mod9
 .cel #mod9 b,.mo-nado #corre::after{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:0 6px;border-radius:7px;background:#16100c;box-shadow:0 0 0 1px #c9a35e;color:#ffe9b0;font:700 11.5px/16px Saira,sans-serif;white-space:nowrap}
 .cel #mod9 .m0{right:0;bottom:0;width:86px;height:86px}.cel #mod9 .m0 svg{width:42px}.cel #mod9 .m1{right:102px;bottom:6px;width:60px;height:60px}.cel #mod9 .m2{right:40px;bottom:104px;width:60px;height:60px}
 .cel #mod9 .on{box-shadow:0 0 0 1.5px #16100c,0 0 0 4px #ffd04a,0 0 14px #ffb84a90!important}
-.cel:is(.mo-monta,.mo-leme,.mo-canhao,.mo-viagem) :is(#pods,#rola,#corre,#btr,#cole,#brn,#formas){display:none!important}
+.cel:is(.mo-monta,.mo-leme,.mo-canhao,.mo-viagem) :is(#pods,#rola,#corre,#btr,#bel9,#cole,#brn,#formas){display:none!important}
 .cel:is(.mo-leme,.mo-viagem) #atk{display:none}.cel:is(.mo-leme,.mo-canhao,.mo-viagem,.mo-nado) #bmt{display:none}.cel:is(.mo-nado,.mo-barco) #rola{display:none}.cel.mo-barco #bmt{display:none}
 .cel.mo-leme #nvp9 :is(.an,.ca),.cel.mo-canhao #nvp9 .ca{display:none}.cel.mo-canhao #atk .n{display:none}
 .cel.mo-canhao #atk svg{display:none}.cel.mo-canhao #atk::before{content:"";width:46px;height:46px;background:#fff6dc;-webkit-mask:var(--ca9) center/contain no-repeat;mask:var(--ca9) center/contain no-repeat}
 .cel.mo-nado #nado9{right:192px;bottom:134px;top:auto;gap:12px}.cel.mo-nado #nado9 button{width:58px;height:58px;box-shadow:0 0 0 1.5px #06222c,0 4px 9px #000a}.cel.mo-nado #nado9 svg{width:31px}
 .cel.mo-nado #corre{right:166px;bottom:4px}.cel.mo-nado.rtc9 #corre{right:102px;bottom:8px}.mo-nado #corre::after{content:"Rápido"}.pc.mo-nado #corre::after{content:none}
-.cel.mo-nado #btr,.cel.mo-nado #btr.br{right:120px;bottom:230px}
-@media (max-height:560px){.cel.mo-nado #nado9{right:232px;bottom:26px}.cel.mo-nado #btr,.cel.mo-nado #btr.br{right:178px;bottom:120px}.cel.mo-nado #com{right:166px;bottom:180px}}`;
+.cel.mo-nado #btr,.cel.mo-nado #btr.br{right:120px;bottom:230px}.cel.mo-nado #bel9{right:178px;bottom:230px}.cel.mo-nado #bel9.dr{right:178px;bottom:230px}
+@media (max-height:560px){.cel.mo-nado #nado9{right:232px;bottom:26px}.cel.mo-nado #btr,.cel.mo-nado #btr.br{right:178px;bottom:120px}.cel.mo-nado #bel9{right:178px;bottom:174px}.cel.mo-nado #bel9.dr{right:178px;bottom:174px}.cel.mo-nado #com{right:166px;bottom:180px}}`;
 let cx = null, era = null, pai = null;
 /** liga uma vez; f = { desce, pula, ancora, canhao, larga } */
 export function ligaModos9(acao, f) { pai = acao; const e = document.createElement('style'); e.textContent = CSS; document.head.append(e); document.body.style.setProperty('--ca9', `url('data:image/svg+xml,${encodeURIComponent(sv(IC.canhao).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'))}')`);
