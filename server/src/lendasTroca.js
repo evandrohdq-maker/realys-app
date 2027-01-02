@@ -12,7 +12,7 @@ export const OFICIO = new Set(['ferro', 'mola', 'erva', 'cristal', 'cogm', 'fras
 const CLASSES = new Set(['guerreiro', 'elfo', 'mago', 'necro', 'druida', 'paladino', 'ladrao', 'assassino', 'monge']);
 const LUGARES = new Set(['arma', 'arm', 'anel', 'bota', 'elmo', 'calca', 'escudo', 'amuleto', 'colar']);
 // Campo novo em novoItem() ou atributo novo em COLARES (jogos3d/src/classes.js)? Ponha aqui também, senão o item não pode ser passado.
-const CAMPOS = new Set(['id', 's', 'r', 'lv', 'n', 'b', 'a', 'c', 'esc', 't', 'en']);
+const CAMPOS = new Set(['id', 's', 'r', 'lv', 'n', 'b', 'a', 'c', 'esc', 't', 'en', 'inf']);
 // encanto da encantadora, preso no item (jogos3d/src/encantos9.js): vai junto quando o item troca de dono
 const ENCANTO = new Set(['vida', 'mana', 'crit', 'def', 'vel', 'arte', 'mente']);
 const limpaEn = (e) => (e && typeof e === 'object' && (ENCANTO.has(e.k) || ehEl(e.k)) && inteiro(e.n, 0, 5) && Number.isFinite(e.s) && e.s > 0 && e.s <= 86400 ? { k: e.k, n: e.n, s: Math.round(e.s) } : null);
@@ -37,7 +37,7 @@ export function limpaItem(i) {
     if (!(ATR.has(k) || ehEl(k)) || !Number.isFinite(v) || v < 0 || v > (PORCENTO.has(k) || ehEl(k) ? 60 : 40 * (1 + i.lv * 0.14) * 4)) return null; // muito acima do que o jogo sorteia
     b[k] = v;
   }
-  return { id: i.id, s: i.s, r: i.r, lv: i.lv, n, b, ...(i.a ? { a: i.a } : {}), ...(i.t ? { t: i.t } : {}), ...(i.c ? { c: i.c } : {}), ...(i.esc ? { esc: 1 } : {}), ...(limpaEn(i.en) ? { en: limpaEn(i.en) } : {}) };
+  return { id: i.id, s: i.s, r: i.r, lv: i.lv, n, b, ...(i.a ? { a: i.a } : {}), ...(i.t ? { t: i.t } : {}), ...(i.c ? { c: i.c } : {}), ...(i.esc ? { esc: 1 } : {}), ...(i.inf ? { inf: 1 } : {}), ...(limpaEn(i.en) ? { en: limpaEn(i.en) } : {}) };
 }
 // Carga: ['i', item] · ['p', 'v' ou 'm', tamanho, quantos] · ['c', comida, quantas] · ['r', runa, quantas] · ['m', material ou fabricado, quantos] · ['o', ouro]
 export function limpaCarga(l, vazia = false) {

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { openDb } from '../src/db.js';
 import { makeLendasItens, itemPossivel, chaveItem } from '../src/lendasItens.js';
 import { makeLendasVivo } from '../src/lendasVivo.js';
-import { novoItem, SLOTS } from '../../jogos3d/src/classes.js';
+import { novoItem, SLOTS, infernal, forca, preco, precoInf } from '../../jogos3d/src/classes.js';
+import { codigo } from '../../jogos3d/src/nomes9.js';
 import { cacas } from '../../jogos3d/src/treino.js';
 
 const H = 3600e3;
@@ -126,4 +127,26 @@ test('encanto da encantadora vai junto com o item e não muda a conferência', a
   assert.ok(!limpaItem({ ...i, en: { k: 'tudo', n: 9, s: 1e9 } }).en, 'encanto inventado não passa');
   assert.ok(!poeEn({ ouro: 1e6, eq: {} }, i, 'vel', 0), 'velocidade só em bota');
   assert.ok(!poeEn({ ouro: 1000, eq: {} }, i, 'crit', 0), 'sem ouro não encanta');
+});
+
+test('item Infernal: mais forte que o comum, aceito pelo servidor, e falso não passa', () => {
+  const media = (f) => { let a = 0; for (let n = 0; n < 300; n++) a += f(); return a / 300; };
+  for (const c of ['guerreiro', 'mago', 'elfo', 'ladrao', 'paladino', 'necro', 'druida', 'assassino', 'monge']) for (const s of ['arma', 'arm', 'elmo', 'anel', 'colar', 'bota', 'calca']) for (const lv of [380, 580, 1000]) for (const r of [2, 3]) {
+    for (let n = 0; n < 12; n++) {
+      const a = novoItem(c, lv, 0, s, r), i = infernal(a);
+      assert.ok(itemPossivel(i), JSON.stringify(i));
+      assert.ok(i.n.length <= 48 && /Inferna(l|is)/.test(i.n), i.n);
+      if (s !== 'arma' && s !== 'colar') assert.equal(codigo(i), codigo(a), 'o desenho continua o mesmo: ' + i.n);
+      assert.ok(precoInf(i) > preco(i) * 10, 'comprar e revender na loja nunca dá lucro');
+    }
+    if (/^(arma|arm|elmo|calca)$/.test(s)) assert.ok(media(() => forca(infernal(novoItem(c, lv, 0, s, r)))) > media(() => forca(novoItem(c, lv, 0, s, r + 1))), `${c} ${s} ${r}: passa da raridade de cima`);
+  }
+  const i = infernal(novoItem('mago', 580, 0, 'arm', 3)), { inf: _, ...sem } = i;
+  assert.ok(!itemPossivel(sem), 'sem a marca, a força não é possível');
+  assert.ok(!itemPossivel({ ...i, r: 4 }) && !itemPossivel({ ...i, lv: 50 }), 'não existe infernal lendário nem de nível baixo');
+  assert.ok(!itemPossivel({ ...i, b: { ...i.b, vida: i.b.vida * 2 } }));
+  assert.notEqual(chaveItem(i), chaveItem(sem));
+  const { it } = banco(), l = it();
+  l.salvou('a', heroi({ nivel: 580, itens: [i] }));
+  assert.ok(!itemPossivel({ ...i, s: 'escudo' }));
 });

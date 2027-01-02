@@ -263,7 +263,7 @@ export function makeLendasVivo({ agora = Date.now, passo = 125, moderar = modera
     },
     p(j, m) {
       const v = Array.isArray(m.v) ? m.v : [];
-      j.x = num(v[0], -40000, 40000); // cada ilha do Lendas fica a 2000 da outra
+      j.x = num(v[0], -60000, 60000); // cada ilha do Lendas fica a 2000 da outra
       j.z = num(v[1], -40000, 40000);
       j.v = [j.x, j.z, num(v[2], -20, 20), int(v[3], 0, 9), ...(Number.isFinite(v[4]) ? [num(v[4], -99, 90)] : [])]; // v[4] = altura de quem está num andar de casa ou castelo
     },

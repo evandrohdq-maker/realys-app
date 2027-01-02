@@ -1483,3 +1483,13 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 - DECIDIR com ele: o nome da aura ("ki" é só provisório). Nada de texto novo com "ki" no jogo até lá.
 - Ele perguntou (21h34) se o jogo reconhece a placa de vídeo: já reconhece (`placa9.js`), mas o automático só abaixa e guarda; quem caiu uma vez não volta a subir sozinho. A FAZER: em placa boa, voltar a subir quando estiver folgado.
 - **PUBLICADO com o "sim" dele às 22h25 de 01/01/2027:** 380 a 382, 384 e 385, mais o que a outra conversa deixou pronto no mesmo ramo.
+
+### 01/01/2027, 21h43 a 21h52 (cânions, montanhas, porto, pirâmides, monges e anões) — publicado com o "Sim" dele às 22h42
+- **FEITO: cânions e serras no próprio chão** ("eu pedi cânions", "desnível real no mapa", "igualmente nas montanhas"): `relevo9.js`. As pedras soltas saíram. Duna comum nunca tranca (`ehPedra9`). Ninguém acerta através de paredão (`livre` do mundo).
+- **FEITO: rio sem passagem** (foto das 21h46): montaria que voa passa por cima de rio e mar; pontes a cada 100 m no máximo.
+- **FEITO: a Cidade Perdida não é mais destino de barco** ("tem que estar escondida no fundo do mar"). O barco para no **Porto das Marés** (ilha 21, seguro, com comércio). A rampa fica no fundo, a oeste, sem marca no mapa: `portomar9.js`. Nível 400 e bocal continuam.
+- **FEITO: itens raros da Ilha dos Demônios** à venda no porto (`infer9`): 4 raros e 2 épicos por dia, **Infernais**: 40% mais fortes, fogo no máximo, só nessa loja (`infernal`, `precoInf` em `classes.js`; o servidor confere com `INFERNO`). Preço em horas de caça (22h25, "tua escolha"): raro umas 3h30, épico umas 11h; no nível 580, 11,2 e 36,7 milhões. Simulado: 3,3 milhões por hora no 580, quase tudo de vender o que cai.
+- **FEITO: pirâmides de subir** (33 m, escada nos quatro lados, templo no topo): `piramide9.js`.
+- **FEITO: mosteiro dos monges num pico de 30 m**, com a estrada subindo em volta, e **Montanhas dos Anões** na ilha inicial: `picos9.js` e `ana` em `povoados9.js`.
+- FALTA: mina dos anões por dentro (item 21), pirâmide da floresta dos elfos (estilo maia), salões por dentro das pirâmides.
+- O servidor precisa ir junto (limite de posição em `lendasVivo.js`), senão os amigos não se veem no porto.
