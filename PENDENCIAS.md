@@ -1555,7 +1555,7 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
 9. Cidade portuária onde ficam os navios dos jogadores: não mostrar centenas, e sim um mostruário com os 10 navios de guerra das 10 equipes que chegaram mais longe, os melhores mais à mostra, com ranking.
    A cidade portuária (9) é a Cidade dos Vikings: o povo dos humanos que desbrava terras pelos mares (09h31).
 
-### Pacote da manhã de 02/01/2027 (pronto e testado; FALTA O SIM DO EVANDRO PARA PUBLICAR)
+### Pacote da manhã de 02/01/2027 (PUBLICADO com o sim do Evandro às 11h26, versão 1abc7b368f)
 - Servidor: conserto dos testes que caíam, no ar (e2d4e7a1), conferido em /health.
 - Aura: dura 90 s, volta em 5 min no relógio de verdade, não gasta mana por segundo, poder custa 3%. Quatro poderes longos para cada uma das nove profissões; o terceiro é sempre o de sustento.
 - Lobo, pantera e corvo de pé e armados, no jeito do urso gigante (guiag9.js), também nos poderes.
