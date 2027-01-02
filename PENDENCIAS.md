@@ -1541,3 +1541,25 @@ Meshy: Dovregubben prévia 01a2caa0-fe4c-7079-be3c-9d10d367b811 · pintado 01a2c
   - Mapa-múndi (`src/carta9.js`): todas as ilhas na mesma proporção (10 m = 1 m de carta), com a costa medida no próprio mapa. Serve à página do mapa, à rota do barco (`costeia9`) e ao pé das ilhas no fundo do mar (`fundo9.js`). Âncora desce ao lado da ilha onde o barco está.
   - Barco: navio 30% maior (`ESN9` em `navio9.js`), âncora sobe sozinha ao conduzir, catapulta segue navio em movimento e tem cena (`poseVoo9`), corrente quebra um mastro por salva (`mastros`), bala explosiva com fogo, balas grandes com impacto, atracar com a vida dele em até 75% e devagar (`atraca7`).
   - FALTA: testar com dois jogadores; fps no Acer dele; o servidor não se atualiza sozinho desde 01/01 17h50 (ver `server/deploy/auto-update.sh`).
+
+## Pedidos do Evandro em 02/01/2027, de manhã (09h19 a 09h29)
+1. Servidor não atualizava (testes caíam por lentidão). EM OBRA.
+2. Aura: volta em 5 minutos; não pode secar a mana; no Druida é sustento para caçada difícil. Poderes 1 a 4 com duração de verdade e uma coisa massa para cada herói.
+3. Espíritos no jeito do urso gigante: lobo (Druida), pantera (Ladrão), corvo (Necromante).
+4. Masmorra: na porta e para todo convidado, mostrar fraqueza das criaturas e a proteção a usar; cada um escolhe o estilo de ataque e entra com ele travado por 15 minutos.
+5. Mapa no cais ou no barco: abrir o mar inteiro, com áreas de caça, bichos de cada lugar e rota até lá.
+6. Ilhotas do mar precisam de motivo: piratas, vikings, criaturas diferentes, morro para subir até o topo, loot.
+7. Barco viking contra nós no mar, além do pirata.
+8. Ilha escondida do Rei dos Piratas (era casado com a Rainha Afogada): esconde a arma que faz o último chefão sangrar mais. História por nossa conta.
+
+9. Cidade portuária onde ficam os navios dos jogadores: não mostrar centenas, e sim um mostruário com os 10 navios de guerra das 10 equipes que chegaram mais longe, os melhores mais à mostra, com ranking.
+   A cidade portuária (9) é a Cidade dos Vikings: o povo dos humanos que desbrava terras pelos mares (09h31).
+
+### Pacote da manhã de 02/01/2027 (pronto e testado; FALTA O SIM DO EVANDRO PARA PUBLICAR)
+- Servidor: conserto dos testes que caíam, no ar (e2d4e7a1), conferido em /health.
+- Aura: dura 90 s, volta em 5 min no relógio de verdade, não gasta mana por segundo, poder custa 3%. Quatro poderes longos para cada uma das nove profissões; o terceiro é sempre o de sustento.
+- Lobo, pantera e corvo de pé e armados, no jeito do urso gigante (guiag9.js), também nos poderes.
+- Masmorra: fraquezas, resistências, proteção e estilo de ataque na porta e para a equipe chamada; estilo travado por 15 min.
+- Mapa do mar: abre no cais, no barco e no Porto das Marés; 24+ pontos de caça com nível e bichos, rota e descida.
+- Falta testar com dois jogadores: botão "Estou pronto" e convite para descer junto.
+- Seguem na fila: ilhotas com motivo, barcos vikings, ilha do Rei dos Piratas, Cidade dos Vikings com os 10 navios.
